@@ -17,9 +17,11 @@ namespace Aetherfall.Campaign
             internal string Mission, Mode, Hint;
             internal int Step, Rotation;
             internal string[] Labels;
+            internal InvestigationCase Finding;
         }
 
         private readonly Profile profile;
+        private readonly CampaignDirector director;
         private readonly Vector3[] points = new Vector3[3];
         private readonly Renderer[] lights = new Renderer[3];
         private readonly TextMesh[] signs = new TextMesh[3];
@@ -59,12 +61,39 @@ namespace Aetherfall.Campaign
                     Labels=f.Skip(5).Take(3).ToArray(),Hint=f[8]});
             }
             if(covered.Count!=catalog.Missions.Count)throw new FormatException("Nicht alle Missionen sind vertieft.");
+            var findings=Resources.Load<TextAsset>("FieldworkFindings");
+            if(!findings)throw new FormatException("Feldbefunde fehlen.");
+            var cases=new HashSet<(string,int)>();
+            foreach(string raw in findings.text.Split('\n'))
+            {
+                if(string.IsNullOrWhiteSpace(raw))continue;
+                var f=raw.Trim().Split('|');
+                if(f.Length!=10||f[0]!="Q"||f.Any(string.IsNullOrWhiteSpace))
+                    throw new FormatException("Ungültiger Feldbefund: "+raw);
+                var key=(f[1],int.Parse(f[2],CultureInfo.InvariantCulture)-1);
+                if(!result.TryGetValue(key,out var p)||p.Mode!="S"||!cases.Add(key))
+                    throw new FormatException("Feldbefund ohne Scanziel: "+f[1]);
+                var file=new InvestigationCase(p.Mission,p.Step,"Feldbefund – "+catalog.ById[p.Mission].Title,f[6]);
+                for(int i=0;i<3;i++)
+                    file.Clues.Add(new EvidenceClue(new[]{"D",(i*3).ToString(CultureInfo.InvariantCulture),"0",p.Labels[i],f[3+i]}));
+                int correct=(p.Rotation+1)%3;
+                for(int i=0;i<3;i++)
+                {
+                    bool ok=i==correct;
+                    int wrong=(i-correct+3)%3;
+                    file.Conclusions.Add(new EvidenceConclusion(new[]{"A",ok?"1":"0",ok?f[7]:f[7+wrong],
+                        ok?"Der Befund stimmt mit allen drei gesicherten Hinweisen überein.":"Vergleiche die drei Hinweise erneut. Diese Aussage widerspricht mindestens einem Beleg."}));
+                }
+                p.Finding=file;
+            }
+            if(result.Values.Any(p=>p.Mode=="S"&&p.Finding==null))
+                throw new FormatException("Nicht alle Scanaufgaben besitzen einen Feldbefund.");
             return result;
         }
 
-        internal MissionFieldwork(Profile p,Vector3 center,Transform parent)
+        internal MissionFieldwork(Profile p,Vector3 center,Transform parent,CampaignDirector owner)
         {
-            profile=p;station=center;root=new GameObject("Missionsvertiefung – "+p.Mission).transform;
+            director=owner;profile=p;station=center;root=new GameObject("Missionsvertiefung – "+p.Mission).transform;
             root.SetParent(parent,false);
             Physics.SyncTransforms();
             var chosen=new List<Vector3>();
@@ -126,6 +155,11 @@ namespace Aetherfall.Campaign
             }
             return points[progress];
         }
+        private void Confirm()
+        {
+            reviewed=true;if(root)root.gameObject.SetActive(false);
+            ProceduralAudioManager.Instance?.PlayLogPickup();
+        }
         internal void Tick(PlayerController player,GameInput input)
         {
             Prompt=null;
@@ -142,8 +176,8 @@ namespace Aetherfall.Campaign
                 Prompt="Prüfungen vollständig · am ursprünglichen Ziel bestätigen";
                 if(Flat(p,station)<3.2f&&Mathf.Abs(p.y-station.y)<2.4f&&input.Interact)
                 {
-                    reviewed=true;root.gameObject.SetActive(false);
-                    ProceduralAudioManager.Instance?.PlayLogPickup();
+                    if(profile.Finding!=null)director.OpenFieldReview(profile.Finding,Confirm);
+                    else Confirm();
                 }
                 return;
             }
@@ -166,7 +200,8 @@ namespace Aetherfall.Campaign
             }
             logged[next]=true;lights[next].material.color=CompleteColor;progress++;
             ProceduralAudioManager.Instance?.PlayLogPickup();
-            GameManager.Instance.ShowStoryBanner(profile.Labels[next]+" bestätigt · "+progress+"/3",4f);
+            string evidence=profile.Finding!=null?profile.Finding.Clues[next].Text:profile.Labels[next]+" bestätigt";
+            GameManager.Instance.ShowStoryBanner(evidence+" · "+progress+"/3",7f);
         }
     }
 }

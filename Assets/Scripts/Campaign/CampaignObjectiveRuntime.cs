@@ -77,7 +77,7 @@ namespace Aetherfall.Campaign
             var profiles=MissionFieldwork.Load(owner.Catalog);
             if(profiles.TryGetValue((mission.Id,index),out var profile))
             {
-                fieldwork=new MissionFieldwork(profile,station,transform);
+                fieldwork=new MissionFieldwork(profile,station,transform,owner);
                 if(fieldwork.ReplacesObjective)return;
             }
 
@@ -170,9 +170,9 @@ namespace Aetherfall.Campaign
             var player = PlayerController.Instance;
             var input = GameInput.Current;
             if (retired || CampaignConversation.ConsumesInput || !player || !input || !GameManager.Instance.HasStarted || Time.timeScale == 0f || player.currentHealth <= 0f) return;
-            if(fieldwork!=null&&!fieldwork.Complete)
+            if(fieldwork!=null&&(!fieldwork.Complete||fieldwork.ReplacesObjective))
             {
-                fieldwork.Tick(player,input);Prompt=fieldwork.Prompt;
+                if(!fieldwork.Complete)fieldwork.Tick(player,input);Prompt=fieldwork.Prompt;
                 if(fieldwork.Complete&&fieldwork.ReplacesObjective)Finish();
                 return; // the confirmation press must not activate the original objective too
             }

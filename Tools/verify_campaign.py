@@ -307,6 +307,15 @@ def mission_fieldwork(quests):
         require(mode in ("S","R","K","D","E","I") and len(set(r[5:8])) == 3, "Ungültige Feldaufgabe")
         seen.add(mission)
     require(seen == set(quests), "Nicht alle Missionen haben vertiefte Feldaufgaben")
+    scans = {(r[1],r[2]) for r in (line.split("|") for line in
+        (RESOURCES/"MissionFieldwork.txt").read_text(encoding="utf-8").splitlines()) if r[3]=="S"}
+    findings = set()
+    for line in (RESOURCES/"FieldworkFindings.txt").read_text(encoding="utf-8").splitlines():
+        r=line.split("|")
+        require(len(r)==10 and all(r) and r[0]=="Q" and (r[1],r[2]) in scans and
+                (r[1],r[2]) not in findings and len(set(r[7:10]))==3, "Ungültiger Feldbefund")
+        findings.add((r[1],r[2]))
+    require(findings==scans, "Scan-Befunde unvollständig")
     return len(seen)
 
 

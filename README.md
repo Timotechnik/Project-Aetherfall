@@ -282,3 +282,9 @@ innerhalb einer Feldaufgabe werden bei Wechsel/Neuladen neu begonnen, wie die
 bisherigen nicht abgeschlossenen Reparatur- und Verteidigungsziele. Die
 Platzierung nutzt lokale Boden-/Kollisionsabfragen. Ein Unity-Playtest und die
 Messung des tatsächlichen Spielzeitgewinns stehen aus.
+
+30 neue Scan-Feldaufgaben enthalten je drei individuell formulierte Belege,
+eine Frage, eine belegte Schlussfolgerung und zwei falsche Alternativen.
+Der bestehende Auswertungsdialog unterstützt auch diese Fälle. Die Position
+der richtigen Antwort variiert. Die 15 ursprünglichen Ermittlungen und ihre
+persistierten Beweis-IDs bleiben unangetastet.

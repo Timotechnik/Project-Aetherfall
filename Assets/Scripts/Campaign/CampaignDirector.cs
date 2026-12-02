@@ -131,6 +131,9 @@ namespace Aetherfall.Campaign
             return entry.mask;
         }
 
+        internal void OpenFieldReview(InvestigationCase file,System.Action onComplete) =>
+            investigationBoard.Open(file,onComplete);
+
         internal void OpenInvestigation(InvestigationCase file, System.Action onComplete)
         {
             if (EvidenceMask(file) == file.FullMask) investigationBoard.Open(file, onComplete);
