@@ -1,0 +1,14 @@
+S|4|Wintergarten|Wintergarten der Delegationen|0|53|H19|Die Oberstadt nutzt den Garten als zivilen Zugang zu ihrer Anhörung. Archiv und Fenstersteg gehören den Bewohnern der angeschlossenen Gebiete.
+V|stadt-passage|0|-11|Mara|Der Weg ins Glashaus|H19
+L|Mara|Am Gartenzaun hängt noch das alte Schild: „Zutritt mit bezahlter Passage“. Wir legen einen zweiten Eingang daneben.
+L|Kaelen|Wer entscheidet am zweiten Eingang?
+L|Mara|Niemand allein. Auf den Listen soll stehen, wer jemanden eingeladen hat. Der Preis gehört dort nicht hin.
+V|stadt-anhörung|-10|4|Stadtschreiberin Lio|Nach der Anhörung|H23
+L|Stadtschreiberin Lio|Das Verhandlungsprotokoll liegt am Fenster. Die erste Seite enthält die Antworten aus Hafen, Werk und Splittergrund in derselben Schriftgröße.
+R|anhoerung|halle|Stadtschreiberin Lio|Die Stühle stehen noch auf beiden Seiten des Tisches. Wenn eine Delegation wiederkommt, braucht niemand einen Sitz freizumachen.
+R|anhoerung|sender|Stadtschreiberin Lio|Der Sender am Fenster bleibt offen. Wer in der Nachtschicht festhängt, kann von seiner Station aus eine Rückfrage stellen.
+L|Stadtschreiberin Lio|Sonst wäre eine Einladung nur ein anderes Wort für Anwesenheitspflicht.
+V|stadt-licht|10|3|Wartungshelferin Esra|Licht über dem Speicher|H22
+L|Wartungshelferin Esra|Früher fiel bei jeder geschlossenen Exportklappe der Gartenstrom aus. Jetzt geht dessen Leitung direkt in den Wohnkreis.
+L|Kaelen|Wie hört man, ob die Trennung hält?
+L|Wartungshelferin Esra|Dort drüben läuft ein Küchenventilator, obwohl die Direktionsanzeige dunkel ist.

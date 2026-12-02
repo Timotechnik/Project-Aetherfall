@@ -8,6 +8,8 @@ namespace Aetherfall.UI
     [DefaultExecutionOrder(-140)]
     public class WorkbenchAndInventoryUI : MonoBehaviour
     {
+        private readonly SettlementDirectory settlements = new SettlementDirectory();
+        private bool showSettlements = true;
         public bool IsOpen { get; private set; }
         private int selectedTab;
         private Vector2 scrollPosition;
@@ -50,11 +52,17 @@ namespace Aetherfall.UI
             else if (selectedTab == 1) DrawLore(x, y, state);
             else if (selectedTab == 2)
             {
-                GUI.Label(new Rect(x + 25, y + 87, 665, 27), $"Tresore {state.vaultsOpened}/3");
-                for (int i = 0; i < 6; i++)
+                if (GUI.Button(new Rect(x + 25, y + 82, 145, 30), "Siedlungen")) showSettlements = true;
+                if (GUI.Button(new Rect(x + 182, y + 82, 145, 30), "Relais und Tresore")) showSettlements = false;
+                if (showSettlements) settlements.Draw(x + 25, y + 128);
+                else
                 {
-                    string status = state.activeRelayIds.Contains(i) ? "synchronisiert" : "offen";
-                    GUI.Label(new Rect(x + 25, y + 125 + i * 31, 660, 26), $"Sektor-Relais {i + 1:00} · {status}");
+                    GUI.Label(new Rect(x + 25, y + 127, 665, 27), $"Tresore {state.vaultsOpened}/3");
+                    for (int i = 0; i < 6; i++)
+                    {
+                        string status = state.activeRelayIds.Contains(i) ? "synchronisiert" : "offen";
+                        GUI.Label(new Rect(x + 25, y + 162 + i * 31, 660, 26), $"Sektor-Relais {i + 1:00} · {status}");
+                    }
                 }
             }
             else GetComponent<CampaignJournal>().Draw(x, y);

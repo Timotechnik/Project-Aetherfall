@@ -52,6 +52,10 @@ namespace Aetherfall.Campaign
         private readonly Dictionary<(string Mission, int Step), DialogueScene> scenes =
             new Dictionary<(string Mission, int Step), DialogueScene>();
         private readonly List<DialogueLine> endings = new List<DialogueLine>();
+        private readonly Dictionary<string, HashSet<string>> flags = new Dictionary<string, HashSet<string>>();
+
+        internal bool RecognizesDecision(string flag, string value) =>
+            flags.TryGetValue(flag, out HashSet<string> values) && values.Contains(value);
 
         internal DialogueScene Get(string mission, int step) =>
             scenes.TryGetValue((mission, step), out DialogueScene scene) ? scene : null;
@@ -113,7 +117,7 @@ namespace Aetherfall.Campaign
                 }
             }
 
-            var flags = new Dictionary<string, HashSet<string>>();
+            var flags = result.flags;
             foreach (DialogueScene scene in result.scenes.Values)
             {
                 if (!scene.Lines.Any(line => line.Flag == null))

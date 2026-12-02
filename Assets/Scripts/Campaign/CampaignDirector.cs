@@ -60,6 +60,12 @@ namespace Aetherfall.Campaign
             if (Instance == this) Instance = null;
         }
 
+        internal void OpenWorldConversation(DialogueScene scene, System.Action finish) =>
+            conversation.Begin(scene, ReadDecision, _ => finish());
+
+        internal bool IsMissionComplete(string missionId) =>
+            Catalog.ById.TryGetValue(missionId, out CampaignMission mission) && IsComplete(mission);
+
         internal int CompletedSteps(CampaignMission mission)
         {
             var progress = Save.missionProgress.Find(item => item.id == mission.Id);

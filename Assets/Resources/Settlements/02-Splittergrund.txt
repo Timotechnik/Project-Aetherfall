@@ -1,0 +1,14 @@
+S|2|Siedlung Splittergrund|Splittergrund am Lastmarkt|0|53|H07|Hier reicht die Lastwinde bis an die Häuser. Die Siedlung sichert ein ziviles Archiv und teilt den Strom des Lifts mit niemandem ohne Beschluss.
+V|bruch-last|0|-11|Yara|Die leere Schale|H07
+L|Yara|Auf der leeren Gegenschale bleibt immer eine Marke liegen. Sie zählt als eine Person beim Rücktransport.
+L|Kaelen|Auch wenn noch niemand oben wartet?
+L|Yara|Darum bleibt sie liegen. Unten entscheidet niemand am Gewicht der Ladung, ob man einen Menschen mitbringt.
+V|bruch-archiv|-10|4|Meret|Lesefenster|N17
+L|Meret|Die Archivwanne ist am öffentlichen Pult angeschlossen. Hier sieht man den ursprünglichen Zeitstempel und die bereinigte Fassung nebeneinander.
+R|meret|name|Meret|Meine Unterschrift steht darunter. Der abgesperrte Teil gehört trotzdem den Menschen, deren Antworten er speichert.
+R|meret|schutz|Meret|Der Name einer Person kann mehr verraten als die Daten selbst. Darum sehe ich vor jeder Freigabe zuerst nach, ob unser Schutzversprechen noch gilt.
+L|Meret|Morgen nimmt eine der geborgenen Schichten das erste Buch selbst in die Hand.
+V|bruch-pflege|10|3|Windenführer Tam|Ladung ohne Pfand|N20
+L|Windenführer Tam|Die letzte Rückbatterie steht auf dem Wagen vor dem Gebäude. Der Lift hat inzwischen seinen eigenen Kreis.
+L|Kaelen|Warum bleibt die Wagenplakette beschriftet?
+L|Windenführer Tam|Damit der nächste Lastmeister sieht, wem die Batterie gehört. Geliehene Zeit steht sonst nie auf der Rechnung.

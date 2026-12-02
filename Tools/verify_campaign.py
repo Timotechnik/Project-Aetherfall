@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Check campaign content and save identifiers without running Unity or starting an export."""
+
+from collections import Counter
+from pathlib import Path
+import math
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+RESOURCES = ROOT / "Assets" / "Resources"
+
+
+def read_rows(folder):
+    for path in sorted((RESOURCES / folder).glob("*.txt")):
+        for index, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if line.strip():
+                yield path.name, index, line.strip().split("|")
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def campaign_content():
+    counts = Counter()
+    sites = {}
+    quests = {}
+    objectives = []
+    previous_main = None
+    chapter = None
+    current = None
+    minutes = 0
+    for name, line, fields in read_rows("Campaign"):
+        kind = fields[0]
+        if kind == "H":
+            chapter = int(fields[1])
+            current = None
+        elif kind == "L":
+            key = chapter, fields[1]
+            require(key not in sites, f"{name}:{line}: doppelter Ort")
+            sites[key] = (fields[2], float(fields[3]), float(fields[4]))
+        elif kind in ("M", "N"):
+            identity = fields[1]
+            require(identity not in quests, f"{name}:{line}: doppelte Mission {identity}")
+            counts[chapter, kind] += 1
+            minutes += int(fields[3])
+            dependencies = fields[4].split(",") if fields[4] else [previous_main] if kind == "M" and previous_main else []
+            current = {"id": identity, "chapter": chapter, "kind": kind, "dependencies": dependencies, "objectives": []}
+            quests[identity] = current
+            if kind == "M":
+                require(dependencies == ([previous_main] if previous_main else []), f"{identity} ist außerhalb der Hauptkette")
+                previous_main = identity
+        else:
+            require(current is not None and kind in "TSRKDEBX", f"{name}:{line}: unbekanntes Missionsziel")
+            key = chapter, fields[1]
+            require(key in sites, f"{name}:{line}: unbekannter Zielort")
+            current["objectives"].append((kind, key))
+            objectives.append((current["id"], kind))
+    require(len(sites) == 45 and len(quests) == 86, "Falsche Anzahl an Orten oder Missionen")
+    require(all(counts[item, "M"] == 6 and counts[item, "N"] == (12 if item == 1 else 11)
+                for item in range(1, 6)), "Falsche Kapitelverteilung")
+    require(minutes == 2100, "Das redaktionelle Zeitbudget beträgt nicht 2.100 Minuten")
+    require(all(len(quest["objectives"]) >= (4 if quest["kind"] == "M" else 2) for quest in quests.values()),
+            "Mission ohne ausreichende Teilziele")
+    require({identity for identity, kind in objectives if kind == "X"} == {"H06", "H12", "H18", "H24", "H30"},
+            "Kapitelhöhepunkte fehlen")
+    require([identity for identity, kind in objectives if kind == "B"] == ["H29"], "Boss fehlt oder hat falschen Standort")
+    done = set()
+    while len(done) < len(quests):
+        layer = {q["id"] for q in quests.values() if q["id"] not in done and set(q["dependencies"]) <= done}
+        require(layer, f"Nicht erreichbare Missionen: {sorted(quests.keys() - done)}")
+        done.update(layer)
+    return quests, sites, len(objectives)
+
+
+def expected_objective(quests, key, kind):
+    quest, number = key
+    steps = quests.get(quest, {}).get("objectives", [])
+    require(0 < number <= len(steps) and steps[number - 1][0] == kind, f"{quest}/{number}: unerwarteter Zieltyp")
+    return steps[number - 1][1]
+
+
+def dialogue_content(quests):
+    conversations = set()
+    choices = {}
+    reactions = set()
+    endings = set()
+    normal_lines = set()
+    for name, line, fields in read_rows("Dialogue"):
+        kind = fields[0]
+        if kind == "D":
+            key = fields[1], int(fields[2])
+            expected_objective(quests, key, "T")
+            require(key not in conversations, f"{name}:{line}: doppeltes Gespräch")
+            conversations.add(key)
+        elif kind == "L":
+            normal_lines.add(key)
+        elif kind == "C":
+            flag, value = fields[1:3]
+            require(value not in choices.get(flag, {}), f"{name}:{line}: doppelte Antwort")
+            choices.setdefault(flag, {})[value] = key
+        elif kind in ("R", "Z"):
+            pair = tuple(fields[1:3])
+            if kind == "R":
+                reactions.add(pair)
+            else:
+                endings.add(pair)
+    require(normal_lines == conversations, "Gespräch ohne unbedingten Einstieg")
+    require(len(choices) == 10 and all(len(options) == 2 and len(set(options.values())) == 1 for options in choices.values()),
+            "Ungültige Entscheidungspaare")
+    selected = {(flag, value) for flag, options in choices.items() for value in options}
+    require(selected == reactions == endings, "Mindestens eine Antwort hat keine spätere Reaktion oder keinen Epilog")
+    return choices, len(conversations)
+
+
+def investigation_content(quests):
+    files = {}
+    for name, line, fields in read_rows("Investigations"):
+        if fields[0] == "I":
+            key = fields[1], int(fields[2])
+            expected_objective(quests, key, "S")
+            require(key not in files, f"{name}:{line}: doppelte Ermittlungsakte")
+            files[key] = (set(), [])
+        elif fields[0] in ("D", "F", "P"):
+            marker = (float(fields[1]), float(fields[2]))
+            require(all(math.isfinite(axis) for axis in marker), f"{name}:{line}: ungültiger Fundort")
+            files[key][0].add(marker)
+        else:
+            require(fields[0] == "A" and fields[1] in ("0", "1"), f"{name}:{line}: ungültiger Befund")
+            files[key][1].append(int(fields[1]))
+    require(len(files) == 15 and all(len(clues) == 3 and len(options) == 3 and sum(options) == 1
+                                     for clues, options in files.values()), "Unvollständige Ermittlungsakte")
+    return len(files)
+
+
+def settlement_content(quests, anchors, choices):
+    chapter_by_name = {(key[0], row[0]): row[1:] for key, row in anchors.items()}
+    site_counts = Counter()
+    visits = set()
+    lines = set()
+    current = None
+    for name, line, fields in read_rows("Settlements"):
+        kind = fields[0]
+        if kind == "S":
+            require(len(fields) == 8, f"{name}:{line}: unvollständiges Siedlungsprofil")
+            chapter = int(fields[1])
+            key = (chapter, fields[2])
+            require(key in chapter_by_name and fields[6] in quests, f"{name}:{line}: ungültige Ortsfreischaltung")
+            base_x, base_z = chapter_by_name[key]
+            x = base_x + float(fields[4])
+            z = base_z + float(fields[5])
+            require(-522 < x < 602 and -250 < z < 600, f"{name}:{line}: Siedlung überschreitet die Weltgrenze")
+            current = None
+        elif kind == "V":
+            require(len(fields) == 7 and fields[5] and fields[6] in quests, f"{name}:{line}: ungültige Begegnung")
+            current = fields[1]
+            require(current not in visits, f"{name}:{line}: wiederverwendete Begegnungs-ID")
+            require(-14 < float(fields[2]) < 14 and -15 < float(fields[3]) < 10, f"{name}:{line}: Person außerhalb des Hofs")
+            visits.add(current)
+            site_counts[chapter] += 1
+        elif kind == "L":
+            require(current is not None and len(fields) == 3, f"{name}:{line}: Dialog ohne Begegnung")
+            lines.add(current)
+        elif kind == "R":
+            require(current is not None and len(fields) == 5 and fields[2] in choices.get(fields[1], {}),
+                    f"{name}:{line}: unbekannte Entscheidungsreaktion")
+        else:
+            raise ValueError(f"{name}:{line}: unbekannter Siedlungseintrag")
+    require(site_counts == Counter({i: 3 for i in range(1, 6)}) and visits == lines, "Siedlungsprofile sind unvollständig")
+    geometry = (ROOT / "Assets/Scripts/Campaign/SettlementArchitecture.cs").read_text(encoding="utf-8")
+    used_ids = set(re.findall(r'"([HN][0-9]{2})"', geometry))
+    require(used_ids and used_ids <= quests.keys(), "Gebäudezustand verwendet unbekannte Mission")
+    return len(site_counts), len(visits)
+
+
+def manual_export_only():
+    workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+    trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
+    triggers = re.findall(r"^  ([a-z_]+):\s*$", trigger_block, flags=re.MULTILINE)
+    require(triggers == ["workflow_dispatch"], f"Unity-Export hat unerwartete Trigger: {triggers}")
+
+
+def main():
+    quests, sites, objectives = campaign_content()
+    choices, conversations = dialogue_content(quests)
+    investigations = investigation_content(quests)
+    settlements, visits = settlement_content(quests, sites, choices)
+    manual_export_only()
+    print(f"{len(quests)} Missionen, {objectives} Teilziele, {len(sites)} Missionsorte")
+    print(f"{conversations} Gespräche, {len(choices)} Entscheidungen, {investigations} Ermittlungen")
+    print(f"{settlements} Siedlungen, {visits} Ortsgespräche")
+    print("Alle Missionsfreischaltungen erreichbar. Unity-Export nur bei manueller Auslösung.")
+    print("Statische Inhaltsprüfung. Unity-Laufzeit und Spielzeit sind separat zu prüfen.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, IndexError, OSError) as exc:
+        print(f"Prüfung fehlgeschlagen: {exc}", file=sys.stderr)
+        sys.exit(1)

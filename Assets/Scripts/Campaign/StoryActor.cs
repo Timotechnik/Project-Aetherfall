@@ -5,7 +5,7 @@ namespace Aetherfall.Campaign
 {
     internal static class StoryActor
     {
-        internal static void Create(Transform parent, string name, Vector3 position)
+        internal static Transform Create(Transform parent, string name, Vector3 position)
         {
             Color clothing = Clothing(name);
             var root = new GameObject(name).transform;
@@ -28,6 +28,7 @@ namespace Aetherfall.Campaign
             if (name == "Imani" || name == "Vex" || name == "Yara")
                 Add(root, PrimitiveType.Cylinder, "Kopfschutz", new Vector3(0, 1.36f, 0),
                     new Vector3(0.43f, 0.10f, 0.43f), clothing * 1.12f);
+            return root;
         }
 
         private static void Add(Transform root, PrimitiveType type, string name, Vector3 offset, Vector3 scale,

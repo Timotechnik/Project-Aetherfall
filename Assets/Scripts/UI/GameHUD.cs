@@ -32,6 +32,8 @@ namespace Aetherfall.UI
 
             var campaign = CampaignDirector.Instance;
             var mission = campaign.TrackedMission;
+            var settlements = SettlementWorld.Instance;
+            string localPrompt = settlements ? settlements.NearbyPrompt : null;
             GUI.Box(new Rect(15, 15, 305, 96), mission == null ? "SEKTOR 09" : campaign.Catalog.Chapters[mission.Chapter]);
             string title = mission?.Title ?? "Hauptgeschichte abgeschlossen";
             GUI.Label(new Rect(24, 39, 289, 20), title);
@@ -52,13 +54,36 @@ namespace Aetherfall.UI
                     GUI.Box(new Rect(marker.x * width - 19f, (1f - marker.y) * height - 19f, 38f, 30f), "◇");
                     GUI.color = color;
                 }
-                string instruction = objective.Prompt ?? campaign.Objective.Instruction;
+                string instruction = localPrompt ?? objective.Prompt ?? campaign.Objective.Instruction;
                 float maxWidth = Mathf.Min(width - 30f, 560);
                 GUI.Box(new Rect((width - maxWidth) / 2f, height * 0.69f, maxWidth, 46), "");
                 GUI.Label(new Rect((width - maxWidth) / 2f + 10, height * 0.69f + 4f, maxWidth - 20f, 38f),
                     instruction, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true });
             }
-            else GUI.Label(new Rect(24, 62, 289, 20), "Im Datapad stehen weitere Nebenmissionen.");
+            else
+            {
+                GUI.Label(new Rect(24, 62, 289, 20), "Im Datapad stehen weitere Nebenmissionen.");
+                if (!string.IsNullOrEmpty(localPrompt))
+                    GUI.Box(new Rect(width / 2f - 230f, height * 0.69f, 460f, 46f), localPrompt);
+            }
+
+            var trackedTown = settlements ? settlements.Tracked : null;
+            if (trackedTown != null)
+            {
+                Vector3 toTown = trackedTown.Center - player.transform.position;
+                float angle = Vector3.SignedAngle(player.transform.forward, Vector3.ProjectOnPlane(toTown, Vector3.up), Vector3.up);
+                string direction = Mathf.Abs(angle) <= 15f ? "voraus" : Mathf.Abs(angle) >= 150f ? "hinter dir" : angle < 0f ? "links" : "rechts";
+                GUI.Box(new Rect(15, 117, 305, 27),
+                    $"{trackedTown.Name} · {Mathf.RoundToInt(toTown.magnitude)} m · {direction}");
+                Vector3 marker = player.playerCamera.WorldToViewportPoint(trackedTown.Center + Vector3.up * 5f);
+                if (marker.z > 18f && marker.z < 300f && marker.x > 0.12f && marker.x < 0.88f && marker.y > 0.15f && marker.y < 0.83f)
+                {
+                    var color = GUI.color;
+                    GUI.color = new Color(0.8f, 1f, 0.72f);
+                    GUI.Box(new Rect(marker.x * width - 18f, (1f - marker.y) * height - 19f, 36f, 30f), "◎");
+                    GUI.color = color;
+                }
+            }
 
             GUI.Box(new Rect(width - 245, 15, 230, 89), "KINETIK-ANZUG");
             GUI.Label(new Rect(width - 235, 39, 220, 20), $"Leben {player.currentHealth:0}/{player.maxHealth:0} · Energie {player.suitEnergy:0} %");
@@ -75,8 +100,9 @@ namespace Aetherfall.UI
             {
                 float bannerWidth = Mathf.Min(width - 36f, 650f);
                 float left = (width - bannerWidth) / 2f;
-                GUI.Box(new Rect(left, 120, bannerWidth, 73), "NACHRICHT");
-                GUI.Label(new Rect(left + 15, 147, bannerWidth - 30, 43), game.ActiveBannerText,
+                float bannerY = trackedTown == null ? 120f : 153f;
+                GUI.Box(new Rect(left, bannerY, bannerWidth, 73), "NACHRICHT");
+                GUI.Label(new Rect(left + 15, bannerY + 27f, bannerWidth - 30, 43), game.ActiveBannerText,
                     new GUIStyle(GUI.skin.label) { wordWrap = true });
             }
             GUI.matrix = previous;

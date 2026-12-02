@@ -1,0 +1,15 @@
+S|5|Atemgarten|Atemgarten am zivilen Ausgang|-6|51|H29|Die zurückgekehrten Anker und Angehörigen teilen hier einen gedeckten Empfang, private Lesebänke und ein öffentliches Beet.
+V|garten-empfang|0|-11|Ankervertreterin Jale|Noch ein Atemzug|H29
+L|Ankervertreterin Jale|Hier draußen spricht niemand durch meinen Anzug. Ich kann die Pause zwischen zwei Fragen endlich selbst machen.
+R|rueckkehr|station|Ankervertreterin Jale|In der Notstation hat Imani jeden Besuch erst mit mir abgesprochen. Drei habe ich abgelehnt. Alle kamen später wieder.
+R|rueckkehr|garten|Ankervertreterin Jale|Das Gartentor stand beim ersten Besuch nur halb offen. Ich wusste, dass ich es von innen selbst bewegen konnte.
+L|Ankervertreterin Jale|Wenn du zum Sender gehst, sag ihnen, dass eine Pause noch keine Absage ist.
+V|garten-stimmen|-10|4|Lyra|Die Lesebank|H30
+L|Lyra|Im alten Register stand zu jeder Stimme ein Schaltbefehl. In unserem Register da drüben stehen die Bedingungen, unter denen jemand gehört werden möchte.
+R|stimmen|gemeinsam|Lyra|Die Lesefassung liegt hier und bei den vier anderen Gemeinden. Die privaten Nachrichten haben einen getrennten Weg.
+R|stimmen|lokal|Lyra|Hier liegt nur der Index. Wenn jemand die eigene Aufnahme zurückruft, reicht ein Anruf in seiner Gemeinde.
+L|Lyra|Die Bank bleibt offen. Ob jemand dort spricht, entscheidet er erst, wenn er Platz genommen hat.
+V|garten-samen|10|3|Selin|Das noch leere Beet|N55
+L|Selin|Wir haben Samen aus allen fünf Kreisen. Das vordere Beet bleibt leer, bis die nächste Familie sich selbst etwas aussucht.
+L|Kaelen|Vielleicht hat sie gar keinen Samen.
+L|Selin|Dann bekommt sie einen von hier. Das Beet heißt nicht Rückkehr, weil man etwas abgeben muss.

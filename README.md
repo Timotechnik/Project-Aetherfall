@@ -79,6 +79,11 @@ Tastatur, Maus oder Touch einen Befund. Unstimmige Deutungen geben einen
 Hinweis und lassen sich erneut prüfen. Ein abgeschlossener Fall bleibt im
 Missionsprotokoll nachlesbar.
 
+Unter **Datapad → Sektoren → Siedlungen** kannst du fünf zivile Orte
+markieren und ihre Gespräche nachlesen. In den Höfen öffnen sich Räume,
+wenn die dazugehörigen Aufgaben gelöst sind. Entscheidungen werden auch
+an der Wasserverteilung, der Anhörung und am Archiv im Atemgarten sichtbar.
+
 Die fünf Kapitelhöhepunkte haben eigene Anlagen mit sichtbaren Zustandsänderungen:
 das Ebbewerk mit Gegengewicht und Hubtor, den Lastaufzug am Glasfall,
 den zivilen Versorgungszug, den Stimmhof mit drei getrennten Freigaben
@@ -95,3 +100,13 @@ Die Schauplätze verwenden prozedurale Geometrie, Dialoge erscheinen als Text.
 Vorhandene Spielstände behalten Ausrüstung, Sammelobjekte und Spielerwerte.
 Der bisherige Sechs-Akte-Fortschritt beginnt mit der neuen Handlung am
 ersten Kapitel, da es dafür keine eindeutige Entsprechung gibt.
+
+
+## Prüfung vor dem Export
+
+`python3 Tools/verify_campaign.py` prüft die Inhaltsverweise, Freischaltungen,
+Entscheidungen, Ermittlungsakten und Siedlungen. In Unity lädt **Aetherfall →
+2. Kampagnendaten prüfen** die Daten über dieselben Klassen wie beim Spielen.
+Für die Laufzeitprüfung dient anschließend der Play-Modus mit einem
+durchgehenden Durchlauf, inklusive Tod, Laden nach Etappen und Wechsel
+zwischen Haupt- und Nebenmission. Währenddessen bleibt der Export manuell.

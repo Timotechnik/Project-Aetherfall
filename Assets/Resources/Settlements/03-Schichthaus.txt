@@ -1,0 +1,14 @@
+S|3|Schichthaus|Schichthof am ehemaligen Werktor|0|53|H13|Der öffentliche Schichthof trennt den Versorgungsraum der Nachtbesatzung von der alten Direktionsleitung.
+V|werk-sirene|0|-11|Bo|Wer die Sirene hört|H13
+L|Bo|Die Sirene hat zwei Hebel. Einer beendet eine Schicht, der andere meldet, dass sich niemand mehr in der Halle befindet.
+L|Kaelen|Helios hat sie immer zusammen betätigt.
+L|Bo|Manchmal bleibt jemand zurück. Ab jetzt darf die Nachtschicht das sagen, ohne offiziell wieder anfangen zu müssen.
+V|werk-umwaerme|-10|4|Imani|Die warme Rückleitung|N30
+L|Imani|Der rote Kreis ist jetzt abgetrennt, der grüne geht zu den Häusern. Im Flur steht eine Karte mit den Stationen, die sich gegenseitig absichern.
+R|filter|depot|Imani|Am Kinderflur war das Zertifikat zuerst da. Die Nachtbesatzung schreibt nun selbst die Zeiten der portablen Filter dazu.
+R|filter|kessel|Imani|Der Kesselgang konnte seine Türen öffnen. Die Kinderstation musste in der Zwischenzeit näher ans Depot rücken.
+L|Imani|Ich will, dass auch dieser Zwischenraum auf der Karte sichtbar bleibt.
+V|werk-abschrift|10|3|Zeichnerin Ada|Wer unterzeichnet|H16
+L|Zeichnerin Ada|Der große Leitungsschalter ist verriegelt. Öffnen können ihn nur die Menschen aus den Häusern und eine Schichtvertretung gemeinsam.
+L|Kaelen|Und falls sie sich nicht einigen?
+L|Zeichnerin Ada|Dann bleibt der zivile Rücklauf an. In einer Stunde kann man noch einmal fragen. Ein kaltes Haus bekommt keine Stunde zurück.

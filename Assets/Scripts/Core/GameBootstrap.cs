@@ -18,7 +18,9 @@ namespace Aetherfall.Core
             var catalog = CampaignCatalog.Load();
             CampaignTerrain.Build(catalog);
             gameObject.AddComponent<WorldGenerator>().GenerateCompleteWorld();
-            gameObject.AddComponent<CampaignDirector>().Initialize(catalog);
+            var director = gameObject.AddComponent<CampaignDirector>();
+            director.Initialize(catalog);
+            gameObject.AddComponent<SettlementWorld>().Initialize(director);
             gameObject.AddComponent<GameHUD>();
             gameObject.AddComponent<CampaignJournal>();
             gameObject.AddComponent<GameExpansionBootstrap>();

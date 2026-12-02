@@ -30,6 +30,8 @@ namespace Aetherfall.Core
     {
         public List<MissionProgress> missionProgress = new List<MissionProgress>();
         public string trackedMissionId = "";
+        public string trackedSettlementId = "";
+        public List<string> settlementVisits = new List<string>();
         public List<StoryDecision> storyDecisions = new List<StoryDecision>();
         public List<InvestigationProgress> investigationProgress = new List<InvestigationProgress>();
         public int deathsCount;
@@ -81,6 +83,7 @@ namespace Aetherfall.Core
                 var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
                 if (data == null) return null;
                 data.missionProgress ??= new List<MissionProgress>();
+                data.settlementVisits ??= new List<string>();
                 data.storyDecisions ??= new List<StoryDecision>();
                 data.investigationProgress ??= new List<InvestigationProgress>();
                 data.investigationProgress.RemoveAll(entry => entry == null || string.IsNullOrEmpty(entry.id));

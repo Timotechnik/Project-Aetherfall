@@ -1,0 +1,15 @@
+S|1|Siedlung Kaimauer|Kaimauer am Pumpendeck|0|53|H01|Zwischen den beiden Wasserhäusern teilen die Hafenfamilien Schichten, medizinische Vorräte und die Nachrichten der Nachtfähre.
+V|hafen-waechter|0|-11|Kesselwart Jori|Der dritte Strich|H01
+L|Kesselwart Jori|Der dritte Strich an der Wand war nie ein Hochwasserstand. Ein Kind hat seine Größe neben die Pegelstandsskala gekratzt.
+L|Kaelen|Warum haben sie ihn nicht überstrichen?
+L|Kesselwart Jori|Wenn die Liste der Vermissten wieder falsch ist, wissen wir wenigstens, dass jemand hier groß geworden ist.
+V|hafen-versorgung|-10|4|Nera|Die erste Leitung|H02
+L|Nera|Du kannst am Pumpendeck beide Leitungen sehen. Die erste Freigabe steht tatsächlich an der Verteilerlampe, daneben die Meldung über die zweite.
+R|wasser|station|Nera|An der Krankenstation blieb das Warmwasser zuerst an. Am Morgen haben die Wartenden den ersten Kanister zu den Zapfstellen getragen.
+R|wasser|brunnen|Nera|Am Brunnen haben die Familien Wasser abgefüllt und zur Station gebracht. Als die zweite Leitung lief, standen sie noch davor.
+L|Kaelen|Wenn jemand kontrollieren will, ob der nächste Bericht stimmt?
+L|Nera|Dann kommt er hierher und liest den Handpegel selbst.
+V|hafen-nacht|10|3|Selin|Das offene Nachtfenster|N11
+L|Selin|Wir haben die rote Warnlampe abgeklemmt. Das andere Licht bleibt am Dach, damit niemand im Dunkeln den Steg verfehlt.
+L|Kaelen|Was bedeutet das Fenster für die Familien?
+L|Selin|Dass man auch einmal unbewacht in den Himmel schauen kann. Morgen hängen wir darunter die zurückgebrachten Briefe auf.
