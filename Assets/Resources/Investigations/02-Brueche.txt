@@ -1,0 +1,21 @@
+I|H08|4|Zehn Sekunden|Welche Zeitfolge wurde im Laborjournal verändert?
+F|-9|-8|Originalton vom Messstand|Rohsignal: „Abbruch jetzt“ um 14:06:51; die Lichtwelle endet bei 14:07:01.
+D|9|-1|Veröffentlichter Laborbericht|Das Journal datiert den Abbruch auf 14:07:05 und bezeichnet ihn als Reaktion auf den bereits eingetretenen Ausfall.
+P|-3|12|Synchronplatte unter der Abdeckung|Die Zeitgeber von Ton und Feldsensor wurden unmittelbar vorher am selben Referenzpuls synchronisiert.
+A|0|Der Tonrekorder lief unabhängig zehn Sekunden vor.|Die Synchronplatte weist aus, dass beide Messgeräte denselben Referenzpuls verwendeten.
+A|1|Der Abbruchbefehl lag vor dem Ausfall; der Bericht verlegt ihn danach.|Die Rohaufnahme enthält genaue Zeiten und ist an die Anlage gekoppelt. Der veröffentlichte Ablauf widerspricht ihr.
+A|0|Der Bericht unterscheidet lediglich zwischen Schicht- und Ortszeit.|Eine Zeitzonendifferenz verschiebt beide Zeiten gleich und kehrt ihre zeitliche Reihenfolge nicht um.
+I|H11|1|Unter der Trägerwelle|Welcher Bestandteil des Störsignals ist der Hilferuf?
+F|-8|-5|Breitbandmessung|Die lauteste Welle sitzt starr auf Träger 4. In kurzen Pausen erscheint ein sich wiederholender Ton auf Kanal 7.
+D|10|-2|Alte Rufzeichenkarte|Die unterste Liftschicht meldet sich im Störfall über Kanal 7 mit zwei kurzen und einem langen Impuls.
+P|-1|12|Geöffneter Lastsender|Der große Träger stammt aus der Sicherungsanlage. Unter dem Deckel ist sein herstellerseitiges, starres Testmuster aufgedruckt.
+A|0|Der starre Träger 4 ist selbst der Notruf.|Träger 4 hat das identische Muster wie die Sicherungsanlage. Der Notruf benutzt eine wechselnde Rufzeichenfolge.
+A|0|Die beiden Signale kommen vom gleichen Sender.|Die Liftschicht hat Kanal 7 als Notsender registriert. Träger 4 wird von der Hauptanlage erzeugt.
+A|1|Die Impulse auf Kanal 7 stammen von der Liftschicht.|Kanal, Rufzeichen und die Pausen im Störsignal stimmen mit der Rufzeichenkarte überein.
+I|N19|1|Eine Schicht zu viel|Wer war am Träger, als die Störung auftrat?
+D|-9|-7|Mechanisches Schichtbuch|Um 01:45 Uhr übergab der entlassene Kollege den Arbeitsplatz an die freigegebene Ferienvertretung.
+F|8|-2|Kontrollstreifen der Trägerwinde|Der Störkontakt fiel um 02:23 Uhr aus. Seit 01:47 Uhr ist ein Ausweis der Vertretung am Bedienpult registriert.
+D|1|12|Quittung für den Werksschlüssel|Die Wache nahm den ursprünglichen Schlüssel um 01:48 Uhr zurück und quittierte die Übergabe.
+A|1|Der entlassene Kollege hatte die Schicht bereits abgegeben.|Schichtbuch, Zugangskennung und Schlüsselquittung belegen die Übergabe vor der Störung.
+A|0|Die Übergabe geschah erst nach dem Störkontakt.|Alle dokumentierten Übergaben liegen vor 02:23 Uhr.
+A|0|Beide hatten zum Zeitpunkt der Störung Zugang.|Der Schlüssel des ursprünglichen Schichtinhabers war zurückgegeben. Das Pult registriert nur die Vertretung.

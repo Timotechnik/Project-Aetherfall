@@ -1,0 +1,21 @@
+I|H26|1|Die verschobenen Namen|Welche Änderung erklärt die Abweichung von Merets Liste?
+D|-9|-8|Merets Abschrift|Drei Anker stehen am Ende ihrer Liste als A-19, A-20 und A-21. Die drei Namen sind einzeln bestätigt.
+F|9|-2|Aktuelle Zuordnung der Halterungen|Die Namen stehen in der technischen Liste, aber jeweils an der vorherigen Halterung im selben Kreis.
+P|0|14|Servicekarte unter der Ersatzplatte|Nach dem Defekt von A-18 wurden A-19 bis A-21 jeweils eine Position nach links versetzt, ohne die Personeneinträge zu ersetzen.
+A|0|Die drei Menschen wurden aus der Anlage entfernt.|Die technische Liste führt alle drei Namen weiterhin im selben Kreis.
+A|1|Die drei Zuordnungen wurden nach dem Ausfall von A-18 versetzt.|Der Schichtvermerk erklärt alle Abweichungen. Die Retter können die richtigen Halterungen öffnen.
+A|0|Alle Nummern des gesamten Ankerkreises wurden neu vergeben.|Die Servicekarte nennt nur A-19 bis A-21 und bestätigt die anderen Zuordnungen.
+I|H29|2|Ein Register ohne Kern|Welche Versorgung hält die Ankeraufnahmen beim Abschalten verfügbar?
+F|-10|-7|Messung am Registeranschluss|Der Strom am Nebenregister bleibt stabil, als die Kernversorgung zu Prüfzwecken kurz getrennt wird.
+P|8|-1|Kanalplan hinter dem Kabeldeckel|Der Registeranschluss R-02 führt in den Rettungsstollen und besitzt keine Verbindung zum zentralen Archon-Schalter.
+D|1|13|Quittung der Rettungsstation|Die Schicht im Stollen bestätigt R-02 als Teil des eigenen versiegelten Hilfskreises.
+A|1|Der Rettungsstollen versorgt das Nebenregister getrennt.|Kanalplan, Stationsquittung und beobachtete Messung bestätigen die unabhängige Versorgung.
+A|0|Der zentrale Archon-Schalter muss für das Register anbleiben.|Bei der Testtrennung blieb das Register versorgt. R-02 führt am Hauptschalter vorbei.
+A|0|Das Nebenregister überlebt nur durch seine eingebauten Batterien.|Die Rettungsstation hat die externe Versorgung R-02 bestätigt.
+I|N54|1|Öffentliches Wort, privater Brief|Wie lassen sich die beiden Arten von Aufnahmen unterscheiden?
+F|-9|-6|Entschlüsselter Registerindex|Einträge mit Siegel P enthalten private Antworten. Einträge mit Siegel Z können als Zeugnis freigegeben werden.
+D|10|-3|Einwilligungsprotokoll der Anker|Das Protokoll kennt drei Einwilligungen, alle für markierte Z-Einträge. Es enthält keine Freigabe privater Antworten.
+P|0|11|Kassette der ursprünglichen Aufnahmen|P und Z wurden auf getrennten Spuren gespeichert. Beide Spuren tragen unveränderte Prüfsummen.
+A|0|Sämtliche Z-Einträge dürfen ohne weitere Auswahl veröffentlicht werden.|Das Protokoll erlaubt nur drei konkret markierte Z-Einträge.
+A|0|Auch P-Einträge werden durch allgemeine Zeugeneinwilligung öffentlich.|Private P-Spuren sind getrennt und besitzen keine Freigabe.
+A|1|Nur ausdrücklich freigegebene Z-Einträge gehören ins öffentliche Archiv.|Zeichnung, Protokoll und getrennte Spuren lassen eine prüfbare Auswahl zu.

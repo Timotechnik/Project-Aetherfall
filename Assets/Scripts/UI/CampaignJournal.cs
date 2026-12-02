@@ -83,11 +83,12 @@ namespace Aetherfall.UI
             {
                 var entries = mission.Objectives.Select((objective, index) =>
                 {
-                    if (index >= steps) return "• " + objective.Instruction;
+                    string evidence = GetEvidence(campaign, mission, index, index < steps);
+                    if (index >= steps) return "• " + objective.Instruction + evidence;
                     var scene = campaign.Dialogues.Get(mission.Id, index);
                     var answer = scene?.Choices.FirstOrDefault(choice => campaign.ReadDecision(choice.Flag) == choice.Value);
                     string record = answer == null ? "" : "\nEntscheidung: " + answer.Label;
-                    return "✓ " + objective.Instruction + "\n" + objective.Result + record;
+                    return "✓ " + objective.Instruction + "\n" + objective.Result + record + evidence;
                 });
                 body += "\n\n" + string.Join("\n\n", entries);
             }
@@ -116,6 +117,21 @@ namespace Aetherfall.UI
             var main = campaign.CurrentMain();
             if (main != null && campaign.TrackedMission != main &&
                 GUI.Button(new Rect(x + 193, y + 220, 192, 32), "Zur Hauptgeschichte")) campaign.Select(main);
+        }
+
+        private static string GetEvidence(CampaignDirector campaign, CampaignMission mission, int index, bool resolved)
+        {
+            var file = campaign.Investigations.Get(mission.Id, index);
+            if (file == null) return "";
+            int mask = campaign.EvidenceMask(file);
+            if (mask == 0) return "";
+            string report = "\nAkte: " + file.Title;
+            for (int i = 0; i < file.Clues.Count; i++)
+                if ((mask & (1 << i)) != 0)
+                    report += "\n• " + file.Clues[i].Title + " · " + file.Clues[i].Text;
+            if (resolved && mask == file.FullMask)
+                report += "\nBefund: " + file.Conclusions.First(conclusion => conclusion.Correct).Text;
+            return report;
         }
 
         private void ResetSelection()

@@ -9,7 +9,7 @@ namespace Aetherfall.UI
     internal sealed class CampaignConversation : MonoBehaviour
     {
         internal static bool IsOpen => active && active.scene != null;
-        internal static bool ConsumesInput => IsOpen || lastClosedFrame == Time.frameCount;
+        internal static bool ConsumesInput => IsOpen || lastClosedFrame == Time.frameCount || InvestigationBoard.ConsumesInput;
         private static CampaignConversation active;
         private static int lastClosedFrame = -1;
         private DialogueScene scene;
@@ -21,7 +21,7 @@ namespace Aetherfall.UI
 
         internal void Begin(DialogueScene dialogue, Func<string, string> read, Action<DialogueChoice> onCompleted)
         {
-            if (IsOpen) return;
+            if (ConsumesInput) return;
             scene = dialogue;
             lines = dialogue.Lines.Where(line => line.Flag == null || read(line.Flag) == line.Value).ToList();
             completed = onCompleted;

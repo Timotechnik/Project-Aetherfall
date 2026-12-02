@@ -37,6 +37,7 @@ namespace Aetherfall.Campaign
         private bool retired;
         private ChapterLandmark landmark;
         private DialogueScene dialogue;
+        private InvestigationObjective investigation;
         private static readonly Color Amber = new Color(0.95f, 0.60f, 0.16f);
         private static readonly Color Cyan = new Color(0.18f, 0.88f, 0.92f);
 
@@ -45,6 +46,8 @@ namespace Aetherfall.Campaign
             get
             {
                 if (landmark != null) return landmark.Marker;
+                if (investigation != null && PlayerController.Instance)
+                    return investigation.Marker(PlayerController.Instance.transform.position);
                 if (escortMoving || cargo && glove && glove.HeldBody == cargo) return destination;
                 if (cargo) return cargo.position;
                 if (objective?.Kind == ObjectiveKind.Repair && mission.IsMain && !powered)
@@ -75,6 +78,12 @@ namespace Aetherfall.Campaign
                     else StoryActor.Create(transform, dialogue.PrimarySpeaker, station);
                     break;
                 case ObjectiveKind.Scan:
+                    var caseFile = director.Investigations.Get(mission.Id, index);
+                    if (caseFile != null)
+                    {
+                        investigation = new InvestigationObjective(director, caseFile, step.Site.Position, transform);
+                        break;
+                    }
                     scanSamples = mission.IsMain ? 2 : 1;
                     if (scanSamples == 2)
                     {
@@ -150,6 +159,11 @@ namespace Aetherfall.Campaign
             var player = PlayerController.Instance;
             var input = GameInput.Current;
             if (retired || CampaignConversation.ConsumesInput || !player || !input || !GameManager.Instance.HasStarted || Time.timeScale == 0f || player.currentHealth <= 0f) return;
+            if (investigation != null)
+            {
+                Prompt = investigation.Update(player, input, Finish);
+                return;
+            }
             Vector3 position = player.transform.position;
 
             switch (objective.Kind)
@@ -323,6 +337,7 @@ namespace Aetherfall.Campaign
         internal void Retire()
         {
             retired = true;
+            investigation?.Retire(glove);
             if (landmark != null && !landmark.Complete) landmark.Restore(false);
             if (cargo && glove && glove.HeldBody == cargo) glove.ReleaseObject(false);
             gameObject.SetActive(false);

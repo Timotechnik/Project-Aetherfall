@@ -1,0 +1,21 @@
+I|H15|1|Der alte Schlüssel|Wessen Signatur wurde für den Zugriff benutzt?
+F|-10|-6|Zugriffsprotokoll des Ratskastens|Die Buchung wurde mit dem Funkerschlüssel 17A geändert. Der Zugriff geschah am zivilen Einlieferungspult.
+D|10|-2|Ältere Schlüsselbestandsliste|17A war ein alter Leitungsschlüssel. Die aktuelle Sprecherin Lyra besitzt die jüngere Reihe 29.
+P|0|12|Quittung unter dem Lesekasten|Die Rückgabekarte für 17A steht noch als offen auf Tareks Namen. Das Feld „Vertretung“ ist leer.
+A|0|Lyra signierte den Zugriff mit ihrer aktuellen Kennung.|Lyras Reihe lautet 29; das Protokoll zeigt 17A.
+A|1|Tareks alter Leitungsschlüssel wurde verwendet.|Die Kennung passt zu Tareks offenem Ausgabeeintrag. Der Schlüssel beweist noch nicht, wer ihn am Pult hielt.
+A|0|Der Zugriff erfolgte ohne gültigen Schlüssel.|Die Signatur 17A wurde vom Pult akzeptiert und im Ratskasten protokolliert.
+I|H17|1|Der zweite Eingang|Was befindet sich hinter dem verdeckten Seitentor?
+D|-9|-8|Alte Gebäudeskizze|Der Seitengang endet auf der Rückseite des Treffpunkts; er ist nicht mit der normalen Besucherregistratur verbunden.
+P|9|-1|Rückwand des umgebauten Lesers|Auf der Innenseite ist „Gefangenenannahme“ eingeprägt. Die jüngste Auftragspalette trägt das gestrige Datum.
+F|1|12|Fernlog des Torantriebs|Von der Besucherkarte wird kein Signal akzeptiert. Der Antrieb nutzt nur den Direktionstransport-Takt.
+A|0|Ein öffentlicher Ausgang für die Anhörung.|Die Besucherkarte wird abgewiesen. Die Pläne führen auch nicht zur Besucherregistratur.
+A|0|Ein dauerhaft stillgelegter Wartungsschacht.|Das Fernlog ist aktiv und die Lesereinheit wurde am Vortag umgebaut.
+A|1|Ein verdeckter Gefangeneneinlass hinter dem Treffpunkt.|Prägung, Plan und Transporttakt weisen auf einen aktiven Gefangeneneinlass hin.
+I|N27|1|Wessen Pfand|Wie lassen sich die eingezogenen Gegenstände zuordnen?
+D|-8|-6|Liste der ausgegebenen Filter|Neben jedem Pfand wurde eine Nummer mit Präfix P eingetragen, unabhängig vom Preis des Filters.
+F|9|-3|Auszug aus der Personalregistratur|Die Kennungen mit P gehören zu den Inhaftierten, nicht zu Händlern oder Lieferanten.
+P|0|12|Ablagefach des Händlers|Das Fach am Pfandbrett wiederholt die Nummern genau in der Reihenfolge des Ausgabebuchs.
+A|0|Die Zahlen sind bloß Preisangaben.|Der Filterpreis steht in einer eigenen Spalte und die P-Kennungen tauchen in der Personalregistratur auf.
+A|1|Über die Personalnummern können die Pfänder zugeordnet werden.|Die Namensliste und die geordneten Ablagefächer ergeben eine nachvollziehbare Rückgabe.
+A|0|Die Nummern identifizieren nur Lieferanten.|Der Registraturauszug ordnet sie ausdrücklich den Gefangenen zu.

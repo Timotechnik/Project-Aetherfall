@@ -12,7 +12,9 @@ namespace Aetherfall.Campaign
         public static CampaignDirector Instance { get; private set; }
         internal CampaignCatalog Catalog { get; private set; }
         internal CampaignDialogues Dialogues { get; private set; }
+        internal InvestigationCatalog Investigations { get; private set; }
         private CampaignConversation conversation;
+        private InvestigationBoard investigationBoard;
         internal CampaignMission TrackedMission { get; private set; }
         internal CampaignObjective Objective { get; private set; }
         internal CampaignObjectiveRuntime SceneObjective { get; private set; }
@@ -26,6 +28,8 @@ namespace Aetherfall.Campaign
             Catalog = catalog;
             Dialogues = CampaignDialogues.Load(catalog);
             conversation = gameObject.AddComponent<CampaignConversation>();
+            Investigations = InvestigationCatalog.Load(catalog);
+            investigationBoard = gameObject.AddComponent<InvestigationBoard>();
             var progress = Save.missionProgress;
             progress.RemoveAll(entry => entry == null || string.IsNullOrEmpty(entry.id) ||
                 !Catalog.ById.ContainsKey(entry.id));
@@ -99,6 +103,30 @@ namespace Aetherfall.Campaign
         {
             if (TrackedMission != null && TrackedStep == 0)
                 GameManager.Instance.ShowStoryBanner(TrackedMission.Briefing, 12f);
+        }
+
+        internal int EvidenceMask(InvestigationCase file)
+        {
+            var entry = Save.investigationProgress.Find(item => item.id == file.Key);
+            return (entry?.mask ?? 0) & file.FullMask;
+        }
+
+        internal int CollectEvidence(InvestigationCase file, int index)
+        {
+            var entry = Save.investigationProgress.Find(item => item.id == file.Key);
+            if (entry == null)
+            {
+                entry = new InvestigationProgress { id = file.Key };
+                Save.investigationProgress.Add(entry);
+            }
+            entry.mask = (entry.mask | (1 << index)) & file.FullMask;
+            GameManager.Instance.SaveProgress();
+            return entry.mask;
+        }
+
+        internal void OpenInvestigation(InvestigationCase file, System.Action onComplete)
+        {
+            if (EvidenceMask(file) == file.FullMask) investigationBoard.Open(file, onComplete);
         }
 
         internal string ReadDecision(string flag) => Save.storyDecisions.Find(decision => decision.id == flag)?.value;

@@ -19,11 +19,19 @@ namespace Aetherfall.Core
     }
 
     [System.Serializable]
+    public sealed class InvestigationProgress
+    {
+        public string id;
+        public int mask;
+    }
+
+    [System.Serializable]
     public class SaveData
     {
         public List<MissionProgress> missionProgress = new List<MissionProgress>();
         public string trackedMissionId = "";
         public List<StoryDecision> storyDecisions = new List<StoryDecision>();
+        public List<InvestigationProgress> investigationProgress = new List<InvestigationProgress>();
         public int deathsCount;
         public float playTimeSeconds;
         public int loreCollected;
@@ -74,6 +82,8 @@ namespace Aetherfall.Core
                 if (data == null) return null;
                 data.missionProgress ??= new List<MissionProgress>();
                 data.storyDecisions ??= new List<StoryDecision>();
+                data.investigationProgress ??= new List<InvestigationProgress>();
+                data.investigationProgress.RemoveAll(entry => entry == null || string.IsNullOrEmpty(entry.id));
                 data.storyDecisions.RemoveAll(decision => decision == null || string.IsNullOrEmpty(decision.id) ||
                     string.IsNullOrEmpty(decision.value));
                 if (data.missionProgress.Count == 0)

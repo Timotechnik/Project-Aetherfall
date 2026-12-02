@@ -72,6 +72,13 @@ gespeichert. Spätere Figuren reagieren darauf. Der Epilog und das Datapad
 halten die Folgen fest. Bereits abgeschlossene Ziele erhalten bei älteren
 Spielständen keine rückwirkend gewählten Antworten.
 
+In 15 Ermittlungen sammelst du je drei Belege, darunter Mitschnitte,
+Schriftstücke und verdeckte Fundstücke. Das Datapad sichert jede gefundene
+Spur. Am Auswertungspult stellst du die Belege gegenüber und wählst per
+Tastatur, Maus oder Touch einen Befund. Unstimmige Deutungen geben einen
+Hinweis und lassen sich erneut prüfen. Ein abgeschlossener Fall bleibt im
+Missionsprotokoll nachlesbar.
+
 Die fünf Kapitelhöhepunkte haben eigene Anlagen mit sichtbaren Zustandsänderungen:
 das Ebbewerk mit Gegengewicht und Hubtor, den Lastaufzug am Glasfall,
 den zivilen Versorgungszug, den Stimmhof mit drei getrennten Freigaben

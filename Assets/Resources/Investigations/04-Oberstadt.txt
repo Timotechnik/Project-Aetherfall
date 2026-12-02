@@ -1,0 +1,21 @@
+I|H20|1|Verlust oder Leitung|Wo endet die angeblich verlorene Abgabe der Oberstadt?
+D|-9|-7|Bilanz vor dem Umbau|In der alten Bilanz lagen die gewöhnlichen Windverluste bei acht Einheiten. Die heutige Abrechnung gibt 49 an.
+F|8|-3|Abnahmemessung in der Stadtmauer|Der Außenverlust beträgt weiterhin acht. Der Rest fließt mit 41 Einheiten in einen gleichmäßig belasteten Kabelstrang.
+P|-2|13|Schublade des Netzverteilers|Der betroffene Strang ist mit M-04 markiert. Der zugehörige Verteilerplan weist M-04 dem Monolithen zu.
+A|1|Die zusätzliche Abgabe wird gezielt zum Monolithen geleitet.|Messung und Verteilerplan erklären alle 41 zusätzlichen Einheiten. Es handelt sich um eine Exportlast.
+A|0|Ein stärkerer Wind verursacht die gesamte Mehrlast.|Die Außenmessung liegt weiterhin bei acht Einheiten. Der Rest fließt in einen Kabelstrang.
+A|0|Die Wohnblocks entnehmen den gesamten fehlenden Strom.|Der Verteilerplan identifiziert M-04 als Leitung zum Monolithen.
+I|H24|1|Der alte Zutritt|Mit welcher Berechtigung gelangt Vex weiterhin ans Tor?
+D|-9|-6|Alte Dienstordnung am Direktionsleser|Die Direktionskennung gestattet Bediensteten den Durchgang, solange der Amtsstempel gültig bleibt.
+F|9|-2|Leseprotokoll vom Tor|Vex wurde zuletzt als Bediensteter mit der Kennung D-06 registriert, ohne zivile Gegenzeichnung.
+P|0|13|Ausgebautes Registerfach|D-06 steht im alten Amtsverzeichnis. In der neuen Liste des Zivilrats taucht die Kennung nicht auf.
+A|0|Vex hat eine der drei zivilen Stimmen erhalten.|D-06 steht ausschließlich im alten Amtsverzeichnis.
+A|0|Vex wurde durch eine manuell offen gelassene Tür registriert.|Der Vorgang enthält einen gültig angenommenen Amtsstempel.
+A|1|Vex benutzt den weiterhin akzeptierten Direktionszugang.|Dienstordnung und Leseprotokoll bestätigen die alte Kennung. Der Rat muss den neuen Schlüsselbund getrennt einrichten.
+I|N39|2|Wohnrecht und Verantwortung|Welche Aussage trägt die Dokumentation zu dem abgegebenen Pass?
+D|-8|-7|Passbeleg mit Tareks Stempel|Das Eintrittsdokument stammt aus Tareks Sonderkontingent und wurde direkt der Familie zugeordnet.
+F|9|-2|Eintrag im Wohnregister|Die Familie hat eine reguläre Wohnzuteilung, die unabhängig vom Vorhandensein des Eintrittspasses eingetragen wurde.
+D|1|11|Anhang der Ratsordnung|Die Abgabe eines Sonderpasses ändert keinen Wohnregistereintrag. Der Vorgang bleibt aber im Prüfarchiv erhalten.
+A|0|Die Familie verliert durch Rückgabe sofort das Wohnrecht.|Der Wohnregistereintrag ist eigenständig und wird laut Ratsordnung nicht geändert.
+A|1|Der Pass bleibt Beweismittel, das Wohnrecht bleibt bestehen.|Die Herkunft des Passes ist belegt. Die getrennte Wohnzuteilung schützt die Familie.
+A|0|Der Pass war regulär und liefert keinen Beleg zu Tarek.|Tareks Stempel und der Sonderkontingenteintrag weisen auf seine Beteiligung hin.

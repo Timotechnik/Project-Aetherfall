@@ -1,0 +1,21 @@
+I|H02|2|Die Leitung, die es nicht geben sollte|Welche Leitung zieht den Druck vom öffentlichen Verteiler ab?
+D|-7|-8|Neras Sollwertblatt|Das öffentliche Netz braucht 3,2 bar am Verteiler. Vor der Umschaltung liegen 3,8 bar am Einlauf an.
+P|8|-1|Beschriftung hinter Filterkasten|Die Westleitung trägt den Vermerk „privater Abgang“. Die beiden zivilen Abgänge sind mit Nord und Ost markiert.
+F|-4|12|Druckspur des Umleitkreises|Als die Westleitung einmal kurz geschlossen war, stieg der Druck am öffentlichen Verteiler sofort wieder auf 3,2 bar.
+A|0|Der Einlauf liefert generell zu wenig Druck.|Am Einlauf wurden 3,8 bar gemessen. Damit ist der Einlauf als Ursache ausgeschlossen.
+A|1|Die private Westleitung nimmt dem öffentlichen Verteiler den Druck.|Die Verbindung ist belegt. Nera kann den öffentlichen Kreis öffnen, ohne die zivilen Abgänge zu sperren.
+A|0|Die Krankenstation verbraucht zu viel Wasser.|Die Krankenstation hängt am östlichen Zivilabgang. Die Aufzeichnung zeigt eine Änderung beim Schließen der Westleitung.
+I|H03|2|Die Fahrt nach der letzten Glocke|Welche Fahrt belegt eine zweite Evakuierung?
+F|-11|-7|Ende der offiziellen Evakuierung|Das Funkregister setzt das offizielle Ende auf 22:10 Uhr und markiert danach nur Wartungsfahrten.
+D|9|-4|Ziviles Fahrtenbuch|Um 22:36 Uhr verließ eine Fähre unter dem Tarnruf „Leerkahn“ den Hafen. Das Gewicht entspricht keiner Leerfahrt.
+P|0|13|Quittung unter dem Frachtdeckel|Die Last am Poller wurde mit 31 Personen und einer Funkerin quittiert. Der Zeitstempel lautet 22:36 Uhr.
+A|1|Der „Leerkahn“ beförderte um 22:36 Uhr Menschen nach dem offiziellen Ende.|Zeit, Tarnruf und Passagierquittung stimmen überein. Selin kann die zweite Evakuierung belegen.
+A|0|Die verzeichnete letzte Fähre um 22:10 Uhr hielt nur kurz am Poller.|Das zweite Register zeigt eine spätere Abfahrt. Die 32 Personen sind um 22:36 Uhr quittiert.
+A|0|Ein leerer Wartungskahn wurde fälschlich als Fähre bezeichnet.|Der Pollerbeleg nennt 31 Personen und eine Funkerin. Er widerspricht einer Leerfahrt.
+I|N02|2|Ivos letzte Schicht|Was tat Ivo nach dem Evakuierungsalarm?
+D|-8|-5|Wärterausweis|Personalnummer 407 gehört Ivo. Der Ausweis trägt keine Abmeldung vor Alarmbeginn.
+F|9|-2|Meldung vom zweiten Rettungssteg|Der handgeschaltete Bericht um 22:42 Uhr ist mit 407 gezeichnet: „Zweiter Kahn hat freie Fahrt.“
+P|-2|11|Haken am Wartungsseil|Das Seil trägt den Rettungsknoten und die frische Markierung 407. Sein Zugang liegt am zweiten Rettungssteg.
+A|0|Ivo beendete die Schicht vor dem Alarm.|Seine Kennung steht auf einer nach dem Alarm aufgegebenen Meldung und am Rettungsseil.
+A|0|Ivo war Passagier des zweiten Kahns.|Die Meldung wurde am landseitigen Bedienpult bestätigt. Sie belegt seine Arbeit am Steg.
+A|1|Ivo hielt nach dem Alarm den zweiten Rettungssteg offen.|Seine Nummer, der Schaltort und das markierte Seil belegen den Einsatz am Steg.

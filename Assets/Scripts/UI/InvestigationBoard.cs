@@ -1,0 +1,117 @@
+using System;
+using Aetherfall.Campaign;
+using UnityEngine;
+
+namespace Aetherfall.UI
+{
+    internal sealed class InvestigationBoard : MonoBehaviour
+    {
+        internal static bool ConsumesInput => active && active.file != null || lastClosedFrame == Time.frameCount;
+        private static InvestigationBoard active;
+        private static int lastClosedFrame = -1;
+        private InvestigationCase file;
+        private EvidenceConclusion selected;
+        private Action onComplete;
+        private Vector2 notesScroll;
+        private int openedFrame;
+
+        internal void Open(InvestigationCase investigation, Action completed)
+        {
+            if (ConsumesInput || CampaignConversation.IsOpen) return;
+            active = this;
+            file = investigation;
+            onComplete = completed;
+            selected = null;
+            notesScroll = Vector2.zero;
+            openedFrame = Time.frameCount;
+            MainMenuAndPauseUI.SetOverlayState(true);
+        }
+
+        private void Update()
+        {
+            if (file == null || openedFrame == Time.frameCount || Application.isMobilePlatform) return;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Close(false);
+                return;
+            }
+            if (selected == null)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1)) Select(0);
+                if (Input.GetKeyDown(KeyCode.Alpha2)) Select(1);
+                if (Input.GetKeyDown(KeyCode.Alpha3)) Select(2);
+            }
+            else if (Input.GetKeyDown(KeyCode.Return))
+                Confirm();
+        }
+
+        private void Select(int index) => selected = file.Conclusions[index];
+
+        private void Confirm()
+        {
+            if (selected.Correct) Close(true);
+            else selected = null;
+        }
+
+        private void Close(bool solved)
+        {
+            var action = onComplete;
+            onComplete = null;
+            active = null;
+            file = null;
+            selected = null;
+            lastClosedFrame = Time.frameCount;
+            MainMenuAndPauseUI.SetOverlayState(false);
+            if (solved) action?.Invoke();
+        }
+
+        private void OnDestroy()
+        {
+            if (active == this)
+            {
+                active = null;
+                MainMenuAndPauseUI.SetOverlayState(false);
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (file == null) return;
+            float scale = Mathf.Min(Screen.width / 890f, Screen.height / 465f);
+            float x = (Screen.width / scale - 820f) * 0.5f;
+            float y = (Screen.height / scale - 430f) * 0.5f;
+            GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
+            Matrix4x4 previous = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+            GUI.Box(new Rect(x, y, 820f, 430f), file.Title);
+            var label = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 14 };
+            var button = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 14 };
+            GUI.Label(new Rect(x + 24f, y + 38f, 329f, 38f), "Gesicherte Belege", label);
+            GUI.Label(new Rect(x + 397f, y + 38f, 398f, 57f), file.Question, label);
+            string notes = "";
+            for (int i = 0; i < file.Clues.Count; i++)
+                notes += $"{i + 1}. {file.Clues[i].Title}\n{file.Clues[i].Text}\n\n";
+            float notesHeight = label.CalcHeight(new GUIContent(notes), 338f);
+            notesScroll = GUI.BeginScrollView(new Rect(x + 23f, y + 75f, 358f, 290f), notesScroll,
+                new Rect(0f, 0f, 339f, Mathf.Max(290f, notesHeight)));
+            GUI.Label(new Rect(0f, 0f, 338f, notesHeight), notes, label);
+            GUI.EndScrollView();
+
+            if (selected == null)
+            {
+                for (int i = 0; i < file.Conclusions.Count; i++)
+                    if (GUI.Button(new Rect(x + 400f, y + 106f + i * 70f, 395f, 60f),
+                        $"{i + 1}. {file.Conclusions[i].Text}", button)) Select(i);
+            }
+            else
+            {
+                GUI.Label(new Rect(x + 399f, y + 104f, 392f, 136f), selected.Feedback, label);
+                if (GUI.Button(new Rect(x + 400f, y + 253f, 395f, 49f),
+                    selected.Correct ? "Befund ins Datapad übernehmen" : "Belege erneut vergleichen", button))
+                    Confirm();
+            }
+            if (file != null && GUI.Button(new Rect(x + 24f, y + 382f, 170f, 31f), "Schließen", button)) Close(false);
+            GUI.matrix = previous;
+        }
+    }
+}
