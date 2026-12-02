@@ -153,3 +153,8 @@ vor dem Fund. Im Datapad unter Lore → Feldarchive stehen die gefundenen
 Texte; danach erscheint ein cyanfarbener Punkt auf der Weltkarte.
 Die Funde werden separat gespeichert, alte Logs und Missionsfortschritt
 bleiben kompatibel. Ein neuer Spielstand setzt die Archive zurück.
+
+Von den 30 Feldarchiven liegen zehn zwischen den Außenorten, mindestens
+100 Meter von jedem Missionsort entfernt. Alle Funde liegen abseits der
+Atlasrouten. So gibt es auf längeren Erkundungswegen auch unabhängige
+Entdeckungen statt ausschließlich Ziele direkt am nächsten Schauplatz.

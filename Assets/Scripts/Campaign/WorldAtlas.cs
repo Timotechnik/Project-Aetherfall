@@ -113,6 +113,7 @@ namespace Aetherfall.Campaign
             float t = Mathf.Clamp01(Vector2.Dot(q-a,d)/d.sqrMagnitude);
             return Vector2.Distance(q,a+d*t);
         }
+        private static readonly float[] ReliefHeights = { 7f,25f,11f,17f,15f };
         private float Relief(float x,float z,out Color color,out int c)
         {
             Vector2 p = new Vector2(x,z);
@@ -138,8 +139,7 @@ namespace Aetherfall.Campaign
                 clearance = Mathf.Min(clearance,Mathf.Clamp01((DistanceToRoute(p,route)-26f)/34f));
             float n = Mathf.PerlinNoise((x+1200f)*.017f,(z+1200f)*.017f);
             float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
-            float[] heights = { 7f,25f,11f,17f,15f };
-            return clearance*heights[c]*(.18f+.65f*n+.17f*ridge);
+            return clearance*ReliefHeights[c]*(.18f+.65f*n+.17f*ridge);
         }
         private void BuildRelief(Transform parent)
         {

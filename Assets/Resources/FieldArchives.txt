@@ -2,29 +2,29 @@ D|F1-01|1|-635|-379|Brotmarke 17|Die Salzspeicherliste zählt die Mehlsäcke nic
 D|F1-02|1|-251|-531|Letzter Rettungsruf|Ein Lotse vermerkt eine zweite Fahrt ohne Direktionsgenehmigung. Der Zeitstempel liegt nach dem offiziellen Evakuierungsende.|Versunkene Rettungsrampe
 D|F1-03|1|-859|-74|Pegelbuch der Fischer|Drei unabhängige Messungen stimmen überein. Nur der ferngesteuerte Alarm behauptet einen anderen Wasserstand.|Außenpegel Schlickland
 D|F1-04|1|-557|195|Abgerissener Funkbrief|Eine Familie hat einen Empfänger mit einer Tassenzeichnung markiert. Die Rückadresse führt nach Splittergrund.|Funkwarte West
-D|F1-05|1|-892|-410|Freiwilligenliste|Die Kahnwerft stellt Treibstoff für Rettungsfahrten zurück. Niemand soll seinen Platz durch Zahlung erkaufen müssen.|Kahnwerft am Salzrand
-D|F1-06|1|-591|-389|Karte der Poller|In einem vergessenen Kartenfach sind die sicheren Poller eingezeichnet. Die Sperrkarte der Direktion lässt dieselbe Rinne verschwinden.|Salzspeicher West
+D|F1-05|1|-434|-465|Freiwilligenliste|Die Kahnwerft stellt Treibstoff für Rettungsfahrten zurück. Niemand soll seinen Platz durch Zahlung erkaufen müssen.|Zwischen Salzspeicher West und Versunkene Rettungsrampe
+D|F1-06|1|-606|-55|Karte der Poller|In einem vergessenen Kartenfach sind die sicheren Poller eingezeichnet. Die Sperrkarte der Direktion lässt dieselbe Rinne verschwinden.|Zwischen Schleuse Neun und Außenpegel Schlickland
 D|F2-01|2|257|-490|Glasprobe K-17|Ein Techniker notiert, dass sich die Masse einer Probe während des Resonanzimpulses ändert. Eine ungeprüfte Probe darf nicht bewegt werden.|Splitterfeld Süd
 D|F2-02|2|598|-556|Wartung ohne Auftrag|Der Windenführer zeichnet die Warnschwingung am Griff auf. Der Direktion genügte bisher die grüne Kontrollleuchte.|Windenstation Sieben
 D|F2-03|2|898|-224|Nebenfrequenz 12|Die Antenne empfängt unter dem Störsignal einen zivilen Ruf. Der Absender verlangt keine Freigabe, sondern eine Antwort.|Spiegelantenne Ost
 D|F2-04|2|889|-652|Entwurf vor Mitternacht|Die Rohfassung des Versuchsberichts enthält einen nicht weitergeleiteten Abbruchbefehl. Merets Initialen stehen am Rand.|Ausweichlabor am Glasgrat
-D|F2-05|2|632|-42|Pflegebatterie|Der Lastmeister bestätigt die Herkunft der ausgeliehenen Batterie. Die Pflegeeinrichtung sollte sie nach zwei Tagen zurückerhalten.|Pflegepfad Nord
-D|F2-06|2|221|-384|Seilmarkierung|Ein alter Sanitätshelfer zeichnet einen stufenlosen Weg durch die Brüche. Die neue Werkskarte hat ihn gelöscht.|Splitterfeld Süd
+D|F2-05|2|452|-401|Pflegebatterie|Der Lastmeister bestätigt die Herkunft der ausgeliehenen Batterie. Die Pflegeeinrichtung sollte sie nach zwei Tagen zurückerhalten.|Zwischen Splitterfeld Süd und Windenstation Sieben
+D|F2-06|2|963|-431|Seilmarkierung|Ein alter Sanitätshelfer zeichnet einen stufenlosen Weg durch die Brüche. Die neue Werkskarte hat ihn gelöscht.|Zwischen Spiegelantenne Ost und Ausweichlabor am Glasgrat
 D|F3-01|3|-766|291|Schichtkreide|An der Rückseite einer Tafel stehen die Namen der ausgefallenen Nachtarbeiter. Die offizielle Liste hat weniger Einträge.|Alte Gießerei
 D|F3-02|3|-961|609|Handschlüssel|Die handschriftliche Wartungskarte beschreibt einen stromlosen Aufzug. Der rote Schlüssel ist dem Lehrling zugeordnet.|Handaufzug am Westwall
 D|F3-03|3|-614|740|Filterpfand|Die Abrechnung zeigt persönliche Gegenstände als Sicherheit für Atemfilter. Eine Rückgabe war nie vorgesehen.|Filterkolonie Nord
 D|F3-04|3|-307|810|Fahrkarte Null|Der Bauvertrag der Bahn garantiert den ersten Rettungszug ohne Fahrpreis. Die spätere Rechnung verweist auf keinen neuen Vertrag.|Bahnhof der Rückkehr
-D|F3-05|3|-91|840|Druckfahne|Die Originalfassung enthält einen Absatz über die Hilfe der Schichtleiter. Auf der gekürzten Fahne wurde er mit roter Tinte gestrichen.|Druckerei der Nachtschicht
-D|F3-06|3|-691|383|Wärmekreis|Die Kinderversorgung kann am Rückwasser laufen. Eine handschriftliche Skizze trennt den Wohnkreis von der Produktion.|Alte Gießerei
+D|F3-05|3|-746|533|Druckfahne|Die Originalfassung enthält einen Absatz über die Hilfe der Schichtleiter. Auf der gekürzten Fahne wurde er mit roter Tinte gestrichen.|Zwischen Kesselbahn und Handaufzug am Westwall
+D|F3-06|3|-803|676|Wärmekreis|Die Kinderversorgung kann am Rückwasser laufen. Eine handschriftliche Skizze trennt den Wohnkreis von der Produktion.|Zwischen Handaufzug am Westwall und Filterkolonie Nord
 D|F4-01|4|66|850|Ungeöffnete Probe|Das Siegel stammt aus einem Dachlabor. Der begleitende Bericht nennt die Probe dennoch als Luft aus dem Hafen.|Glasdach-Außenhof
 D|F4-02|4|365|845|Unterstandsskizze|Eine Wartungskraft hat den Seitenwindschutz bereits berechnet. Die Umsetzung blieb wegen fehlender Direktionserlaubnis liegen.|Windschutzstation
 D|F4-03|4|675|642|Drei Nachtlasten|Ein Wohnblock hat die Lampen abgebaut, bevor die offizielle Messung begann. Die ursprüngliche Last steht auf einem Zettel.|Wohnring Nordost
 D|F4-04|4|905|830|Sternwachenprotokoll|Die Lastspitzen des Monolithen wiederholen sich in einem festen Takt. Der Nachtwächter speichert die Reihe zusätzlich auf Papier.|Sternwarte am Nordgrat
-D|F4-05|4|760|380|Besucherausweis|Ein zurückgegebener Pass belegt Tareks Angebot, nicht die Schuld seiner Familie. Beide Sachverhalte sind getrennt zu behandeln.|Nebenarchiv am Nordtor
-D|F4-06|4|20|745|Weg ohne Grenze|Eine ältere Karte verbindet alle fünf Gemeinden. Die aktuelle Ratsfassung endet an der damaligen Verwaltungslinie.|Glasdach-Außenhof
+D|F4-05|4|890|580|Besucherausweis|Ein zurückgegebener Pass belegt Tareks Angebot, nicht die Schuld seiner Familie. Beide Sachverhalte sind getrennt zu behandeln.|Zwischen Sternwarte am Nordgrat und Nebenarchiv am Nordtor
+D|F4-06|4|475|607|Weg ohne Grenze|Eine ältere Karte verbindet alle fünf Gemeinden. Die aktuelle Ratsfassung endet an der damaligen Verwaltungslinie.|Zwischen Stadtrat und Wohnring Nordost
 D|F5-01|5|846|51|Rettungsstollen|Ein Wartungsplan zeigt einen zweiten Ausgang hinter dem scheinbar leeren Stollen. Dort befinden sich bewohnte Nischen.|Ziviler Außenstollen
 D|F5-02|5|1120|53|Doppelte Kennung|Zwei Signaturen stehen unter derselben Ankernummer. Die ursprünglichen Aufnahmen wurden in zwei getrennten Registern abgelegt.|Ankerregister Ost
 D|F5-03|5|1071|439|Wachwechsel|Die Außenwache hat den Rückzugsbefehl nie erhalten. Ein automatischer Schließbefehl hätte ihre eigene Stellung abgeschnitten.|Kalte Wacht
 D|F5-04|5|1044|-130|Kühlprobe Hafen|Die Nummer der Probe stimmt mit Neras Filterprotokoll überein. Das Wasser wurde lange vor dem letzten Versuch umgeleitet.|Kühlwasser-Feldstation
-D|F5-05|5|776|-148|Freigabevermerk|Die Ankervertretung unterscheidet öffentliche Zeugnisse von privaten Nachrichten. Keine Freigabe gilt automatisch für beides.|Freier Sendeposten
-D|F5-06|5|774|133|Saatgut der Gemeinden|Eine Liste verzeichnet Saatgut von fünf unabhängigen Siedlungen. Ein Beet soll für die nächsten Rückkehrer frei bleiben.|Ziviler Außenstollen
+D|F5-05|5|859|280|Freigabevermerk|Die Ankervertretung unterscheidet öffentliche Zeugnisse von privaten Nachrichten. Keine Freigabe gilt automatisch für beides.|Zwischen Ratssender und Kalte Wacht
+D|F5-06|5|1144|255|Saatgut der Gemeinden|Eine Liste verzeichnet Saatgut von fünf unabhängigen Siedlungen. Ein Beet soll für die nächsten Rückkehrer frei bleiben.|Zwischen Ankerregister Ost und Kalte Wacht

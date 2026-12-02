@@ -22,10 +22,10 @@ namespace Aetherfall.UI
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
             var towns=atlas.Settlements.Where(t=>chapter==0||t.Chapter==chapter).ToArray();
             Rect map=new Rect(x,y+34,440,230);
-            float minX=chapter==0?WorldAtlas.MinX:Mathf.Max(WorldAtlas.MinX,visible.Min(p=>p.Site.Position.x)-65);
-            float maxX=chapter==0?WorldAtlas.MaxX:Mathf.Min(WorldAtlas.MaxX,visible.Max(p=>p.Site.Position.x)+65);
-            float minZ=chapter==0?WorldAtlas.MinZ:Mathf.Max(WorldAtlas.MinZ,visible.Min(p=>p.Site.Position.z)-65);
-            float maxZ=chapter==0?WorldAtlas.MaxZ:Mathf.Min(WorldAtlas.MaxZ,Mathf.Max(visible.Max(p=>p.Site.Position.z),towns.Max(t=>t.Center.z))+30);
+            float minX=chapter==0?WorldAtlas.MinX:Mathf.Max(WorldAtlas.MinX,visible.Min(p=>p.Site.Position.x)-90);
+            float maxX=chapter==0?WorldAtlas.MaxX:Mathf.Min(WorldAtlas.MaxX,visible.Max(p=>p.Site.Position.x)+90);
+            float minZ=chapter==0?WorldAtlas.MinZ:Mathf.Max(WorldAtlas.MinZ,visible.Min(p=>p.Site.Position.z)-90);
+            float maxZ=chapter==0?WorldAtlas.MaxZ:Mathf.Min(WorldAtlas.MaxZ,Mathf.Max(visible.Max(p=>p.Site.Position.z),towns.Max(t=>t.Center.z))+90);
             float scale=Mathf.Min((map.width-16)/(maxX-minX),(map.height-16)/(maxZ-minZ));
             Vector2 Point(Vector3 v)=>new Vector2(map.center.x+(v.x-(minX+maxX)/2)*scale,map.center.y-(v.z-(minZ+maxZ)/2)*scale);
             bool Inside(Vector3 v)=>v.x>=minX&&v.x<=maxX&&v.z>=minZ&&v.z<=maxZ;

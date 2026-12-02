@@ -207,6 +207,16 @@ def world_atlas(sites):
 
 def field_archives(sites, quests):
     records, positions, counts = set(), [], Counter()
+    between_counts = Counter()
+    route_pairs = []
+    for line in (RESOURCES / 'WorldAtlas.txt').read_text(encoding='utf-8').splitlines():
+        r = line.split('|')
+        if r[0] == 'R':
+            route_pairs.append((sites[int(r[1]),r[2]], sites[int(r[3]),r[4]]))
+    def distance_to_segment(x,z,a,b):
+        dx,dz = b[1]-a[1], b[2]-a[2]
+        t = max(0,min(1,((x-a[1])*dx+(z-a[2])*dz)/(dx*dx+dz*dz)))
+        return math.hypot(x-a[1]-t*dx,z-a[2]-t*dz)
     for line in (RESOURCES / "FieldArchives.txt").read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -216,11 +226,19 @@ def field_archives(sites, quests):
         require(row[1] not in records and 1 <= chapter <= 5, "Doppelte Archiv-ID")
         require(-1150 < x < 1250 and -850 < z < 950, "Feldarchiv außerhalb der Welt")
         require(all(math.hypot(x-a, z-b) >= 30 for a,b in positions), "Feldarchive überlappen")
-        require(any(k[0] == chapter and v[0] == row[7] for k,v in sites.items()), "Unbekannter Archivhinweis")
+        require(min(distance_to_segment(x,z,a,b) for a,b in route_pairs) >= 25, "Archiv liegt auf einer Straße")
+        if row[7].startswith("Zwischen "):
+            require(any(row[7] in ("Zwischen "+a[0]+" und "+b[0], "Zwischen "+b[0]+" und "+a[0]) for a,b in route_pairs),
+                    "Unbekannte Zwischenroute")
+            require(min(math.hypot(x-v[1],z-v[2]) for v in sites.values()) >= 100, "Zwischenarchiv zu nah am Missionsort")
+            between_counts[chapter] += 1
+        else:
+            require(any(k[0] == chapter and v[0] == row[7] for k,v in sites.items()), "Unbekannter Archivhinweis")
         records.add(row[1])
         positions.append((x,z))
         counts[chapter] += 1
     require(counts == Counter({i: 6 for i in range(1,6)}), "Feldarchive nicht vollständig")
+    require(between_counts == Counter({i: 2 for i in range(1,6)}), "Zwischenarchive nicht vollständig")
     outskirts = {k for k in sites if int(k[1]) >= 9}
     require(len(outskirts) == 25, "Außenorte fehlen")
     used = {k for q in quests.values() if q["kind"] == "N" for _,k in q["objectives"] if k in outskirts}
