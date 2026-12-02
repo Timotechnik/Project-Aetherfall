@@ -83,7 +83,7 @@ namespace Aetherfall.Campaign
             var player = PlayerController.Instance;
             if (player) glove = player.GetComponent<KineticGlove>();
 
-            var profiles=MissionFieldwork.Load(owner.Catalog);
+            var profiles=owner.FieldworkProfiles;
             if(profiles.TryGetValue((mission.Id,index),out var profile))
             {
                 fieldwork=new MissionFieldwork(profile,station,transform,owner);
@@ -133,6 +133,10 @@ namespace Aetherfall.Campaign
                     Pad(destination, "Aufnahme");
                     if(fieldwork!=null&&fieldwork.Mode=="K")
                     {
+                        Physics.SyncTransforms();
+                    }
+                    if(fieldwork!=null&&fieldwork.Mode=="K")
+                    {
                         inspectionRequired=FindAccessiblePoint(station,new Vector3(0,0,9),out inspectionPad);
                         if(inspectionRequired)
                         {
@@ -153,6 +157,7 @@ namespace Aetherfall.Campaign
                     destination = station + Vector3.forward * 17f;
                     if(fieldwork!=null&&fieldwork.Mode=="E")
                     {
+                        Physics.SyncTransforms();
                         // Explicit intermediate protected waypoints, not a blind follower through walls.
                         if(FindAccessiblePoint(station,new Vector3(6,0,6),out var first))escortWaypoints.Add(first);
                         if(FindAccessiblePoint(station,new Vector3(-3,0,12),out var second)&&

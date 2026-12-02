@@ -26,8 +26,16 @@ namespace Aetherfall.Core
     }
 
     [System.Serializable]
+    public sealed class FieldworkProgress
+    {
+        public string id;
+        public int stage;
+    }
+
+    [System.Serializable]
     public class SaveData
     {
+        public List<FieldworkProgress> fieldworkProgress = new List<FieldworkProgress>();
         public List<MissionProgress> missionProgress = new List<MissionProgress>();
         public string trackedMissionId = "";
         public string trackedSettlementId = "";
@@ -85,6 +93,10 @@ namespace Aetherfall.Core
                 var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
                 if (data == null) return null;
                 data.missionProgress ??= new List<MissionProgress>();
+                data.fieldworkProgress ??= new List<FieldworkProgress>();
+                var fieldIds=new HashSet<string>();
+                data.fieldworkProgress.RemoveAll(entry=>entry==null||string.IsNullOrEmpty(entry.id)||!fieldIds.Add(entry.id));
+                foreach(var entry in data.fieldworkProgress)entry.stage=Mathf.Clamp(entry.stage,0,4);
                 data.settlementVisits ??= new List<string>();
                 data.fieldArchiveIds ??= new List<string>();
                 data.environmentStoryIds ??= new List<string>();

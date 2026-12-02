@@ -22,6 +22,8 @@ namespace Aetherfall.Campaign
 
         private readonly Profile profile;
         private readonly CampaignDirector director;
+        private readonly FieldworkProgress saved;
+        private readonly string key;
         private readonly Vector3[] points = new Vector3[3];
         private readonly Renderer[] lights = new Renderer[3];
         private readonly TextMesh[] signs = new TextMesh[3];
@@ -94,7 +96,14 @@ namespace Aetherfall.Campaign
 
         internal MissionFieldwork(Profile p,Vector3 center,Transform parent,CampaignDirector owner)
         {
-            director=owner;profile=p;station=center;root=new GameObject("Missionsvertiefung – "+p.Mission).transform;
+            director=owner;profile=p;station=center;
+            key=p.Mission+"/"+(p.Step+1).ToString(CultureInfo.InvariantCulture);
+            var records=GameManager.Instance.CurrentSave.fieldworkProgress;
+            saved=records.Find(entry=>entry.id==key);
+            if(saved==null){saved=new FieldworkProgress{id=key};records.Add(saved);}
+            progress=Mathf.Clamp(saved.stage,0,3);reviewed=saved.stage==4;
+            for(int i=0;i<3;i++)logged[i]=i<progress;
+            root=new GameObject("Missionsvertiefung – "+p.Mission).transform;
             root.SetParent(parent,false);
             Physics.SyncTransforms();
             var chosen=new List<Vector3>();
@@ -112,12 +121,14 @@ namespace Aetherfall.Campaign
                     Vector3.one*.27f,Waiting);
                 indicator.transform.SetParent(root,true);indicator.GetComponent<Collider>().enabled=false;
                 lights[i]=indicator.GetComponent<Renderer>();
+                if(logged[i])lights[i].material.color=CompleteColor;
                 var sign=new GameObject("Prüfmarke");sign.transform.SetParent(root,false);
                 sign.transform.position=point+Vector3.up*.62f;
                 var label=sign.AddComponent<TextMesh>();label.text=p.Labels[i];label.fontSize=44;
                 label.characterSize=.045f;label.anchor=TextAnchor.MiddleCenter;label.alignment=TextAlignment.Center;
                 label.color=new Color(.94f,.95f,.91f);signs[i]=label;
             }
+            if(Complete)root.gameObject.SetActive(false);
         }
 
         private static Vector3 FindPoint(Vector3 center,float angle,List<Vector3> chosen)
@@ -158,8 +169,13 @@ namespace Aetherfall.Campaign
         }
         private void Confirm()
         {
-            reviewed=true;if(root)root.gameObject.SetActive(false);
+            reviewed=true;Persist();if(root)root.gameObject.SetActive(false);
             ProceduralAudioManager.Instance?.PlayLogPickup();
+        }
+        private void Persist()
+        {
+            saved.stage=reviewed?4:progress;
+            GameManager.Instance.SaveProgress();
         }
         internal void Tick(PlayerController player,GameInput input)
         {
@@ -194,12 +210,12 @@ namespace Aetherfall.Campaign
             if(!input.Interact)return;
             if(profile.Mode=="R"&&next!=progress)
             {
-                progress=0;Array.Clear(logged,0,logged.Length);
+                progress=0;Array.Clear(logged,0,logged.Length);Persist();
                 foreach(var light in lights)light.material.color=Waiting;
                 GameManager.Instance.ShowStoryBanner("Schaltfolge unterbrochen. "+profile.Hint,8f);
                 return;
             }
-            logged[next]=true;lights[next].material.color=CompleteColor;progress++;
+            logged[next]=true;lights[next].material.color=CompleteColor;progress++;Persist();
             ProceduralAudioManager.Instance?.PlayLogPickup();
             string evidence=profile.Finding!=null?profile.Finding.Clues[next].Text:profile.Labels[next]+" bestätigt";
             GameManager.Instance.ShowStoryBanner(evidence+" · "+progress+"/3",7f);

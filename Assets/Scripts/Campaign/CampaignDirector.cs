@@ -14,6 +14,7 @@ namespace Aetherfall.Campaign
         internal CampaignCatalog Catalog { get; private set; }
         internal CampaignDialogues Dialogues { get; private set; }
         internal InvestigationCatalog Investigations { get; private set; }
+        internal Dictionary<(string,int),MissionFieldwork.Profile> FieldworkProfiles {get;private set;}
         private CampaignConversation conversation;
         private InvestigationBoard investigationBoard;
         internal CampaignMission TrackedMission { get; private set; }
@@ -30,6 +31,10 @@ namespace Aetherfall.Campaign
             Dialogues = CampaignDialogues.Load(catalog);
             conversation = gameObject.AddComponent<CampaignConversation>();
             Investigations = InvestigationCatalog.Load(catalog);
+            FieldworkProfiles=MissionFieldwork.Load(catalog);
+            foreach(var pair in FieldworkProfiles)
+                if((Investigations.Get(pair.Key.Item1,pair.Key.Item2)!=null)!=(pair.Value.Mode=="I"))
+                    throw new System.FormatException("Feldaufgabe überschneidet eine bestehende Ermittlung: "+pair.Key);
             investigationBoard = gameObject.AddComponent<InvestigationBoard>();
             var progress = Save.missionProgress;
             progress.RemoveAll(entry => entry == null || string.IsNullOrEmpty(entry.id) ||

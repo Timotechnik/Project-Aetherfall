@@ -297,3 +297,9 @@ bei fünf Verteidigungsmissionen muss die örtliche Übertragung gegen Annäheru
 von Gegnern gesichert werden. Die Fortschrittsanzeige zeigt die Sicherung in
 Prozent. Die konkrete Platzierung und das Zusammenspiel mit den späteren
 Gegner-/Landschaftsvorschlägen müssen im Spiel geprüft werden.
+
+Feldaufgaben speichern nun die bereits bestätigten Stationen und den Abschluss
+separat pro ursprünglicher Teilziel-ID. Missionswechsel, Tod und Laden setzen
+die vorhandenen Feldbelege nicht zurück. Ein falscher Schaltvorgang setzt nur
+die betroffene Schaltfolge zurück. Frachtpositionen, laufende Gefechte und
+Begleitpositionen bleiben wie bisher nicht persistierte Laufzeitabschnitte.
