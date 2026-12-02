@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 REPO = "Timotechnik/Project-Aetherfall"
@@ -36,6 +37,23 @@ FILES = (
 GRAPHICS = "Assets/Scripts/Graphics/"
 ART = ("Assets/Art/Environment/", "Assets/Materials/Environment/", "Assets/Textures/Environment/")
 os.umask(0o077)
+BASELINE = "1fc10f57fdc34138a44258f2496c24dab3d0502e"
+JOURNAL = STATE / "aider-aetherfall-graphics-rest-v1.json"
+STAGES = (
+    ("01-region-placement", FILES[0],
+     "Correct BuildRegionalDetails: it currently restarts the same world grid for each region. Use the actual region from Relief(wx,wz,out _,out int zone) and require zone == region. Exclude ALL sites and settlements regardless of chapter, avoid overlapping decorative props, ensure a conservative distance to silhouette and corridor footprints. Use deterministic distinct candidates, ground-relative dimensions and explicit decoration collider disable. Add capped regional vegetation, rock and water-like visual details appropriate to existing five biomes without changing physical water, terrain topology, route or mission logic. Keep existing palette and relief APIs. Add distance LOD/culling only using supported Unity APIs and no new files. Document actual caps and safety margins in comments."),
+    ("02-site-geometry", FILES[1],
+     "Improve the visible geometry of the existing site landmarks, outposts and ruins in CampaignTerrain. Preserve their current physical structures, colliders, site coordinates, access and objective footprints. Add only bounded, nonblocking facade/scenery details to existing geometry, distinct for all five chapter colors and styles. Use existing Part/AddStructure/Primitive APIs as declared; reuse shared materials if possible. No changes to floor height, physical bounds or other files. Add explicit object-count caps and comment them."),
+    ("03-corridor-art", FILES[4],
+     "Enhance all 25 existing RegionalCorridorWorld landscape scenes with readable regional visual landmarks, rock/debris, industrial or vegetation accents appropriate to their existing styles. Keep every loaded ID, position, Along, chapter, route width and refresh/mission behavior. Decorations must stay outside usable route lane and must have disabled colliders; use deterministic bounded counts, shared materials or LOD groups as appropriate. Do not remove old scenery. Add actual implementation, not just comments."),
+    ("04-settlement-interiors", FILES[2],
+     "Enhance the existing Harbor, Crystal, Factory, UpperCity and Garden settlement architecture and Room interiors. Add coherent facade detail, ceiling/wall trim and furniture accents without covering entrances, walkways, interaction points or mission-gated doors. Preserve current structural collisions and existing mission-change callbacks. New decorative objects must not block passage. Use regional color/material identity, bounded detail count, and limited non-shadow-casting lighting only where useful. No new rooms or mission changes. Preserve all existing methods/callers."),
+    ("05-environmental-story-art", FILES[3],
+     "Improve visual silhouettes and detail of existing 70 environmental-story displays and all style families. Preserve exact IDs, text, discovered/resolved logic, marker and interaction position, save data and Refresh. Add deterministic bounded non-colliding detail to each style, use existing material/color conventions, avoid obscuring story prompts. Add appropriate distance LOD to visual detail only, not interaction logic. Do not add, remove or move story locations."),
+    ("06-regional-material-budget", FILES[0],
+     "Review existing BuildRelief, GroundTexture and BuildRegionalDetails with earlier checkpoint changes present. Improve five regional material appearances with shared cached procedural textures/materials, mesh/material reuse and GPU instancing only when supported. Keep deterministic seed, terrain vertex elevations, indices, world bounds, collision and route/mission clearance unchanged. Add explicit bounded decoration detail, LOD and memory budget comments with actual implementation constants. Do not alter unrelated weapon/viewmodel or character code. Verify previous regional placement fix is retained."),
+)
+
 
 class Blocked(Exception):
     pass
@@ -146,6 +164,54 @@ def save_checkpoint(paths, reason):
     print("AIDER_CHECKPOINT_PUSHED",git("rev-parse","HEAD"),flush=True)
     return True
 
+def load_journal():
+    if not JOURNAL.exists():
+        return {"baseline": BASELINE, "completed": {}}
+    require(JOURNAL.is_file() and not JOURNAL.is_symlink() and JOURNAL.stat().st_uid == os.geteuid(),
+            "Invalid local graphics journal")
+    state=json.loads(JOURNAL.read_text(encoding="utf-8"))
+    require(state.get("baseline")==BASELINE and isinstance(state.get("completed"),dict),"Wrong graphics journal")
+    require(set(state["completed"]) <= {stage[0] for stage in STAGES},"Unknown journal stage")
+    for sha in state["completed"].values():
+        require(isinstance(sha,str) and re.fullmatch(r"[a-f0-9]{40}",sha),"Invalid checkpoint SHA")
+        git("merge-base","--is-ancestor",sha,"HEAD")
+    return state
+
+def write_journal(state):
+    fd,name=tempfile.mkstemp(prefix="aider-graphics-journal-",dir=STATE)
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as file:
+            json.dump(state,file,indent=2)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(name,JOURNAL)
+    finally:
+        if os.path.exists(name):os.unlink(name)
+
+def foreground(cmd,env,stage):
+    # Aider uses the existing terminal. Only report running state during a turn;
+    # never read/write/commit partially written files while it is running.
+    with subprocess.Popen(cmd,cwd=ROOT,env=env) as proc:
+        while True:
+            try:
+                code=proc.wait(timeout=600)
+                require(code==0,"Aider turn exit "+str(code))
+                return
+            except subprocess.TimeoutExpired:
+                print("AIDER_GRAPHICS_RUNNING",stage,"no checkpoint until current edit completes",flush=True)
+                try:
+                    comment("AIDER_GRAPHICS_RUNNING "+stage+": process still active. Current turn has not returned; no new verified checkpoint yet.")
+                except Exception:
+                    print("AIDER_PROGRESS_REPORT_FAILED",stage,flush=True)
+            except KeyboardInterrupt:
+                # The foreground terminal forwards Ctrl-C to Aider. Do not
+                # checkpoint until the subprocess has ended.
+                if proc.poll() is None:proc.terminate()
+                try:proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill();proc.wait()
+                raise
+
 def main():
     require(os.geteuid() != 0, "Run in the existing developer account, never as root")
     require(shutil.which("gh") and shutil.which("git"), "Git and GitHub CLI required")
@@ -235,50 +301,76 @@ def main():
             "Local checkout write, GitHub issue read/comment and branch push dry-run verified. "
             "Existing free model metadata confirms zero pricing. Starting the graphics proposal; actual push and draft PR remain to be verified.")
         print("AIDER_AETHERFALL_PREFLIGHT_OK", receipt, flush=True)
-        prompt = STATE / "aider-aetherfall-issue1-message.txt"
-        fd = os.open(prompt, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write("EDIT THE FILE NOW. Do not return a plan or promise. Use Aider's SEARCH/REPLACE blocks "
-                        "to change Assets/Scripts/Campaign/WorldAtlas.cs only. This is the first source checkpoint "
-                        "for Aetherfall issue #1, not the whole graphics assignment. "
-                        "Add a small deterministic regional scenery detail pass in WorldAtlas.Build after the existing silhouettes. "
-                        "Use the existing Palette, Routes, Places, Settlements, DistanceToRoute, Relief, and WorldGenerator.Primitive APIs "
-                        "as actually declared in the file. Add visibly different props for all five chapter regions; "
-                        "reuse materials where feasible and cap prop count. Exclude all route corridors, settlements and mission "
-                        "footprints with conservative margins; keep bounds and every mission/site position unchanged. "
-                        "Disable colliders on decorative props. Avoid duplicate geometry, new dependencies or other files. "
-                        "Check names and method signatures against the supplied source. Output exact applicable SEARCH/REPLACE "
-                        "edits with complete new method bodies, not prose, pseudocode, ellipses, or another plan. "
-                        "No build, CI, merge, other projects, secrets, character/enemy/mission/audio changes. "
-                        "After edits, briefly state what was changed and that Unity runtime remains unverified.\n")
-            env = dict(os.environ)
-            env["OPENROUTER_API_KEY"] = key
-            env["GIT_PAGER"] = "cat"
-            env["PAGER"] = "cat"
-            env["MANPAGER"] = "cat"
-            cmd = [str(AIDER), "--model", MODEL, "--weak-model", MODEL, "--editor-model", MODEL,
-                   *options, "--message-file", str(prompt)]
-            cmd += ["--file", "Assets/Scripts/Campaign/WorldAtlas.cs"]
+        git("merge-base","--is-ancestor",BASELINE,"HEAD")
+        journal=load_journal()
+        env=dict(os.environ)
+        env["OPENROUTER_API_KEY"]=key
+        env["GIT_PAGER"]="cat"
+        env["PAGER"]="cat"
+        env["MANPAGER"]="cat"
+        all_changes=[]
+        for stage,source,description in STAGES:
+            if stage in journal["completed"]:
+                print("AIDER_GRAPHICS_ALREADY_SAVED",stage,journal["completed"][stage],flush=True)
+                continue
+            free_model()
+            require(git("branch","--show-current")==BRANCH,"Branch changed")
+            require(not [p for p in changed() if p!=".gitignore"],"Unexpected unsaved source; preserve")
+            start=git("rev-parse","HEAD")
+            print("AIDER_GRAPHICS_STAGE",stage,source,flush=True)
+            comment("AIDER_GRAPHICS_STAGE "+stage+" starting from "+start+". Editing only "+source+".")
+            fd,name=tempfile.mkstemp(prefix="aider-graphics-message-",dir=STATE)
+            prompt=Path(name)
             try:
-                # Aider is a foreground process, not a one-hour job. API requests
-                # keep their own timeout; no launcher-wide wall clock deadline.
-                run(cmd, cwd=ROOT, env=env, capture=False, timeout=None)
-            except (Blocked, KeyboardInterrupt, OSError) as exc:
+                with os.fdopen(fd,"w",encoding="utf-8") as f:
+                    f.write("EDIT THE FILE NOW, using exact applicable Aider SEARCH/REPLACE blocks. "
+                            "Do not output a plan, pseudocode or promises. Edit only "+source+". "
+                            "Current Aetherfall Issue #1, stage "+stage+". "+description+
+                            " Preserve all mission coordinates, 70 story IDs, 25 corridors, 30 archives, 116 routes, "
+                            "existing collisions, accessibility, public/internal API and existing code outside the task. "
+                            "No external assets, no other files, no builds, no CI, no merge, no costs, no model change. "
+                            "Use valid C# compatible with the project's Unity version. "
+                            "After actual changes briefly report concrete implementation and what remains unverified.\n")
+                cmd=[str(AIDER),"--model",MODEL,"--weak-model",MODEL,"--editor-model",MODEL,
+                     *options,"--message-file",str(prompt),"--file",source]
+                foreground(cmd,env,stage)
+            except (Blocked,KeyboardInterrupt,OSError):
                 pending=changed()
-                if pending:
-                    backup_existing(pending)
-                    save_checkpoint(pending,"Interrupted Aider turn; partial work only")
-                raise Blocked("Aider ended early; no completion claim") from exc
-        finally:
-            prompt.unlink(missing_ok=True)
-
-        require(git("branch", "--show-current") == BRANCH, "Branch changed during work")
-        pending=changed()
-        if pending:backup_existing(pending)
-        changes=[p for p in pending if p!=".gitignore"]
-        require(bool(changes), "Aider returned no new source file changes; no completion claim")
-        save_checkpoint(pending,"Aider turn returned; full scope still needs review")
+                if pending:backup_existing(pending)
+                edits=[p for p in pending if p!=".gitignore"]
+                if edits and set(edits)=={source}:
+                    save_checkpoint(pending,"Interrupted stage "+stage+"; partial, retry required")
+                comment("AIDER_GRAPHICS_BLOCKED "+stage+": current edit interrupted. Existing changes preserved. No completion claim.")
+                raise Blocked("Graphics stage interrupted: "+stage)
+            finally:
+                prompt.unlink(missing_ok=True)
+            pending=changed()
+            if pending:backup_existing(pending)
+            edits=[p for p in pending if p!=".gitignore"]
+            if not edits:
+                comment("AIDER_GRAPHICS_BLOCKED "+stage+": Aider returned without source changes. No stage completion. Same model retained.")
+                raise Blocked("No source change for "+stage)
+            require(set(edits)=={source},"Changes outside assigned stage; preserved locally")
+            save_checkpoint(pending,"Graphics stage "+stage+" returned source changes; static diff check only")
+            sha=git("rev-parse","HEAD")
+            journal["completed"][stage]=sha
+            write_journal(journal)
+            all_changes.extend(edits)
+            print("AIDER_GRAPHICS_STAGE_SAVED",stage,sha,flush=True)
+        require(len(journal["completed"])==len(STAGES),"Not all graphics stages returned source changes")
+        git("diff","--check",BASELINE,"HEAD")
+        checks=[]
+        verify=ROOT/"Tools/verify_campaign.py"
+        if verify.is_file():
+            try:
+                run([sys.executable,str(verify)],cwd=ROOT,timeout=240)
+                checks.append("verify_campaign.py exit 0")
+            except Blocked:
+                comment("AIDER_GRAPHICS_BLOCKED: campaign static verifier failed; all prior checkpoints remain on GitHub.")
+                raise
+        else:
+            checks.append("verify_campaign.py unavailable")
+        changes=sorted(set(all_changes or FILES[:5]))
         existing = json.loads(run(["gh", "pr", "list", "--repo", REPO, "--head", BRANCH,
                                     "--state", "open", "--json", "url,isDraft"]))
         if existing:
@@ -289,9 +381,13 @@ def main():
                       "--title", "Aider: regionale Landschaftsgestaltung (Vorschlag)", "--body",
                       "Arbeitsvorschlag zu #1. Keine Unity-Laufzeitpruefung oder Builds. "
                       "Geaenderte Dateien und fachliche Abnahme im Diff pruefen. Kein Merge."])
-        comment("AIDER_AETHERFALL_FIRST_GRAPHICS_CHECKPOINT\nCommit: " + git("rev-parse", "HEAD") +
-                "\nDraft-PR: " + pr + "\nDateien: " + ", ".join(changes) +
-                "\nStatisch: git diff --check bestanden; Unity nicht ausgefuehrt. Nur erster WorldAtlas-Arbeitsblock; Rest von Issue #1 bleibt offen.")
+        comment("AIDER_GRAPHICS_ALL_STAGES_SAVED\nCommit: "+git("rev-parse","HEAD")+
+                "\nDraft-PR: "+pr+"\nStage checkpoints:\n"+
+                "\n".join(stage+": "+journal["completed"][stage] for stage,_,_ in STAGES)+
+                "\nStatic: git diff --check passed; "+", ".join(checks)+
+                "\nAll six requested source-edit turns saved. Visual fidelity, actual object/material budget, "
+                "compilation, collisions, access, Windows/Android performance and completeness of artistic scope "
+                "remain subject to independent review. No Unity runtime/build performed. Issue stays open.")
         print("AIDER_AETHERFALL_DRAFT_PR", pr, flush=True)
 
 if __name__ == "__main__":
