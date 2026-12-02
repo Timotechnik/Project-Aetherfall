@@ -207,12 +207,24 @@ def main():
 
         free_model()
         key = private_key()
-        options = ["--no-auto-commits", "--no-dirty-commits", "--no-analytics", "--no-check-update",
-                   "--no-restore-chat-history", "--no-suggest-shell-commands", "--no-pretty", "--no-gitignore",
-                   "--no-show-diffs", "--no-auto-test", "--timeout", "--message-file", "--file"]
         helptext = run([str(AIDER), "--help"])
-        for flag in options:
-            require(flag in helptext, "Installed Aider does not support required option " + flag)
+        def supported(flag):
+            return bool(re.search(r"(?<![\w-])"+re.escape(flag)+r"(?![\w-])",helptext))
+        required = ["--no-auto-commits", "--no-dirty-commits", "--no-analytics",
+                    "--no-check-update", "--no-restore-chat-history",
+                    "--no-suggest-shell-commands", "--message-file", "--file"]
+        for flag in required:
+            require(supported(flag), "Installed Aider does not support required option " + flag)
+        options = required[:-2]
+        for flag in ("--no-pretty", "--no-gitignore", "--no-show-diffs", "--no-auto-test"):
+            if supported(flag):
+                options.append(flag)
+            else:
+                print("AIDER_OPTION_UNAVAILABLE_OPTIONAL",flag,flush=True)
+        if supported("--timeout"):
+            options += ["--timeout","240"]
+        # The foreground process has no launcher-wide time limit.
+        # PAGER=cat and GIT_PAGER=cat handle diff paging independently of flags.
         for name in FILES:
             require((ROOT / name).is_file() and not (ROOT / name).is_symlink(), "Missing or unsafe source " + name)
 
@@ -238,7 +250,7 @@ def main():
             env["PAGER"] = "cat"
             env["MANPAGER"] = "cat"
             cmd = [str(AIDER), "--model", MODEL, "--weak-model", MODEL, "--editor-model", MODEL,
-                   *options[:-3], "--timeout", "240", "--message-file", str(prompt)]
+                   *options, "--message-file", str(prompt)]
             for name in FILES:
                 cmd += ["--file", name]
             try:
