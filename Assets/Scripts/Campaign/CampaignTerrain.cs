@@ -61,27 +61,48 @@ namespace Aetherfall.Campaign
             {
                 case "Dock": case "Wreck":
                     for(int i=0;i<4;i++)Cylinder("Festmacher",-15+i*10,1.4f,-21,1.2f,1.4f,tint);
-                    Box("Rumpf- oder Stegträger",0,4.8f,-23,28,.8f,6,tint);break;
+                    Box("Rumpf- oder Stegträger",0,4.8f,-23,28,.8f,6,tint);
+                    // Facade details: cap at 8 objects
+                    for(int i=0;i<4;i++){Box("Ladeklappe",-14+i*9,1.2f,-20.2f,3,.6f,.3f,steel);Cylinder("Bollard",-16+i*9,0.8f,-20.5f,.4f,.8f,steel);}
+                    break;
                 case "Pump": case "Factory":
                     for(int i=0;i<3;i++){Cylinder("Prozesstank",-12+i*12,4.8f,-25,6,4.5f,tint);Cylinder("Entlüfter",-12+i*12,11,-25,1.2f,2.2f,steel);}
-                    Box("Sammelrohr",0,6,-21,32,1,1,tint*1.3f);break;
+                    Box("Sammelrohr",0,6,-21,32,1,1,tint*1.3f);
+                    // Facade details: cap at 12 objects
+                    for(int i=0;i<3;i++){Box("Ventilbank",-14+i*12,3.5f,-24.2f,4,.5f,.4f,steel);Cylinder("Messrohr",-10+i*12,9.5f,-24.5f,.3f,1.5f,tint*1.2f);}
+                    break;
                 case "Tower":
                     Box("Signalgerüst",0,12,-26,5,24,5,steel);
-                    Cylinder("Antennenring",0,24,-26,9,.35f,tint*1.3f);break;
+                    Cylinder("Antennenring",0,24,-26,9,.35f,tint*1.3f);
+                    // Facade details: cap at 6 objects
+                    for(int i=0;i<3;i++){Box("Antennenarm",-2.5f,14+i*4,-26,5,.15f,.3f,steel);Cylinder("Blinklicht",0,26+i*1.5f,-26,.5f,.5f,Color.red);}
+                    break;
                 case "Bridge": case "Gate":
                     for(int i=-1;i<=1;i+=2)Box("Tragstütze",i*13,6,-23,2,12,3,steel);
-                    Box("Traverse",0,12,-23,28,1.3f,3,tint);break;
+                    Box("Traverse",0,12,-23,28,1.3f,3,tint);
+                    // Facade details: cap at 8 objects
+                    for(int i=0;i<4;i++){Box("Seilanker",-12+i*8,12.5f,-22.5f,1.5f,.3f,1,steel);Cylinder("Laterne",-10+i*8,13.5f,-21.5f,.4f,1.2f,tint*1.5f);}
+                    break;
                 case "Crystal":
                     for(int i=0;i<5;i++){var r=WorldGenerator.Primitive(PrimitiveType.Cube,"Glasader",p+new Vector3(-14+i*7,4+i%2,-25),new Vector3(2,8+i%2*4,2),tint*1.2f);r.transform.rotation=Quaternion.Euler(6*i,17*i,12*(i-2));r.transform.SetParent(parent,true);}
+                    // Facade details: cap at 10 objects
+                    for(int i=0;i<5;i++){Cylinder("Prismenbasis",-14+i*7,0.5f,-25.5f,1.2f,.5f,tint*0.8f);Box("Reflektor",-14+i*7,9+i%2*4,-24.2f,1.5f,.2f,1.5f,Color.white);}
                     break;
                 case "Rail":
                     for(int i=0;i<3;i++)Box("Abgestellter Wagen",-12+i*12,2,-25,10,3.8f,5,tint);
-                    Box("Gleisrest",0,.0f,-21,34,.15f,.4f,steel);break;
+                    Box("Gleisrest",0,.0f,-21,34,.15f,.4f,steel);
+                    // Facade details: cap at 9 objects
+                    for(int i=0;i<3;i++){Box("Prellbock",-17+i*12,1.5f,-25.5f,2,1,1.5f,steel);Cylinder("Signal",-10+i*12,4.5f,-24.5f,.4f,2,tint*1.3f);}
+                    break;
                 case "Garden": case "Market":
                     for(int i=0;i<3;i++){Box("Standpfosten",-12+i*12,2,-23,.6f,4,.6f,steel);Box("Wetterdach",-12+i*12,4,-23,8,.35f,6,tint);}
+                    // Facade details: cap at 12 objects
+                    for(int i=0;i<3;i++){Box("Marktkiste",-14+i*12,1.2f,-21.5f,2,1,2,tint*0.9f);Cylinder("Blumentopf",-10+i*12,1.2f,-20.5f,.8f,.8f,Color.green);}
                     break;
                 default:
                     for(int i=0;i<3;i++){Box("Archiv- oder Schutzkabine",-12+i*12,2.4f,-26,9,4.5f,6,steel);Box("Fensterband",-12+i*12,3,-22.9f,6,1,.15f,tint*1.4f);}
+                    // Facade details: cap at 9 objects
+                    for(int i=0;i<3;i++){Box("Lüftung",-10+i*12,5.5f,-25.2f,3,.4f,.3f,steel);Cylinder("Kamera",-8+i*12,4.5f,-25.5f,.5f,.5f,Color.black);}
                     break;
             }
         }
@@ -97,6 +118,16 @@ namespace Aetherfall.Campaign
                             new Vector3(1.7f, 8f, 2.2f), color);
                     AddStructure(parent, PrimitiveType.Cube, "Kaigang", center + new Vector3(-4f, 7.4f, -16f),
                         new Vector3(22f, 0.9f, 3f), color * 0.8f);
+                    // Facade details: cap at 10 objects
+                    for (int i = 0; i < 3; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cube, "Kranausleger", center + new Vector3(-14f + i * 9f, 8.5f, -15f),
+                            new Vector3(6f, 0.3f, 1f), color * 0.7f);
+                        AddStructure(parent, PrimitiveType.Cylinder, "Seilrolle", center + new Vector3(-13f + i * 9f, 8.5f, -15.5f),
+                            new Vector3(0.5f, 0.5f, 0.5f), Color.gray);
+                    }
+                    AddStructure(parent, PrimitiveType.Cube, "Geländer", center + new Vector3(-4f, 7.8f, -14.5f),
+                        new Vector3(22f, 0.4f, 0.2f), Color.gray);
                     break;
                 case 2:
                     for (int i = 0; i < 5; i++)
@@ -107,6 +138,14 @@ namespace Aetherfall.Campaign
                         rock.transform.rotation = Quaternion.Euler(i * 12f, i * 32f, 18f - i * 7f);
                         rock.transform.SetParent(parent, true);
                     }
+                    // Facade details: cap at 15 objects
+                    for (int i = 0; i < 5; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cube, "Kristallsplitter", center + new Vector3(-12f + i * 6f, 0.5f, -15f - i % 2),
+                            new Vector3(1f, 1.5f + i % 3, 1f), color * (1.2f + i * 0.1f));
+                        AddStructure(parent, PrimitiveType.Cylinder, "Leuchtmoos", center + new Vector3(-15f + i * 6f, 3f + i % 3, -18f),
+                            new Vector3(0.6f, 0.3f, 0.6f), Color.Lerp(color, Color.cyan, 0.5f));
+                    }
                     break;
                 case 3:
                     for (int i = 0; i < 3; i++)
@@ -114,6 +153,17 @@ namespace Aetherfall.Campaign
                             center + new Vector3(-11f + i * 11f, 2.5f, -17f), new Vector3(5f, 2.5f + i, 5f), color);
                     AddStructure(parent, PrimitiveType.Cube, "Rohrtrasse", center + new Vector3(2f, 4f, -12f),
                         new Vector3(28f, 0.8f, 1.4f), color * 1.4f);
+                    // Facade details: cap at 12 objects
+                    for (int i = 0; i < 3; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cylinder, "Druckventil", center + new Vector3(-11f + i * 11f, 5.5f + i, -15f),
+                            new Vector3(1f, 1.5f, 1f), Color.Lerp(color, Color.red, 0.4f));
+                        AddStructure(parent, PrimitiveType.Cube, "Messuhr", center + new Vector3(-9f + i * 11f, 5f + i, -15.5f),
+                            new Vector3(1.5f, 1f, 0.3f), Color.black);
+                    }
+                    for (int i = 0; i < 4; i++)
+                        AddStructure(parent, PrimitiveType.Cylinder, "Rohrhalter", center + new Vector3(2f + i * 7f, 3.5f, -11.5f),
+                            new Vector3(0.3f, 0.5f, 0.3f), Color.gray);
                     break;
                 case 4:
                     for (int i = 0; i < 4; i++)
@@ -121,6 +171,16 @@ namespace Aetherfall.Campaign
                             center + new Vector3(-14f + i * 8f, 6f, -16f), new Vector3(1.4f, 12f, 1.4f), color);
                     AddStructure(parent, PrimitiveType.Cube, "Deck der Oberstadt", center + new Vector3(-2f, 11f, -16f),
                         new Vector3(29f, 1.2f, 8f), color * 1.25f);
+                    // Facade details: cap at 14 objects
+                    for (int i = 0; i < 4; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cube, "Rotorflügel", center + new Vector3(-14f + i * 8f, 12.5f, -16f),
+                            new Vector3(8f, 0.2f, 1.4f), Color.Lerp(color, Color.white, 0.3f));
+                        AddStructure(parent, PrimitiveType.Cylinder, "Nabe", center + new Vector3(-14f + i * 8f, 12.5f, -16f),
+                            new Vector3(1.5f, 1.5f, 1.5f), Color.gray);
+                    }
+                    AddStructure(parent, PrimitiveType.Cube, "Brüstungszaun", center + new Vector3(-2f, 11.5f, -12f),
+                        new Vector3(29f, 0.5f, 0.2f), Color.gray);
                     break;
                 default:
                     for (int i = 0; i < 3; i++)
@@ -128,6 +188,16 @@ namespace Aetherfall.Campaign
                             center + new Vector3(-13f + i * 12f, 4f, -18f), new Vector3(3.2f, 9f, 7f), color);
                     AddStructure(parent, PrimitiveType.Cylinder, "Signalanker", center + new Vector3(12f, 7f, -15f),
                         new Vector3(1f, 3.8f, 1f), color * 1.8f);
+                    // Facade details: cap at 10 objects
+                    for (int i = 0; i < 3; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cube, "Kühllamelle", center + new Vector3(-13f + i * 12f, 8.5f, -15f),
+                            new Vector3(3.2f, 0.3f, 6f), Color.Lerp(color, Color.cyan, 0.3f));
+                        AddStructure(parent, PrimitiveType.Cylinder, "Sensor", center + new Vector3(-10f + i * 12f, 9f, -15f),
+                            new Vector3(0.5f, 1f, 0.5f), Color.yellow);
+                    }
+                    AddStructure(parent, PrimitiveType.Cube, "Antennenmast", center + new Vector3(12f, 11f, -15f),
+                        new Vector3(0.5f, 4f, 0.5f), Color.gray);
                     break;
             }
         }
