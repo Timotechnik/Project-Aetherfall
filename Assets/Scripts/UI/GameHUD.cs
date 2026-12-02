@@ -66,7 +66,8 @@ namespace Aetherfall.UI
             {
                 GUI.Label(new Rect(24, 62, 289, 20), "Im Datapad stehen weitere Nebenmissionen.");
                 if (!string.IsNullOrEmpty(localPrompt))
-                    GUI.Box(new Rect(width / 2f - 230f, height * 0.69f, 460f, 46f), localPrompt);
+                    GUI.Box(new Rect(width / 2f - 230f, height * 0.69f, 460f, 46f), "");
+                if(!string.IsNullOrEmpty(localPrompt))GUI.Label(new Rect(width / 2f - 220f,height*.69f+4,440f,38f),localPrompt,new GUIStyle(GUI.skin.label){wordWrap=true,alignment=TextAnchor.MiddleCenter});
             }
 
             var trackedTown = settlements ? settlements.Tracked : null;

@@ -22,12 +22,16 @@ namespace Aetherfall.Campaign
             internal bool Ready;
             internal float NextPlan;
             internal string Activity;
+            internal Transform WorkKit, WorkItem;
+            internal Vector3 WorkItemBase;
+            internal bool Resting;
         }
         internal static SettlementLife Instance {get;private set;}
         internal IReadOnlyList<Resident> Residents {get;private set;}
         internal string NearbyDescription {get;private set;}
         private CampaignDirector director;
         private float refreshAt;
+        private readonly Dictionary<SettlementDefinition,Light> townLights=new Dictionary<SettlementDefinition,Light>();
 
         internal static IReadOnlyList<Resident> Load(CampaignCatalog catalog,IReadOnlyList<SettlementDefinition> towns)
         {
@@ -56,6 +60,16 @@ namespace Aetherfall.Campaign
         internal void Initialize(CampaignDirector owner,SettlementWorld settlements)
         {
             Instance=this;director=owner;Residents=Load(owner.Catalog,settlements.Sites);
+            foreach(var town in settlements.Sites)
+            {
+                var lamp=new GameObject("Ziviles Nachtlicht – "+town.Name);
+                lamp.transform.SetParent(transform,false);
+                lamp.transform.position=town.Center+new Vector3(0,6,-5);
+                var light=lamp.AddComponent<Light>();light.type=LightType.Point;
+                light.color=new Color(1f,.79f,.50f);light.range=26f;
+                light.shadows=LightShadows.None;light.renderMode=LightRenderMode.Auto;
+                light.intensity=0;light.enabled=false;townLights.Add(town,light);
+            }
         }
         private void OnDestroy(){if(Instance==this)Instance=null;}
 
@@ -102,6 +116,44 @@ namespace Aetherfall.Campaign
             }
             return false;
         }
+        private static Transform KitPart(Transform parent,string name,PrimitiveType type,Vector3 position,Vector3 scale,Color color)
+        {
+            var obj=WorldGenerator.Primitive(type,name,parent.position+position,scale,color);
+            obj.GetComponent<Collider>().enabled=false;obj.transform.SetParent(parent,true);
+            return obj.transform;
+        }
+        private void BuildKit(Resident r)
+        {
+            // Small work props belong to the simulation, not to the replaceable character rig.
+            var kit=new GameObject("Arbeitsutensilien – "+r.Name).transform;
+            kit.SetParent(transform,false);r.WorkKit=kit;
+            kit.position=r.Day+Vector3.right*.95f;
+            Color color=WorldAtlas.Palette[r.Chapter-1];
+            KitPart(kit,"Arbeitskiste",PrimitiveType.Cube,new Vector3(0,-.35f,0),
+                new Vector3(.65f,.62f,.72f),new Color(.25f,.31f,.34f));
+            switch(r.Chapter)
+            {
+                case 1:
+                    KitPart(kit,"Wasserkanister",PrimitiveType.Cylinder,new Vector3(-.2f,.15f,0),new Vector3(.27f,.25f,.27f),color);
+                    break;
+                case 2:
+                    KitPart(kit,"Probenbehälter",PrimitiveType.Cylinder,new Vector3(-.18f,.15f,0),new Vector3(.24f,.27f,.24f),color);
+                    break;
+                case 3:
+                    KitPart(kit,"Filterpatrone",PrimitiveType.Cylinder,new Vector3(-.2f,.13f,0),new Vector3(.27f,.21f,.27f),color);
+                    break;
+                case 4:
+                    KitPart(kit,"Messkassette",PrimitiveType.Cube,new Vector3(-.2f,.08f,0),new Vector3(.28f,.22f,.33f),color);
+                    break;
+                default:
+                    KitPart(kit,"Zivile Reserve",PrimitiveType.Cube,new Vector3(-.18f,.08f,0),new Vector3(.28f,.22f,.30f),color);
+                    break;
+            }
+            r.WorkItem=KitPart(kit,"Prüfgerät",PrimitiveType.Cube,new Vector3(.15f,.14f,.02f),
+                new Vector3(.23f,.16f,.31f),new Color(.65f,.74f,.75f));
+            r.WorkItemBase=r.WorkItem.localPosition;
+            kit.gameObject.SetActive(false);
+        }
         private void Refresh(PlayerController player)
         {
             Physics.SyncTransforms();
@@ -112,11 +164,15 @@ namespace Aetherfall.Campaign
                 if(!near||!allowed)
                 {
                     if(resident.Actor)resident.Actor.gameObject.SetActive(false);
+                    if(resident.WorkKit)resident.WorkKit.gameObject.SetActive(false);
                     continue;
                 }
                 if(!resident.Ready&&!Plan(resident))continue; // safe omission if no traversable courtyard remains
                 if(!resident.Actor)
+                {
                     resident.Actor=StoryActor.Create(transform,resident.Name,resident.Rest,false);
+                    BuildKit(resident);
+                }
                 resident.Actor.gameObject.SetActive(true);
             }
             refreshAt=Time.time+1.5f;
@@ -128,6 +184,14 @@ namespace Aetherfall.Campaign
             if(!player||!game||!game.HasStarted||Time.timeScale==0||player.currentHealth<=0)return;
             if(Time.time>=refreshAt)Refresh(player);
             float hour=DynamicWeatherAndZones.WorldHour;
+            float night=1-Mathf.Clamp01((Mathf.Sin((hour-6f)*Mathf.PI/12f)+.13f)*1.45f);
+            foreach(var pair in townLights)
+            {
+                bool near=(pair.Key.Center-player.transform.position).sqrMagnitude<95f*95f;
+                var light=pair.Value;
+                light.enabled=near&&night>.12f&&director.IsMissionComplete(pair.Key.Unlock);
+                if(light.enabled)light.intensity=.85f*night;
+            }
             float best=4.5f*4.5f;
             foreach(var r in Residents)
             {
@@ -137,6 +201,7 @@ namespace Aetherfall.Campaign
                     float adjusted=Mathf.Repeat(hour+r.Shift*.22f,24f);
                     bool day=adjusted>=6&&adjusted<18;
                     bool rest=adjusted>=12&&adjusted<13.4f||adjusted>=1&&adjusted<4&&r.Shift%3!=0;
+                    r.Resting=rest;
                     r.Target=rest?r.Rest:day?r.Day:r.Night;
                     r.Activity=rest?"Kurze Ruhepause":day?r.DayTask:r.NightTask;
                     r.NextPlan=Time.time+2f;
@@ -159,6 +224,20 @@ namespace Aetherfall.Campaign
                         // Small work motions without activating the speaker animation.
                         Vector3 look=r.Town.Center-r.Actor.position;look.y=0;
                         if(look.sqrMagnitude>.1f)r.Actor.rotation=Quaternion.RotateTowards(r.Actor.rotation,Quaternion.LookRotation(-look),45f*Time.deltaTime);
+                    }
+                }
+                if(r.WorkKit)
+                {
+                    bool working=!r.Resting&&(r.Target-r.Actor.position).sqrMagnitude<.36f;
+                    Vector3 side=r.Actor.rotation*Vector3.right;
+                    r.WorkKit.position=r.Actor.position+side*.88f;
+                    r.WorkKit.rotation=r.Actor.rotation;
+                    r.WorkKit.gameObject.SetActive(working);
+                    if(working&&r.WorkItem)
+                    {
+                        float wave=.5f+.5f*Mathf.Sin(Time.time*1.9f+r.Shift);
+                        r.WorkItem.localPosition=r.WorkItemBase+Vector3.up*(wave*.09f);
+                        r.WorkItem.localRotation=Quaternion.Euler(wave*14f,0,0);
                     }
                 }
                 float distance=(r.Actor.position-player.transform.position).sqrMagnitude;

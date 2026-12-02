@@ -125,6 +125,7 @@ namespace Aetherfall.Campaign
                 if(!close)
                 {
                     if(j.Actor)j.Actor.gameObject.SetActive(false);
+                    if(j.Path.Count==0)j.Prepared=false;
                     continue;
                 }
                 if(!j.Prepared)Prepare(j);

@@ -123,9 +123,9 @@ namespace Aetherfall.Campaign
                 foreach(float offset in new[]{3.5f,-3.5f,5f,-5f})
                 {
                     Vector3 a=p+side*offset,b=q+side*offset;
-                    if(!Ground(a,out a)||!Ground(b,out b)||!Clear(a,b))continue;
+                    if(!Ground(a,out a)||!Ground(b,out b)||!Clear(a,b)||!Clear(p,a)||!Clear(q,b))continue;
                     if(director.Catalog.Sites.Any(s=>Flat(s.Position,a)<39f||Flat(s.Position,b)<39f))continue;
-                    if(content.Incidents.Any(other=>other!=e&&other.Prepared&&(Flat(other.First,a)<12||Flat(other.Second,b)<12)))continue;
+                    if(content.Incidents.Any(other=>other!=e&&other.Prepared&&(Flat(other.First,a)<12||Flat(other.First,b)<12||Flat(other.Second,a)<12||Flat(other.Second,b)<12)))continue;
                     e.First=a;e.Second=b;e.Prepared=true;
                     e.Root=new GameObject("Zivile Hilfe – "+e.Title).transform;e.Root.SetParent(transform,false);
                     e.FirstLamp=Station(e.Root,e.First,e.Inspect);
@@ -211,7 +211,12 @@ namespace Aetherfall.Campaign
                 float distance=Vector3.Distance(target,position);
                 if(distance<best){best=distance;bestIncident=e;bestTrader=null;}
                 else if(distance<27f&&bestTrader==null&&bestIncident==null)
-                    NearbyPrompt="Ziviler Hilferuf: "+e.Title+" · "+Mathf.RoundToInt(distance)+" m";
+                    {
+                    Vector3 direction=target-position;
+                    float angle=Vector3.SignedAngle(player.transform.forward,Vector3.ProjectOnPlane(direction,Vector3.up),Vector3.up);
+                    string heading=Mathf.Abs(angle)<20?"voraus":Mathf.Abs(angle)>150?"hinter dir":angle<0?"links":"rechts";
+                    NearbyPrompt="Ziviler Hilferuf: "+e.Title+" · "+Mathf.RoundToInt(distance)+" m · "+heading;
+                }
             }
             if(bestTrader!=null)
             {

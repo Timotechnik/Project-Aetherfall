@@ -338,3 +338,11 @@ Prüfstatus und Kernkäufe werden im Spielstand gespeichert; alte Spielstände
 bleiben kompatibel. Missionen und Ortsgespräche haben Vorrang bei der Eingabe.
 Dies sind optionale physische Interaktionen, keine neuen Missions- oder
 Sprachdialog-IDs. Keine Build-/Laufzeitprüfung in diesem Arbeitsblock.
+
+Die zivilen Arbeitsplätze besitzen nun sichtbare regionaltypische Arbeitskisten,
+Messgeräte und Versorgungsbehälter. Sie erscheinen nur während der Tätigkeit
+und werden bei Ruhe oder Entfernung deaktiviert. Fünf missionsabhängige
+Nachtlichter (ohne Echtzeitschatten, nur in Spielnähe aktiv) beleuchten die
+Siedlungshöfe. Freiwillige Hilferufe zeigen Entfernung und Richtung, bleiben
+aber vor der Entdeckung ohne feste Kartenmarke. Die Charakter-Rigs selbst
+bleiben unverändert. Die Weg- und Grafikabnahme im laufenden Spiel ist offen.
