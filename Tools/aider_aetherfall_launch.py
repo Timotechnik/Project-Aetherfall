@@ -212,10 +212,12 @@ def main():
             return bool(re.search(r"(?<![\w-])"+re.escape(flag)+r"(?![\w-])",helptext))
         required = ["--no-auto-commits", "--no-dirty-commits", "--no-analytics",
                     "--no-check-update", "--no-restore-chat-history",
-                    "--no-suggest-shell-commands", "--message-file", "--file"]
+                    "--no-suggest-shell-commands", "--edit-format", "--message-file", "--file"]
         for flag in required:
             require(supported(flag), "Installed Aider does not support required option " + flag)
-        options = required[:-2]
+        options = required[:-3] + ["--edit-format","diff"]
+        if supported("--map-tokens"):
+            options += ["--map-tokens","1024"]
         for flag in ("--no-pretty", "--no-gitignore", "--no-show-diffs", "--no-auto-test"):
             if supported(flag):
                 options.append(flag)
@@ -237,13 +239,19 @@ def main():
         fd = os.open(prompt, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write("Ausschliesslich das oeffentliche Projekt " + REPO + ", Issue #1, bearbeiten.\n"
-                        "Keine anderen Projekte, keine Builds, keine CI, kein Merge, keine Geheimnisse.\n"
-                        "Arbeite im vorhandenen Branch mit den beigefuegten Grafikdateien. "
-                        "Pruefe den vorhandenen Zwischenstand und vervollstaendige die regionale Landschafts-/Materialverbesserung. "
-                        "Erhalte Missionskoordinaten, Wege und vorhandene Schnittstellen. "
-                        "Keine Charakter-, Gegner-, Missions- oder Audiodateien aendern.\n\n" +
-                        issue["title"] + "\n" + issue["body"])
+                f.write("EDIT THE FILE NOW. Do not return a plan or promise. Use Aider's SEARCH/REPLACE blocks "
+                        "to change Assets/Scripts/Campaign/WorldAtlas.cs only. This is the first source checkpoint "
+                        "for Aetherfall issue #1, not the whole graphics assignment. "
+                        "Add a small deterministic regional scenery detail pass in WorldAtlas.Build after the existing silhouettes. "
+                        "Use the existing Palette, Routes, Places, Settlements, DistanceToRoute, Relief, and WorldGenerator.Primitive APIs "
+                        "as actually declared in the file. Add visibly different props for all five chapter regions; "
+                        "reuse materials where feasible and cap prop count. Exclude all route corridors, settlements and mission "
+                        "footprints with conservative margins; keep bounds and every mission/site position unchanged. "
+                        "Disable colliders on decorative props. Avoid duplicate geometry, new dependencies or other files. "
+                        "Check names and method signatures against the supplied source. Output exact applicable SEARCH/REPLACE "
+                        "edits with complete new method bodies, not prose, pseudocode, ellipses, or another plan. "
+                        "No build, CI, merge, other projects, secrets, character/enemy/mission/audio changes. "
+                        "After edits, briefly state what was changed and that Unity runtime remains unverified.\n")
             env = dict(os.environ)
             env["OPENROUTER_API_KEY"] = key
             env["GIT_PAGER"] = "cat"
@@ -251,8 +259,7 @@ def main():
             env["MANPAGER"] = "cat"
             cmd = [str(AIDER), "--model", MODEL, "--weak-model", MODEL, "--editor-model", MODEL,
                    *options, "--message-file", str(prompt)]
-            for name in FILES:
-                cmd += ["--file", name]
+            cmd += ["--file", "Assets/Scripts/Campaign/WorldAtlas.cs"]
             try:
                 # Aider is a foreground process, not a one-hour job. API requests
                 # keep their own timeout; no launcher-wide wall clock deadline.
@@ -282,9 +289,9 @@ def main():
                       "--title", "Aider: regionale Landschaftsgestaltung (Vorschlag)", "--body",
                       "Arbeitsvorschlag zu #1. Keine Unity-Laufzeitpruefung oder Builds. "
                       "Geaenderte Dateien und fachliche Abnahme im Diff pruefen. Kein Merge."])
-        comment("AIDER_AETHERFALL_PROPOSAL\nCommit: " + git("rev-parse", "HEAD") +
+        comment("AIDER_AETHERFALL_FIRST_GRAPHICS_CHECKPOINT\nCommit: " + git("rev-parse", "HEAD") +
                 "\nDraft-PR: " + pr + "\nDateien: " + ", ".join(changes) +
-                "\nStatisch: git diff --check bestanden; Unity nicht ausgefuehrt. Fachliche Abnahme offen.")
+                "\nStatisch: git diff --check bestanden; Unity nicht ausgefuehrt. Nur erster WorldAtlas-Arbeitsblock; Rest von Issue #1 bleibt offen.")
         print("AIDER_AETHERFALL_DRAFT_PR", pr, flush=True)
 
 if __name__ == "__main__":
