@@ -15,9 +15,14 @@ namespace Aetherfall.AI
 
         private int remainingShields;
         private float attackTimer;
+        private float telegraphUntil;
         private bool encountered;
         private bool defeated;
+        private bool telegraphing;
+        private bool completionReported;
         private float initialGravity;
+        private int encounterVariant;
+        private Vector3 baseScale;
         private PlayerController player;
 
         private void Update()
@@ -29,17 +34,42 @@ namespace Aetherfall.AI
 
             transform.Rotate(Vector3.up, 25f * currentPhase * Time.deltaTime);
             attackTimer += Time.deltaTime;
-            if (attackTimer < Mathf.Max(1.2f, 3.5f - currentPhase * 0.7f)) return;
+            if (telegraphing)
+            {
+                if (Time.time < telegraphUntil)
+                {
+                    transform.localScale = baseScale * (1f + 0.04f * Mathf.Sin(Time.time * 14f));
+                    return;
+                }
+                telegraphing = false;
+                transform.localScale = baseScale;
+                attackTimer = 0f;
+                if (HasLineOfSight(player.transform.position)) FireGravityShockwave();
+                return;
+            }
+            float interval = Mathf.Max(1.2f, 3.5f - currentPhase * 0.7f) + (encounterVariant == 1 ? 0.35f : 0f);
+            if (attackTimer < interval) return;
             attackTimer = 0f;
-            FireGravityShockwave();
+            if (!HasLineOfSight(player.transform.position)) return;
+            telegraphing = true;
+            telegraphUntil = Time.time + Mathf.Max(0.45f, 0.9f - currentPhase * 0.1f);
+            transform.localScale = baseScale * (1f + 0.04f * Mathf.Sin(Time.time * 14f));
         }
 
         private void BeginEncounter()
         {
             encountered = true;
+            baseScale = transform.localScale;
             initialGravity = player.gravity;
+            encounterVariant = Mathf.Abs(Mathf.RoundToInt(transform.position.x + transform.position.z)) % 3;
             ProceduralAudioManager.Instance?.PlayBossAlert();
-            Vector3[] offsets = { new Vector3(-9, 0, 0), new Vector3(6, 0, -8), new Vector3(-5, 0, 8) };
+            Vector3[][] formations =
+            {
+                new[] { new Vector3(-9, 0, 0), new Vector3(6, 0, -8), new Vector3(-5, 0, 8) },
+                new[] { new Vector3(8, 0, 4), new Vector3(-7, 0, -7), new Vector3(0, 0, 10) },
+                new[] { new Vector3(-10, 0, 5), new Vector3(9, 0, -5), new Vector3(0, 0, -11) }
+            };
+            Vector3[] offsets = formations[encounterVariant];
             remainingShields = offsets.Length;
             foreach (Vector3 offset in offsets)
             {
@@ -66,8 +96,14 @@ namespace Aetherfall.AI
             if (currentHealth <= 0f)
             {
                 defeated = true;
+                telegraphing = false;
+                transform.localScale = baseScale;
                 if (player) player.gravity = initialGravity;
-                CampaignDirector.Instance.ReportBossDefeated();
+                if (!completionReported)
+                {
+                    completionReported = true;
+                    if (CampaignDirector.Instance) CampaignDirector.Instance.ReportBossDefeated();
+                }
                 Destroy(gameObject);
                 return;
             }
@@ -97,8 +133,25 @@ namespace Aetherfall.AI
             body.useGravity = false;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.velocity = direction * (22f + currentPhase * 6f);
-            orb.AddComponent<BossProjectile>();
+            var projectile = orb.AddComponent<BossProjectile>();
+            projectile.damage = 14f + currentPhase * 5f;
             Destroy(orb, 5f);
+        }
+
+        private bool HasLineOfSight(Vector3 target)
+        {
+            Vector3 origin = transform.position + Vector3.up * 2f;
+            Vector3 end = target + Vector3.up * 0.4f;
+            Vector3 direction = end - origin;
+            if (direction.sqrMagnitude < 0.01f) return true;
+            var hits = Physics.RaycastAll(origin, direction.normalized, direction.magnitude + 0.5f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            foreach (var hit in hits)
+            {
+                if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
+                return hit.collider.GetComponentInParent<PlayerController>() != null;
+            }
+            return true;
         }
 
         private void SpawnSupportDrones(int count)
@@ -114,7 +167,7 @@ namespace Aetherfall.AI
 
         private void OnDisable()
         {
-            if (encountered && player) player.gravity = initialGravity;
+            if (encountered && player && !completionReported) player.gravity = initialGravity;
         }
 
         private void OnGUI()
@@ -144,10 +197,12 @@ namespace Aetherfall.AI
 
     public class BossProjectile : MonoBehaviour
     {
+        public float damage = 20f;
+
         private void OnCollisionEnter(Collision collision)
         {
             var player = collision.collider.GetComponentInParent<PlayerController>();
-            if (player) player.TakeDamage(20f);
+            if (player) player.TakeDamage(damage);
             Destroy(gameObject);
         }
     }
