@@ -128,3 +128,10 @@ unverändert. Die 264 Teilziele und das Zeitbudget von 2100 Minuten bleiben
 erhalten. Die Inhaltsprüfung erfasst zusätzlich die vollständige Dialog-
 und Atlasabdeckung. Unity-Playtest, visuelle Abnahme, tatsächliche Dauer
 und die abschließende Build-Prüfung stehen weiterhin aus.
+
+Die Kartentextur stammt aus demselben Relief wie das Weltgelände. Regionale
+Filter, Maßstab, Ortsliste und die tatsächliche aktive Zielposition
+unterstützen die Orientierung; die fünf Siedlungen haben eigene Zufahrten.
+Das Relief hält die separaten Siedlungshöfe, die Missionsflächen und die
+Straßen frei. Zusätzliche Kulissen werden nur an geeigneten Positionen
+außerhalb vorhandener Schauplätze gesetzt.

@@ -22,6 +22,9 @@ namespace Aetherfall.Campaign
         internal static WorldAtlas Current { get; private set; }
         internal readonly List<Place> Places = new List<Place>();
         internal readonly List<Route> Routes = new List<Route>();
+        internal IReadOnlyList<SettlementDefinition> Settlements { get; private set; }
+        internal Texture2D MapTexture { get; private set; }
+        internal const float MinX = -545f, MaxX = 625f, MinZ = -275f, MaxZ = 625f;
         internal static readonly Color[] Palette = {
             new Color(.26f,.63f,.65f), new Color(.66f,.43f,.85f),
             new Color(.78f,.51f,.28f), new Color(.44f,.67f,.83f),
@@ -71,6 +74,7 @@ namespace Aetherfall.Campaign
         internal static void Build(CampaignCatalog catalog)
         {
             Current = Load(catalog);
+            Current.Settlements = SettlementCatalog.Load(catalog, CampaignDialogues.Load(catalog));
             var parent = new GameObject("Sektor 09 – Landschaft und Verkehrsnetz").transform;
             Current.BuildRelief(parent);
             foreach (var route in Current.Routes)
@@ -85,6 +89,19 @@ namespace Aetherfall.Campaign
                 road.GetComponent<Collider>().enabled = false;
                 road.transform.SetParent(parent,true);
             }
+            foreach (var town in Current.Settlements)
+            {
+                var anchor=Current.Places.Single(p=>p.Site.Chapter==town.Chapter &&
+                    Vector3.Distance(p.Site.Position,town.Center)<60f &&
+                    (p.Site.Name.Contains("Siedlung")||p.Site.Name=="Schichthaus"||p.Site.Name=="Wintergarten"||p.Site.Name=="Atemgarten"));
+                Vector3 a=anchor.Site.Position,b=town.Center,mid=(a+b)/2f;
+                mid.y=.525f;
+                var road=WorldGenerator.Primitive(PrimitiveType.Cube,"Zufahrt "+town.Name,mid,
+                    new Vector3(5f,.025f,(b-a).magnitude),new Color(.19f,.24f,.24f));
+                road.transform.rotation=Quaternion.LookRotation(b-a);
+                road.GetComponent<Collider>().enabled=false;
+                road.transform.SetParent(parent,true);
+            }
             foreach (var place in Current.Places) Current.BuildSilhouette(parent, place);
         }
         private float DistanceToRoute(Vector2 q, Route route)
@@ -95,7 +112,7 @@ namespace Aetherfall.Campaign
             float t = Mathf.Clamp01(Vector2.Dot(q-a,d)/d.sqrMagnitude);
             return Vector2.Distance(q,a+d*t);
         }
-        private float Relief(float x,float z,out Color color)
+        private float Relief(float x,float z,out Color color,out int c)
         {
             Vector2 p = new Vector2(x,z);
             var nearest = Places[0];
@@ -105,13 +122,19 @@ namespace Aetherfall.Campaign
                 float d = Vector2.Distance(p,new Vector2(place.Site.Position.x,place.Site.Position.z));
                 if (d < distance) { distance = d; nearest = place; }
             }
-            int c = nearest.Site.Chapter-1;
+            c = nearest.Site.Chapter-1;
             color = Color.Lerp(new Color(.22f,.25f,.26f),Palette[c],.36f);
             // Keep mission stations, settlements, old props and all travel lanes at their existing height.
-            if (distance < 66f || (x > -85 && x < 220 && z > -85 && z < 220)) return 0;
+            if (distance < 66f) return 0;
             float clearance = Mathf.Clamp01((distance-66f)/32f);
+            float legacyDistance = Mathf.Max(Mathf.Max(-85f-x,x-220f),Mathf.Max(-85f-z,z-220f));
+            clearance = Mathf.Min(clearance,Mathf.Clamp01(legacyDistance/30f));
+            float edge = Mathf.Min(Mathf.Min(x-MinX,MaxX-x),Mathf.Min(z-MinZ,MaxZ-z));
+            clearance = Mathf.Min(clearance,Mathf.Clamp01(edge/24f));
+            foreach(var town in Settlements)
+                clearance=Mathf.Min(clearance,Mathf.Clamp01((Vector2.Distance(p,new Vector2(town.Center.x,town.Center.z))-42f)/28f));
             foreach (var route in Routes)
-                clearance = Mathf.Min(clearance,Mathf.Clamp01((DistanceToRoute(p,route)-12f)/28f));
+                clearance = Mathf.Min(clearance,Mathf.Clamp01((DistanceToRoute(p,route)-18f)/28f));
             float n = Mathf.PerlinNoise((x+1200f)*.017f,(z+1200f)*.017f);
             float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
             float[] heights = { 7f,25f,11f,17f,15f };
@@ -124,26 +147,42 @@ namespace Aetherfall.Campaign
             var vertices = new List<Vector3>((nx+1)*(nz+1));
             var colors = new List<Color>(vertices.Capacity);
             var heights = new List<float>(vertices.Capacity);
+            var zones = new List<int>(vertices.Capacity);
+            var mapPixels = new Color[vertices.Capacity];
             for (int z=0;z<=nz;z++) for (int x=0;x<=nx;x++)
             {
-                float wx=-545+x*10f,wz=-275+z*10f;
-                float h=Relief(wx,wz,out Color color);
-                vertices.Add(new Vector3(wx,.49f+h,wz)); colors.Add(color); heights.Add(h);
+                float wx=MinX+x*10f,wz=MinZ+z*10f;
+                float h=Relief(wx,wz,out Color color,out int zone);
+                vertices.Add(new Vector3(wx,.49f+h,wz)); colors.Add(color); heights.Add(h);zones.Add(zone);
+                float contour = h > .5f && h % 4f < .7f ? .82f : 1f;
+                mapPixels[vertices.Count-1]=Color.Lerp(color*.72f,color*1.35f,Mathf.Clamp01(h/22f))*contour;
+                mapPixels[vertices.Count-1].a=1f;
             }
-            var tris=new List<int>();
+            var tris=Enumerable.Range(0,5).Select(_=>new List<int>()).ToArray();
             for(int z=0;z<nz;z++) for(int x=0;x<nx;x++)
             {
                 int a=z*(nx+1)+x,b=a+1,c=a+nx+1,d=c+1;
                 if (Mathf.Max(heights[a],heights[b],heights[c],heights[d])<.01f) continue;
-                tris.Add(a);tris.Add(c);tris.Add(b);tris.Add(b);tris.Add(c);tris.Add(d);
+                var region=tris[zones[a]];
+                region.Add(a);region.Add(c);region.Add(b);region.Add(b);region.Add(c);region.Add(d);
             }
             var mesh=new Mesh { name="Sektor 09 Relief" };
-            mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetTriangles(tris,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+            mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.subMeshCount=5;
+            for(int i=0;i<5;i++)mesh.SetTriangles(tris[i],i);
+            mesh.RecalculateNormals();mesh.RecalculateBounds();
+            MapTexture=new Texture2D(nx+1,nz+1,TextureFormat.RGBA32,false) { name="Topografie Sektor 09",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear };
+            MapTexture.SetPixels(mapPixels);MapTexture.Apply(false,true);
             var root=new GameObject("Begehbares Gelände");root.transform.SetParent(parent,false);
             root.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=root.AddComponent<MeshRenderer>();
-            if (WorldGenerator.PrimitiveMaterial) renderer.sharedMaterial=WorldGenerator.PrimitiveMaterial;
-            else { var shader=Shader.Find("Standard"); if(shader) renderer.sharedMaterial=new Material(shader); }
+            var materials=new Material[5];
+            for(int i=0;i<materials.Length;i++)
+            {
+                if(WorldGenerator.PrimitiveMaterial) materials[i]=new Material(WorldGenerator.PrimitiveMaterial);
+                else { var shader=Shader.Find("Standard");if(shader)materials[i]=new Material(shader); }
+                if(materials[i])materials[i].color=Color.Lerp(new Color(.22f,.25f,.26f),Palette[i],.44f);
+            }
+            renderer.sharedMaterials=materials;
             root.AddComponent<MeshCollider>().sharedMesh=mesh;
         }
         private void BuildSilhouette(Transform parent,Place p)
@@ -152,7 +191,23 @@ namespace Aetherfall.Campaign
             root.SetParent(parent,false);
             // Keep the existing objective footprints free. The silhouettes are scenery,
             // not traversal obstacles; physical mission buildings remain unchanged.
-            Vector3 center=p.Site.Position+new Vector3(0,0,-29);
+            Vector3 center=Vector3.zero;
+            bool found=false;
+            for(int i=0;i<16;i++)
+            {
+                float angle=-Mathf.PI/2f+i*Mathf.PI/8f;
+                Vector3 candidate=p.Site.Position+new Vector3(Mathf.Cos(angle)*43f,0,Mathf.Sin(angle)*43f);
+                if(candidate.x<MinX+20||candidate.x>MaxX-20||candidate.z<MinZ+20||candidate.z>MaxZ-20)continue;
+                if(Places.Any(other=>other!=p&&Vector3.Distance(candidate,other.Site.Position)<40f))continue;
+                if(Settlements.Any(t=>Vector3.Distance(candidate,t.Center)<42f))continue;
+                var q=new Vector2(candidate.x,candidate.z);
+                if(Routes.Any(r=>DistanceToRoute(q,r)<19f))continue;
+                center=candidate;
+                center.y=.49f+Relief(center.x,center.z,out _,out _);
+                found=true;break;
+            }
+            // Dense story areas already have physical landmarks; do not overlay them.
+            if(!found){UnityEngine.Object.Destroy(root.gameObject);return;}
             Color tint=Palette[p.Site.Chapter-1];
             void Part(PrimitiveType shape,string name,float x,float y,float z,float w,float h,float depth,float shade=1f,float roll=0f)
             {

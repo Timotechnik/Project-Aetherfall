@@ -9,7 +9,7 @@ namespace Aetherfall.UI
     {
         private int chapter;
         private WorldAtlas.Place selected;
-        private Vector2 detailScroll;
+        private Vector2 detailScroll,placeScroll;
         private static readonly string[] Regions={"Alle","Hafen","Brüche","Industrie","Oberstadt","Monolith"};
         internal void Draw(float x,float y)
         {
@@ -18,35 +18,60 @@ namespace Aetherfall.UI
             if(atlas==null || !director) return;
             for(int i=0;i<6;i++)
                 if(GUI.Toggle(new Rect(x+i*76,y,73,27),chapter==i,Regions[i],GUI.skin.button)&&chapter!=i)
-                { chapter=i;selected=null;detailScroll=Vector2.zero; }
+                { chapter=i;selected=null;detailScroll=Vector2.zero;placeScroll=Vector2.zero; }
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
+            var towns=atlas.Settlements.Where(t=>chapter==0||t.Chapter==chapter).ToArray();
             Rect map=new Rect(x,y+34,440,230);
-            float minX=chapter==0?-545:visible.Min(p=>p.Site.Position.x)-40;
-            float maxX=chapter==0?625:visible.Max(p=>p.Site.Position.x)+40;
-            float minZ=chapter==0?-275:visible.Min(p=>p.Site.Position.z)-40;
-            float maxZ=chapter==0?625:visible.Max(p=>p.Site.Position.z)+40;
+            float minX=chapter==0?WorldAtlas.MinX:Mathf.Max(WorldAtlas.MinX,visible.Min(p=>p.Site.Position.x)-65);
+            float maxX=chapter==0?WorldAtlas.MaxX:Mathf.Min(WorldAtlas.MaxX,visible.Max(p=>p.Site.Position.x)+65);
+            float minZ=chapter==0?WorldAtlas.MinZ:Mathf.Max(WorldAtlas.MinZ,visible.Min(p=>p.Site.Position.z)-65);
+            float maxZ=chapter==0?WorldAtlas.MaxZ:Mathf.Min(WorldAtlas.MaxZ,Mathf.Max(visible.Max(p=>p.Site.Position.z),towns.Max(t=>t.Center.z))+30);
             float scale=Mathf.Min((map.width-16)/(maxX-minX),(map.height-16)/(maxZ-minZ));
             Vector2 Point(Vector3 v)=>new Vector2(map.center.x+(v.x-(minX+maxX)/2)*scale,map.center.y-(v.z-(minZ+maxZ)/2)*scale);
             bool Inside(Vector3 v)=>v.x>=minX&&v.x<=maxX&&v.z>=minZ&&v.z<=maxZ;
             var old=GUI.color;
             Fill(map,new Color(.08f,.12f,.15f,.98f));
+            var topLeft=Point(new Vector3(minX,0,maxZ));
+            var bottomRight=Point(new Vector3(maxX,0,minZ));
+            var imageRect=Rect.MinMaxRect(topLeft.x,topLeft.y,bottomRight.x,bottomRight.y);
+            var uv=Rect.MinMaxRect((minX-WorldAtlas.MinX)/(WorldAtlas.MaxX-WorldAtlas.MinX),
+                (minZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ),
+                (maxX-WorldAtlas.MinX)/(WorldAtlas.MaxX-WorldAtlas.MinX),
+                (maxZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ));
+            if(atlas.MapTexture)GUI.DrawTextureWithTexCoords(imageRect,atlas.MapTexture,uv);
             GUI.Label(new Rect(map.x+7,map.y+3,42,22),"N ↑");
             foreach(var route in atlas.Routes)
             {
                 if(!visible.Contains(route.A)||!visible.Contains(route.B))continue;
-                Line(Point(route.A.Site.Position),Point(route.B.Site.Position),new Color(.44f,.49f,.5f),1.2f);
+                bool inter=route.A.Site.Chapter!=route.B.Site.Chapter;
+                Line(Point(route.A.Site.Position),Point(route.B.Site.Position),inter?new Color(.82f,.72f,.43f):new Color(.65f,.7f,.7f),inter?1.8f:1.1f);
+            }
+            foreach(var town in towns)
+            {
+                var anchor=visible.FirstOrDefault(p=>p.Site.Chapter==town.Chapter&&Vector3.Distance(p.Site.Position,town.Center)<60f&&
+                    (p.Site.Name.Contains("Siedlung")||p.Site.Name=="Schichthaus"||p.Site.Name=="Wintergarten"||p.Site.Name=="Atemgarten"));
+                if(anchor==null||!Inside(town.Center))continue;
+                Vector2 pos=Point(town.Center);
+                Line(Point(anchor.Site.Position),pos,new Color(.45f,.85f,.55f),1.2f);
+                Fill(new Rect(pos.x-3,pos.y-3,6,6),new Color(.45f,.85f,.55f));
             }
             var objective=director.Objective;
-            foreach(var place in visible)
+            for(int i=0;i<visible.Length;i++)
             {
+                var place=visible[i];
                 Vector2 pos=Point(place.Site.Position);
                 bool target=objective?.Site==place.Site;
-                GUI.color=target?Color.yellow:WorldAtlas.Palette[place.Site.Chapter-1];
-                float size=chapter==0?11:16;
-                if(GUI.Button(new Rect(pos.x-size/2,pos.y-size/2,size,size),""))
+                GUI.color=target?Color.yellow:place==selected?Color.white:WorldAtlas.Palette[place.Site.Chapter-1];
+                float size=chapter==0?13:19;
+                string label=chapter==0?"":(i+1).ToString();
+                if(GUI.Button(new Rect(pos.x-size/2,pos.y-size/2,size,size),label))
                 {selected=place;detailScroll=Vector2.zero;}
                 GUI.color=old;
-                if(chapter!=0)GUI.Label(new Rect(pos.x+9,pos.y-10,125,20),place.Site.Name);
+            }
+            if(director.SceneObjective&&Inside(director.SceneObjective.Marker))
+            {
+                Vector2 p=Point(director.SceneObjective.Marker);
+                Fill(new Rect(p.x-2,p.y-2,4,4),Color.yellow);
             }
             if(PlayerController.Instance&&Inside(PlayerController.Instance.transform.position))
             {
@@ -54,19 +79,32 @@ namespace Aetherfall.UI
                 Fill(new Rect(p.x-3,p.y-3,6,6),Color.white);
             }
             GUI.color=old;
-            GUI.Label(new Rect(x,y+269,440,24),"Weiß: Kaelen · Gelb: Missionsziel · Linien: Wege");
+            float hundred=100f*scale;
+            Line(new Vector2(map.x+10,map.yMax-10),new Vector2(map.x+10+hundred,map.yMax-10),Color.white,2);
+            GUI.Label(new Rect(map.x+10,map.yMax-32,80,22),"100 m");
+            GUI.Label(new Rect(x,y+266,440,24),"Weiß: Kaelen · Gelb: Ziel · Grün: zivile Siedlung");
             Rect panel=new Rect(x+452,y+34,215,230);
-            GUI.Box(panel,"Ortsatlas");
-            if(selected==null){GUI.Label(new Rect(panel.x+9,panel.y+30,197,75),"Wähle einen Ort auf der Karte.",new GUIStyle(GUI.skin.label){wordWrap=true});return;}
+            GUI.Box(panel,"Ortsverzeichnis");
+            placeScroll=GUI.BeginScrollView(new Rect(panel.x+7,panel.y+25,201,88),placeScroll,
+                new Rect(0,0,180,Mathf.Max(87,visible.Length*27)));
+            for(int i=0;i<visible.Length;i++)
+            {
+                var place=visible[i];
+                string prefix=chapter==0?Regions[place.Site.Chapter]+" · ":(i+1)+". ";
+                if(GUI.Toggle(new Rect(0,i*27,179,25),selected==place,prefix+place.Site.Name,GUI.skin.button)&&selected!=place)
+                {selected=place;detailScroll=Vector2.zero;}
+            }
+            GUI.EndScrollView();
+            if(selected==null){GUI.Label(new Rect(panel.x+9,panel.y+116,197,75),"Wähle einen Ort auf der Karte oder in der Liste.",new GUIStyle(GUI.skin.label){wordWrap=true});return;}
             var style=new GUIStyle(GUI.skin.label){wordWrap=true};
             string body=selected.Site.Name+"\n\n"+selected.Description;
             var open=director.Catalog.Missions.Where(m=>director.IsAvailable(m)&&m.Objectives[director.CompletedSteps(m)].Site==selected.Site).ToArray();
-            if(open.Length>0)body+="\n\nVerfügbare Ziele:\n"+string.Join("\n",open.Select(m=>m.Title));
+            if(open.Length>0)body+="\n\nVerfügbare Ziele:";
             float height=style.CalcHeight(new GUIContent(body),178);
-            detailScroll=GUI.BeginScrollView(new Rect(panel.x+8,panel.y+27,199,192),detailScroll,new Rect(0,0,178,Mathf.Max(190,height+open.Length*30)));
+            detailScroll=GUI.BeginScrollView(new Rect(panel.x+8,panel.y+116,199,105),detailScroll,new Rect(0,0,178,Mathf.Max(104,height+open.Length*30)));
             GUI.Label(new Rect(0,0,178,height),body,style);
             for(int i=0;i<open.Length;i++)
-                if(GUI.Button(new Rect(0,height+i*30,178,28),"Verfolgen: "+open[i].Title))director.Select(open[i]);
+                if(GUI.Button(new Rect(0,height+i*30,178,28),open[i].Title))director.Select(open[i]);
             GUI.EndScrollView();
         }
         private static void Fill(Rect r,Color color)
