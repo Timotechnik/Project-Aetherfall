@@ -104,6 +104,7 @@ namespace Aetherfall.Campaign
                 road.transform.SetParent(parent,true);
             }
             foreach (var place in Current.Places) Current.BuildSilhouette(parent, place);
+            Current.BuildRegionalDetails(parent);
         }
         private float DistanceToRoute(Vector2 q, Route route)
         {
@@ -289,6 +290,129 @@ namespace Aetherfall.Campaign
                 default:
                     for(int i=0;i<5;i++)Part(PrimitiveType.Cube,"Abschirmrippe",-14+i*7,6,0,2,12+i%2*4,5,.55f+i*.1f);
                     Part(PrimitiveType.Cylinder,"Netzknoten",0,13,0,5,1,5,1.4f);break;
+            }
+        }
+
+        private void BuildRegionalDetails(Transform parent)
+        {
+            var root = new GameObject("Regionale Details").transform;
+            root.SetParent(parent, false);
+
+            // Deterministic seed per region for reproducible placement
+            for (int region = 0; region < 5; region++)
+            {
+                Color tint = Palette[region];
+                int placed = 0;
+                const int maxProps = 4;
+
+                // Scan a grid across the region bounds for candidate positions
+                for (int gx = 0; gx < 12 && placed < maxProps; gx++)
+                {
+                    for (int gz = 0; gz < 10 && placed < maxProps; gz++)
+                    {
+                        float wx = MinX + 50f + gx * 200f;
+                        float wz = MinZ + 50f + gz * 200f;
+                        if (wx > MaxX - 50f || wz > MaxZ - 50f) continue;
+
+                        Vector2 q = new Vector2(wx, wz);
+
+                        // Exclude route corridors with conservative margin
+                        bool nearRoute = false;
+                        foreach (var route in Routes)
+                        {
+                            if (DistanceToRoute(q, route) < 30f) { nearRoute = true; break; }
+                        }
+                        if (nearRoute) continue;
+
+                        // Exclude settlements with conservative margin
+                        bool nearSettlement = false;
+                        foreach (var town in Settlements)
+                        {
+                            if (Vector2.Distance(q, new Vector2(town.Center.x, town.Center.z)) < 50f) { nearSettlement = true; break; }
+                        }
+                        if (nearSettlement) continue;
+
+                        // Exclude mission/site footprints with conservative margin
+                        bool nearSite = false;
+                        foreach (var place in Places)
+                        {
+                            if (place.Site.Chapter != region + 1) continue;
+                            if (Vector2.Distance(q, new Vector2(place.Site.Position.x, place.Site.Position.z)) < 55f) { nearSite = true; break; }
+                        }
+                        if (nearSite) continue;
+
+                        // Exclude silhouette centers (approximate by checking distance to any place of this chapter)
+                        bool nearSilhouette = false;
+                        foreach (var place in Places)
+                        {
+                            if (place.Site.Chapter != region + 1) continue;
+                            // Silhouettes are placed ~43 units from site center
+                            if (Vector2.Distance(q, new Vector2(place.Site.Position.x, place.Site.Position.z)) < 65f) { nearSilhouette = true; break; }
+                        }
+                        if (nearSilhouette) continue;
+
+                        float h = Relief(wx, wz, out _, out _);
+                        Vector3 pos = new Vector3(wx, 0.5f + h, wz);
+
+                        // Deterministic prop selection per region and grid cell
+                        int seed = region * 1000 + gx * 100 + gz * 10;
+                        System.Random rng = new System.Random(seed);
+                        int propType = rng.Next(0, 3);
+
+                        void AddProp(PrimitiveType shape, string name, Vector3 size, float yOffset, float shade, float rotY = 0f)
+                        {
+                            var obj = WorldGenerator.Primitive(shape, name, pos + new Vector3(0, yOffset, 0), size, tint * shade);
+                            obj.transform.rotation = Quaternion.Euler(0, rotY, 0);
+                            obj.GetComponent<Collider>().enabled = false;
+                            obj.transform.SetParent(root, true);
+                        }
+
+                        switch (region)
+                        {
+                            case 0: // Chapter 1 - Coastal/Industrial: rusted pipes, debris, vents
+                                switch (propType)
+                                {
+                                    case 0: AddProp(PrimitiveType.Cylinder, "Rohrleitung", new Vector3(1.2f, 4f, 1.2f), 2f, 0.6f, rng.Next(0, 360)); break;
+                                    case 1: AddProp(PrimitiveType.Cube, "Trümmerhaufen", new Vector3(3f, 1.5f, 3f), 0.75f, 0.5f, rng.Next(0, 360)); break;
+                                    case 2: AddProp(PrimitiveType.Cube, "Lüftungsschacht", new Vector3(2f, 2.5f, 2f), 1.25f, 0.7f, rng.Next(0, 360)); break;
+                                }
+                                break;
+                            case 1: // Chapter 2 - Purple/Mystical: crystals, monoliths, energy nodes
+                                switch (propType)
+                                {
+                                    case 0: AddProp(PrimitiveType.Cube, "Kristallsplitter", new Vector3(1.5f, 5f, 1.5f), 2.5f, 0.8f, rng.Next(0, 360)); break;
+                                    case 1: AddProp(PrimitiveType.Cylinder, "Monolith", new Vector3(2f, 6f, 2f), 3f, 0.6f, rng.Next(0, 360)); break;
+                                    case 2: AddProp(PrimitiveType.Sphere, "Energieknoten", new Vector3(2.5f, 2.5f, 2.5f), 1.25f, 1.2f, 0); break;
+                                }
+                                break;
+                            case 2: // Chapter 3 - Orange/Rust: industrial machinery, tanks, conveyor parts
+                                switch (propType)
+                                {
+                                    case 0: AddProp(PrimitiveType.Cylinder, "Lagertank", new Vector3(3f, 4f, 3f), 2f, 0.6f, rng.Next(0, 360)); break;
+                                    case 1: AddProp(PrimitiveType.Cube, "Förderbandstück", new Vector3(5f, 1f, 2f), 0.5f, 0.5f, rng.Next(0, 360)); break;
+                                    case 2: AddProp(PrimitiveType.Cube, "Maschinengestell", new Vector3(2.5f, 3f, 2.5f), 1.5f, 0.7f, rng.Next(0, 360)); break;
+                                }
+                                break;
+                            case 3: // Chapter 4 - Blue/Tech: antennae, sensor arrays, comm relays
+                                switch (propType)
+                                {
+                                    case 0: AddProp(PrimitiveType.Cylinder, "Antennenmast", new Vector3(0.5f, 8f, 0.5f), 4f, 0.6f, 0); break;
+                                    case 1: AddProp(PrimitiveType.Cube, "Sensormast", new Vector3(1.5f, 4f, 1.5f), 2f, 0.7f, rng.Next(0, 360)); break;
+                                    case 2: AddProp(PrimitiveType.Cube, "Relaisstation", new Vector3(3f, 2f, 3f), 1f, 0.5f, rng.Next(0, 360)); break;
+                                }
+                                break;
+                            case 4: // Chapter 5 - Dark/Core: fractured pillars, void anchors, containment units
+                                switch (propType)
+                                {
+                                    case 0: AddProp(PrimitiveType.Cube, "Säulenfragment", new Vector3(2f, 7f, 2f), 3.5f, 0.6f, rng.Next(0, 360)); break;
+                                    case 1: AddProp(PrimitiveType.Cylinder, "Voidanker", new Vector3(2.5f, 3f, 2.5f), 1.5f, 0.8f, rng.Next(0, 360)); break;
+                                    case 2: AddProp(PrimitiveType.Cube, "Eindämmungseinheit", new Vector3(2.5f, 2.5f, 2.5f), 1.25f, 0.7f, rng.Next(0, 360)); break;
+                                }
+                                break;
+                        }
+                        placed++;
+                    }
+                }
             }
         }
     }
