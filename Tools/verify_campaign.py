@@ -108,6 +108,8 @@ def dialogue_content(quests):
             else:
                 endings.add(pair)
     require(normal_lines == conversations, "Gespräch ohne unbedingten Einstieg")
+    expected = {(q["id"], i) for q in quests.values() for i, (kind, _) in enumerate(q["objectives"], 1) if kind == "T"}
+    require(conversations == expected, f"Fehlende Gespräche: {sorted(expected - conversations)}")
     require(len(choices) == 10 and all(len(options) == 2 and len(set(options.values())) == 1 for options in choices.values()),
             "Ungültige Entscheidungspaare")
     selected = {(flag, value) for flag, options in choices.items() for value in options}
@@ -175,6 +177,34 @@ def settlement_content(quests, anchors, choices):
     return len(site_counts), len(visits)
 
 
+def world_atlas(sites):
+    profiles, edges = {}, set()
+    for line in (RESOURCES / "WorldAtlas.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = line.split("|")
+        if row[0] == "P":
+            key = int(row[1]), row[2]
+            require(len(row) == 6 and key in sites and key not in profiles and row[3] == sites[key][0] and row[5],
+                    f"Ungültiges Ortsprofil {row}")
+            profiles[key] = row[4]
+        else:
+            require(row[0] == "R" and len(row) == 5, "Ungültige Route")
+            a, b = (int(row[1]), row[2]), (int(row[3]), row[4])
+            edge = tuple(sorted((a, b)))
+            require(a in profiles and b in profiles and a != b and edge not in edges, f"Ungültiger Weg {row}")
+            edges.add(edge)
+    require(profiles.keys() == sites.keys(), "Atlas enthält nicht alle Orte")
+    visited = {next(iter(profiles))}
+    while True:
+        updated = visited | {b for a, b in edges if a in visited} | {a for a, b in edges if b in visited}
+        if updated == visited:
+            break
+        visited = updated
+    require(visited == profiles.keys(), "Nicht erreichbare Atlasorte")
+    return len(profiles), len(edges)
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -187,7 +217,9 @@ def main():
     choices, conversations = dialogue_content(quests)
     investigations = investigation_content(quests)
     settlements, visits = settlement_content(quests, sites, choices)
+    places, routes = world_atlas(sites)
     manual_export_only()
+    print(f'{places} Atlasorte, {routes} verbundene Routen')
     print(f"{len(quests)} Missionen, {objectives} Teilziele, {len(sites)} Missionsorte")
     print(f"{conversations} Gespräche, {len(choices)} Entscheidungen, {investigations} Ermittlungen")
     print(f"{settlements} Siedlungen, {visits} Ortsgespräche")

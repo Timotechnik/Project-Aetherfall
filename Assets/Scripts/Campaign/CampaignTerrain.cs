@@ -21,7 +21,7 @@ namespace Aetherfall.Campaign
             WorldGenerator.Primitive(PrimitiveType.Cube, "Verbindungsland Sektor 09", new Vector3(40, -0.5f, 175),
                 new Vector3(1174, 1.98f, 904), new Color(0.24f, 0.26f, 0.27f));
 
-            BuildPaths(catalog.Sites);
+            WorldAtlas.Build(catalog);
             var specializedSites = new HashSet<CampaignSite>();
             foreach (CampaignMission mission in catalog.Missions)
                 foreach (CampaignObjective objective in mission.Objectives)
@@ -42,39 +42,6 @@ namespace Aetherfall.Campaign
 
                 AddStructure(root.transform, PrimitiveType.Cylinder, "Weglicht", center + new Vector3(-16f, 1f, 13f),
                     new Vector3(0.6f, 1.4f, 0.6f), color * 1.6f);
-            }
-        }
-
-        private static void BuildPaths(IReadOnlyList<CampaignSite> sites)
-        {
-            var linked = new HashSet<int> { 0 };
-            while (linked.Count < sites.Count)
-            {
-                float bestDistance = float.PositiveInfinity;
-                int from = -1;
-                int to = -1;
-                foreach (int connected in linked)
-                {
-                    for (int i = 0; i < sites.Count; i++)
-                    {
-                        if (linked.Contains(i)) continue;
-                        float distance = (sites[connected].Position - sites[i].Position).sqrMagnitude;
-                        if (distance >= bestDistance) continue;
-                        bestDistance = distance;
-                        from = connected;
-                        to = i;
-                    }
-                }
-                Vector3 start = sites[from].Position;
-                Vector3 end = sites[to].Position;
-                Vector3 direction = end - start;
-                Vector3 midpoint = (start + end) / 2f;
-                midpoint.y = 0.512f;
-                var road = WorldGenerator.Primitive(PrimitiveType.Cube, "Verbindungsweg", midpoint,
-                    new Vector3(7f, 0.025f, direction.magnitude), new Color(0.16f, 0.19f, 0.20f));
-                road.transform.rotation = Quaternion.LookRotation(direction);
-                road.GetComponent<Collider>().enabled = false;
-                linked.Add(to);
             }
         }
 

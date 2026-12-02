@@ -38,3 +38,36 @@ Z|filter|depot|Imani liest die Meldung über die offene Kinderstation vor. Danac
 Z|filter|kessel|Die Nachtbesatzung dankt für den freien Kesselgang und entsendet die erste eigene Sanitätsrotation zum Depot.
 Z|garde|rat|Bo veröffentlicht das Protokoll der offenen Gardistenanhörung mitsamt den Gegenfragen der Familien.
 Z|garde|aufseher|Die unabhängigen Aufseher legen ihr zunächst geschütztes Verfahren offen und geben freigegebene Aussagen an die Familien zurück.
+D|H13|5|Bo
+L|Bo|Die Schicht hat ihre eigenen Uhren verglichen. Jede bestätigt die Spur aus den Brüchen.
+L|Kaelen|Dann habt ihr eine Aussage, die Helios nicht als fremden Bericht abtun kann.
+D|H15|2|Bo
+L|Bo|Der alte Schlüssel ist Tareks. Ich erkenne die Kennung von den Funkertreffen.
+L|Kaelen|Wir prüfen den Zugriff, nicht bloß den Namen. Danach muss er selbst sprechen.
+D|H16|1|Kesselwärterin
+L|Kesselwärterin|Erst den Pumpenkreis trennen. Wenn die Schiene vorher stoppt, bleibt der Druck in der Halle.
+L|Kaelen|Du gibst die Reihenfolge vor. Ich halte die Regler erreichbar.
+D|N24|2|Bo
+L|Bo|Die Liste fängt mit der ersten Person an, deren Atemgerät ausfiel. Nicht mit dem Vorarbeiter.
+L|Kaelen|Häng sie so aus, wie ihr sie geschrieben habt.
+D|N25|1|Lehrling
+L|Lehrling|Die rote Kerbe zeigt den Handaufzug. Mein Meister sagte, ich solle sie nie wegschleifen.
+L|Kaelen|Dann prüfen wir den Aufzug ohne den Direktionsplan.
+D|N26|1|Imani
+L|Imani|Ich kann die Nachtwache abgeben, nicht die laufende Messung.
+L|Kaelen|Die Ablösung muss übernehmen, bevor du den Posten verlässt.
+D|N28|2|Archivgruppe
+L|Archivgruppe|Wir wollten zuerst die bekannten Namen aufnehmen. Dann fehlen alle, die niemand kennt.
+L|Kaelen|Lasst die Einträge nach den Belegen sprechen.
+D|N29|2|Redaktion
+L|Redaktion|Die Änderung steht noch am Rand. Wir können das Original und den Eingriff nebeneinander drucken.
+L|Kaelen|So bleibt sichtbar, wer den Text verändert hat.
+D|N30|2|Imani
+L|Imani|Die Kinderstation hat jetzt den wärmsten Zweig. Der Rest kann in der Halle verteilt werden.
+L|Kaelen|Haltet die Messwerte fest, damit die nächste Schicht sie prüfen kann.
+D|N32|2|Bo
+L|Bo|Er will sagen, dass er nur Befehle befolgte. Ich will wissen, welchen er selbst unterschrieb.
+L|Kaelen|Hör ihn an und lass auch diese Frage im Protokoll stehen.
+D|N33|2|Ratsarchiv
+L|Ratsarchiv|Der Tarif nennt einen Preis, aber die erste Fahrt ist Rettung, kein Geschäft.
+L|Kaelen|Setzt die Null in die öffentliche Fassung, bevor der Zug abfährt.

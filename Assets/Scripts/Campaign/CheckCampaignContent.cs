@@ -12,12 +12,15 @@ namespace Aetherfall.Campaign
         {
             var campaign = CampaignCatalog.Load();
             var dialogues = CampaignDialogues.Load(campaign);
+            var atlas = WorldAtlas.Load(campaign);
+            if (campaign.Missions.Any(m => m.Objectives.Select((o,i) => new { o,i }).Any(s => s.o.Kind == ObjectiveKind.Talk && dialogues.Get(m.Id,s.i) == null)))
+                throw new System.FormatException("Gesprächsziel ohne Dialogszene.");
             InvestigationCatalog.Load(campaign);
             var places = SettlementCatalog.Load(campaign, dialogues);
             int steps = campaign.Missions.Sum(mission => mission.Objectives.Count);
             int hours = campaign.Missions.Sum(mission => mission.BudgetMinutes) / 60;
             Debug.Log($"Aetherfall: {campaign.Missions.Count} Missionen, {steps} Teilziele, " +
-                $"{places.Count} Siedlungen. Zielumfang {hours} Stunden. Inhaltsprüfung ohne Export.");
+                $"{places.Count} Siedlungen, {atlas.Places.Count} Atlasorte, {atlas.Routes.Count} Wege. Zielumfang {hours} Stunden. Inhaltsprüfung ohne Export.");
         }
     }
 }

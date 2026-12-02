@@ -34,3 +34,33 @@ Z|abbruchruf|archiv|Das unabhängige Archiv bewahrt die beglaubigte Originalaufn
 Z|abbruchruf|schichten|Zwei Werksschichten spielen den Abbruchruf gleichzeitig ab. Keine einzelne Wache kann alle Kopien einsammeln.
 Z|meret|name|Meret gibt dem Archiv eine lesbare Abschrift und korrigiert ihren Titel eigenhändig. Sie lässt ihren Namen sichtbar stehen.
 Z|meret|schutz|Merets Original verbleibt beim Vertrauensrat. Die öffentliche Abschrift behält die Kennung, die sie selbst gewählt hat.
+D|H07|5|Yara
+L|Yara|Die Glaswiesen verändern jedes Echo. Versprich mir, dass kein Name unterwegs verloren geht.
+L|Kaelen|Ich bringe die Belege zurück, nicht nur den Weg nach unten.
+D|H10|5|Liftwart
+L|Liftwart|Die Notkabine fährt bis zur alten Rohstoffschiene. Danach führt kein öffentlicher Plan weiter.
+L|Kaelen|Die Schiene ist der nächste Ansatz. Wir lassen die Kabine für euch frei.
+D|H11|5|Yara
+L|Yara|Da ist eine Stimme unter dem Störton. Er nennt die Halle und keine Stationsnummer.
+L|Kaelen|Lass ihn ausreden. Die Industrie soll hören, dass dort Menschen sind.
+D|N13|2|Yaras Sohn
+L|Yaras Sohn|Die Probe ist schwerer geworden. Ich habe sie zu früh angefasst.
+L|Kaelen|Ab jetzt markiert ihr die geprüften Stücke, bevor jemand sie hebt.
+D|N14|1|Windenführer
+L|Windenführer|Die Lampe bleibt grün, aber der Griff zittert. Das kenne ich von einer gerissenen Rolle.
+L|Kaelen|Dann prüfen wir die Winde nach deinem Signal.
+D|N15|2|Meret
+L|Meret|Den Ring gab der Lastmeister für die letzte Fahrt ab. Ich erinnere mich an den Kratzer.
+L|Kaelen|Wir behalten die Aufnahme als Beleg und geben den Ring zurück.
+D|N16|2|Funkerin
+L|Funkerin|Vater? Ich höre deine Pause zwischen den Worten. Kein Störton mehr.
+L|Kaelen|Ich warte draußen. Der Kanal gehört euch.
+D|N18|2|Siedlungsrat
+L|Siedlungsrat|Wir wollten eine neue Treppe bauen. Dein Plan zeigt, dass die alte nur verschlossen ist.
+L|Kaelen|Öffnet sie gemeinsam und prüft die Stufen vor der ersten Fahrt.
+D|N19|2|Schiedsstelle
+L|Schiedsstelle|Hier fehlen keine Stunden, sondern die Namen der Leute, die sie gearbeitet haben.
+L|Kaelen|Gebt ihnen eine Anhörung, bevor die Direktion den Fall umbenennt.
+D|N22|2|Meret
+L|Meret|Sie wollten, dass ich die Uhrzeit auf den Morgen verschiebe. Der Abbruchbefehl lag aber in der Nacht.
+L|Kaelen|Dann bleibt der Zeitstempel im Bericht stehen.

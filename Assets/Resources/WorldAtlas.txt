@@ -1,0 +1,111 @@
+P|1|0|Wrackfeld|Wreck|Verbogene Rumpfsegmente, Rettungsmarken und der Beginn von Kaelens Suche.
+P|1|1|Pumpenhof|Pump|Trockene Wartungsgräben und alte Druckleitungen versorgen die niedrigen Kais.
+P|1|2|Funkerbunker|Bunker|Eine geschützte Funkstelle unter den alten Signalantennen des Hafens.
+P|1|3|Tidenmarkt|Market|Ein ehemaliger Umschlagplatz, an dem die Familien Handel und Nachrichten teilen.
+P|1|4|Lotsenturm|Tower|Zwei alte Leuchtfeuer zeigen die sichere Fahrrinne an.
+P|1|5|Fährbecken|Dock|Stählerne Dalben und ein verlassener Fährsteg erinnern an die Evakuierung.
+P|1|6|Schleuse Neun|Gate|Mechanische Schütztafeln trennen die Landrinne vom alten Becken.
+P|1|7|Siedlung Kaimauer|Market|Werkstätten, Zisternen und offene Höfe bilden die erste zivile Anlaufstelle.
+P|1|8|Ebbewerk an der Landrinne|Pump|Gegengewichte und Wasserkanäle öffnen die trockene Ausfahrt.
+P|2|0|Risskante|Crystal|Schräg aufragende Splitter markieren den Übergang in das Resonanzgebiet.
+P|2|1|Siedlung Splittergrund|Market|Windsegel und Seilwinden schützen die Bewohner vor den Anomalien.
+P|2|2|Glaswiesen|Crystal|Kristallfelder brechen das Licht in wandernden Farbbändern.
+P|2|3|Stillstand-Labor|Lab|Verlassene Messstände und Beobachtungskabinen säumen das Forschungsareal.
+P|2|4|Trägerbrücke|Bridge|Hohe Stützen und Lastkabel erinnern an die ehemalige Frachtroute.
+P|2|5|Tiefenlift|Tower|Ein Lastgerüst ragt über die ehemalige Fördertrasse.
+P|2|6|Quellgang|Pump|Leitungen führen von einer Quelle zum bewohnten Splittergrund.
+P|2|7|Resonanzsenke|Crystal|Die Senke ist von gesprungenen Resonanzmessern und großen Splittern umgeben.
+P|2|8|Lastaufzug am Glasfall|Bridge|Das Haupttragwerk steht zwischen schroffen Kristallkanten.
+P|3|0|Westliche Werksperre|Gate|Alte Kontrollrahmen begrenzen die ehemalige Zufahrt zur Fabrik.
+P|3|1|Schichthaus|Market|Schichttafeln und Versorgungsstände bilden den Treffpunkt der Werksarbeiter.
+P|3|2|Kesselgang|Factory|Dampfrohre, Kessel und Wartungsstege bestimmen den Horizont.
+P|3|3|Ratsarchiv|Lab|Lagerregale und Registraturgebäude bewahren die Geschichte der Schichten.
+P|3|4|Kontrollzentrum|Tower|Schaltfelder und Antennen überwachen das Industrienetz.
+P|3|5|Sortierwerk|Factory|Verlassene Förderbänder führen zwischen Rohstoffbehältern hindurch.
+P|3|6|Sanitätsdepot|Bunker|Ein niedriger Gebäudering schirmt die medizinischen Reserven ab.
+P|3|7|Kesselbahn|Rail|Gleisreste und Signalmasten weisen zur zivilen Strecke.
+P|3|8|Ziviler Bahnknoten|Rail|Die ehemalige Rangierfläche verbindet das Werk mit den Siedlungen.
+P|4|0|Untertor|Gate|Ein offener Torrahmen markiert die Grenze zwischen Werk und Oberstadt.
+P|4|1|Wintergarten|Garden|Gläserne Rahmen und niedrige Beete schützen die Häuser vor dem Wind.
+P|4|2|Direktionshof|Tower|Strenge Fassaden erinnern an das Verwaltungszentrum der Direktion.
+P|4|3|Windarchiv|Lab|Antennen und Lamellen schützen die alten Stadtbilanzen.
+P|4|4|Stadtrat|Market|Ein Platz mit mehreren Zugängen ist der Treffpunkt der Delegationen.
+P|4|5|Sendebalkon|Tower|Die Sendemasten überblicken das östliche Versorgungsnetz.
+P|4|6|Ziviles Nordtor|Gate|Mehrere Durchlässe verbinden die Stadt mit dem Umland.
+P|4|7|Oberer Speicher|Factory|Hohe Tanks und Versorgungsleitungen halten die Wohnkreise bereit.
+P|4|8|Stimmhof der drei Schlüssel|Bridge|Drei getrennte Leitungsrahmen stehen für die gemeinsame Freigabe.
+P|5|0|Fundament von Sektor 09|Bunker|Schwarze Tragflächen und alte Wartungsöffnungen umgeben den Monolithen.
+P|5|1|Archon-Kammer|Core|Ein massiver Kernbau dominiert die zentrale Anlage.
+P|5|2|Kühlring|Pump|Kühlleitungen führen um die äußeren Wartungsschächte.
+P|5|3|Leitwerk|Factory|Verteiler und Leitungsrahmen verbinden das Fundament mit den Außensystemen.
+P|5|4|Auslassfeld|Core|Abschirmrippen kennzeichnen den ehemaligen Energieauslass.
+P|5|5|Ankerhof|Lab|Niedrige Wartungskabinen stehen neben den hohen Netzknoten.
+P|5|6|Ratssender|Tower|Ein weithin sichtbares Antennenfeld verbindet die fünf Gemeinden.
+P|5|7|Atemgarten|Garden|Offene Beete und Windschutzrahmen bilden eine zivile Zuflucht.
+P|5|8|Überladungskammer am Auslass|Core|Fünf Leitungsarme führen zur isolierten Abschaltanlage.
+R|1|0|1|1
+R|1|1|1|2
+R|1|1|1|4
+R|1|2|1|3
+R|1|3|1|5
+R|1|3|1|7
+R|1|5|1|6
+R|1|6|1|7
+R|1|6|1|8
+R|1|4|1|7
+R|2|0|2|1
+R|2|1|2|2
+R|2|1|2|6
+R|2|2|2|3
+R|2|2|2|8
+R|2|3|2|4
+R|2|3|2|7
+R|2|4|2|5
+R|2|4|2|8
+R|2|5|2|7
+R|2|6|2|7
+R|3|0|3|1
+R|3|0|3|5
+R|3|1|3|2
+R|3|1|3|6
+R|3|2|3|3
+R|3|2|3|6
+R|3|2|3|7
+R|3|3|3|4
+R|3|3|3|7
+R|3|4|3|5
+R|3|4|3|8
+R|3|7|3|8
+R|4|0|4|1
+R|4|0|4|6
+R|4|1|4|2
+R|4|1|4|7
+R|4|2|4|3
+R|4|2|4|6
+R|4|3|4|4
+R|4|3|4|7
+R|4|4|4|5
+R|4|4|4|8
+R|4|5|4|8
+R|4|6|4|8
+R|5|0|5|1
+R|5|0|5|2
+R|5|2|5|3
+R|5|2|5|5
+R|5|3|5|4
+R|5|3|5|5
+R|5|4|5|7
+R|5|4|5|8
+R|5|5|5|6
+R|5|6|5|8
+R|5|6|5|7
+R|1|0|2|0
+R|1|4|3|0
+R|1|8|2|0
+R|2|6|3|0
+R|2|7|5|2
+R|3|4|4|0
+R|3|8|4|7
+R|4|6|5|5
+R|4|8|5|3
+R|2|5|5|7

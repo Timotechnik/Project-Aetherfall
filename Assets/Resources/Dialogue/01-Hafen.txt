@@ -43,3 +43,48 @@ Z|wasser|station|Nera liest das letzte Schichtprotokoll der Krankenstation vor. 
 Z|wasser|brunnen|Nera eröffnet die Ratsrunde an den öffentlichen Zapfstellen. Die Zisterne der Krankenstation wird zur gemeinsamen Reserve erklärt.
 Z|nachtliste|familien|Die Angehörigen bestimmen einzeln, welche Namen vom Hafen in das gemeinsame Gedenkbuch übergehen.
 Z|nachtliste|bilanz|Die veröffentlichte Hafenbilanz hängt am Ratssender. Die Namen bleiben weiterhin bei den Familien.
+D|H04|1|Oren
+L|Oren|Das untere Feuer hängt am Handkreis. Das obere hört auf Helios.
+L|Kaelen|Dann gebe ich der Funkerin zwei weiße Feuer, bevor wir den Keil setzen.
+D|H04|5|Angehörige
+L|Angehörige|Mein Bruder steht auf dieser Seite. Auf der Todesliste steht er auch.
+L|Kaelen|Die Funkerin hat den Transport selbst gesehen. Ihr entscheidet, wem ihr die Liste zeigt.
+D|H05|5|Lyra
+L|Lyra|Der Befehl kam vor der Messung. Jemand wollte eine Räumung, keine Warnung.
+L|Kaelen|Dann verfolgen wir die Leitung, nicht den Pegel.
+D|H06|1|Oren
+L|Oren|Die Poller mit den abgeschlagenen Köpfen stehen noch. Dazwischen liegt die alte Rinne.
+L|Kaelen|Wir nehmen den Weg, den ihr vermessen habt.
+D|N01|1|Asra
+L|Asra|Mein Ofen hatte Platz für drei Bleche. Als die Fähren kamen, waren es plötzlich zwölf Familien.
+L|Kaelen|Zeig mir, was von der Backstube übrig ist.
+D|N01|3|Asra
+L|Asra|Das ist die Zeichnung meiner Tochter. Sie hat jedes Brot mit einem Namen versehen.
+L|Kaelen|Dann soll die erste Backschicht wieder allen gehören.
+D|N02|3|Angehörige
+L|Angehörige|Das Futter habe ich selbst geflickt. Er hat die Stege darauf eingezeichnet.
+L|Kaelen|Der Mantel bleibt bei euch. Darf ich die sicheren Wege übernehmen?
+D|N03|2|Nera
+L|Nera|Die Station hat wieder einen warmen Kreis. Die Trage kann unten bleiben.
+L|Kaelen|Gebt der nächsten Fähre Bescheid, dass sie hier anlegen darf.
+D|N05|1|Selin
+L|Selin|Erwachsene können zustimmen. Bei Kindern möchte ich die Namen nicht einfach ins Netz setzen.
+L|Kaelen|Dann trennen wir die öffentlichen Angaben von den persönlichen.
+D|N06|2|Marktvertretung
+L|Marktvertretung|Der Brief nennt keine Eigentümer, nur die Leute, die das Boot hielten.
+L|Kaelen|Dann gehört der Erlös nicht allein dem Besitzer des Kais.
+D|N07|2|Sanitäterin
+L|Sanitäterin|Ich hörte wochenlang nur eine Nummer. Jetzt weiß ich, wer am anderen Ende wacht.
+L|Kaelen|Lass den Kanal offen, solange ihr ihn beide braucht.
+D|N08|2|Kind
+L|Kind|Das kleine Papier ist für meine Mutter. Das große will ich noch nicht öffnen.
+L|Kaelen|Du musst keines davon jetzt öffnen.
+D|N09|2|Oren
+L|Oren|Hier steht eine Sperre, obwohl der Stein längst abgesackt ist.
+L|Kaelen|Zeichne den Durchlass ein, damit auch die kleinen Boote ihn finden.
+D|N10|1|Fahrer
+L|Fahrer|Die Marke steht für eine Reservefahrt. Auf dem offiziellen Plan gibt es uns nicht.
+L|Kaelen|Dann sehen wir nach, wem diese Reserve eigentlich zusteht.
+D|N11|2|Kinderwache
+L|Kinderwache|Das rote Licht war unser Zeichen für Gefahr. Heute möchte ich den Himmel sehen.
+L|Kaelen|Dann schaltest du es aus. Ich bleibe hier.

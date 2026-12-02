@@ -110,3 +110,21 @@ Entscheidungen, Ermittlungsakten und Siedlungen. In Unity lädt **Aetherfall →
 Für die Laufzeitprüfung dient anschließend der Play-Modus mit einem
 durchgehenden Durchlauf, inklusive Tod, Laden nach Etappen und Wechsel
 zwischen Haupt- und Nebenmission. Währenddessen bleibt der Export manuell.
+
+## Weltatlas und vollständige Gesprächszuordnung
+
+Die Weltkarte unter **Datapad → Sektoren → Weltkarte** zeigt die Position
+von Kaelen, den aktuellen Missionsort, fünf Regionen, 45 Ortsprofile und
+66 zusammenhängende Wege. Ein Ortsmarker öffnet die Ortsgeschichte und
+verfügbare Ziele. Die Straßen folgen diesem Atlas statt eines automatisch
+berechneten Minimalnetzes. Die Landschaft besitzt ein festes, begehbares
+Relief mit freigehaltenen Stations- und Straßenbereichen sowie 14 Typen
+regionaler Kulissen. Die Kulissen sind prozedural und nicht kollidierend;
+die vorhandenen Missionsbauten bleiben physisch erhalten.
+
+Alle 91 Gesprächsziele besitzen eigene Dialogszenen; bestehende
+Entscheidungen, Ermittlungen, Missionsnummern und Spielstände bleiben
+unverändert. Die 264 Teilziele und das Zeitbudget von 2100 Minuten bleiben
+erhalten. Die Inhaltsprüfung erfasst zusätzlich die vollständige Dialog-
+und Atlasabdeckung. Unity-Playtest, visuelle Abnahme, tatsächliche Dauer
+und die abschließende Build-Prüfung stehen weiterhin aus.

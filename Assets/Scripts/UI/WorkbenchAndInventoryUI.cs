@@ -9,7 +9,8 @@ namespace Aetherfall.UI
     public class WorkbenchAndInventoryUI : MonoBehaviour
     {
         private readonly SettlementDirectory settlements = new SettlementDirectory();
-        private bool showSettlements = true;
+        private int sectorPage;
+        private readonly WorldMapView worldMap = new WorldMapView();
         public bool IsOpen { get; private set; }
         private int selectedTab;
         private Vector2 scrollPosition;
@@ -52,9 +53,11 @@ namespace Aetherfall.UI
             else if (selectedTab == 1) DrawLore(x, y, state);
             else if (selectedTab == 2)
             {
-                if (GUI.Button(new Rect(x + 25, y + 82, 145, 30), "Siedlungen")) showSettlements = true;
-                if (GUI.Button(new Rect(x + 182, y + 82, 145, 30), "Relais und Tresore")) showSettlements = false;
-                if (showSettlements) settlements.Draw(x + 25, y + 128);
+                if (GUI.Button(new Rect(x + 25, y + 82, 145, 30), "Weltkarte")) sectorPage = 0;
+                if (GUI.Button(new Rect(x + 182, y + 82, 145, 30), "Siedlungen")) sectorPage = 1;
+                if (GUI.Button(new Rect(x + 339, y + 82, 145, 30), "Relais und Tresore")) sectorPage = 2;
+                if (sectorPage == 0) worldMap.Draw(x + 25, y + 115);
+                else if (sectorPage == 1) settlements.Draw(x + 25, y + 128);
                 else
                 {
                     GUI.Label(new Rect(x + 25, y + 127, 665, 27), $"Tresore {state.vaultsOpened}/3");

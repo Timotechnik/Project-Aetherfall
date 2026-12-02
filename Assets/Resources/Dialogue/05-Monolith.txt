@@ -34,3 +34,33 @@ Z|rueckkehr|station|Imani empfängt die ehemaligen Anker nach ihrem ersten selbs
 Z|rueckkehr|garten|Die Angehörigen halten die Gartentore offen. Wer wiederkommt, wählt selbst den Zeitpunkt und den ersten Besuch.
 Z|stimmen|gemeinsam|Ein gemeinsam verwaltetes Archiv sendet die freigegebenen Zeugnisse. Private Nachrichten bleiben bei den Betroffenen.
 Z|stimmen|lokal|Die fünf Gemeinden verwalten ihre eigenen Zeugnisse und führen nur die freigegebenen Fundstellen zusammen.
+D|H25|5|Delegation
+L|Delegation|Der Hauptaufzug gehört noch dem Kern. Wir halten den Seitenstollen offen.
+L|Kaelen|Kein Mensch geht tiefer, bevor er weiß, wie er wieder herauskommt.
+D|H27|5|Delegation
+L|Delegation|Vex hat die Übertragung bestätigt. Wir haben sie auf voneinander getrennten Geräten.
+L|Kaelen|Gebt den Siedlungen Kopien. Niemand soll allein darüber verfügen.
+D|H29|1|Ehemalige Ankerin
+L|Ehemalige Ankerin|Die Stimmen im Kern sind nicht alle Befehle. Einige sind unsere letzten Aufnahmen.
+L|Kaelen|Ich trenne den Archon von der Steuerung. Das Nebenregister muss erhalten bleiben.
+D|N47|2|Rat
+L|Rat|Der eine Name stammt vom Armband, der andere von der Aufnahme.
+L|Kaelen|Wir führen beide als ungeklärt, bis die Person selbst antwortet.
+D|N48|2|Familie
+L|Familie|Er hört uns jetzt. Das Bett bleibt trotzdem bereit.
+L|Kaelen|Dann bleibt auch der Notkanal frei, bis er selbst entscheidet.
+D|N49|2|Vertrauensrat
+L|Vertrauensrat|Die Kassette trägt eine private Kennung. Das Amt wollte eine Kopie behalten.
+L|Kaelen|Öffnet sie nur mit Zustimmung der Betroffenen.
+D|N50|2|Wache
+L|Wache|Ich kann den Regler übergeben. Ich will nicht dafür einen neuen Vertrag unterschreiben.
+L|Kaelen|Der Abzug wird getrennt verhandelt. Gib den Regler freiwillig ab.
+D|N52|2|Nera
+L|Nera|Die Werte sind nicht schöner geworden. Aber sie sind endlich unsere eigenen.
+L|Kaelen|Veröffentliche die Messreihe unverändert, auch die schlechten Werte.
+D|N54|2|Ankervertretung
+L|Ankervertretung|Die Zeugnisse sind freigegeben. Die letzten Briefe nicht.
+L|Kaelen|Dann gehen nur die Zeugnisse auf den Sender. Die Briefe bleiben bei euch.
+D|N55|2|Ankergruppe
+L|Ankergruppe|Wir pflanzen fünf Reihen für die Gemeinden. Ein Beet lassen wir leer.
+L|Kaelen|Für diejenigen, die ihren Weg noch nicht beendet haben.

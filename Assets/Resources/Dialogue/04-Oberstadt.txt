@@ -31,3 +31,39 @@ Z|anhoerung|halle|Der neue Rat lässt die gegenüberliegenden Stuhlreihen stehen
 Z|anhoerung|sender|Der zivile Stadtsender überträgt die erste Ratssitzung an Werk, Hafen und Brüche.
 Z|vertrag|offen|Das Ratsgremium erklärt seine Prüfung sämtlicher Vertragsunterschriften vor den Familien.
 Z|vertrag|anlage|Ein Vertrauensarchiv verwahrt die Personalanlagen. Jede Familie kann eine begründete Einsicht anfragen.
+D|H20|5|Mara
+L|Mara|Unsere Häuser verbrauchen weniger, als die Direktion aus dem Hafen abzieht. Die Differenz steht hier.
+L|Kaelen|Jetzt kann der Rat den Schutzvertrag mit einer echten Alternative vergleichen.
+D|H21|1|Tarek
+L|Tarek|Ich glaubte, ich könnte Plätze freikaufen. Meine Unterschrift wurde zur Transportliste.
+L|Kaelen|Sag das vor den Familien. Dein Beleg ersetzt nicht deine Verantwortung.
+D|H22|5|Mara
+L|Mara|Die Häuser stimmen für getrennte Kreise. Auch die, die früher für Helios waren.
+L|Kaelen|Dann kann niemand die ganze Stadt durch einen Schalter erpressen.
+D|H23|5|Ratsdelegation
+L|Ratsdelegation|Drei Schlüssel, drei Stimmen. Keiner darf allein die Schleusen schließen.
+L|Kaelen|Ich nehme die Freigabe mit, nicht die Herrschaft über das Netz.
+D|N35|2|Mara
+L|Mara|Die Probe kam aus einer Privatleitung. Wir haben bisher nur die öffentliche geprüft.
+L|Kaelen|Beim nächsten Mal messen beide Viertel zusammen.
+D|N36|2|Verfasserin
+L|Verfasserin|Die Adresse stimmt noch. Ich dachte, der Brief sei am Untertor verloren gegangen.
+L|Kaelen|Du kannst selbst antworten. Niemand muss ihn für dich übersetzen.
+D|N37|2|Gartenwache
+L|Gartenwache|Wir haben die Bank jahrelang abgeschlossen, obwohl sie vor dem Wind schützt.
+L|Kaelen|Lasst sie für die Delegation offen.
+D|N38|2|Mara
+L|Mara|Die Lastspitze kam von der Einspeisung, nicht von den Wohnungen.
+L|Kaelen|Dann bestraft keine Familie für den Verbrauch der Direktion.
+D|N39|1|Passstelle
+L|Passstelle|Die Nummer gehört zur ersten Liste der freigekauften Plätze. Nicht jeder hat einen Pass bekommen.
+L|Kaelen|Wir legen die Nummer zu Tareks Aussage.
+D|N40|2|Archivarin
+L|Archivarin|Ich habe den Vermerk geschrieben. Bisher las ihn immer jemand anders vor.
+L|Kaelen|Dieses Mal sprichst du selbst. Der Rat soll deine Stimme hören.
+D|N42|2|Mara
+L|Mara|Der Nachtwächter hat den Takt des Netzes notiert. Er stimmt mit der Lastkurve überein.
+L|Kaelen|Die Werte brauchen wir für die Abschaltung am Monolithen.
+D|N43|2|Ratskartografin
+L|Ratskartografin|Die alten Wege enden an unserem Tor. Das war die Anweisung der Direktion.
+L|Kaelen|Zeichne bis zum Hafen weiter. Die Karte soll niemanden auslassen.
