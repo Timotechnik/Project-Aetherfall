@@ -77,14 +77,13 @@ namespace Aetherfall.UI
         private void OnGUI()
         {
             if (file == null) return;
-            float scale = Mathf.Min(Screen.width / 890f, Screen.height / 465f);
-            float x = (Screen.width / scale - 820f) * 0.5f;
-            float y = (Screen.height / scale - 430f) * 0.5f;
-            GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
-            Matrix4x4 previous = GUI.matrix;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
-            GUI.Box(new Rect(x, y, 820f, 430f), file.Title);
-            var label = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 14 };
+            InterfaceSurface.ShadeScreen();
+            using var surface = new InterfaceSurface(862f, 465f);
+            Rect panel = surface.Centered(820f, 430f);
+            float x = panel.x;
+            float y = panel.y;
+            InterfaceSurface.Panel(panel, file.Title);
+            var label = InterfaceSurface.Text();
             var button = new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 14 };
             GUI.Label(new Rect(x + 24f, y + 38f, 329f, 38f), "Gesicherte Belege", label);
             GUI.Label(new Rect(x + 397f, y + 38f, 398f, 57f), file.Question, label);
@@ -111,7 +110,6 @@ namespace Aetherfall.UI
                     Confirm();
             }
             if (file != null && GUI.Button(new Rect(x + 24f, y + 382f, 170f, 31f), "Schließen", button)) Close(false);
-            GUI.matrix = previous;
         }
     }
 }

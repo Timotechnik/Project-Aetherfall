@@ -25,6 +25,11 @@ Im Buggy nutzt Shift den Boost und Rechtsklick die Magnetwinde. Tab öffnet
 das Datapad, Esc pausiert und F5 speichert. Auf Android stehen dafür
 Touch-Schaltflächen bereit.
 
+Im Pausenmenü lassen sich **Kompaktes HUD** und **Große Untertitel**
+unabhängig einstellen. Das kompakte HUD behält Missionsziel, Anzug, Munition
+und Interaktionshinweise sichtbar. Auf Touch-Displays halten sich die Menüs
+an den von Unity gemeldeten sicheren Bildschirmbereich.
+
 ## GitHub Actions
 
 Der Workflow **Build Project Aetherfall (Windows EXE & Android APK)** ist

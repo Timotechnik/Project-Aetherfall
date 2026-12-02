@@ -70,7 +70,7 @@ namespace Aetherfall.UI
             const float width = 392f;
             bool available = campaign.IsAvailable(mission);
             bool complete = campaign.IsComplete(mission);
-            GUI.Label(new Rect(x, y, width, 25), mission.Title, GUI.skin.box);
+            GUI.Label(new Rect(x, y, width, 25), mission.Title, InterfaceSurface.Text(16));
             int steps = campaign.CompletedSteps(mission);
             string body = mission.Briefing;
             if (!available && !complete)
@@ -100,7 +100,7 @@ namespace Aetherfall.UI
                 if (ending.Length > 0) body += "\n\nStimmen im Atemgarten\n" + string.Join("\n\n", ending);
             }
 
-            var style = new GUIStyle(GUI.skin.label) { wordWrap = true };
+            var style = InterfaceSurface.Text();
             float contentHeight = style.CalcHeight(new GUIContent(body), width - 25f);
             detailScroll = GUI.BeginScrollView(new Rect(x, y + 29, width, 184), detailScroll,
                 new Rect(0, 0, width - 23f, Mathf.Max(181, contentHeight)));
@@ -113,6 +113,8 @@ namespace Aetherfall.UI
                 GUI.Label(new Rect(x, y + 225, 185, 26), "Aktuell verfolgt");
             else if (complete)
                 GUI.Label(new Rect(x, y + 225, 185, 26), "Abgeschlossen");
+            else
+                GUI.Label(new Rect(x, y + 225, 185, 26), "Noch gesperrt");
 
             var main = campaign.CurrentMain();
             if (main != null && campaign.TrackedMission != main &&

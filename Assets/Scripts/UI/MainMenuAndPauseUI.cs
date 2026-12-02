@@ -27,9 +27,12 @@ namespace Aetherfall.UI
         private void Update()
         {
             var input = GameInput.Current;
-            if (!CampaignConversation.ConsumesInput && input && input.Pause && GameManager.Instance.HasStarted &&
+            if (!CampaignConversation.ConsumesInput && input && input.Pause && (GameManager.Instance.HasStarted || confirmNew) &&
                 !GetComponent<WorkbenchAndInventoryUI>().IsOpen)
-                OpenMenu(!IsMenuOpen);
+            {
+                if (confirmNew) confirmNew = false;
+                else OpenMenu(!IsMenuOpen);
+            }
         }
 
         public void OpenMenu(bool open)
@@ -59,30 +62,26 @@ namespace Aetherfall.UI
             if (!IsMenuOpen) return;
 
             var game = GameManager.Instance;
-            GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
-            Matrix4x4 previous = GUI.matrix;
-            float scale = Mathf.Min(Screen.width / 610f, Screen.height / 575f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
-            const float width = 470f;
-            const float height = 495f;
-            float x = (Screen.width / scale - width) / 2f;
-            float y = (Screen.height / scale - height) / 2f;
-            GUI.Box(new Rect(x, y, width, height), game.HasStarted ? "PROJECT AETHERFALL · PAUSE" : "PROJECT AETHERFALL");
+            InterfaceSurface.ShadeScreen();
+            using var surface = new InterfaceSurface(610f, 555f);
+            Rect panel = surface.Centered(490f, 515f);
+            float x = panel.x;
+            float y = panel.y;
+            InterfaceSurface.Panel(panel, game.HasStarted ? "AETHERFALL  /  PAUSE" : "PROJECT AETHERFALL");
 
             if (confirmNew)
             {
-                GUI.Label(new Rect(x + 45, y + 78, 380, 30), "Den vorhandenen Spielstand durch eine neue Kampagne ersetzen?");
+                GUI.Label(new Rect(x + 45, y + 68, 400, 50), "Den vorhandenen Spielstand durch eine neue Kampagne ersetzen?", InterfaceSurface.Text(18));
                 if (GUI.Button(new Rect(x + 45, y + 126, 180, 38), "Neue Kampagne beginnen")) game.NewCampaign();
                 if (GUI.Button(new Rect(x + 240, y + 126, 180, 38), "Abbrechen")) confirmNew = false;
-                GUI.matrix = previous;
                 return;
             }
 
-            float left = x + 65f;
             const float inner = 340f;
+            float left = panel.center.x - inner / 2f;
             if (game.HasStarted || SaveSystem.HasSave)
             {
-                if (GUI.Button(new Rect(left, y + 40, inner, 35), "Fortsetzen"))
+                if (GUI.Button(new Rect(left, y + 40, inner, 35), game.HasStarted ? "Weiterspielen" : "Fortsetzen"))
                 {
                     game.ContinueCampaign();
                     OpenMenu(false);
@@ -124,14 +123,25 @@ namespace Aetherfall.UI
                 PlayerPrefs.Save();
             }
 
-            string status = game.CurrentSave.deathsCount == 0 ? "Perfekter Lauf · 0 Tode" : $"Tode · {game.CurrentSave.deathsCount}";
-            GUI.Label(new Rect(left, y + 389, inner, 25), status);
-            if (GUI.Button(new Rect(left, y + 435, inner, 34), "Beenden"))
+            DrawPreference(new Rect(left, y + 384, 160, 30), InterfaceSurface.CompactHudKey, "Kompaktes HUD");
+            DrawPreference(new Rect(left + 170f, y + 384, 178, 30), InterfaceSurface.LargeSubtitlesKey, "Große Untertitel");
+            string controls = Application.isMobilePlatform ? "Touch: Aktion · Datapad · Pause" : "E  Aktion      Tab  Datapad      Esc  Pause";
+            GUI.Label(new Rect(left, y + 421, inner, 24), controls, InterfaceSurface.Text());
+            if (game.HasStarted)
+                GUI.Label(new Rect(left, y + 446, inner, 22), $"Tode · {game.CurrentSave.deathsCount}", InterfaceSurface.Text());
+            if (GUI.Button(new Rect(left, y + 470, inner, 34), "Beenden"))
             {
                 PlayerPrefs.Save();
                 Application.Quit();
             }
-            GUI.matrix = previous;
+        }
+
+        private static void DrawPreference(Rect area, string key, string label)
+        {
+            bool enabled = PlayerPrefs.GetInt(key, 0) != 0;
+            if (GUI.Toggle(area, enabled, label) == enabled) return;
+            PlayerPrefs.SetInt(key, enabled ? 0 : 1);
+            PlayerPrefs.Save();
         }
     }
 }

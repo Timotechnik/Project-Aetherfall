@@ -35,28 +35,29 @@ namespace Aetherfall.UI
 
             var game = GameManager.Instance;
             var state = game.CurrentSave;
-            GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
-            Matrix4x4 previous = GUI.matrix;
-            float scale = Mathf.Min(Screen.width / 820f, Screen.height / 490f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
-            float x = (Screen.width / scale - 720f) / 2f;
-            float y = (Screen.height / scale - 425f) / 2f;
-            GUI.Box(new Rect(x, y, 720, 425), "DATAPAD");
-            if (GUI.Button(new Rect(x + 540, y + 35, 155, 32), "Schließen")) Toggle();
-            if (GUI.Button(new Rect(x + 25, y + 35, 152, 32), "Werkbank")) selectedTab = 0;
-            if (GUI.Button(new Rect(x + 188, y + 35, 153, 32),
-                $"Lore ({state.collectedLogIds.Count+state.fieldArchiveIds.Count}/{StoryData.LoreEntries.Length+30})")) selectedTab = 1;
-            if (GUI.Button(new Rect(x + 341, y + 35, 90, 32), "Sektoren")) selectedTab = 2;
-
-            if (GUI.Button(new Rect(x + 438, y + 35, 95, 32), "Missionen")) selectedTab = 3;
+            InterfaceSurface.ShadeScreen();
+            using var surface = new InterfaceSurface(765f, 475f);
+            Rect panel = surface.Centered(720f, 425f);
+            float x = panel.x;
+            float y = panel.y;
+            InterfaceSurface.Panel(panel, "DATAPAD");
+            if (GUI.Button(new Rect(x + 551, y + 34, 144, 37), "Schließen"))
+            {
+                Toggle();
+                return;
+            }
+            if (InterfaceSurface.Tab(new Rect(x + 25, y + 34, 126, 37), "Werkbank", selectedTab == 0)) selectedTab = 0;
+            if (InterfaceSurface.Tab(new Rect(x + 160, y + 34, 126, 37), "Lore", selectedTab == 1)) selectedTab = 1;
+            if (InterfaceSurface.Tab(new Rect(x + 295, y + 34, 116, 37), "Sektoren", selectedTab == 2)) selectedTab = 2;
+            if (InterfaceSurface.Tab(new Rect(x + 420, y + 34, 122, 37), "Missionen", selectedTab == 3)) selectedTab = 3;
 
             if (selectedTab == 0) DrawWorkshop(x, y, game);
             else if (selectedTab == 1) DrawLore(x, y, state);
             else if (selectedTab == 2)
             {
-                if (GUI.Button(new Rect(x + 25, y + 82, 145, 30), "Weltkarte")) sectorPage = 0;
-                if (GUI.Button(new Rect(x + 182, y + 82, 145, 30), "Siedlungen")) sectorPage = 1;
-                if (GUI.Button(new Rect(x + 339, y + 82, 145, 30), "Relais und Tresore")) sectorPage = 2;
+                if (InterfaceSurface.Tab(new Rect(x + 25, y + 82, 145, 30), "Weltkarte", sectorPage == 0)) sectorPage = 0;
+                if (InterfaceSurface.Tab(new Rect(x + 182, y + 82, 145, 30), "Siedlungen", sectorPage == 1)) sectorPage = 1;
+                if (InterfaceSurface.Tab(new Rect(x + 339, y + 82, 145, 30), "Relais und Tresore", sectorPage == 2)) sectorPage = 2;
                 if (sectorPage == 0) worldMap.Draw(x + 25, y + 115);
                 else if (sectorPage == 1) settlements.Draw(x + 25, y + 128);
                 else
@@ -70,7 +71,6 @@ namespace Aetherfall.UI
                 }
             }
             else GetComponent<CampaignJournal>().Draw(x, y);
-            GUI.matrix = previous;
         }
 
         private static void DrawWorkshop(float x, float y, GameManager game)
@@ -110,9 +110,9 @@ namespace Aetherfall.UI
         private void DrawLore(float x, float y, SaveData state)
         {
             var archives=FieldArchiveWorld.Instance;
-            if (GUI.Button(new Rect(x+25,y+80,210,32),$"Alte Logs {state.collectedLogIds.Count}/{StoryData.LoreEntries.Length}"))
+            if (InterfaceSurface.Tab(new Rect(x+25,y+80,210,32),$"Alte Logs {state.collectedLogIds.Count}/{StoryData.LoreEntries.Length}",!fieldLore))
             { fieldLore=false;scrollPosition=Vector2.zero; }
-            if (GUI.Button(new Rect(x+246,y+80,245,32),$"Feldarchive {archives?.FoundCount??0}/30"))
+            if (InterfaceSurface.Tab(new Rect(x+246,y+80,245,32),$"Feldarchive {archives?.FoundCount??0}/30",fieldLore))
             { fieldLore=true;scrollPosition=Vector2.zero; }
             if(fieldLore)
             {
