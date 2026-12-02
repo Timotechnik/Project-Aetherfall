@@ -1,0 +1,127 @@
+{
+  "status": "AUDIO_QA_OK",
+  "music": {
+    "tracks": 15,
+    "details": [
+      {
+        "file": "hafen-exploration.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2122,
+        "silenceFraction": 0.0042
+      },
+      {
+        "file": "hafen-tension.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2056,
+        "silenceFraction": 0.0041
+      },
+      {
+        "file": "hafen-combat.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.173,
+        "silenceFraction": 0.0043
+      },
+      {
+        "file": "brueche-exploration.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2364,
+        "silenceFraction": 0.0039
+      },
+      {
+        "file": "brueche-tension.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2322,
+        "silenceFraction": 0.0035
+      },
+      {
+        "file": "brueche-combat.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.1958,
+        "silenceFraction": 0.0039
+      },
+      {
+        "file": "industrie-exploration.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.211,
+        "silenceFraction": 0.0043
+      },
+      {
+        "file": "industrie-tension.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2302,
+        "silenceFraction": 0.0036
+      },
+      {
+        "file": "industrie-combat.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.1652,
+        "silenceFraction": 0.005
+      },
+      {
+        "file": "oberstadt-exploration.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2453,
+        "silenceFraction": 0.0038
+      },
+      {
+        "file": "oberstadt-tension.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2453,
+        "silenceFraction": 0.0033
+      },
+      {
+        "file": "oberstadt-combat.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.1633,
+        "silenceFraction": 0.005
+      },
+      {
+        "file": "monolith-exploration.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2208,
+        "silenceFraction": 0.0041
+      },
+      {
+        "file": "monolith-tension.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.2034,
+        "silenceFraction": 0.0039
+      },
+      {
+        "file": "monolith-combat.wav",
+        "duration": 8.0,
+        "peak": 0.7569,
+        "rms": 0.1651,
+        "silenceFraction": 0.0053
+      }
+    ],
+    "license": "CC0-1.0"
+  },
+  "voices": {
+    "lines": 352,
+    "speakers": 51,
+    "clips": 0,
+    "toolchain": {
+      "ffmpeg": null,
+      "espeakNg": null,
+      "espeak": null,
+      "piper": null
+    },
+    "status": "VOICE_BLOCKED"
+  },
+  "errors": []
+}

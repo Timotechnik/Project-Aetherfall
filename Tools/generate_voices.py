@@ -83,6 +83,26 @@ def profile(speaker):
     female = speaker in FEMALE or speaker.endswith("in")
     return (("f" if female else "m") + str(n % 4 + 1), 139 + n % 23, (47 if female else 34) + n % 15)
 
+def toolchain():
+    return {
+        "ffmpeg": shutil.which("ffmpeg"),
+        "espeakNg": shutil.which("espeak-ng"),
+        "espeak": shutil.which("espeak"),
+        "piper": shutil.which("piper"),
+    }
+
+def inventory(entries):
+    speakers = sorted(set(speaker for speaker, _ in entries))
+    return {
+        "status": "VOICE_INVENTORY_OK",
+        "version": VERSION,
+        "lines": len(entries),
+        "speakers": len(speakers),
+        "characters": sum(len(text) for _, text in entries),
+        "bySpeaker": {speaker: sum(1 for current, _ in entries if current == speaker) for speaker in speakers},
+        "toolchain": toolchain(),
+    }
+
 def render(speaker, text, dest, engine, models, recordings=None):
     with tempfile.TemporaryDirectory() as tmp:
         wav = pathlib.Path(tmp) / "line.wav"
@@ -159,6 +179,7 @@ def main():
     parser.add_argument("--models", type=pathlib.Path, help="Local Piper speaker-to-ONNX JSON mapping")
     parser.add_argument("--recordings",type=pathlib.Path,help="Folder of approved WAV recordings named by line SHA-256")
     parser.add_argument("--catalog",type=pathlib.Path,help="Export recording script as UTF-8 TSV, no synthesis")
+    parser.add_argument("--inventory",type=pathlib.Path,help="Write counted speaker/line inventory as JSON")
     parser.add_argument("--report",type=pathlib.Path,help="Write decoded-audio QA report as JSON")
     parser.add_argument("--verify", action="store_true", help="Verify existing assets; never render")
     parser.add_argument("--list", action="store_true", help="Show coverage without rendering")
@@ -170,12 +191,24 @@ def main():
         args.catalog.write_text("id\tspeaker\ttext\n"+"\n".join(
             key(s,t)+"\t"+s+"\t"+t.replace("\t"," ") for s,t in entries)+"\n",encoding="utf-8")
         return
+    if args.inventory:
+        args.inventory.parent.mkdir(parents=True,exist_ok=True)
+        args.inventory.write_text(json.dumps(inventory(entries),ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        return
     if args.list:
         return
     if args.engine=="recorded" and not args.verify and not args.recordings:
         parser.error("--engine recorded requires --recordings")
     if args.engine=="piper" and not args.verify and not args.models:
         parser.error("--engine piper requires --models")
+    available = toolchain()
+    needed = ["ffmpeg"]
+    if not args.verify:
+        needed += ["piper"] if args.engine == "piper" else ["espeak"] if args.engine == "espeak" else []
+    missing = [name for name in needed if not (available[name] or (name == "espeak" and available["espeakNg"]))]
+    if missing:
+        raise SystemExit("VOICE_TOOLCHAIN_BLOCKED: missing local tools: " + ", ".join(missing) +
+                         "; no download or paid fallback attempted")
     models = json.loads(args.models.read_text(encoding="utf-8")) if args.models else {}
     ids = {key(s,t):(s,t) for s,t in entries}
     if len(ids) != len(entries):

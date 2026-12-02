@@ -12,6 +12,7 @@ namespace Aetherfall.Core
             gameObject.AddComponent<ProceduralAudioManager>();
             gameObject.AddComponent<DialogueVoice>();
             gameObject.AddComponent<RegionalSoundscape>();
+            gameObject.AddComponent<MusicDirector>();
             gameObject.AddComponent<MainMenuAndPauseUI>();
             gameObject.AddComponent<WorkbenchAndInventoryUI>();
             gameObject.AddComponent<DynamicWeatherAndZones>();

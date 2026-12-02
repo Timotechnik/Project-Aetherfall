@@ -216,7 +216,7 @@ Die fertige APK/EXE enthält die Audio-Clips, benötigt weder eine Online-API
 noch eine installierte TTS-Engine. Im Dialog bleiben Untertitel sichtbar;
 automatischer Wechsel nach dem gesprochenen Satz ist abschaltbar. Entscheidungen
 werden erst nach der gesprochenen Antwort und Reaktion übernommen. Unterbrechen
-stoppt die Stimme. Die Pauseneinstellungen regeln Gesamt-, Sprach- und
+stoppt die Stimme. Die Pauseneinstellungen regeln Gesamt-, Sprach-, Musik- und
 Umgebungslautstärke separat. Fünf regionale Ambience-Schleifen, räumliche
 Ortsquellen und Untergrund-Schrittgeräusche werden offline prozedural erzeugt;
 bei Dialogen wird die Geräuschkulisse abgesenkt. Die Klangkulissen sind
@@ -268,6 +268,27 @@ Sowohl professionelle Aufnahmen als auch lokal generierte Piper-Stimmen
 verwenden dieselben stabilen Kennungen. Die manuelle Standard-CI erzeugt
 weiterhin eSpeak-Entwicklungsstimmen; die finalen freigegebenen Aufnahmen
 müssen bei der späteren Release-Konfiguration gesondert verwendet werden.
+Wenn lokal weder FFmpeg noch eine TTS-Engine vorhanden ist, bricht der
+Generator mit `VOICE_TOOLCHAIN_BLOCKED` ab, statt ein leeres Paket zu erzeugen.
+
+### Original-Soundtrack
+
+Der eigenständige Soundtrack wird ohne externe Bibliotheken und ohne fremde
+Samples aus `Tools/generate_soundtrack.py` erzeugt:
+
+```bash
+python3 Tools/generate_soundtrack.py
+python3 Tools/verify_audio.py --report audio-qa/audio-qa.json
+```
+
+Die 15 versionierten WAV-Schleifen (fünf Regionen × Erkundung/Spannung/Kampf,
+je 8 Sekunden, 16 kHz mono) liegen unter `Assets/Resources/Music` und stehen
+unter CC0-1.0. `MusicDirector` blendet sie mit 2,4 Sekunden Crossfade, nutzt
+Regions-, Wetter-, Tageszeit- und Kampfzustand und senkt die Musik während
+Dialogen ab. Die Pauseneinstellungen besitzen einen eigenen Musikregler.
+Details, vollständiges Sprachinventar mit 352 Zeilen/51 Rollen, QA-Befunde,
+Android-/Windows-Budget und offene TTS-Blocker stehen in
+`Docs/AudioPackage.md`.
 
 ## Missionsvertiefung – Feldaufgaben
 

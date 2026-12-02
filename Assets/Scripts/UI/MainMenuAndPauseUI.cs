@@ -11,7 +11,7 @@ namespace Aetherfall.UI
         public bool IsMenuOpen { get; private set; }
         private float sensitivity;
         private float volume;
-        private float speech,environment;
+        private float speech,environment,music;
         private bool confirmNew;
 
         private void Start()
@@ -20,6 +20,7 @@ namespace Aetherfall.UI
             volume = PlayerPrefs.GetFloat("volume", 0.7f);
             speech=PlayerPrefs.GetFloat("speechVolume",1f);
             environment=PlayerPrefs.GetFloat("environmentVolume",.8f);
+            music=PlayerPrefs.GetFloat("musicVolume",.55f);
             ApplySettings();
             OpenMenu(!GameManager.Instance.HasStarted);
         }
@@ -52,6 +53,7 @@ namespace Aetherfall.UI
             if (ProceduralAudioManager.Instance) ProceduralAudioManager.Instance.SetVolume(volume);
             if(DialogueVoice.Instance)DialogueVoice.Instance.SetVolume(volume,speech);
             if(RegionalSoundscape.Instance)RegionalSoundscape.Instance.SetVolume(volume,environment);
+            if(MusicDirector.Instance)MusicDirector.Instance.SetVolume(volume,music);
         }
 
         private void OnGUI()
@@ -64,7 +66,7 @@ namespace Aetherfall.UI
             float scale = Mathf.Min(Screen.width / 610f, Screen.height / 575f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             const float width = 470f;
-            const float height = 495f;
+            const float height = 540f;
             float x = (Screen.width / scale - width) / 2f;
             float y = (Screen.height / scale - height) / 2f;
             GUI.Box(new Rect(x, y, width, height), game.HasStarted ? "PROJECT AETHERFALL · PAUSE" : "PROJECT AETHERFALL");
@@ -110,23 +112,27 @@ namespace Aetherfall.UI
             float newSpeech=GUI.HorizontalSlider(new Rect(left,y+302,inner,20),speech,0,1);
             GUI.Label(new Rect(left,y+331,inner,21),$"Umgebung {Mathf.RoundToInt(environment*100)} %");
             float newEnvironment=GUI.HorizontalSlider(new Rect(left,y+354,inner,20),environment,0,1);
+            GUI.Label(new Rect(left,y+383,inner,21),$"Musik {Mathf.RoundToInt(music*100)} %");
+            float newMusic=GUI.HorizontalSlider(new Rect(left,y+406,inner,20),music,0,1);
             if (!Mathf.Approximately(newSensitivity, sensitivity) || !Mathf.Approximately(newVolume, volume)
-                || !Mathf.Approximately(newSpeech,speech)||!Mathf.Approximately(newEnvironment,environment))
+                || !Mathf.Approximately(newSpeech,speech)||!Mathf.Approximately(newEnvironment,environment)
+                ||!Mathf.Approximately(newMusic,music))
             {
                 sensitivity = newSensitivity;
                 volume = newVolume;
-                speech=newSpeech;environment=newEnvironment;
+                speech=newSpeech;environment=newEnvironment;music=newMusic;
                 ApplySettings();
                 PlayerPrefs.SetFloat("mouseSensitivity", sensitivity);
                 PlayerPrefs.SetFloat("volume", volume);
                 PlayerPrefs.SetFloat("speechVolume",speech);
                 PlayerPrefs.SetFloat("environmentVolume",environment);
+                PlayerPrefs.SetFloat("musicVolume",music);
                 PlayerPrefs.Save();
             }
 
             string status = game.CurrentSave.deathsCount == 0 ? "Perfekter Lauf · 0 Tode" : $"Tode · {game.CurrentSave.deathsCount}";
-            GUI.Label(new Rect(left, y + 389, inner, 25), status);
-            if (GUI.Button(new Rect(left, y + 435, inner, 34), "Beenden"))
+            GUI.Label(new Rect(left, y + 443, inner, 25), status);
+            if (GUI.Button(new Rect(left, y + 486, inner, 34), "Beenden"))
             {
                 PlayerPrefs.Save();
                 Application.Quit();
