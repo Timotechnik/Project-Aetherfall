@@ -1,0 +1,86 @@
+F|H01|2|K|0|Flugschreiber-Siegel|Bergungsmarke|Transportverriegelung|Prüfe das Siegel und die Aufnahme, bevor die Flugschreiberkiste bewegt wird.
+F|H02|3|R|2|Druckmessung|Ziviler Rücklauf|Bypassventil|Erst den Ist-Druck lesen, dann den Rücklauf öffnen, zuletzt den Bypass freigeben.
+F|H03|4|S|1|Lotsenpeilung|Gegenrufkennung|Fährzeitabgleich|Die Peilung, die Kennung und die Abfahrtszeit müssen dieselbe Nacht belegen.
+F|H04|2|R|0|Unterer Notkontakt|Handschleusenfreigabe|Oberes Signal|Der untere Notkontakt muss vor der Handfreigabe und dem oberen Signal aktiv sein.
+F|H05|4|R|0|Tatsächlicher Pegel|Alarmreferenz|Öffentliche Meldung|Erst den gemessenen Pegel, dann die Referenz und erst zuletzt die öffentliche Meldung setzen.
+F|H06|2|S|2|Alte Ortungsmarke|Blindes Relais|Ziviler Fahrkorridor|Vergleiche die stillgelegte Ortung mit dem Relais und dem unabhängigen Fahrweg.
+F|N01|2|K|0|Mehlkisten-Siegel|Trockene Auflage|Bergungsfreigabe|Das Mehl muss trocken bleiben. Kontrolliere Hülle und Auflage vor der Bergung.
+F|N02|1|S|0|Mantelnummer|Rettungsgurt|Personalvermerk|Vergleiche Ivos Nummer mit dem Gurt und dem handschriftlichen Vermerk.
+F|N03|1|R|1|Ersatzzellen-Messpunkt|Spannungsbegrenzer|Ladeausgang|Zuerst die Zelle messen, dann begrenzen, dann den Ladeausgang öffnen.
+F|N04|2|R|0|Druckschlagmarke|Öffentlicher Zähler|Wartungsabfluss|Zähler erst nach dem Druckvergleich verbinden, den Abfluss erst danach umschalten.
+F|N05|2|R|1|Gedenkkennung|Privater Rückkanal|Öffentliche Rufliste|Die Kennung prüfen, den privaten Rückkanal sichern und erst dann den Ruf freigeben.
+F|N06|1|S|1|Bootsnummer|Verkaufsdatum|Werftgegenbeleg|Die Nummer muss zum Verkaufsdatum und zum ursprünglichen Werftbeleg passen.
+F|N07|1|R|2|Erster Träger|Spiegelreferenz|Zweiter Träger|Erst die alte Welle als Referenz lesen, dann spiegeln und den zweiten Träger wählen.
+F|N08|1|K|0|Beutelsiegel|Trockenständer|Tischfreigabe|Den wasserdichten Verschluss und den trockenen Ablageplatz vor dem Transport prüfen.
+F|N09|1|S|1|Niedrige Flutkerbe|Mittlere Warnkerbe|Hohe Sperrkerbe|Die drei historischen Markierungen in steigender Höhe vergleichen.
+F|N10|2|K|0|Kanisterkennung|Reserveprotokoll|Nachtschichtauflage|Die Reserve ist für die Nachtschicht bestimmt. Prüfe Kennung und Übergabe.
+F|N11|1|D|0|Dachzugang|Deckungszeichen|Ziviler Rückweg|Sichere die drei Zugangsmarken, bevor die Patrouille den Dachweg erreicht.
+F|N12|1|R|1|Sendesperre|Rückantwortregister|Wechselseitiger Kanal|Die Sperre prüfen, Rückantworten zuordnen und zuletzt den Gegenkanal öffnen.
+F|H07|3|R|1|Windenbremse|Lokales Speicherrad|Unabhängige Sicherung|Die Bremse vor dem Speicherrad prüfen; erst dann die lokale Sicherung verbinden.
+F|H08|1|S|0|Erstes Lichtband|Messzeitgeber|Abbruchspur|Vergleiche Lichtband und Zeitgeber mit der fehlenden Abbruchspur.
+F|H09|2|S|2|Laborverschluss|Handnotöffnung|Fluchtvermerk|Die Reihenfolge der Verschlüsse verrät den sicheren Rückweg.
+F|H10|3|R|1|Gegenlastmessung|Kabinenverriegelung|Einzelkabinen-Freigabe|Erst die Gegenlast bestätigen, dann verriegeln, dann die einzelne Kabine freigeben.
+F|H11|2|R|1|Handfunkbatterie|Störfilter|Ziviler Kanal|Batterie prüfen, Störfilter zuschalten und danach den Handfunk verbinden.
+F|H12|1|S|1|Einfahrtnummer|Frachtzeit|Personenkennzeichnung|Die Frachtzeit muss zu den fehlenden Personen passen.
+F|N13|1|S|2|Dunkle Probe|Heller Rand|Vergleichssensor|Vergleiche den unauffälligen Kern mit dem hellen Rand und dem Sensor.
+F|N14|2|R|1|Seilspannung|Gegengewicht|Mechanische Warnung|Die Spannung prüfen, das Gegengewicht setzen, zuletzt die stromlose Warnung aktivieren.
+F|N15|1|S|1|Alte Gravur|Neue Initialen|Werkzeugspur|Prüfe die Gravurtiefe und die Spuren der nachträglichen Bearbeitung.
+F|N16|1|R|2|Hauptfrequenz|Spiegelreferenz|Getrennter Nebenkanal|Die Hauptfrequenz messen, die Spiegelwelle finden und danach den Nebenkanal öffnen.
+F|N17|1|K|0|Archivwannen-Siegel|Tragefreigabe|Wandanschluss|Die Wanne darf erst nach Prüfung der Aufnahme an den Wandanschluss.
+F|N18|1|E|1|Verbandtasche|Ebenerdige Wegmarke|Geschützter Sammelpunkt|Der Sanitätshelfer braucht einen sicheren, möglichst ebenen Weg.
+F|N19|1|I|2|Schichtbuchseite|Träger-Zeitmarke|Belegfreigabe|Vergleiche die Schichtmarken, bevor die drei ursprünglichen Belege ausgewertet werden.
+F|N20|1|R|0|Pflegekreis|Speichertrennung|Ladefreigabe|Pflegekreis prüfen, den alten Speicheranschluss isolieren, erst dann laden.
+F|N21|1|D|1|Wartesteg|Seitlicher Rückzug|Funker-Sichtlinie|Erkundige die zivile Rückzugsmöglichkeit, bevor die Kontrollmannschaft erscheint.
+F|N22|1|S|2|Entwurfssiegel|Ursprüngliche Uhrzeit|Änderungsvermerk|Die Rettungsuhrzeit aus dem Entwurf gegen den späteren Vermerk sichern.
+F|N23|1|S|0|Nebenwellenkennung|Antwortzeit|Absenderprüfung|Die Antwort nur dem tatsächlich empfangenen Absender zuordnen.
+F|H13|2|S|0|Schichtbeginn|Durchlaufzähler|Ablösungsvermerk|Die drei Zeitangaben zeigen, ob die Nachtschicht wirklich abgelöst wurde.
+F|H14|2|S|1|Filterzählung|Kreditmarke|Medizinischer Bedarf|Vergleiche den tatsächlichen Vorrat mit Kredit und Atembedarf.
+F|H15|4|S|1|Auftragskopf|Schlüsselreferenz|Ungekürzter Auftrag|Der gesicherte Schlüssel muss zum unbearbeiteten Auftrag passen.
+F|H16|2|R|0|Notwärmemessung|Umleitkreis|Produktionssperre|Notwärme bestätigen, den Umleitkreis setzen und erst dann die Produktion sperren.
+F|H17|2|R|1|Nebentürsensor|Örtlicher Regler|Notöffnung|Erst den verdeckten Sensor, dann den örtlichen Regler und zuletzt die Notöffnung bedienen.
+F|H18|1|R|1|Weichenstellung|Streckenfreimeldung|Ziviles Signal|Weiche prüfen, Strecke freimelden und erst danach das Signal setzen.
+F|N24|1|S|1|Erste Namensplatte|Verblasste Zeile|Ungekürzte Reihe|Die Reihenfolge der Namen darf bei der Übertragung nicht verloren gehen.
+F|N25|2|R|0|Handkurbelmarke|Lastsicherung|Notaufzugfreigabe|Handbetrieb prüfen, Last sichern und erst dann den Notaufzug freigeben.
+F|N26|2|E|1|Ablösungsnachweis|Freier Gehweg|Außendiensttor|Die Ablösung braucht einen Weg ohne Direktionskontrolle.
+F|N27|2|D|2|Pfandlistenfreigabe|Ausgabepunkt|Abtransportweg|Vor dem Angriff die Zuordnung und den sicheren Abtransport der Pfänder sichern.
+F|N28|1|K|2|Plattenkistenmarke|Trageauflage|Montagerahmen|Die alten Namensplatten dürfen beim Transport nicht vertauscht werden.
+F|N29|1|S|0|Druckfahne|Bestätigtes Protokoll|Abweichender Absatz|Nur den belegten Eingriff in der Druckfassung kennzeichnen.
+F|N30|1|R|1|Vorlaufmessung|Rücklaufventil|Wärmesicherung|Vorlauf lesen, Rücklauf öffnen und erst dann die Wärmesicherung aktivieren.
+F|N31|1|S|2|Gleisnummer|Richtungspfeil|Alter Streckenplan|Ordne das Gleiszeichen der richtigen Strecke zu.
+F|N32|1|E|0|Abgabeprotokoll|Neutraler Weg|Zwischenposten|Der Gardist muss ohne Umweg zur unabhängigen Übergabe gelangen.
+F|N33|1|S|1|Alter Tarif|Rettungsfahrtklausel|Spätere Rechnung|Die zivile Rettungsfahrt mit dem alten Tarif abgleichen.
+F|N34|1|E|2|Ankunftsmarke|Geschützter Gehweg|Wartebereich|Die Arbeiterin soll abseits der Schichtkontrolle ankommen.
+F|H19|2|S|0|Alte Besuchsmarke|Zivile Zulassung|Delegationsliste|Die frühere Aufnahmemarke mit der tatsächlichen Delegationsliste vergleichen.
+F|H20|2|K|1|Zählersiegel|Neutraler Prüfplatz|Bilanzfreigabe|Der versiegelte Zähler muss vor dem Vergleich unverändert bleiben.
+F|H21|2|S|2|Erste Aussage|Zeitstempel|Unbearbeitete Fassung|Die ursprüngliche Erklärung unabhängig von Vex' späterem Zugriff sichern.
+F|H22|3|R|1|Wohnlastmessung|Inselnetztrennung|Windzählerfreigabe|Wohnbedarf bestätigen, Direktionsleitung trennen und danach den Windzähler freigeben.
+F|H23|3|R|2|Hafenfreigabe|Werkfreigabe|Gemeinsamer Sender|Zwei getrennte Freigaben müssen vor dem gemeinsamen Sender bestätigt sein.
+F|H24|2|R|2|Hafenschlüssel|Taktreferenz|Torprotokoll|Hafenschlüssel prüfen, den gemeinsamen Takt sichern und erst dann das Tor koppeln.
+F|N35|1|K|0|Probensiegel|Dachkennzeichnung|Prüfpultaufnahme|Die Herkunft der versiegelten Probe muss nachvollziehbar bleiben.
+F|N36|1|S|1|Besuchsnummer|Eintrittsdatum|Zivile Zulassung|Die alte Marke gegen die tatsächlich erteilte Zulassung prüfen.
+F|N37|1|R|2|Querwindmessung|Vorhangsicherung|Querlastbetrieb|Querwind bestimmen, Vorhang sichern und danach den Regler auf Querlast stellen.
+F|N38|1|S|0|Leuchtenkreis|Nachtverbrauch|Wohnlastregister|Die tatsächliche Nachtlast mit den wieder angeschlossenen Leuchten abgleichen.
+F|N39|2|I|2|Passausgabe|Wohnrechtvermerk|Zeugnisfreigabe|Die ursprünglichen Belege unabhängig von der späteren Passausgabe sichern.
+F|N40|1|S|2|Evakuierungsliste|Späterer Arbeitseintrag|Querverweis|Ein späterer Arbeitseintrag darf nicht unbesehen als Evakuierung gelten.
+F|N41|1|R|0|Überlaufmarke|Notweiche|Abflussfreigabe|Die Notmarke ablesen, die Weiche setzen und den Abfluss erst danach freigeben.
+F|N42|1|E|1|Beobachtungsbuch|Windgeschützter Pfad|Offener Sichtpunkt|Der Beobachter braucht einen freien Blick zum Monolithen.
+F|N43|1|S|2|Westmarkierung|Alte Wegskizze|Zivile Karte|Nur die belegten Westwege in die Karte übernehmen.
+F|N44|1|D|0|Fluchtkorridormarke|Zivile Deckung|Empfangsweg|Vor dem Angriff den Rückweg für die ausscheidende Garde vorbereiten.
+F|N45|2|E|2|Schulterschlussmarke|Freier Ratsweg|Zuschauerbank|Die Zeugin soll ohne Direktionskontrolle zur öffentlichen Sitzung gelangen.
+F|H25|3|R|1|Rückwegkontakt|Unabhängige Sicherung|Geteilte Kontrolle|Den Rückweg vor der unabhängigen Sicherung prüfen, die Kontrolle zuletzt teilen.
+F|H26|2|R|1|Ankerzustand|Ersatzkreislauf|Abkopplungsfreigabe|Erst den Ankerzustand bestätigen, dann überbrücken und zuletzt die Abkopplung freigeben.
+F|H27|2|S|2|Fernschaltkennung|Zeitmarke|Unveränderter Auftrag|Vex' letzten Auftrag anhand von Kennung und Zeit unverändert sichern.
+F|H28|6|R|1|Wartungsregister|Isolierte Rückmeldung|Unabhängiger Sender|Die vier Wartungsmeldungen prüfen, die Rückmeldung isolieren und erst dann senden.
+F|H29|4|R|0|Nebenregisterindex|Unabhängige Versorgung|Lesebestätigung|Vor der Bestätigung Index und unabhängige Versorgung abgleichen.
+F|H30|3|S|0|Fünf Leitungsmarken|Ratssenderprotokoll|Zivile Endbestätigung|Die Abschaltung darf keine Gemeinde von ihrem Netz trennen.
+F|N46|1|S|2|Alter Leerraumplan|Begehungsspur|Ziviler Durchgang|Die Spuren widerlegen die Behauptung, dass der Seitenraum leer sei.
+F|N47|1|S|0|Erste Signatur|Zweite Signatur|Ankerlistenabgleich|Die zweite Unterschrift vom ursprünglichen Eintrag unterscheiden.
+F|N48|1|E|1|Rettungsmarke|Geschützter Pfad|Heller Ausgang|Den sicheren Weg für den Jungen vorbereiten.
+F|N49|1|K|2|Briefkassettensiegel|Geschützte Auflage|Private Übergabe|Die Briefe bleiben versiegelt und werden nur privat übergeben.
+F|N50|1|D|0|Auslasswarnmarke|Rückzugszeichen|Ziviler Schutzpunkt|Die Wache braucht einen unabhängigen Rückzug, bevor der Sicherungstrupp eingreift.
+F|N51|1|R|1|Erste Messreihe|Unabhängige Vergleichsreihe|Senderfreigabe|Die erste Reihe mit der unabhängigen vergleichen, danach den Sender freigeben.
+F|N52|1|K|2|Probenzylinderkennung|Auffangrinnenmarke|Prüfaufnahme|Die Kühlprobe darf nicht mit dem Rücklauf verwechselt werden.
+F|N53|2|R|1|Bolzenlastmessung|Hilfssteller|Hauptkreisfreigabe|Die Last vor dem Hilfssteller bestätigen, den Hauptkreis zuletzt koppeln.
+F|N54|1|I|1|Privater Index|Öffentlicher Index|Freigabevermerk|Die beiden Register strikt unterscheiden, bevor die Belege ausgewertet werden.
+F|N55|1|K|2|Pflanzkistensiegel|Freies Beet|Zivile Übergabe|Die verschlossene Kiste unversehrt zum frei zugänglichen Beet bringen.
+F|N56|1|S|0|Originalaufzeichnung|Kopienregister|Fünf Senderkennungen|Die Originalaufnahme und ihre Kopien dürfen nicht verändert werden.

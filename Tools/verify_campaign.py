@@ -294,6 +294,22 @@ def regional_corridors(sites):
     return len(ids)
 
 
+def mission_fieldwork(quests):
+    seen = set()
+    for line in (RESOURCES / "MissionFieldwork.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        r = line.split("|")
+        require(len(r) == 9 and all(r) and r[0] == "F", "Ungültige Missionsvertiefung")
+        mission, step, mode = r[1], int(r[2]), r[3]
+        require(mission in quests and mission not in seen and 0 <= int(r[4]) <= 2, "Doppelte oder ungültige Missionsvertiefung")
+        expected_objective(quests, (mission, step), "S" if mode == "I" else mode)
+        require(mode in ("S","R","K","D","E","I") and len(set(r[5:8])) == 3, "Ungültige Feldaufgabe")
+        seen.add(mission)
+    require(seen == set(quests), "Nicht alle Missionen haben vertiefte Feldaufgaben")
+    return len(seen)
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -313,6 +329,7 @@ def main():
     print(f'{corridors} regionale Landschaftskorridore')
     print(f'{environment} Umweltgeschichten mit Missionszustand')
     print(f'{archives} versteckte Feldarchive')
+    print(f'{mission_fieldwork(quests)} missionsspezifische Feldaufgaben')
     manual_export_only()
     print(f'{places} Atlasorte, {routes} verbundene Routen')
     print(f"{len(quests)} Missionen, {objectives} Teilziele, {len(sites)} Missionsorte")

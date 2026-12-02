@@ -268,3 +268,17 @@ Sowohl professionelle Aufnahmen als auch lokal generierte Piper-Stimmen
 verwenden dieselben stabilen Kennungen. Die manuelle Standard-CI erzeugt
 weiterhin eSpeak-Entwicklungsstimmen; die finalen freigegebenen Aufnahmen
 müssen bei der späteren Release-Konfiguration gesondert verwendet werden.
+
+## Missionsvertiefung – Feldaufgaben
+
+Alle 86 Missionen besitzen eine individuelle Feldaufgabe an einem bestehenden
+Teilziel. Drei beschriftete Prüfstationen und eine Bestätigung am ursprünglichen
+Ziel ergänzen Beweis-, Bergungs-, Verteidigungs- und Begleitaufgaben. Reparaturen
+nutzen eine fachlich begründete Schaltfolge mit Rücksetzung bei Fehlern; Scans
+sichern drei zusammenhängende Informationen. Vor vorhandenen Ermittlungen
+bleibt die ursprüngliche Auswertung vollständig erhalten. Die 264 bisherigen
+Teilziel-IDs und Missionsfreischaltungen bleiben unverändert. Zwischenstände
+innerhalb einer Feldaufgabe werden bei Wechsel/Neuladen neu begonnen, wie die
+bisherigen nicht abgeschlossenen Reparatur- und Verteidigungsziele. Die
+Platzierung nutzt lokale Boden-/Kollisionsabfragen. Ein Unity-Playtest und die
+Messung des tatsächlichen Spielzeitgewinns stehen aus.

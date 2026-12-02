@@ -39,6 +39,7 @@ namespace Aetherfall.Campaign
         private DialogueScene dialogue;
         private Transform dialogueActor;
         private InvestigationObjective investigation;
+        private MissionFieldwork fieldwork;
         private static readonly Color Amber = new Color(0.95f, 0.60f, 0.16f);
         private static readonly Color Cyan = new Color(0.18f, 0.88f, 0.92f);
 
@@ -46,6 +47,8 @@ namespace Aetherfall.Campaign
         {
             get
             {
+                if (fieldwork != null && !fieldwork.Complete && PlayerController.Instance)
+                    return fieldwork.Marker(PlayerController.Instance.transform.position);
                 if (landmark != null) return landmark.Marker;
                 if (investigation != null && PlayerController.Instance)
                     return investigation.Marker(PlayerController.Instance.transform.position);
@@ -70,6 +73,13 @@ namespace Aetherfall.Campaign
             if (step.Site.Name == "Fundament von Sektor 09") station = step.Site.Position + new Vector3(-9f, 0.15f, -7f + index);
             var player = PlayerController.Instance;
             if (player) glove = player.GetComponent<KineticGlove>();
+
+            var profiles=MissionFieldwork.Load(owner.Catalog);
+            if(profiles.TryGetValue((mission.Id,index),out var profile))
+            {
+                fieldwork=new MissionFieldwork(profile,station,transform);
+                if(fieldwork.ReplacesObjective)return;
+            }
 
             switch (step.Kind)
             {
@@ -160,6 +170,12 @@ namespace Aetherfall.Campaign
             var player = PlayerController.Instance;
             var input = GameInput.Current;
             if (retired || CampaignConversation.ConsumesInput || !player || !input || !GameManager.Instance.HasStarted || Time.timeScale == 0f || player.currentHealth <= 0f) return;
+            if(fieldwork!=null&&!fieldwork.Complete)
+            {
+                fieldwork.Tick(player,input);Prompt=fieldwork.Prompt;
+                if(fieldwork.Complete&&fieldwork.ReplacesObjective)Finish();
+                return; // the confirmation press must not activate the original objective too
+            }
             if (investigation != null)
             {
                 Prompt = investigation.Update(player, input, Finish);
