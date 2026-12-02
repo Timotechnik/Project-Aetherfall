@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using System.Linq;
+using Aetherfall.Core;
+using Aetherfall.Player;
+using UnityEngine;
+
+namespace Aetherfall.Campaign
+{
+    public class CampaignDirector : MonoBehaviour
+    {
+        public static CampaignDirector Instance { get; private set; }
+        internal CampaignCatalog Catalog { get; private set; }
+        internal CampaignMission TrackedMission { get; private set; }
+        internal CampaignObjective Objective { get; private set; }
+        internal CampaignObjectiveRuntime SceneObjective { get; private set; }
+        internal int TrackedStep { get; private set; }
+        private SaveData Save => GameManager.Instance.CurrentSave;
+
+        internal void Initialize(CampaignCatalog catalog)
+        {
+            Instance = this;
+            Catalog = catalog;
+            var progress = Save.missionProgress;
+            progress.RemoveAll(entry => entry == null || string.IsNullOrEmpty(entry.id) ||
+                !Catalog.ById.ContainsKey(entry.id));
+            foreach (MissionProgress entry in progress)
+                entry.completedSteps = Mathf.Clamp(entry.completedSteps, 0, Catalog.ById[entry.id].Objectives.Count);
+            CampaignMission saved = null;
+            if (!string.IsNullOrEmpty(Save.trackedMissionId))
+                Catalog.ById.TryGetValue(Save.trackedMissionId, out saved);
+            Select(saved ?? CurrentMain(), false);
+            if (GameManager.Instance.HasStarted && string.IsNullOrEmpty(GameManager.Instance.ActiveBannerText))
+                ShowTrackedBriefing();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        internal int CompletedSteps(CampaignMission mission)
+        {
+            var progress = Save.missionProgress.Find(item => item.id == mission.Id);
+            return progress?.completedSteps ?? 0;
+        }
+
+        internal bool IsComplete(CampaignMission mission) => CompletedSteps(mission) >= mission.Objectives.Count;
+
+        internal bool IsAvailable(CampaignMission mission) =>
+            !IsComplete(mission) && mission.Prerequisites.All(id => IsComplete(Catalog.ById[id]));
+
+        internal int CountCompleted(bool main) => Catalog.Missions.Count(m => m.IsMain == main && IsComplete(m));
+
+        internal CampaignMission CurrentMain() => Catalog.Missions.FirstOrDefault(m => m.IsMain && IsAvailable(m));
+
+        internal void Select(CampaignMission mission, bool save = true)
+        {
+            if (mission != null && !IsAvailable(mission)) mission = CurrentMain();
+            if (SceneObjective) SceneObjective.Retire();
+            SceneObjective = null;
+            TrackedMission = mission;
+            Save.trackedMissionId = mission?.Id ?? "";
+            TrackedStep = mission == null ? 0 : CompletedSteps(mission);
+            Objective = mission == null ? null : mission.Objectives[TrackedStep];
+
+            if (Objective != null)
+            {
+                var stage = new GameObject($"{mission.Id} – {TrackedStep + 1}");
+                stage.transform.SetParent(transform, false);
+                SceneObjective = stage.AddComponent<CampaignObjectiveRuntime>();
+                SceneObjective.Initialize(this, mission, Objective, TrackedStep);
+            }
+            if (save && GameManager.Instance.HasStarted)
+            {
+                ShowTrackedBriefing();
+                GameManager.Instance.SaveProgress();
+            }
+        }
+
+        internal void ShowTrackedBriefing()
+        {
+            if (TrackedMission != null && TrackedStep == 0)
+                GameManager.Instance.ShowStoryBanner(TrackedMission.Briefing, 12f);
+        }
+
+        internal void FinishObjective(CampaignObjectiveRuntime source)
+        {
+            if (source != SceneObjective || TrackedMission == null || !GameManager.Instance.HasStarted) return;
+            CampaignMission mission = TrackedMission;
+            CampaignObjective objective = Objective;
+            MissionProgress progress = Save.missionProgress.Find(item => item.id == mission.Id);
+            if (progress == null)
+            {
+                progress = new MissionProgress { id = mission.Id };
+                Save.missionProgress.Add(progress);
+            }
+
+            progress.completedSteps = TrackedStep + 1;
+            var game = GameManager.Instance;
+            if (IsComplete(mission))
+            {
+                if (mission.IsMain)
+                {
+                    Save.upgradeCores++;
+                    var next = CurrentMain();
+                    if (next != null && next.Chapter != mission.Chapter)
+                    {
+                        Save.playerHealth = PlayerController.Instance.maxHealth;
+                        PlayerController.Instance.Heal(PlayerController.Instance.maxHealth);
+                    }
+                    if (next == null) Save.campaignCompleted = true;
+                }
+                if (mission.Id == "H30")
+                {
+                    string voices = string.Join(" ", Epilogue().Take(2));
+                    game.ShowStoryBanner(string.IsNullOrEmpty(voices) ? mission.Outcome : voices, 20f);
+                }
+                else game.ShowStoryBanner(mission.Outcome, 13f);
+                Select(CurrentMain(), false);
+            }
+            else
+            {
+                game.ShowStoryBanner(objective.Result, 12f);
+                Select(mission, false);
+            }
+            game.SaveProgress();
+        }
+
+        internal IEnumerable<string> Epilogue()
+        {
+            var voices = new Dictionary<string, string>
+            {
+                { "N11", "Nera öffnet das Nachtfenster an der Kaimauer. Die Kinder sehen den Himmel ohne Warnlicht." },
+                { "N22", "Meret liest die ursprüngliche Uhrzeit der Rettungsmeldung im öffentlichen Archiv vor." },
+                { "N33", "Bo meldet die erste freie Rückfahrt. Die Nachtschicht hält den Bahnsteig offen." },
+                { "N44", "Mara bringt die Aussage der ausgeschiedenen Garde vor den Rat." },
+                { "N54", "Die ehemaligen Anker senden ihre freigegebenen Zeugnisse selbst und behalten private Briefe bei sich." },
+                { "N56", "Die erste Rückkehrerin aus Selins Liste spricht an allen fünf Sendern unter ihrem eigenen Namen." }
+            };
+            foreach (var voice in voices)
+                if (IsComplete(Catalog.ById[voice.Key])) yield return voice.Value;
+        }
+
+        internal bool BossActive => Objective?.Kind == ObjectiveKind.Boss;
+
+        internal void ReportBossDefeated()
+        {
+            if (BossActive && SceneObjective) FinishObjective(SceneObjective);
+        }
+    }
+}

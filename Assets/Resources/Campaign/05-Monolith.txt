@@ -1,0 +1,78 @@
+H|5|Der Horizont gehört allen
+L|0|Fundament von Sektor 09|168|158
+L|1|Archon-Kammer|178|177
+L|2|Kühlring|308|130
+L|3|Leitwerk|410|185
+L|4|Auslassfeld|495|110
+L|5|Ankerhof|355|245
+L|6|Ratssender|530|220
+L|7|Atemgarten|560|25
+M|H25|Unter der schwarzen Wand|45|H24|Die drei Stimmen öffnen den Monolithen. Der Aufzug dahinter akzeptiert jedoch nur einen Weg zum Kern.|Die Helfer erhalten einen unabhängigen Rückweg, bevor Kaelen tiefer vorgeht.
+T|0|Triff die Delegation am Fundament.|Lyra: Jede Freigabe wurde nur geliehen. Die Leute erwarten, dass wir ihnen einen Ausgang zurückgeben.
+S|3|Prüfe, wie der alte Zugang zu den Versorgungsgängen führt.|Die Karte führt zu einem separaten Rettungsstollen.
+R|5|Stelle den Rettungsstollen auf geteilte Kontrolle.|Die Delegation kann den Stollen von außen offenhalten.
+D|0|Sichere das Fundament vor Vex' letzten Wächtern.|Die Wächter ziehen sich in den Archon-Käfig zurück.
+T|5|Stimme den Rückweg mit der Delegation ab.|Die Ankerleute warten am Stollen auf die Ersten, die herauskommen.
+M|H26|Menschen im Netzwerk|45||In den Ankerbüchern steht die letzte Gruppe der Vermissten. Einige leben noch und halten Teile des Systems von innen in Gang.|Die letzte Gruppe wird entkoppelt und in den Rettungsstollen gebracht.
+S|5|Entschlüssele die Zuordnung der lebenden Anker.|Merets Liste passt bis auf drei verschobene Einträge.
+R|3|Überbrücke den Kreislauf vor der Abkopplung.|Die Anlage kommt kurzfristig ohne menschliche Anker aus.
+K|5|Ziehe den Rücklaufblock aus dem Ankeranschluss.|Die Haltevorrichtung löst sich ohne Rückschlag.
+E|5|Begleite den entkoppelten Sprecher zur Notstation.|Er benennt den Code, der alle weiteren Käfige gleichzeitig öffnet.
+T|0|Übermittele die Namen an die Funker.|Die Angehörigen hören, dass Retter und Vermisste denselben Ausgang nehmen.
+M|H27|Der Mann am Schalter|45||Vex will den Abzug nutzen, um sein Abkommen bis zuletzt abzusichern. In der Kammer hört er zum ersten Mal die Aussagen seiner Leute.|Vex kann niemanden mehr aus dem Netz ausschließen. Die Delegation bewahrt seine Aussage.
+T|3|Konfrontiere Vex über seine eigene Feldleitung.|Vex: Wer das Licht ausmacht, übernimmt auch die Verantwortung für alles, was im Dunkeln passiert.
+S|3|Sichere Vex' letzten Fernschaltauftrag.|Er versucht, den Archon als einzige steuernde Instanz einzusetzen.
+D|3|Durchbreche seine letzte Sperre am Leitwerk.|Die Retter erhalten Zugriff auf den Wartungskanal.
+R|6|Trenne Vex' Fernkanal vom Archon.|Der Archon läuft autonom, der Direktion bleibt kein Zugriff.
+T|5|Gib Vex' abgefangene Aussage der Delegation.|Die Beteiligten teilen den Beleg mit den Siedlungen.
+M|H28|Die vier Kühlstäbe|45||Der Archon kann erst sicher abgeschaltet werden, wenn vier verriegelte Kühlstäbe in Wartungsstellung stehen.|Alle vier Wartungssensoren bestätigen die isolierte Kühlung. Der Archon verliert den automatischen Neustart.
+S|2|Prüfe die Wartungsvorschrift für die isolierte Kühlung.|Jeder Stab braucht einen eigenen gekennzeichneten Wartungssockel.
+K|2|Ziehe Kühlstab eins in die freie Wartungsaufnahme.|Der erste Kreislauf bleibt über den Bypass kühl.
+K|3|Ziehe Kühlstab zwei in die isolierte Aufnahme am Leitwerk.|Der zweite Kreislauf trennt seine Hauptleitung.
+K|4|Versetze Kühlstab drei an den markierten Auslasssockel.|Der dritte Kreislauf hat einen freien Abfluss.
+K|5|Ziehe Kühlstab vier auf die Halterung am Ankerhof.|Die Anlage meldet vier sicher abgestellte Kühlstäbe.
+R|6|Bestätige die vier Wartungsmeldungen am unabhängigen Sender.|Der Archon kann keinen Wiederanlauf mehr erzwingen.
+M|H29|Der Archon antwortet|45||Im Kern spricht der Archon mit den zusammengefügten Stimmen der früheren Anker. Kaelen muss die Steuerung lösen, ohne ihre Aufnahmen zu verlieren.|Der dreiphasige Archon-Kern fällt. Die Aufnahmen liegen beim Rat und die Rückholsperre ist offen.
+T|5|Höre die letzte Warnung der früheren Anker.|Die Aufnahmen sind im Nebenregister gespeichert. Der Kampf darf es nicht mit abschalten.
+S|0|Sichere die Lage des unabhängigen Nebenregisters.|Das Register hat Strom aus dem Rettungsstollen.
+B|1|Schalte die Schildgeneratoren aus und besiege den Archon in seinen drei Phasen.|Die Kernsteuerung ist ausgefallen. Die Schwerkraft normalisiert sich.
+R|3|Verifiziere, dass das Nebenregister noch vollständig ist.|Die Stimmen können ohne den Archon abgespielt werden.
+T|6|Melde der Delegation den Ausgang des Kampfes.|Die letzte Aufgabe ist keine Schlacht mehr. Die Siedlungen entscheiden gemeinsam über die Überladung.
+M|H30|Am Morgen danach|45||Die Abschaltung braucht eine kontrollierte Überladung und fünf unabhängige Freigaben. Wer sich unterwegs verbündet hat, erhält im Epilog eine Stimme.|Sektor 09 atmet aus eigener Kraft. Die Rettungsnetze und öffentlichen Archive bleiben in den Händen ihrer Gemeinden.
+R|4|Leite die kontrollierte Reaktorüberladung in das freigegebene Auslassfeld.|Die Abzugsschächte schließen, ohne die Versorgung der Siedlungen zu unterbrechen.
+E|5|Begleite den letzten Anker auf dem freigehaltenen Rückweg.|Zum ersten Mal seit dem Versuch öffnet er sein Visier außerhalb der Anlage.
+S|6|Prüfe die Bestätigung aller fünf Verbindungen.|Das Netz meldet fünf unabhängige Stimmen auf einem geteilten Kanal.
+T|7|Höre die Bilanz der Gemeinden im Atemgarten.|Die ausgeführten Nebenaufträge bestimmen, wer hier eine zusätzliche Bilanz abgibt.
+N|N46|Nicht aus Stahl|13|H25|Ein Bauplan sieht vor, einen Stollen mit altem Eisen zu schließen, obwohl dahinter Menschen wohnen.|Der Stollen bleibt als ziviler Durchlass erhalten.
+S|3|Prüfe den eingezeichneten vermeintlichen Leerraum.|Auf der Gegenseite gibt es frische Fußspuren.
+R|5|Gib die Sperre an den zivilen Sicherheitskreis zurück.|Der Durchlass darf nur beidseitig geschlossen werden.
+N|N47|Der doppelte Name|13|H25|Zwei Anker tragen dieselbe registrierte Nummer. Einer soll bei der Rettung als überzählig gelten.|Beide Anker erhalten eigene offene Datensätze.
+S|5|Entziffere die zweite Signatur auf der Ankerliste.|Die Doppelnummer wurde nach einer Zuteilung von Helios vergeben.
+T|6|Lege dem Rat beide Namen vor.|Die Retter benutzen keinen Namen, den die Betroffenen nicht bestätigen.
+N|N48|Das letzte Bett|13|H26|Der jüngste gerettete Anker möchte seine erste Nacht außerhalb des Lagers verbringen.|Eine Familie nimmt ihn auf und behält Verbindung zur Sanitätsstation.
+E|5|Geh mit dem Jungen bis zum hellen Ausgang.|Er entscheidet selbst, wann er die Hand von der Stütze nimmt.
+T|7|Übergib den Notkanal an die Familie.|Der Rückweg zur Station bleibt offen, auch wenn er ihn nicht braucht.
+N|N49|Briefe aus der Halterung|13|H26|Gerettete Anker fragen nach den Nachrichten, die man während der Versuche bei ihnen fand.|Die Nachrichten werden einzeln und nach Zustimmung zurückgegeben.
+K|5|Berge eine druckversiegelte Briefkassette.|Die Kassette enthält Briefe, die der Archon nie gelesen hat.
+T|6|Übergib die Kassette dem gewählten Vertrauensrat.|Die Öffnung findet ohne Direktionsprotokoll statt.
+N|N50|An der kalten Kante|13|H27|Die zurückgebliebene Garde hält die äußere Leitung und wartet auf Vex' Antwort.|Die Garde gibt die Leitung frei und kann das Feld unter Aufsicht verlassen.
+D|4|Halte die Auslasskante gegen den ferngesteuerten Sicherungstrupp.|Die Garde erkennt, dass der Schließbefehl ihre eigene Stellung opfert.
+T|5|Lass die Wache ihren eigenen Abzug aushandeln.|Die Wache übergibt den Handregler ohne Gegenleistung.
+N|N51|Der Takt der Überladung|13|H27|Messreihen aus den Siedlungen verraten, wann ein sicheres Fenster zur Abschaltung entsteht.|Der Rat erhält ein verlässliches Warnsignal für die Überladung.
+R|6|Gleiche die empfangenen Messreihen am unabhängigen Sender ab.|Die Spitze liegt genau zwischen zwei Automatikimpulsen.
+S|4|Bestätige das Fenster am lokalen Auslassmesser.|Die Messung bleibt auch im Inselbetrieb gültig.
+N|N52|Was im Wasser bleibt|13|H28|Im Kühlring liegen Proben aus dem Hafen. Nera will wissen, was von der Direktion beigemischt wurde.|Die Proben bleiben als Beweis erhalten und der Hafen erhält die Messergebnisse.
+K|2|Berge den Probenzylinder aus der Auffangrinne.|Die Beschriftung stimmt mit Neras erster Filterprobe überein.
+T|6|Übermittle Nera den unveränderten Befund.|Sie veröffentlicht die Messreihe unter den Namen ihrer Wassermeister.
+N|N53|Zweiter Verriegelungsbolzen|13|H28|Eine Überlaufsperre des Auslassfelds arbeitet nur noch mit einem Bolzen.|Die Reserveleitung bleibt auch nach der Überladung dicht.
+S|4|Bestimme die Last am verbliebenen Bolzen.|Das Gewicht verdoppelt sich, wenn der vierte Stab sitzt.
+R|2|Synchronisiere den Hilfssteller mit dem Hauptkreis.|Beide Endlagen werden am Auslass bestätigt.
+N|N54|Stimmen nach dem Kern|13|H29|Ein Teil der Ankeraufnahmen enthält private Nachrichten, ein anderer Teil öffentliches Zeugnis.|Die Betroffenen entscheiden gemeinsam über ihre Freigabe.
+S|3|Trenne die Indexspuren des Nebenregisters.|Nicht jede Stimme wurde für denselben Zweck aufgenommen.
+T|6|Übergebe das Register den gewählten Ankervertretern.|Sie veröffentlichen das Zeugnis und behalten ihre privaten Aufnahmen.
+N|N55|Der Atemgarten|13|H30|Nach dem Abschalten suchen Helfer einen Ort, an dem die letzten Ankommenden niemandem Bericht erstatten müssen.|Der Garten wird ein gemeinsamer Ankunftsort. Sein Wasser kommt vom Hafen.
+K|7|Ziehe die verschlossene Pflanzkiste zum freien Beet.|In der Kiste liegen Samen aus allen Siedlungen.
+T|7|Lass die frühere Ankergruppe den ersten Pflanzplan wählen.|Ihr Plan lässt ein leeres Beet für Menschen, die noch unterwegs sind.
+N|N56|Ein Platz für Antworten|13|N45,H30|Die Rückkehrerin aus dem Hafen will ihre Aussage in den Gemeinden selbst hörbar machen.|Das Zeugnis schließt den Bogen von Selins Hafenliste bis zum Ratssender.
+S|6|Kopiere die Aufzeichnung für alle fünf Sender.|Das Verfahren lässt Änderungen nur mit Zustimmung der Sprecherin zu.
+T|7|Höre ihre Antwort im Atemgarten.|Sie nennt sich beim Namen und zählt zuerst die Menschen auf, die sie nach Hause begleitet haben.

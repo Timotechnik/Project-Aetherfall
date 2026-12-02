@@ -12,6 +12,7 @@ namespace Aetherfall.Player
         public float launchForce = 38f;
         public float pullSpeed = 16f;
         public int ConsumedFireFrame { get; private set; } = -1;
+        internal Rigidbody HeldBody => heldObject;
         public bool IsHoldingObject => heldObject != null;
 
         private PlayerController player;

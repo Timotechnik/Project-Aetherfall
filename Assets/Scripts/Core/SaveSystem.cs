@@ -5,9 +5,17 @@ using UnityEngine;
 namespace Aetherfall.Core
 {
     [System.Serializable]
+    public sealed class MissionProgress
+    {
+        public string id;
+        public int completedSteps;
+    }
+
+    [System.Serializable]
     public class SaveData
     {
-        public int currentAct = 1;
+        public List<MissionProgress> missionProgress = new List<MissionProgress>();
+        public string trackedMissionId = "";
         public int deathsCount;
         public float playTimeSeconds;
         public int loreCollected;
@@ -19,7 +27,6 @@ namespace Aetherfall.Core
         public int plasmaUpgrades;
         public int suitUpgrades;
         public int gloveUpgrades;
-        public bool bossEncounterStarted;
         public bool campaignCompleted;
         public List<int> collectedLogIds = new List<int>();
         public List<int> openedVaultIds = new List<int>();
@@ -57,7 +64,11 @@ namespace Aetherfall.Core
                 if (!File.Exists(path)) return null;
                 var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
                 if (data == null) return null;
-                data.currentAct = Mathf.Clamp(data.currentAct, 1, StoryData.Missions.Count);
+                data.missionProgress ??= new List<MissionProgress>();
+                if (data.missionProgress.Count == 0)
+                {
+                    data.campaignCompleted = false;
+                }
                 data.weaponUpgradeLevel = Mathf.Max(1, data.weaponUpgradeLevel);
                 data.collectedLogIds ??= new List<int>();
                 data.openedVaultIds ??= new List<int>();

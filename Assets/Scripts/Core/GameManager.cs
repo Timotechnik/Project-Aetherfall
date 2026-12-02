@@ -1,4 +1,5 @@
 using Aetherfall.Audio;
+using Aetherfall.Campaign;
 using Aetherfall.Player;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -24,7 +25,6 @@ namespace Aetherfall.Core
             Instance = this;
             DontDestroyOnLoad(gameObject);
             CurrentSave = SaveSystem.Load();
-            ShowCurrentMission();
         }
 
         private void OnDestroy()
@@ -45,13 +45,18 @@ namespace Aetherfall.Core
             if (Input.GetKeyDown(KeyCode.F5)) SaveProgress();
         }
 
-        public void ContinueCampaign() => HasStarted = true;
+        public void ContinueCampaign()
+        {
+            if (!HasStarted && CampaignDirector.Instance)
+                CampaignDirector.Instance.ShowTrackedBriefing();
+            HasStarted = true;
+        }
         public void NewCampaign()
         {
             CurrentSave = new SaveData();
             HasStarted = true;
+            ShowStoryBanner("", 0f);
             SaveSystem.Save(CurrentSave);
-            ShowCurrentMission();
             ReloadWorld();
         }
 
@@ -59,42 +64,6 @@ namespace Aetherfall.Core
         {
             ActiveBannerText = text;
             bannerTimer = duration;
-        }
-
-        private void ShowCurrentMission()
-        {
-            var mission = StoryData.Missions[CurrentSave.currentAct - 1];
-            ShowStoryBanner(mission.Title + ": " + mission.CutsceneDialog, 12f);
-        }
-
-        public bool ActivateMission(int act)
-        {
-            if (CurrentSave.campaignCompleted || CurrentSave.currentAct != act) return false;
-            if (act == StoryData.Missions.Count)
-            {
-                if (!CurrentSave.bossEncounterStarted)
-                {
-                    CurrentSave.bossEncounterStarted = true;
-                    ShowStoryBanner("ARCHON-KERN AKTIV. Erreiche das Zentrum des Monolithen.", 9f);
-                    SaveProgress();
-                }
-            }
-            else
-            {
-                CurrentSave.currentAct++;
-                ShowCurrentMission();
-                SaveProgress();
-            }
-            return true;
-        }
-
-        public void CompleteCampaign()
-        {
-            if (!CurrentSave.bossEncounterStarted || CurrentSave.campaignCompleted) return;
-            CurrentSave.campaignCompleted = true;
-            string result = CurrentSave.deathsCount == 0 ? "Perfekter Lauf (0 Tode)." : $"Tode: {CurrentSave.deathsCount}";
-            ShowStoryBanner("MONOLITH-KERN ZERSTÖRT. Kampagne abgeschlossen. " + result, 15f);
-            SaveProgress();
         }
 
         public void RegisterLoreFound(int index)

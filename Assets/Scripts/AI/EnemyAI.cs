@@ -1,3 +1,4 @@
+using Aetherfall.Campaign;
 using Aetherfall.Player;
 using UnityEngine;
 
@@ -86,7 +87,7 @@ namespace Aetherfall.AI
         {
             target.y = transform.position.y;
             Vector3 next = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
-            if (next.x <= -69 || next.x >= 209 || next.z <= -69 || next.z >= 209) return;
+            if (!CampaignTerrain.IsInside(next)) return;
             Vector3 delta = next - transform.position;
             if (delta.sqrMagnitude < 0.0001f) return;
             Vector3 direction = delta.normalized;

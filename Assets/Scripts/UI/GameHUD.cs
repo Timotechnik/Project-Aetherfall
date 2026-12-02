@@ -1,6 +1,6 @@
+using Aetherfall.Campaign;
 using Aetherfall.Core;
 using Aetherfall.Player;
-using Aetherfall.World;
 using UnityEngine;
 
 namespace Aetherfall.UI
@@ -30,18 +30,35 @@ namespace Aetherfall.UI
             float width = Screen.width / scale;
             float height = Screen.height / scale;
 
-            GUI.Box(new Rect(15, 15, 295, 89), "SEKTOR 09");
-            string mission = save.campaignCompleted ? "Kampagne abgeschlossen" : $"Akt {save.currentAct} · {StoryData.Missions[save.currentAct - 1].Title}";
-            GUI.Label(new Rect(24, 40, 280, 20), mission);
-            if (!save.campaignCompleted)
+            var campaign = CampaignDirector.Instance;
+            var mission = campaign.TrackedMission;
+            GUI.Box(new Rect(15, 15, 305, 96), mission == null ? "SEKTOR 09" : campaign.Catalog.Chapters[mission.Chapter]);
+            string title = mission?.Title ?? "Hauptgeschichte abgeschlossen";
+            GUI.Label(new Rect(24, 39, 289, 20), title);
+            var objective = campaign.SceneObjective;
+            if (objective)
             {
-                Vector3 target = WorldGenerator.GetMissionPosition(save.currentAct, save.bossEncounterStarted);
-                Vector3 direction = target - player.transform.position;
+                Vector3 direction = objective.Marker - player.transform.position;
                 float angle = Vector3.SignedAngle(player.transform.forward, Vector3.ProjectOnPlane(direction, Vector3.up), Vector3.up);
                 string heading = Mathf.Abs(angle) <= 15f ? "voraus" : Mathf.Abs(angle) >= 150f ? "hinter dir" : angle < 0f ? "links" : "rechts";
-                GUI.Label(new Rect(24, 60, 280, 20), $"Missionsziel {Mathf.RoundToInt(direction.magnitude)} m · {heading}");
+                GUI.Label(new Rect(24, 60, 289, 20),
+                    $"{campaign.Objective.Site.Name} · {Mathf.RoundToInt(direction.magnitude)} m · {heading}");
+                GUI.Label(new Rect(24, 79, 289, 20), $"Ziel {campaign.TrackedStep + 1}/{mission.Objectives.Count} · Tab / Datapad");
+                Vector3 marker = player.playerCamera.WorldToViewportPoint(objective.Marker + Vector3.up * 2.8f);
+                if (marker.z > 3f && marker.z < 300f && marker.x > 0.19f && marker.x < 0.81f && marker.y > 0.15f && marker.y < 0.83f)
+                {
+                    var color = GUI.color;
+                    GUI.color = new Color(0.82f, 0.95f, 1f, 0.95f);
+                    GUI.Box(new Rect(marker.x * width - 19f, (1f - marker.y) * height - 19f, 38f, 30f), "◇");
+                    GUI.color = color;
+                }
+                string instruction = objective.Prompt ?? campaign.Objective.Instruction;
+                float maxWidth = Mathf.Min(width - 30f, 560);
+                GUI.Box(new Rect((width - maxWidth) / 2f, height * 0.69f, maxWidth, 46), "");
+                GUI.Label(new Rect((width - maxWidth) / 2f + 10, height * 0.69f + 4f, maxWidth - 20f, 38f),
+                    instruction, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true });
             }
-            GUI.Label(new Rect(24, 79, 280, 20), $"Logs {save.loreCollected}/6 · Tresore {save.vaultsOpened}/3 · Tode {save.deathsCount}");
+            else GUI.Label(new Rect(24, 62, 289, 20), "Im Datapad stehen weitere Nebenmissionen.");
 
             GUI.Box(new Rect(width - 245, 15, 230, 89), "KINETIK-ANZUG");
             GUI.Label(new Rect(width - 235, 39, 220, 20), $"Leben {player.currentHealth:0}/{player.maxHealth:0} · Energie {player.suitEnergy:0} %");

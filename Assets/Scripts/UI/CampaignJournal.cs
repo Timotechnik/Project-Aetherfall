@@ -1,0 +1,123 @@
+using System.Linq;
+using Aetherfall.Campaign;
+using UnityEngine;
+
+namespace Aetherfall.UI
+{
+    internal sealed class CampaignJournal : MonoBehaviour
+    {
+        private int chapter = 1;
+        private bool initialized;
+        private bool showSide;
+        private string selectedId;
+        private Vector2 listScroll;
+        private Vector2 detailScroll;
+
+        internal void Draw(float x, float y)
+        {
+            var campaign = CampaignDirector.Instance;
+            if (!campaign) return;
+            if (!initialized)
+            {
+                chapter = campaign.TrackedMission?.Chapter ?? 5;
+                selectedId = campaign.TrackedMission?.Id;
+                showSide = campaign.TrackedMission != null && !campaign.TrackedMission.IsMain;
+                initialized = true;
+            }
+
+            for (int i = 1; i <= 5; i++)
+            {
+                if (GUI.Toggle(new Rect(x + 24 + (i - 1) * 62, y + 80, 57, 28), chapter == i, i.ToString(), GUI.skin.button) && chapter != i)
+                {
+                    chapter = i;
+                    ResetSelection();
+                }
+            }
+
+            bool nextShowSide = GUI.Toggle(new Rect(x + 350, y + 80, 160, 28), showSide,
+                $"Nebenmissionen {campaign.CountCompleted(false)}/56", GUI.skin.button);
+            if (nextShowSide != showSide)
+            {
+                showSide = nextShowSide;
+                ResetSelection();
+            }
+            GUI.Label(new Rect(x + 518, y + 83, 183, 23), $"Hauptmissionen {campaign.CountCompleted(true)}/30");
+            GUI.Label(new Rect(x + 25, y + 111, 660, 23), campaign.Catalog.Chapters[chapter]);
+
+            CampaignMission[] missions = campaign.Catalog.Missions.Where(m => m.Chapter == chapter && m.IsMain != showSide).ToArray();
+            if (selectedId == null && missions.Length > 0) selectedId = missions[0].Id;
+            listScroll = GUI.BeginScrollView(new Rect(x + 24, y + 142, 257, 256), listScroll,
+                new Rect(0, 0, 236, Mathf.Max(250, missions.Length * 32)));
+            foreach (var mission in missions.Select((value, index) => new { value, index }))
+            {
+                string icon = campaign.IsComplete(mission.value) ? "✓ " :
+                    campaign.TrackedMission == mission.value ? "› " : campaign.IsAvailable(mission.value) ? "" : "· ";
+                if (GUI.Toggle(new Rect(0, mission.index * 32, 235, 29), selectedId == mission.value.Id, icon + mission.value.Title,
+                    GUI.skin.button) && selectedId != mission.value.Id)
+                {
+                    selectedId = mission.value.Id;
+                    detailScroll = Vector2.zero;
+                }
+            }
+            GUI.EndScrollView();
+
+            if (selectedId != null && campaign.Catalog.ById.TryGetValue(selectedId, out var selected))
+                DrawMission(x + 298, y + 142, selected, campaign);
+        }
+
+        private void DrawMission(float x, float y, CampaignMission mission, CampaignDirector campaign)
+        {
+            const float width = 392f;
+            bool available = campaign.IsAvailable(mission);
+            bool complete = campaign.IsComplete(mission);
+            GUI.Label(new Rect(x, y, width, 25), mission.Title, GUI.skin.box);
+            int steps = campaign.CompletedSteps(mission);
+            string body = mission.Briefing;
+            if (!available && !complete)
+            {
+                var requirements = mission.Prerequisites.Where(id => !campaign.IsComplete(campaign.Catalog.ById[id]))
+                    .Select(id => campaign.Catalog.ById[id].Title);
+                body += "\n\nFreischaltung: " + string.Join(", ", requirements);
+            }
+            else
+            {
+                var entries = mission.Objectives.Select((objective, index) =>
+                    (index < steps ? "✓ " : "• ") + objective.Instruction +
+                    (index < steps ? "\n" + objective.Result : ""));
+                body += "\n\n" + string.Join("\n\n", entries);
+            }
+
+            if (complete) body += "\n\n" + mission.Outcome;
+            if (complete && mission.Id == "H30")
+            {
+                string[] ending = campaign.Epilogue().ToArray();
+                if (ending.Length > 0) body += "\n\nStimmen im Atemgarten\n" + string.Join("\n\n", ending);
+            }
+
+            var style = new GUIStyle(GUI.skin.label) { wordWrap = true };
+            float contentHeight = style.CalcHeight(new GUIContent(body), width - 25f);
+            detailScroll = GUI.BeginScrollView(new Rect(x, y + 29, width, 184), detailScroll,
+                new Rect(0, 0, width - 23f, Mathf.Max(181, contentHeight)));
+            GUI.Label(new Rect(0, 0, width - 25f, contentHeight), body, style);
+            GUI.EndScrollView();
+
+            if (available && campaign.TrackedMission != mission &&
+                GUI.Button(new Rect(x, y + 220, 184, 32), "Mission verfolgen")) campaign.Select(mission);
+            else if (available && campaign.TrackedMission == mission)
+                GUI.Label(new Rect(x, y + 225, 185, 26), "Aktuell verfolgt");
+            else if (complete)
+                GUI.Label(new Rect(x, y + 225, 185, 26), "Abgeschlossen");
+
+            var main = campaign.CurrentMain();
+            if (main != null && campaign.TrackedMission != main &&
+                GUI.Button(new Rect(x + 193, y + 220, 192, 32), "Zur Hauptgeschichte")) campaign.Select(main);
+        }
+
+        private void ResetSelection()
+        {
+            selectedId = null;
+            listScroll = Vector2.zero;
+            detailScroll = Vector2.zero;
+        }
+    }
+}

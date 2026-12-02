@@ -1,3 +1,4 @@
+using Aetherfall.Campaign;
 using Aetherfall.Player;
 using Aetherfall.UI;
 using Aetherfall.World;
@@ -14,8 +15,12 @@ namespace Aetherfall.Core
             if (!GameManager.Instance) new GameObject("GameManager").AddComponent<GameManager>();
             gameObject.AddComponent<GameInput>();
             WorldGenerator.PrimitiveMaterial = primitiveMaterial;
+            var catalog = CampaignCatalog.Load();
+            CampaignTerrain.Build(catalog);
             gameObject.AddComponent<WorldGenerator>().GenerateCompleteWorld();
+            gameObject.AddComponent<CampaignDirector>().Initialize(catalog);
             gameObject.AddComponent<GameHUD>();
+            gameObject.AddComponent<CampaignJournal>();
             gameObject.AddComponent<GameExpansionBootstrap>();
         }
     }

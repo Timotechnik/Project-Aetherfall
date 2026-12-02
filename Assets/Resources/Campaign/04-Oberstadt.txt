@@ -1,0 +1,78 @@
+H|4|Die Namen über den Wolken
+L|0|Untertor|20|270
+L|1|Wintergarten|75|405
+L|2|Direktionshof|175|480
+L|3|Windarchiv|300|510
+L|4|Stadtrat|405|435
+L|5|Sendebalkon|475|335
+L|6|Ziviles Nordtor|275|315
+L|7|Oberer Speicher|85|560
+M|H19|Ein Platz über der Stadt|45|H18|Tareks versprochener Fluchtweg ist heute eine echte Siedlung mit Menschen, die über ihre Eintrittsbedingungen im Unklaren sind.|Mara, eine Sprecherin der Siedlung, stimmt einer Anhörung der Delegation zu.
+T|0|Erkläre die Mandate am Untertor.|Mara: Die meisten hier kennen nur den Preis ihrer Passage, nicht den Preis der anderen.
+S|7|Scanne die historischen Aufnahmemarken.|Die ersten Sammelpässe wurden mit Transportnamen verrechnet.
+R|6|Schalte das zivile Tor auf den Delegationscode.|Delegierte können eintreten, ohne ihre Namen an Vex abzugeben.
+E|0|Begleite den zivilen Unterhändler zum Empfangsbogen.|Er erhält Zugang unter demselben Namen wie zuhause.
+T|1|Höre Maras Vorschlag für die Anhörung.|Die Oberstadt muss zuerst verstehen, was sie von ihrem Dach aus nicht sah.
+M|H20|Der Preis der Höhe|45||Das Windarchiv bewahrt die letzte ehrliche Stadtbilanz. Ohne sie hält die Verwaltung das Tauschgeschäft mit Helios für alternativlos.|Die Bilanz zeigt, dass Hafen, Werk und Oberstadt mit einem freien Verbund mehr Luft hätten.
+S|3|Sichere die alte Luftbilanz aus dem Abnahmekanal.|Die Direktion rechnet den Abzug durch den Monolithen als natürlichen Verlust.
+K|7|Ziehe einen versiegelten Energiezähler zum Prüfrahmen.|Der Zähler weist eine gezielte Last ins Monolithennetz nach.
+D|3|Schütze die Datenabschrift vor der Direktionswache.|Das Archiv kann die Kopie aus dem Haus senden.
+R|1|Stelle den Vergleichsrechner auf die gemeinsame Bilanz um.|Die Abgabe an den Monolithen wird erstmals als eigene Zeile sichtbar.
+T|4|Lege dem Rat einen öffentlichen Vergleich vor.|Selbst Direktionstreue sehen jetzt, dass der angebliche Schutz Energie exportiert.
+M|H21|Ein Zeuge bleibt|45||Vex handelt mit Zeugenaussagen, um seine eigene Flucht zu sichern. Tarek bietet eine öffentliche Aussage an.|Tarek bleibt in der Stadt, um auszusagen. Sein Beleg weist die Verantwortung Helios zu, ohne ihn zu entlasten.
+T|2|Sprich über den offenen Draht mit Tarek.|Tarek: Ich wollte Plätze für einige kaufen. Bezahlt haben am Ende alle anderen.
+S|3|Sichere seine erste unbearbeitete Erklärung.|Das Dokument trägt auch seinen persönlichen Anteil am Vertrag.
+D|2|Unterbrich Vex' Zugriff auf den Zeugenhof.|Die Garde verliert das Signal, mit dem sie Tarek ortet.
+E|2|Führe Tarek bis zum sicheren Aufnahmefenster.|Er verzichtet auf einen neuen Pass und nennt seinen alten Namen.
+T|4|Übergebe die Aussage zusammen mit dem Vertrag.|Der Rat verliest beide Dokumente ungekürzt.
+M|H22|Die letzte Abgabe|45||Vex droht, bei einem Stopp aller Zahlungen auch die Versorgung der oberen Wohnviertel zu kappen.|Die bewohnte Oberstadt hängt an einem unabhängigen Netz. Die Direktion verliert ihr Druckmittel.
+S|7|Trenne Wohnbedarf und Exportlast in der Messung.|Nur ein Bruchteil der Last gehört zu Wohnungen.
+K|7|Lege den Wechselrichtereinsatz in den zivilen Rahmen.|Der Wohnstrom bekommt einen eigenen Eingang.
+R|5|Kalibriere den Windzähler für den Inselbetrieb.|Die leere Schiene nach unten bleibt bei null.
+D|6|Halte die neue Einspeisung gegen Vex' Rückschalttrupp.|Die Wohnviertel behalten Licht und Wasser.
+T|1|Frage Mara nach der Rückmeldung aus den Häusern.|Die Leute oben stimmen für den getrennten Betrieb.
+M|H23|Ein Rat ohne Dach|45||Die Delegation will verhindern, dass am Ende wieder eine Siedlung über alle anderen entscheidet.|Ein gemeinsamer Rat erhält geteilte Schlüssel für Schleusen und Sendeanlagen.
+T|4|Hole die Einwände der Vertreter ein.|Hafen will offene Abrechnung, Splittergrund Mitsprache, das Werk Rückkehrrechte.
+S|3|Sichere die Netzkarte mit den drei voneinander getrennten Freigaben.|Die alte Anlage kann mehrere zivile Schlüssel zugleich anerkennen.
+R|5|Richte die geteilte Freigabe am Sender ein.|Ein einzelner Schlüssel kann die Versorgung künftig nur anhalten, nie umleiten.
+E|6|Führe die Wahlbeobachterin bis zum Kontrollfenster.|Sie protokolliert die Freigabe für beide Seiten des Tores.
+T|4|Nimm die erste gemeinsame Freigabe entgegen.|Der Rat beauftragt Kaelen, den Monolithen aufzuschließen und den Abzug zu stoppen.
+M|H24|Das Tor aus drei Stimmen|45||Die Zugangskerne liegen verteilt. Kaelen muss sie für die gemeinsame Freigabe synchronisieren.|Die drei Schlüssel öffnen den Zugang. Vex erreicht den Monolithen nur über den Hauptkäfig.
+S|2|Lies die Direktionsfreigabe zur Identifikation aus.|Vex kann das Tor weiterhin als Angestellter passieren.
+R|0|Kopple die Hafenstimme an das Torprotokoll.|Das System erkennt die Autorität der Kaimauer.
+R|5|Kopple Archiv- und Netzfreigabe an denselben Takt.|Der dritte Schlüssel lässt die Sperre von innen und außen lösen.
+D|6|Halte den Eingang während der Öffnung.|Die Kontrollposten können den alten Schließbefehl nicht mehr absetzen.
+T|4|Bestätige die Abfahrt mit Mara.|Die Oberstadt tritt als eine Stimme unter mehreren in das Bündnis ein.
+N|N35|Fenster hinter Glas|13|H19|Im Wintergarten soll eine ungeöffnete Luftprobe beweisen, dass unten alle krank sind.|Eine öffentliche Messstelle veröffentlicht ihre echten Rohdaten.
+K|1|Bringe die versiegelte Probeflasche zum Prüfpult.|Die Flasche enthält Luft vom Dach, nicht vom Hafen.
+T|4|Lass Mara die Herkunft der Probe offenlegen.|Die nächste Probe wird gemeinsam genommen.
+N|N36|Dachbrief|13|H19|Eine Frau sucht den alten Kontakt zu einem Werksschlosser.|Ein Kontakt kommt zustande, ohne dass jemand Reisepapiere kaufen muss.
+S|0|Lies die alte Besuchsmarke aus.|Auf der Rückseite steht eine Werkshallenadresse.
+T|1|Bring die entschlüsselte Adresse zu ihrer Verfasserin.|Sie schreibt ohne vermittelnden Beamten zurück.
+N|N37|Ein Mantel aus Wind|13|H20|Der Wind am Speicher beschädigt jeden Notfallvorhang.|Ein flatterfreier Unterstand wird der gemeinsame Wartebereich.
+R|7|Stelle den Vorhangregler auf Querlast um.|Die Schienen schließen nun auch bei Seitenwind.
+T|1|Zeige der Gartenwache den freigegebenen Unterstand.|Sie öffnet ihn für die Unterstadtdelegation.
+N|N38|Drei Nächte Licht|13|H20|Die Haussiedlung hat heimlich Lampen abgebaut, um den Verbrauchstest zu täuschen.|Die Beleuchtung geht wieder an. Die Messung erfasst den wirklichen Bedarf.
+S|7|Lies die Nachtlast mit den wieder angeschlossenen Leuchten.|Der Wohnblock hatte sich ärmer dargestellt, um sich zu schützen.
+T|4|Lege Mara die tatsächliche Last vor.|Der Rat legt den Bedarf zugrunde, ohne die Haushalte zu bestrafen.
+N|N39|Kein neuer Name|13|H21|Ein Verwaltungsangestellter will seinen Eintrittspass zurückgeben.|Seine Familie behält das Wohnrecht, während der Pass als Beweis erhalten bleibt.
+T|2|Erfrage die Nummer am abgegebenen Ausweis.|Der Pass war Teil von Tareks Angebot.
+S|3|Sichere die Ausgabezeile für den Rat.|Der Datensatz trennt Wohnrecht und Verantwortlichkeit.
+N|N40|Spuren im Windarchiv|13|H21|Eine junge Archivarin erkennt einen Verwandten in den Evakuierungslisten.|Die Familien können ihre Unterlagen im öffentlichen Archiv ergänzen.
+S|3|Zeichne den Querverweis der beiden Listen auf.|Der Verwandte arbeitete nach der angeblichen Evakuierung für den Rat.
+T|4|Hilf der Archivarin, den Vermerk regelgerecht abzugeben.|Sie spricht selbst bei der Sitzung.
+N|N41|Hochwasser von oben|13|H22|Der obere Speicher drückt bei Stromausfall Wasser in einen bewohnten Unterzug.|Die Überlaufleitung wird unabhängig und bleibt im Besitz der Bewohner.
+R|7|Gleiche die Überlaufweiche an die Notmarke an.|Das Wasser läuft ins frühere Auffangbecken.
+K|6|Ziehe das verlorene Rückschlagstück auf seine Montagefläche.|Der Unterzug bleibt trocken.
+N|N42|Spätschicht der Sterne|13|H22|Ein Beobachter verliert seine Messreihe beim Abschalten des Heliosnetzes.|Die Reihe wird über den zivilen Sender fortgeführt.
+E|5|Führe den Beobachter zu seinem offenen Sichtpunkt.|Er erkennt, dass der Abzug aus dem Monolithen phasenweise zunimmt.
+T|1|Übergebe seine Beobachtung an Mara.|Die Werte helfen, den späteren Abschaltzeitpunkt zu bestimmen.
+N|N43|Karte ohne Rand|13|H23|Der neue Ratsplan endet noch am Stadttor.|Die Ratssiedlungen erhalten eine Karte ohne stillschweigende Ausschlüsse.
+S|3|Übertrage die gezeichneten Westwege in die Karte.|Die Nachtfähre erscheint jetzt als reguläre Verbindung.
+T|4|Lass die neuen Wege im Rat eintragen.|Die nächste Streckenkontrolle beginnt vom Hafen aus.
+N|N44|Rückweg für Vex' Leute|13|H24|Ein Teil der Garde möchte das Tor verlassen und für frühere Sperren aussagen.|Mara gewährt Durchgang unter ziviler Aufsicht.
+D|6|Halte den Fluchtkorridor gegen die Verfolger der Garde.|Die Zurückbleibenden legen ihre Uniformteile am Tor ab.
+E|0|Begleite den ersten Gardisten zum zivilen Empfangspunkt.|Er nennt einen Zugang, der später für die Evakuierung nützlich wird.
+N|N45|Die offene Bank|13|N34,H19|Eine vermisste Hafenarbeiterin wird zur gemeinsamen Sitzung eingeladen.|Die Sitzordnung reserviert einen festen Platz für Rückkehrer.
+T|0|Hole ihre Zustimmung für die Sitzung ein.|Sie möchte zuerst als Arbeiterin gehört werden.
+E|4|Begleite sie vom Schulterschluss zur Zuschauerbank.|Sie entscheidet vor Ort, ihre Geschichte selbst vorzutragen.

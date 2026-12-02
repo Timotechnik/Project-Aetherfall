@@ -1,4 +1,5 @@
 using Aetherfall.Audio;
+using Aetherfall.Campaign;
 using Aetherfall.Core;
 using Aetherfall.Player;
 using Aetherfall.World;
@@ -22,7 +23,7 @@ namespace Aetherfall.AI
         private void Update()
         {
             player = PlayerController.Instance;
-            if (defeated || !player || Time.timeScale == 0f || !GameManager.Instance.CurrentSave.bossEncounterStarted) return;
+            if (defeated || !player || Time.timeScale == 0f || !CampaignDirector.Instance || !CampaignDirector.Instance.BossActive) return;
             if ((player.transform.position - transform.position).sqrMagnitude > 55f * 55f) return;
             if (!encountered) BeginEncounter();
 
@@ -46,6 +47,7 @@ namespace Aetherfall.AI
                 position.y = 1.5f;
                 var generator = WorldGenerator.Primitive(PrimitiveType.Cube, "Schildgenerator", position,
                     new Vector3(1.5f, 2f, 1.5f), new Color(0.1f, 0.75f, 0.95f));
+                generator.transform.SetParent(transform.parent, true);
                 generator.AddComponent<BossShieldGenerator>().boss = this;
             }
             GameManager.Instance.ShowStoryBanner("Der Archon ist abgeschirmt. Zerstöre die drei Schildgeneratoren.", 8f);
@@ -65,7 +67,7 @@ namespace Aetherfall.AI
             {
                 defeated = true;
                 if (player) player.gravity = initialGravity;
-                GameManager.Instance.CompleteCampaign();
+                CampaignDirector.Instance.ReportBossDefeated();
                 Destroy(gameObject);
                 return;
             }
@@ -90,6 +92,7 @@ namespace Aetherfall.AI
             Vector3 direction = (player.transform.position - transform.position).normalized;
             var orb = WorldGenerator.Primitive(PrimitiveType.Sphere, "Gravitationswelle",
                 transform.position + direction * 4.9f, Vector3.one * 1.2f, new Color(0.85f, 0.1f, 0.95f));
+            orb.transform.SetParent(transform.parent, true);
             var body = orb.AddComponent<Rigidbody>();
             body.useGravity = false;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -105,8 +108,13 @@ namespace Aetherfall.AI
                 float angle = 2f * Mathf.PI * i / count;
                 Vector3 position = transform.position + new Vector3(Mathf.Cos(angle) * 12f, 0f, Mathf.Sin(angle) * 12f);
                 position.y = 1.5f;
-                WorldGenerator.CreateEnemy(position, false);
+                WorldGenerator.CreateEnemy(position, false).transform.SetParent(transform.parent, true);
             }
+        }
+
+        private void OnDisable()
+        {
+            if (encountered && player) player.gravity = initialGravity;
         }
 
         private void OnGUI()

@@ -1,4 +1,3 @@
-using Aetherfall.AI;
 using Aetherfall.Audio;
 using Aetherfall.UI;
 using Aetherfall.World;
@@ -14,16 +13,7 @@ namespace Aetherfall.Core
             gameObject.AddComponent<MainMenuAndPauseUI>();
             gameObject.AddComponent<WorkbenchAndInventoryUI>();
             gameObject.AddComponent<DynamicWeatherAndZones>();
-            CreateBoss();
             CreateRelayTowers();
-        }
-
-        private static void CreateBoss()
-        {
-            if (GameManager.Instance.CurrentSave.campaignCompleted) return;
-            WorldGenerator.Primitive(PrimitiveType.Sphere, "ArchonMonolithCore_Boss",
-                WorldGenerator.BossPosition, Vector3.one * 8f, new Color(0.35f, 0.05f, 0.45f))
-                .AddComponent<BossMonolithCore>();
         }
 
         private static void CreateRelayTowers()

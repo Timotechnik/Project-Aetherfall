@@ -1,4 +1,5 @@
 using Aetherfall.AI;
+using Aetherfall.Campaign;
 using Aetherfall.Core;
 using Aetherfall.Graphics;
 using Aetherfall.Player;
@@ -9,19 +10,8 @@ namespace Aetherfall.World
 {
     public class WorldGenerator : MonoBehaviour
     {
-        private static readonly Vector3[] MissionPositions =
-        {
-            new Vector3(0, 1.6f, 25), new Vector3(30, 1.6f, 35),
-            new Vector3(145, 1.6f, 0), new Vector3(0, 1.6f, 150),
-            new Vector3(130, 1.6f, 130), new Vector3(162, 1.6f, 162)
-        };
-
         internal static Material PrimitiveMaterial { get; set; }
-
         public static Vector3 BossPosition => new Vector3(178, 5f, 177);
-
-        public static Vector3 GetMissionPosition(int act, bool bossActive) =>
-            bossActive ? BossPosition : MissionPositions[Mathf.Clamp(act - 1, 0, MissionPositions.Length - 1)];
 
         public void GenerateCompleteWorld()
         {
@@ -32,7 +22,6 @@ namespace Aetherfall.World
             CreatePhysicsProps();
             CreateEnemies();
             CreateLoreAndVaults();
-            CreateMissionBeacons();
         }
 
         private static void CreateLighting()
@@ -84,8 +73,7 @@ namespace Aetherfall.World
         {
             var player = new GameObject("Player_Kaelen");
             Vector3 savedPosition = GameManager.Instance.CurrentSave.playerPosition;
-            if (!(savedPosition.x > -69 && savedPosition.x < 209 && savedPosition.z > -69 &&
-                savedPosition.z < 209 && savedPosition.y >= 0.5f && savedPosition.y < 90f))
+            if (!CampaignTerrain.IsInside(savedPosition))
                 savedPosition = new Vector3(0, 2.2f, -15f);
             player.transform.position = savedPosition;
             var controller = player.AddComponent<CharacterController>();
@@ -161,13 +149,6 @@ namespace Aetherfall.World
             for (int i = 0; i < vaults.Length; i++)
                 Trigger(PrimitiveType.Cube, "UpgradeVault_" + (i + 1), vaults[i], Vector3.one * 2.2f, new Color(0.1f, 0.6f, 1f))
                     .AddComponent<UpgradeVault>().vaultId = i;
-        }
-
-        private static void CreateMissionBeacons()
-        {
-            for (int i = 0; i < MissionPositions.Length; i++)
-                Trigger(PrimitiveType.Cylinder, "MissionBeacon_Act_" + (i + 1), MissionPositions[i], new Vector3(2.5f, 1.1f, 2.5f), Color.magenta)
-                    .AddComponent<MissionTrigger>().requiredAct = i + 1;
         }
 
         public static GameObject Primitive(PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)

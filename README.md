@@ -1,11 +1,9 @@
 # Project Aetherfall
 
-First-Person-Sci-Fi-Prototyp mit vier generierten Zonen, sechs Story-Akten,
-fünf Waffentypen, Kinetik-Handschuh, Gegnern und Buggy. Lore-Terminals,
-Tresore und sechs Relais liefern Einträge und Upgrade-Kerne für das Datapad.
-Im sechsten Akt öffnet sich die Begegnung mit dem dreiphasigen Archon-Kern.
-Aetherfall verwendet prozedurale Modelle und Audio. Die Spielzeit hängt vom
-Durchlauf ab.
+First-Person-Sci-Fi-Prototyp um die Gemeinden von Sektor 09. Kaelen verfolgt
+den Ursprung des Absturzes durch Hafen, Kristall-Brüche, Industrie, Oberstadt
+und Monolith. Die Ausrüstung umfasst den Kinetik-Handschuh, fünf Waffen und
+einen Buggy. Lore-Terminals, Tresore und Relais ergänzen die Kampagne.
 
 ## Lokal mit Unity starten und bauen
 
@@ -46,3 +44,31 @@ Nach einem erfolgreichen Lauf stehen folgende **Artifacts** zur Verfügung:
 | --- | --- |
 | `ProjectAetherfall-Windows` | `ProjectAetherfall.exe` und erforderliche Unity-Laufzeitdateien. Das vollständige Archiv entpacken. |
 | `ProjectAetherfall-Android` | `ProjectAetherfall.apk` für einen ARM64-Testbuild. |
+
+## Kampagne
+
+| Kapitel | Hauptmissionen | Nebenmissionen |
+| --- | ---: | ---: |
+| Unter der Wasserlinie | 6 | 12 |
+| Das Gewicht des Lichts | 6 | 11 |
+| Die zweite Schicht | 6 | 11 |
+| Die Namen über den Wolken | 6 | 11 |
+| Der Horizont gehört allen | 6 | 11 |
+| Gesamt | 30 | 56 |
+
+Unter **Datapad → Missionen** lassen sich freigeschaltete Einsätze auswählen,
+Teilziele und Hinweise nachlesen sowie abgeschlossene Handlungsstränge prüfen.
+Die Hauptgeschichte wird der Reihe nach freigeschaltet. Nebenmissionen
+ergeben sich aus Hauptmissionen oder früheren Nebenhandlungen. Einige ändern
+die Stimmen im Epilog. Nach Abschluss der Hauptgeschichte bleiben offene
+Nebenmissionen zugänglich.
+
+Die fünf Dateien unter `Assets/Resources/Campaign` enthalten Ausgangslagen,
+Schauplätze, Dialogzeilen, Teilziele und Ergebnisse. Die Zeitwerte in den
+Dateien ergeben zusammen **35 Stunden geplanten Umfang**. Die tatsächliche
+Spieldauer ist noch nicht durch vollständige Testdurchläufe gemessen.
+Die Schauplätze verwenden prozedurale Geometrie, Dialoge erscheinen als Text.
+
+Vorhandene Spielstände behalten Ausrüstung, Sammelobjekte und Spielerwerte.
+Der bisherige Sechs-Akte-Fortschritt beginnt mit der neuen Handlung am
+ersten Kapitel, da es dafür keine eindeutige Entsprechung gibt.

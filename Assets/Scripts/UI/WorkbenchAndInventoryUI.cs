@@ -1,3 +1,4 @@
+using Aetherfall.Campaign;
 using Aetherfall.Core;
 using Aetherfall.Player;
 using UnityEngine;
@@ -41,19 +42,22 @@ namespace Aetherfall.UI
             if (GUI.Button(new Rect(x + 25, y + 35, 152, 32), "Werkbank")) selectedTab = 0;
             if (GUI.Button(new Rect(x + 188, y + 35, 153, 32),
                 $"Lore ({state.collectedLogIds.Count}/{StoryData.LoreEntries.Length})")) selectedTab = 1;
-            if (GUI.Button(new Rect(x + 352, y + 35, 145, 32), "Sektoren")) selectedTab = 2;
+            if (GUI.Button(new Rect(x + 341, y + 35, 90, 32), "Sektoren")) selectedTab = 2;
+
+            if (GUI.Button(new Rect(x + 438, y + 35, 95, 32), "Missionen")) selectedTab = 3;
 
             if (selectedTab == 0) DrawWorkshop(x, y, game);
             else if (selectedTab == 1) DrawLore(x, y, state);
-            else
+            else if (selectedTab == 2)
             {
-                GUI.Label(new Rect(x + 25, y + 87, 665, 27), $"Akt {state.currentAct} · Tresore {state.vaultsOpened}/3");
+                GUI.Label(new Rect(x + 25, y + 87, 665, 27), $"Tresore {state.vaultsOpened}/3");
                 for (int i = 0; i < 6; i++)
                 {
                     string status = state.activeRelayIds.Contains(i) ? "synchronisiert" : "offen";
                     GUI.Label(new Rect(x + 25, y + 125 + i * 31, 660, 26), $"Sektor-Relais {i + 1:00} · {status}");
                 }
             }
+            else GetComponent<CampaignJournal>().Draw(x, y);
             GUI.matrix = previous;
         }
 
