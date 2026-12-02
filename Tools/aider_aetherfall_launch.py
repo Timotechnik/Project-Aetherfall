@@ -10,6 +10,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import urllib.request
 
 REPO = "Timotechnik/Project-Aetherfall"
@@ -97,6 +98,54 @@ def changed():
     extra = git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
     return sorted(set(filter(None, tracked + extra)))
 
+def validate_scope(paths):
+    if ".gitignore" in paths:
+        previous = subprocess.check_output(["git","show","HEAD:.gitignore"], cwd=ROOT, text=True)
+        current = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        # Accept only the known operator-approved addition, not arbitrary ignore changes.
+        require(current.splitlines() == previous.splitlines() + ["", ".aider*"] or
+                current.splitlines() == previous.splitlines() + [".aider*"],
+                "Unexpected .gitignore changes; preserve for manual review")
+    for path in paths:
+        target = ROOT / path
+        require((path == ".gitignore" or allowed(path)) and target.resolve() == target and not target.is_symlink(),
+                "Out-of-scope change; no automatic commit or push")
+
+def backup_existing(paths):
+    if not paths:
+        return None
+    # Backup the entire tracked diff before deciding whether it may be pushed.
+    folder = Path(tempfile.mkdtemp(prefix="aider-aetherfall-recovery-", dir=STATE))
+    (folder / "head.txt").write_text(git("rev-parse","HEAD") + "\n",encoding="utf-8")
+    (folder / "tracked.diff").write_bytes(subprocess.check_output(
+        ["git","diff","--binary","HEAD"], cwd=ROOT))
+    (folder / "status.txt").write_text(git("status","--short"),encoding="utf-8")
+    for name in paths:
+        src=ROOT/name
+        if not src.is_file() or src.is_symlink() or src.resolve()!=src:continue
+        dst=folder/"files"/name
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(src,dst)
+    print("AIDER_LOCAL_RECOVERY_BACKUP", folder, flush=True)
+    return folder
+
+def save_checkpoint(paths, reason):
+    validate_scope(paths)
+    changes=[p for p in paths if p!=".gitignore"]
+    if not changes:
+        comment("AIDER_CHECKPOINT: "+reason+". No source change present; existing local ignore configuration retained.")
+        return False
+    git("diff","--check","HEAD","--",*changes)
+    for p in changes:
+        git("add","--",p)
+    git("diff","--cached","--check")
+    git("commit","-m","Aider: checkpoint regional environment changes","--",*changes)
+    git("push","origin","HEAD:refs/heads/"+BRANCH)
+    comment("AIDER_CHECKPOINT_PUSHED "+git("rev-parse","HEAD")+"\n"+reason+
+            "\nFiles: "+", ".join(changes)+"\nSource checkpoint, not a completed task. Unity not run.")
+    print("AIDER_CHECKPOINT_PUSHED",git("rev-parse","HEAD"),flush=True)
+    return True
+
 def main():
     require(os.geteuid() != 0, "Run in the existing developer account, never as root")
     require(shutil.which("gh") and shutil.which("git"), "Git and GitHub CLI required")
@@ -140,10 +189,16 @@ def main():
         remote = git("remote", "get-url", "origin")
         require(remote in (URL, URL.removesuffix(".git")), "Wrong repository origin")
         require(git("branch", "--show-current") == BRANCH, "Wrong branch; existing work preserved")
-        require(not git("status", "--porcelain"), "Checkout has uncommitted changes; preserve and inspect them before retry")
+        initial=changed()
+        if initial:backup_existing(initial)
         git("fetch", "origin", BRANCH)
         require(git("rev-parse", "HEAD") == git("rev-parse", "origin/" + BRANCH),
                 "Local and remote branch differ; no reset or force push")
+        if initial:
+            save_checkpoint(initial, "Recovered from previous interrupted Aider run")
+        if "--recover-only" in sys.argv:
+            print("AIDER_RECOVERY_ONLY_DONE",flush=True)
+            return
         probe = ROOT / ".git" / "aetherfall-write-check"
         with probe.open("x") as f:
             f.write("local write verified")
@@ -153,7 +208,8 @@ def main():
         free_model()
         key = private_key()
         options = ["--no-auto-commits", "--no-dirty-commits", "--no-analytics", "--no-check-update",
-                   "--no-restore-chat-history", "--no-suggest-shell-commands", "--message-file", "--file"]
+                   "--no-restore-chat-history", "--no-suggest-shell-commands", "--no-pretty", "--no-gitignore",
+                   "--no-show-diffs", "--no-auto-test", "--timeout", "--message-file", "--file"]
         helptext = run([str(AIDER), "--help"])
         for flag in options:
             require(flag in helptext, "Installed Aider does not support required option " + flag)
@@ -172,31 +228,38 @@ def main():
                 f.write("Ausschliesslich das oeffentliche Projekt " + REPO + ", Issue #1, bearbeiten.\n"
                         "Keine anderen Projekte, keine Builds, keine CI, kein Merge, keine Geheimnisse.\n"
                         "Arbeite im vorhandenen Branch mit den beigefuegten Grafikdateien. "
-                        "Implementiere eine konkrete regionale Landschafts-/Materialverbesserung. "
+                        "Pruefe den vorhandenen Zwischenstand und vervollstaendige die regionale Landschafts-/Materialverbesserung. "
                         "Erhalte Missionskoordinaten, Wege und vorhandene Schnittstellen. "
                         "Keine Charakter-, Gegner-, Missions- oder Audiodateien aendern.\n\n" +
                         issue["title"] + "\n" + issue["body"])
             env = dict(os.environ)
             env["OPENROUTER_API_KEY"] = key
+            env["GIT_PAGER"] = "cat"
+            env["PAGER"] = "cat"
+            env["MANPAGER"] = "cat"
             cmd = [str(AIDER), "--model", MODEL, "--weak-model", MODEL, "--editor-model", MODEL,
-                   *options[:-2], "--message-file", str(prompt)]
+                   *options[:-3], "--timeout", "240", "--message-file", str(prompt)]
             for name in FILES:
                 cmd += ["--file", name]
-            run(cmd, cwd=ROOT, env=env, capture=False, timeout=3600)
+            try:
+                # Aider is a foreground process, not a one-hour job. API requests
+                # keep their own timeout; no launcher-wide wall clock deadline.
+                run(cmd, cwd=ROOT, env=env, capture=False, timeout=None)
+            except (Blocked, KeyboardInterrupt, OSError) as exc:
+                pending=changed()
+                if pending:
+                    backup_existing(pending)
+                    save_checkpoint(pending,"Interrupted Aider turn; partial work only")
+                raise Blocked("Aider ended early; no completion claim") from exc
         finally:
             prompt.unlink(missing_ok=True)
 
         require(git("branch", "--show-current") == BRANCH, "Branch changed during work")
-        changes = changed()
-        require(bool(changes), "Aider returned no file changes")
-        require(all(allowed(path) and not (ROOT / path).is_symlink() for path in changes),
-                "Unexpected file changes; all work preserved locally, no push")
-        git("diff", "--check")
-        for path in changes:
-            git("add", "--", path)
-        git("diff", "--cached", "--check")
-        git("commit", "-m", "Aider proposal: region-specific environment improvements")
-        git("push", "origin", "HEAD:refs/heads/" + BRANCH)
+        pending=changed()
+        if pending:backup_existing(pending)
+        changes=[p for p in pending if p!=".gitignore"]
+        require(bool(changes), "Aider returned no new source file changes; no completion claim")
+        save_checkpoint(pending,"Aider turn returned; full scope still needs review")
         existing = json.loads(run(["gh", "pr", "list", "--repo", REPO, "--head", BRANCH,
                                     "--state", "open", "--json", "url,isDraft"]))
         if existing:
