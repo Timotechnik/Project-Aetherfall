@@ -143,20 +143,19 @@ namespace Aetherfall.Campaign
         }
         private void BuildRelief(Transform parent)
         {
-            // 15 m mesh, fixed topology, no random global state. Skip all-flat faces.
+            // 15 m mesh, fixed topology, textured even on flat ground.
             const int nx=160, nz=120;
             const float grid=15f;
             var vertices = new List<Vector3>((nx+1)*(nz+1));
             var colors = new List<Color>(vertices.Capacity);
             var uv = new List<Vector2>(vertices.Capacity);
-            var heights = new List<float>(vertices.Capacity);
             var zones = new List<int>(vertices.Capacity);
             var mapPixels = new Color[vertices.Capacity];
             for (int z=0;z<=nz;z++) for (int x=0;x<=nx;x++)
             {
                 float wx=MinX+x*grid,wz=MinZ+z*grid;
                 float h=Relief(wx,wz,out Color color,out int zone);
-                vertices.Add(new Vector3(wx,.50f+h,wz)); colors.Add(color); heights.Add(h);zones.Add(zone);
+                vertices.Add(new Vector3(wx,.50f+h,wz)); colors.Add(color);zones.Add(zone);
                 uv.Add(new Vector2(wx/18f,wz/18f));
                 float contour = h > .5f && h % 4f < .7f ? .82f : 1f;
                 mapPixels[vertices.Count-1]=Color.Lerp(color*.72f,color*1.35f,Mathf.Clamp01(h/22f))*contour;

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Aetherfall.Core;
 using Aetherfall.Player;
+using Aetherfall.UI;
 using Aetherfall.World;
 using UnityEngine;
 
@@ -15,7 +16,7 @@ namespace Aetherfall.Campaign
         {
             internal CampaignSite Site;
             internal Vector3 Position;
-            internal string Style, Mission, Title, Before, After;
+            internal string Id, Style, Mission, Title, Before, After;
             internal GameObject Root, BeforeMarker, AfterMarker;
             internal bool Restored;
         }
@@ -50,7 +51,7 @@ namespace Aetherfall.Campaign
                 if(!CampaignTerrain.IsInside(p)||Vector3.Distance(p,site.Position)>105f||
                     list.Any(e=>e.Site==site||Vector3.Distance(e.Position,p)<18f))
                     throw new FormatException("Ungeeigneter Umweltort "+site.Name);
-                list.Add(new Story{Site=site,Position=p,Style=f[6],Mission=f[7],Title=f[8],Before=f[9],After=f[10]});
+                list.Add(new Story{Id=f[1]+"/"+f[2],Site=site,Position=p,Style=f[6],Mission=f[7],Title=f[8],Before=f[9],After=f[10]});
             }
             if(list.Count!=catalog.Sites.Count)throw new FormatException("Nicht jeder Schauplatz besitzt eine Umweltgeschichte.");
             return list;
@@ -71,6 +72,8 @@ namespace Aetherfall.Campaign
         internal Story ForSite(CampaignSite site)=>Stories.FirstOrDefault(s=>s.Site==site);
         internal string CurrentText(Story s)=>director.IsMissionComplete(s.Mission)?s.After:s.Before;
         internal bool IsResolved(Story s)=>director.IsMissionComplete(s.Mission);
+        internal bool Discovered(Story s)=>GameManager.Instance.CurrentSave.environmentStoryIds.Contains(s.Id);
+        internal int DiscoveredCount=>Stories.Count(Discovered);
         private void Refresh()
         {
             foreach(var s in Stories)
@@ -79,6 +82,8 @@ namespace Aetherfall.Campaign
                 s.Restored=restored;
                 s.BeforeMarker.SetActive(!restored);
                 s.AfterMarker.SetActive(restored);
+                var player=PlayerController.Instance;
+                s.Root.SetActive(!player||(s.Position-player.transform.position).sqrMagnitude<400f*400f);
             }
             refreshAt=Time.unscaledTime+1f;
         }
@@ -87,12 +92,17 @@ namespace Aetherfall.Campaign
             if(Time.unscaledTime>=refreshAt)Refresh();
             Nearby=null;
             var player=PlayerController.Instance;
-            if(!player||player.IsInVehicle||player.currentHealth<=0||!GameManager.Instance.HasStarted||Time.timeScale==0)return;
+            if(!player||player.IsInVehicle||player.currentHealth<=0||!GameManager.Instance.HasStarted||Time.timeScale==0||CampaignConversation.ConsumesInput)return;
             float best=9f*9f;
             foreach(var s in Stories)
             {
                 float d=(player.transform.position-s.Position).sqrMagnitude;
                 if(d<best){best=d;Nearby=s;}
+            }
+            if(Nearby!=null&&best<5.5f*5.5f&&!Discovered(Nearby))
+            {
+                GameManager.Instance.CurrentSave.environmentStoryIds.Add(Nearby.Id);
+                GameManager.Instance.SaveProgress();
             }
         }
         private void OnDestroy(){if(Instance==this)Instance=null;}
@@ -218,6 +228,33 @@ namespace Aetherfall.Campaign
                 // Replace a genuine thematic record/indicator after the associated mission.
                 string marker=story.Style=="archive"||story.Style=="labor"||story.Style=="lab"?"Datenvermerk":story.Style=="water"||story.Style=="radio"||story.Style=="core"||story.Style=="signal"?"Kreisstatus":"Ortsvermerk";
                 Part(state.transform,PrimitiveType.Cube,marker,new Vector3(0,1.05f,.8f),new Vector3(.65f,.26f,.1f),color);
+                void Mark(string title,Vector3 position,Vector3 scale,Color shade,float roll=0)
+                    =>Part(state.transform,PrimitiveType.Cube,title,position,scale,shade,roll);
+                switch(story.Style)
+                {
+                    case "gate":
+                        if(!complete)Mark("Alte Sperrkennzeichnung",new Vector3(0,1.3f,-1.3f),new Vector3(5.2f,.35f,.28f),Amber);
+                        else for(int i=-1;i<=1;i+=2)Mark("Ziviler Durchlassvermerk",new Vector3(i*2.7f,1.3f,-.95f),new Vector3(.6f,.6f,.15f),Civil);
+                        break;
+                    case "water": case "radio": case "core": case "signal":
+                        for(int i=0;i<3;i++)Mark(complete?"Dokumentierter Teilkreis":"Ungeprüfter Teilkreis",new Vector3(-1.3f+i*1.3f,.25f,.8f),new Vector3(1,.08f,.18f),complete?(i==1?Paper:Civil):Amber);
+                        break;
+                    case "archive": case "labor": case "lab":
+                        if(complete)for(int i=0;i<3;i++)Mark("Freigegebener Aktenvermerk",new Vector3(-1.3f+i*1.3f,1.2f,-.35f),new Vector3(.6f,.12f,.4f),Paper,i*8-8);
+                        else Mark("Versiegelte Unterlage",new Vector3(0,1.2f,-.35f),new Vector3(1.6f,.14f,.5f),Rust);
+                        break;
+                    case "garden":
+                        if(complete&&story.Mission=="H30")for(int i=-1;i<=1;i+=2)for(int j=0;j<3;j++)
+                            Part(state.transform,PrimitiveType.Sphere,"Setzling",new Vector3(i*2-.6f+j*.6f,.75f,-.8f),new Vector3(.35f,.7f,.35f),Civil*.65f);
+                        else Mark(complete?"Freigegebene Wartetafel":"Alte Zugangstafel",new Vector3(0,.8f,1.1f),new Vector3(1.6f,.16f,.18f),color);
+                        break;
+                    case "civic":
+                        for(int i=-1;i<=1;i++)Mark("Freigabemarke",new Vector3(i*1.05f,1.23f,-.55f),new Vector3(.34f,.09f,.34f),complete?Civil:(i==0?Amber:Steel));
+                        break;
+                    default:
+                        Mark(complete?"Ziviler Ortsvermerk":"Alter Bestandsvermerk",new Vector3(-2,.35f,.75f),new Vector3(1.05f,.24f,.5f),color);
+                        break;
+                }
                 return state;
             }
             story.BeforeMarker=State("Alter Zustand",Amber,false);

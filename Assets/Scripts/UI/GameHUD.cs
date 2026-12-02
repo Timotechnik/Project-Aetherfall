@@ -107,6 +107,20 @@ namespace Aetherfall.UI
                 GUI.Label(new Rect(left + 15, bannerY + 27f, bannerWidth - 30, 43), game.ActiveBannerText,
                     new GUIStyle(GUI.skin.label) { wordWrap = true });
             }
+            var history=EnvironmentStoryWorld.Instance;
+            if(history && history.Nearby!=null && history.Discovered(history.Nearby) && !CampaignConversation.ConsumesInput &&
+                string.IsNullOrEmpty(game.ActiveBannerText))
+            {
+                var record=history.Nearby;
+                float panelWidth=Mathf.Min(width-40,490);
+                float left=(width-panelWidth)/2f;
+                float top=trackedTown==null?122f:152f;
+                var style=new GUIStyle(GUI.skin.label){wordWrap=true};
+                string body=record.Title+"\n"+history.CurrentText(record);
+                float h=style.CalcHeight(new GUIContent(body),panelWidth-22);
+                GUI.Box(new Rect(left,top,panelWidth,h+34),"ORTSGESCHICHTE");
+                GUI.Label(new Rect(left+11,top+24,panelWidth-22,h),body,style);
+            }
             GUI.matrix = previous;
         }
     }

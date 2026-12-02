@@ -174,3 +174,15 @@ Die fünf Bodenmaterialien zeigen regional passende Salz-/Schlicklinien,
 Mineraladern, Schlacke, Moos und dunkles gebrochenes Gestein. Das Gelände
 bedeckt auch die ebenen Flächen. Diese prozeduralen Modelle sind noch keine
 finale visuelle Abnahme; ein Unity-Playtest ist weiterhin erforderlich.
+
+Die Ortsgeschichten werden nach einem Besuch im Datapad sichtbar und mit
+stabilen Ortskennungen gespeichert. Vor Ort zeigt ein kurzer HUD-Text die
+aktuelle Spur; spätere Zustände erscheinen erst nach Abschluss der
+zugehörigen Mission. Ortskulissen und Statusmarkierungen besitzen eine
+entfernungsbasierte Aktivierung. 25 zusätzliche Landschaftskorridore
+(fünf je Region) zeigen zwischen den Missionsorten z.B. Seemauern,
+Rettungskähne, Glasadern, Lastseilanker, Schlacke, Gleisreste, Windschutz,
+Hochbeete und Monolith-Isolatoren. Alle Korridore liegen abseits der
+Fahrbahnen, mindestens 90 Meter von den Missionszentren entfernt.
+Die alten überlagernden Bodenplatten wurden entfernt, sodass die neuen
+regionalen Bodenmaterialien auch im Startgebiet sichtbar bleiben.

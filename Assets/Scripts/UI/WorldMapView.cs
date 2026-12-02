@@ -92,7 +92,7 @@ namespace Aetherfall.UI
             GUI.Label(new Rect(map.x+10,map.yMax-32,80,22),"100 m");
             GUI.Label(new Rect(x,y+266,440,24),"Weiß: Spieler · Gelb: Ziel · Grün: Siedlung · Cyan: Fund");
             Rect panel=new Rect(x+452,y+34,215,230);
-            GUI.Box(panel,"Ortsverzeichnis");
+            GUI.Box(panel,EnvironmentStoryWorld.Instance?$"Orte · Spuren {EnvironmentStoryWorld.Instance.DiscoveredCount}/70":"Ortsverzeichnis");
             placeScroll=GUI.BeginScrollView(new Rect(panel.x+7,panel.y+25,201,88),placeScroll,
                 new Rect(0,0,180,Mathf.Max(87,visible.Length*27)));
             for(int i=0;i<visible.Length;i++)
@@ -110,7 +110,8 @@ namespace Aetherfall.UI
             if(history)
             {
                 var record=history.ForSite(selected.Site);
-                if(record!=null)body+="\n\n"+record.Title+"\n"+history.CurrentText(record);
+                if(record!=null)
+                    body+=history.Discovered(record)?"\n\n"+record.Title+"\n"+history.CurrentText(record):"\n\nOrtsgeschichte: vor Ort noch nicht untersucht.";
             }
             var open=director.Catalog.Missions.Where(m=>director.IsAvailable(m)&&m.Objectives[director.CompletedSteps(m)].Site==selected.Site).ToArray();
             if(open.Length>0)body+="\n\nVerfügbare Ziele:";

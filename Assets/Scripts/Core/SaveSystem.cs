@@ -33,6 +33,7 @@ namespace Aetherfall.Core
         public string trackedSettlementId = "";
         public List<string> settlementVisits = new List<string>();
         public List<string> fieldArchiveIds = new List<string>();
+        public List<string> environmentStoryIds = new List<string>();
         public List<StoryDecision> storyDecisions = new List<StoryDecision>();
         public List<InvestigationProgress> investigationProgress = new List<InvestigationProgress>();
         public int deathsCount;
@@ -86,6 +87,8 @@ namespace Aetherfall.Core
                 data.missionProgress ??= new List<MissionProgress>();
                 data.settlementVisits ??= new List<string>();
                 data.fieldArchiveIds ??= new List<string>();
+                data.environmentStoryIds ??= new List<string>();
+                data.environmentStoryIds.RemoveAll(string.IsNullOrWhiteSpace);
                 data.fieldArchiveIds.RemoveAll(string.IsNullOrWhiteSpace);
                 data.storyDecisions ??= new List<StoryDecision>();
                 data.investigationProgress ??= new List<InvestigationProgress>();

@@ -1,0 +1,25 @@
+C|R1-1|1|Versunkene Rettungsrampe|Außenpegel Schlickland|-397|-339|embankment|Verwitterte Flutmarken der alten Seemauer
+C|R1-2|1|Außenpegel Schlickland|Funkwarte West|-714|48|pipe|Abgeschnittene Wasserzuführung zur Kaimauer
+C|R1-3|1|Schleuse Neun|Außenpegel Schlickland|-627|-137|boats|Verlassene Rettungskähne jenseits der Fährroute
+C|R1-4|1|Fährbecken|Versunkene Rettungsrampe|-207|-290|embankment|Alte Landrinne mit gebrochenen Pollern
+C|R1-5|1|Funkwarte West|Kahnwerft am Salzrand|-732|-265|supply|Ziviler Vorratsposten der Nachtfähren
+C|R2-1|2|Lastaufzug am Glasfall|Ausweichlabor am Glasgrat|789|-492|crystal|Aufgebrochene Glasadern am ehemaligen Messpfad
+C|R2-2|2|Splitterfeld Süd|Windenstation Sieben|456|-499|cable|Lastseil-Trasse mit ausgerissenen Verankerungen
+C|R2-3|2|Lastaufzug am Glasfall|Windenstation Sieben|546|-316|crystal|Kristallfeld mit alten Schutzpfosten
+C|R2-4|2|Ausweichlabor am Glasgrat|Pflegepfad Nord|716|-267|lab|Verlassener Messposten der Resonanzversuche
+C|R2-5|2|Spiegelantenne Ost|Ausweichlabor am Glasgrat|924|-417|cable|Gegengewicht der früheren Rohstoffstrecke
+C|R3-1|3|Kesselbahn|Handaufzug am Westwall|-621|470|pipe|Blind endende Direktions-Dampfleitung
+C|R3-2|3|Kontrollzentrum|Druckerei der Nachtschicht|-171|650|rail|Zivile Gleisreste hinter der Werksgrenze
+C|R3-3|3|Handaufzug am Westwall|Filterkolonie Nord|-790|579|slag|Schlackefeld am stillgelegten Schmelzkanal
+C|R3-4|3|Alte Gießerei|Handaufzug am Westwall|-842|405|supply|Filtertransport der Nachtschicht
+C|R3-5|3|Filterkolonie Nord|Bahnhof der Rückkehr|-485|740|rail|Abgestellte Güterwagen der alten Kesselbahn
+C|R4-1|4|Sternwarte am Nordgrat|Nebenarchiv am Nordtor|794|597|wind|Windschutzrahmen an der zivilen Verbindungsstraße
+C|R4-2|4|Sendebalkon|Sternwarte am Nordgrat|590|495|garden|Ehemaliger Dachgarten am äußeren Wohnring
+C|R4-3|4|Windschutzstation|Wohnring Nordost|463|718|pipe|Getrennter Wohnstrom- und Versorgungsstrang
+C|R4-4|4|Windarchiv|Windschutzstation|293|671|wind|Beobachtungsgerüst am Nordgrat
+C|R4-5|4|Glasdach-Außenhof|Windschutzstation|183|820|supply|Warteplatz der Delegationen
+C|R5-1|5|Ratssender|Kalte Wacht|708|242|core|Äußerer Leitungsanker des Monolithen
+C|R5-2|5|Kalte Wacht|Kühlwasser-Feldstation|1027|237|pipe|Verwitterter Kühlwasser-Sammelstrang
+C|R5-3|5|Ziviler Außenstollen|Ankerregister Ost|944|77|core|Isolatoren der zentralen Steuertrasse
+C|R5-4|5|Atemgarten|Ziviler Außenstollen|666|89|rescue|Zurückgelassener Stützpunkt am Rettungskorridor
+C|R5-5|5|Kühlwasser-Feldstation|Freier Sendeposten|907|-111|core|Alte Sammelleitung zum Auslass

@@ -15,6 +15,7 @@ namespace Aetherfall.Campaign
             var atlas = WorldAtlas.Load(campaign);
             var fieldArchives = FieldArchiveWorld.Load();
             var environment = EnvironmentStoryWorld.Load(campaign);
+            var corridors = RegionalCorridorWorld.Load(atlas);
             if (campaign.Missions.Any(m => m.Objectives.Select((o,i) => new { o,i }).Any(s => s.o.Kind == ObjectiveKind.Talk && dialogues.Get(m.Id,s.i) == null)))
                 throw new System.FormatException("Gesprächsziel ohne Dialogszene.");
             InvestigationCatalog.Load(campaign);
@@ -22,7 +23,7 @@ namespace Aetherfall.Campaign
             int steps = campaign.Missions.Sum(mission => mission.Objectives.Count);
             int hours = campaign.Missions.Sum(mission => mission.BudgetMinutes) / 60;
             Debug.Log($"Aetherfall: {campaign.Missions.Count} Missionen, {steps} Teilziele, " +
-                $"{places.Count} Siedlungen, {atlas.Places.Count} Atlasorte, {atlas.Routes.Count} Wege, {fieldArchives.Count} Feldarchive, {environment.Count} Umweltgeschichten. Zielumfang {hours} Stunden. Inhaltsprüfung ohne Export.");
+                $"{places.Count} Siedlungen, {atlas.Places.Count} Atlasorte, {atlas.Routes.Count} Wege, {fieldArchives.Count} Feldarchive, {environment.Count} Umweltgeschichten, {corridors.Count} Landschaftskorridore. Zielumfang {hours} Stunden. Inhaltsprüfung ohne Export.");
         }
     }
 }

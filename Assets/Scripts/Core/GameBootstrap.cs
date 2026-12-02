@@ -23,6 +23,7 @@ namespace Aetherfall.Core
             gameObject.AddComponent<SettlementWorld>().Initialize(director);
             gameObject.AddComponent<FieldArchiveWorld>().Initialize();
             gameObject.AddComponent<EnvironmentStoryWorld>().Initialize(director);
+            gameObject.AddComponent<RegionalCorridorWorld>().Initialize(WorldAtlas.Current);
             gameObject.AddComponent<GameHUD>();
             gameObject.AddComponent<CampaignJournal>();
             gameObject.AddComponent<GameExpansionBootstrap>();

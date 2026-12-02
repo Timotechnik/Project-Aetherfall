@@ -48,7 +48,6 @@ namespace Aetherfall.World
             for (int i = 0; i < zones.Length; i++)
             {
                 Vector3 center = new Vector3((i % 2) * 140, 0, (i / 2) * 140);
-                Primitive(PrimitiveType.Cube, zones[i].Item1, center, new Vector3(140f, 1f, 140f), zones[i].Item2);
                 for (int j = 0; j < 5; j++)
                 {
                     Vector3 pos = center + new Vector3(-42 + j * 18, 2.5f, -42 + (j % 2) * 9);
@@ -65,7 +64,7 @@ namespace Aetherfall.World
             {
                 var rock = Primitive(PrimitiveType.Cube, "Kristall", new Vector3(95f + i % 5 * 18f, 4f + i % 3 * 3f, -40f + i * 6f),
                     new Vector3(2f, 4f, 2f), new Color(0.6f, 0.2f, 0.9f));
-                rock.transform.rotation = Random.rotation;
+                rock.transform.rotation = Quaternion.Euler(i*13f,i*37f,i*19f);
             }
         }
 

@@ -270,6 +270,30 @@ def environment_stories(sites, quests):
     return len(profiles)
 
 
+def regional_corridors(sites):
+    routes, ids, positions, counts = set(), set(), [], Counter()
+    for line in (RESOURCES / "WorldAtlas.txt").read_text(encoding="utf-8").splitlines():
+        r = line.split("|")
+        if r[0] == "R":
+            a, b = (int(r[1]), r[2]), (int(r[3]), r[4])
+            if a[0] == b[0]:
+                routes.add((a[0], frozenset((sites[a][0], sites[b][0]))))
+    styles = {"embankment","pipe","boats","supply","crystal","cable","lab","rail","slag","wind","garden","core","rescue"}
+    for line in (RESOURCES / "RegionalCorridors.txt").read_text(encoding="utf-8").splitlines():
+        r = line.split("|")
+        require(len(r) == 9 and r[0] == "C" and all(r), "Ungültiger Landschaftskorridor")
+        c,x,z = int(r[2]),float(r[5]),float(r[6])
+        require(r[1] not in ids and (c,frozenset(r[3:5])) in routes and r[7] in styles, "Ungültige Korridorroute")
+        require(-1150 < x < 1250 and -850 < z < 950, "Korridor außerhalb der Welt")
+        require(all(math.hypot(x-v[1],z-v[2]) >= 90 for v in sites.values()), "Korridor zu nah am Missionsort")
+        require(all(math.hypot(x-a,z-b) >= 60 for a,b in positions), "Korridore überlappen")
+        ids.add(r[1])
+        positions.append((x,z))
+        counts[c] += 1
+    require(counts == Counter({i:5 for i in range(1,6)}), "Landschaftskorridore unvollständig")
+    return len(ids)
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -285,6 +309,8 @@ def main():
     places, routes = world_atlas(sites)
     archives = field_archives(sites, quests)
     environment = environment_stories(sites, quests)
+    corridors = regional_corridors(sites)
+    print(f'{corridors} regionale Landschaftskorridore')
     print(f'{environment} Umweltgeschichten mit Missionszustand')
     print(f'{archives} versteckte Feldarchive')
     manual_export_only()
