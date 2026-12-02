@@ -101,14 +101,46 @@ Vorhandene Spielstände behalten Ausrüstung, Sammelobjekte und Spielerwerte.
 Der bisherige Sechs-Akte-Fortschritt beginnt mit der neuen Handlung am
 ersten Kapitel, da es dafür keine eindeutige Entsprechung gibt.
 
+## Inventar, Ausrüstung und Charakterfortschritt
+
+Der Katalog `Assets/Resources/InventoryProgression.txt` vergibt stabile,
+speicherbare Kennungen für fünf Waffen, fünf Munitionsprofile, zwei
+Ausrüstungsteile, zwei Ressourcen und drei Upgrade-Pfade. Waffen und
+Ausrüstung liegen in eigenen Slots; die Startausrüstung umfasst Impulspistole,
+Kinetik-Anzug und Kinetik-Handschuh. Munition wird pro Waffe mit Magazin und
+Reserve gespeichert und beim Speichern, Tod und Laden übernommen. Die
+Werkbank im Datapad zeigt Munitionsstand, Ressourcen und Ausrüstung und
+erlaubt den Waffenwechsel nur für freigeschaltete Gegenstände.
+
+Upgrade-Kerne und Versorgungsmarken laufen über dieselben Inventarregeln.
+Plasma-Lauf, Anzug-Reaktor und Kinetik-Kondensator steigen bis Stufe 6; die
+Kosten sind `Grundkosten + Schritt * (Stufe / 2)`. Der vollständige Ausbau
+kostet 36 Kerne. Im Spiel sind 50 Kerne erreichbar: 30 aus Hauptmissionen,
+3 aus Tresoren, 12 aus sechs Relais und 5 aus einmaligen Ersatzkernen der
+Versorgungsstellen. Versorgungsmarken sind auf 20 begrenzt und stammen aus
+zehn freiwilligen Hilfeereignissen mit je zwei Marken. Hauptmissionen geben
+`100 + Kapitel * 20` XP, Nebenmissionen `40 + Kapitel * 10`; die Stufe folgt
+`1 + floor(sqrt(XP / 100))` und ist auf 10 begrenzt.
+
+Beim Laden werden alte Spielstände ohne `saveVersion` auf Version 2
+migriert: vorhandene `upgradeCores` und `supplyTokens` werden in das Inventar
+übernommen, fehlende Munitions- und Ausrüstungszustände mit Defaults ergänzt,
+doppelte oder unbekannte Einträge entfernt und Werte auf ihre Grenzen
+begrenzt. Belohnungen aus Missionen, Tresoren und Relais sind einmalig über
+`claimedRewardIds` abgesichert, damit ein erneutes Laden keine doppelten
+Kerne erzeugt. Die Migration ist statisch geprüft, aber noch nicht in einer
+Unity-Laufzeit mit echten Altständen durchgespielt.
 
 ## Prüfung vor dem Export
 
 `python3 Tools/verify_campaign.py` prüft die Inhaltsverweise, Freischaltungen,
-Entscheidungen, Ermittlungsakten und Siedlungen. In Unity lädt **Aetherfall →
-2. Kampagnendaten prüfen** die Daten über dieselben Klassen wie beim Spielen.
-Für die Laufzeitprüfung dient anschließend der Play-Modus mit einem
-durchgehenden Durchlauf, inklusive Tod, Laden nach Etappen und Wechsel
+Entscheidungen, Ermittlungsakten und Siedlungen. `python3 Tools/verify_inventory.py`
+prüft zusätzlich den Inventar-/Upgrade-Katalog, die erreichbaren Ressourcen,
+Kauf- und Ausrüstungsregeln, Munitionspersistenz, Save/Load-Roundtrips,
+Doppelbelohnungen, Altstand-Migration und die Eingabepriorität. In Unity lädt
+**Aetherfall → 2. Kampagnendaten prüfen** die Daten über dieselben Klassen wie
+beim Spielen. Für die Laufzeitprüfung dient anschließend der Play-Modus mit
+einem durchgehenden Durchlauf, inklusive Tod, Laden nach Etappen und Wechsel
 zwischen Haupt- und Nebenmission. Währenddessen bleibt der Export manuell.
 
 ## Weltatlas und vollständige Gesprächszuordnung

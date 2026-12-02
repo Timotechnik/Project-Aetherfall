@@ -36,6 +36,24 @@ namespace Aetherfall.Player
             glove = GetComponent<KineticGlove>();
             player = GetComponent<PlayerController>();
             LastShotTime = float.NegativeInfinity;
+            var save = GameManager.Instance.CurrentSave;
+            int equipped = InventoryRules.WeaponIndex(InventoryRules.Equipped(save, InventoryRules.WeaponSlot));
+            if (equipped >= 0 && equipped < currentAmmo.Length) currentWeapon = (WeaponType)equipped;
+            InventoryRules.LoadAmmo(save, currentAmmo, reserveAmmo);
+        }
+
+        internal int CurrentWeaponIndex => (int)currentWeapon;
+
+        internal void CaptureToSave(SaveData save) => InventoryRules.StoreAmmo(save, currentAmmo, reserveAmmo);
+
+        internal void EquipWeapon(int index)
+        {
+            if (index < 0 || index >= currentAmmo.Length || index >= maxClipSize.Length) return;
+            var save = GameManager.Instance.CurrentSave;
+            string weaponId = InventoryRules.WeaponId(index);
+            if (save != null && !InventoryRules.IsUnlocked(save, weaponId)) return;
+            currentWeapon = (WeaponType)index;
+            if (save != null) InventoryRules.Equip(save, InventoryRules.WeaponSlot, weaponId);
         }
 
         private void Update()
@@ -43,7 +61,7 @@ namespace Aetherfall.Player
             var input = GameInput.Current;
             if (!input || Time.timeScale == 0f || player.IsInVehicle || player.currentHealth <= 0f) return;
             HandleWeaponSwitch();
-            if (input.SwitchWeapon) currentWeapon = (WeaponType)(((int)currentWeapon + 1) % currentAmmo.Length);
+            if (input.SwitchWeapon) EquipWeapon(((int)currentWeapon + 1) % currentAmmo.Length);
             if (glove.IsHoldingObject || glove.ConsumedFireFrame == Time.frameCount) return;
 
             if (currentWeapon == WeaponType.Sturmgewehr ? input.Fire : input.FirePressed) Fire();
@@ -52,16 +70,16 @@ namespace Aetherfall.Player
 
         private void HandleWeaponSwitch()
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1)) currentWeapon = WeaponType.Impulspistole;
-            if (Input.GetKeyDown(KeyCode.Alpha2)) currentWeapon = WeaponType.Sturmgewehr;
-            if (Input.GetKeyDown(KeyCode.Alpha3)) currentWeapon = WeaponType.Schrotflinte;
-            if (Input.GetKeyDown(KeyCode.Alpha4)) currentWeapon = WeaponType.Bolzenwerfer;
-            if (Input.GetKeyDown(KeyCode.Alpha5)) currentWeapon = WeaponType.Raketenwerfer;
+            if (Input.GetKeyDown(KeyCode.Alpha1)) EquipWeapon(0);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) EquipWeapon(1);
+            if (Input.GetKeyDown(KeyCode.Alpha3)) EquipWeapon(2);
+            if (Input.GetKeyDown(KeyCode.Alpha4)) EquipWeapon(3);
+            if (Input.GetKeyDown(KeyCode.Alpha5)) EquipWeapon(4);
 
             if (Application.isMobilePlatform) return;
             float scroll = Input.GetAxis("Mouse ScrollWheel");
-            if (scroll > 0f) currentWeapon = (WeaponType)(((int)currentWeapon + 1) % 5);
-            if (scroll < 0f) currentWeapon = (WeaponType)(((int)currentWeapon + 4) % 5);
+            if (scroll > 0f) EquipWeapon(((int)currentWeapon + 1) % 5);
+            if (scroll < 0f) EquipWeapon(((int)currentWeapon + 4) % 5);
         }
 
         public void Fire()

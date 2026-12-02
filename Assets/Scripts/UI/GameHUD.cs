@@ -89,7 +89,7 @@ namespace Aetherfall.UI
             }
 
             GUI.Box(new Rect(width - 245, 15, 230, 89), "KINETIK-ANZUG");
-            GUI.Label(new Rect(width - 235, 39, 220, 20), $"Leben {player.currentHealth:0}/{player.maxHealth:0} · Energie {player.suitEnergy:0} %");
+            GUI.Label(new Rect(width - 235, 39, 220, 20), $"Stufe {save.characterLevel} · Leben {player.currentHealth:0}/{player.maxHealth:0} · Energie {player.suitEnergy:0} %");
             if (weapons)
             {
                 int index = (int)weapons.currentWeapon;
@@ -102,7 +102,7 @@ namespace Aetherfall.UI
                 GUI.Box(new Rect(width - 245, 111, 230, 29), "Schwaches Datensignal in der Nähe");
             GUI.Label(new Rect(width / 2f - 4f, height / 2f - 10f, 18, 20), "+");
             GUI.Box(new Rect(width-245,145,230,25),DynamicWeatherAndZones.Clock+" · "+DynamicWeatherAndZones.WeatherLabel);
-            if(WorldLifeServices.Instance)GUI.Box(new Rect(width-245,174,230,25),"Versorgung: "+save.supplyTokens+" Marken · Hilfe "+WorldLifeServices.Instance.CompletedCount+"/10");
+            if(WorldLifeServices.Instance)GUI.Box(new Rect(width-245,174,230,25),"Versorgung: "+InventoryRules.Quantity(save,InventoryRules.SupplyTokenId)+" Marken · Kerne "+InventoryRules.Quantity(save,InventoryRules.UpgradeCoreId)+" · Hilfe "+WorldLifeServices.Instance.CompletedCount+"/10");
             string civilian=SettlementLife.Instance?SettlementLife.Instance.NearbyDescription:null;
             if(string.IsNullOrEmpty(civilian)&&CivilianTraffic.Instance)civilian=CivilianTraffic.Instance.NearbyDescription;
             if(!string.IsNullOrEmpty(civilian)&&string.IsNullOrEmpty(localPrompt))

@@ -76,33 +76,69 @@ namespace Aetherfall.UI
         private static void DrawWorkshop(float x, float y, GameManager game)
         {
             var state = game.CurrentSave;
+            var player = PlayerController.Instance;
+            var weapons = player ? player.GetComponent<WeaponSystem>() : null;
             float damage = 1f + (state.weaponUpgradeLevel - 1 + state.plasmaUpgrades) * 0.25f;
-            GUI.Label(new Rect(x + 25, y + 87, 670, 30), $"Upgrade-Kerne {state.upgradeCores} · Waffenstärke ×{damage:F2}");
-            bool enabled = GUI.enabled;
-            GUI.enabled = state.upgradeCores > 0;
-            if (GUI.Button(new Rect(x + 25, y + 134, 450, 41), $"Plasma-Lauf · +25 % Schaden · Stufe {state.plasmaUpgrades}"))
+            int cores = InventoryRules.Quantity(state, InventoryRules.UpgradeCoreId);
+            int tokens = InventoryRules.Quantity(state, InventoryRules.SupplyTokenId);
+            GUI.Label(new Rect(x + 25, y + 82, 670, 22),
+                $"Stufe {state.characterLevel} · XP {state.characterExperience} · {cores} Upgrade-Kerne · {tokens} Versorgungsmarken");
+            GUI.Label(new Rect(x + 25, y + 105, 670, 22),
+                $"Waffenstärke ×{damage:F2} · Plasma {state.plasmaUpgrades} · Anzug {state.suitUpgrades} · Kinetik {state.gloveUpgrades}");
+
+            DrawUpgrade(x + 25, y + 134, game, InventoryRules.PlasmaUpgradeId, "Plasma-Lauf · +25 % Schaden", player);
+            DrawUpgrade(x + 25, y + 182, game, InventoryRules.SuitUpgradeId, "Anzug-Reaktor · +25 maximales Leben", player);
+            DrawUpgrade(x + 25, y + 230, game, InventoryRules.GloveUpgradeId, "Kinetik-Kondensator · +35 % Wurfkraft", player);
+
+            GUI.Label(new Rect(x + 25, y + 276, 670, 22), "Ausrüstung · Waffe wählen");
+            for (int index = 0; index < InventoryRules.WeaponCount; index++)
             {
-                state.plasmaUpgrades++;
-                state.upgradeCores--;
-                game.SaveProgress();
-            }
-            if (GUI.Button(new Rect(x + 25, y + 185, 450, 41), $"Anzug-Reaktor · +25 maximales Leben · Stufe {state.suitUpgrades}"))
-            {
-                state.suitUpgrades++;
-                state.upgradeCores--;
-                var player = PlayerController.Instance;
-                if (player)
+                string weaponId = InventoryRules.WeaponId(index);
+                bool unlocked = InventoryRules.IsUnlocked(state, weaponId);
+                bool active = weapons && weapons.CurrentWeaponIndex == index;
+                bool enabled = GUI.enabled;
+                GUI.enabled = enabled && unlocked && weapons;
+                if (GUI.Button(new Rect(x + 25 + index * 130, y + 300, 124, 34),
+                    (active ? "● " : "○ ") + InventoryRules.WeaponName(index)))
                 {
-                    player.maxHealth = 100f + state.suitUpgrades * 25f;
-                    player.Heal(25f);
+                    weapons.EquipWeapon(index);
+                    game.SaveProgress();
                 }
-                game.SaveProgress();
+                GUI.enabled = enabled;
             }
-            if (GUI.Button(new Rect(x + 25, y + 236, 450, 41), $"Kinetik-Kondensator · +35 % Wurfkraft · Stufe {state.gloveUpgrades}"))
+            if (weapons)
             {
-                state.gloveUpgrades++;
-                state.upgradeCores--;
-                game.SaveProgress();
+                int index = weapons.CurrentWeaponIndex;
+                GUI.Label(new Rect(x + 25, y + 340, 670, 22),
+                    $"Munition {weapons.currentAmmo[index]}/{weapons.maxClipSize[index]} · Reserve {weapons.reserveAmmo[index]}");
+            }
+            GUI.Label(new Rect(x + 25, y + 365, 670, 22),
+                $"Inventar · {InventoryRules.WeaponCount} Waffen · Anzug {InventoryRules.UpgradeLevel(state, InventoryRules.SuitUpgradeId)}/{InventoryRules.UpgradeMaxLevel(InventoryRules.SuitUpgradeId)} · Kinetik {InventoryRules.UpgradeLevel(state, InventoryRules.GloveUpgradeId)}/{InventoryRules.UpgradeMaxLevel(InventoryRules.GloveUpgradeId)}");
+        }
+
+        private static void DrawUpgrade(float x, float y, GameManager game, string id, string effect, PlayerController player)
+        {
+            var state = game.CurrentSave;
+            int level = InventoryRules.UpgradeLevel(state, id);
+            int max = InventoryRules.UpgradeMaxLevel(id);
+            int cost = InventoryRules.UpgradeCost(state, id);
+            bool maxed = level >= max;
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && !maxed && InventoryRules.Quantity(state, InventoryRules.UpgradeCoreId) >= cost;
+            string label = maxed
+                ? $"{effect} · MAX ({level})"
+                : $"{effect} · Stufe {level}/{max} · {cost} Kern(e)";
+            if (GUI.Button(new Rect(x, y, 450, 41), label))
+            {
+                if (InventoryRules.TryUpgrade(state, id))
+                {
+                    if (id == InventoryRules.SuitUpgradeId && player)
+                    {
+                        player.maxHealth = 100f + state.suitUpgrades * 25f;
+                        player.Heal(25f);
+                    }
+                    game.SaveProgress();
+                }
             }
             GUI.enabled = enabled;
         }

@@ -41,6 +41,7 @@ namespace Aetherfall.Campaign
                 !Catalog.ById.ContainsKey(entry.id));
             foreach (MissionProgress entry in progress)
                 entry.completedSteps = Mathf.Clamp(entry.completedSteps, 0, Catalog.ById[entry.id].Objectives.Count);
+            SyncCharacterProgress();
             foreach (CampaignMission mission in catalog.Missions)
             {
                 for (int step = 0; step < mission.Objectives.Count; step++)
@@ -172,7 +173,7 @@ namespace Aetherfall.Campaign
             {
                 if (mission.IsMain)
                 {
-                    Save.upgradeCores++;
+                    InventoryRules.GrantOnce(Save, "mission." + mission.Id + ".core", InventoryRules.UpgradeCoreId, 1);
                     var next = CurrentMain();
                     if (next != null && next.Chapter != mission.Chapter)
                     {
@@ -196,7 +197,22 @@ namespace Aetherfall.Campaign
                 game.ShowStoryBanner(objective.Result, 12f);
                 Select(mission, false);
             }
+            SyncCharacterProgress();
             game.SaveProgress();
+        }
+
+        private void SyncCharacterProgress()
+        {
+            int experience = 0;
+            foreach (CampaignMission mission in Catalog.Missions)
+            {
+                if (!IsComplete(mission)) continue;
+                experience += InventoryRules.MissionExperience(mission.IsMain, mission.Chapter);
+                if (mission.IsMain)
+                    InventoryRules.MarkClaimed(Save, "mission." + mission.Id + ".core");
+            }
+            Save.characterExperience = experience;
+            Save.characterLevel = InventoryRules.LevelForExperience(experience);
         }
 
         internal static readonly Dictionary<string,string> SideEpilogueTexts = new Dictionary<string,string>

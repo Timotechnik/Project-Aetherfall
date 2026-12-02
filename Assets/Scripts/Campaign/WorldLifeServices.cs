@@ -173,9 +173,12 @@ namespace Aetherfall.Campaign
             }
             else if(data.stage==1)
             {
-                data.stage=2;Save.supplyTokens=Mathf.Clamp(Save.supplyTokens+2,0,20);
+                data.stage=2;
+                int tokens=InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId);
+                InventoryRules.Add(Save,InventoryRules.SupplyTokenId,2);
+                int gained=InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)-tokens;
                 e.Root.gameObject.SetActive(false);
-                GameManager.Instance.ShowStoryBanner(e.Result+" +2 Versorgungsmarken.",8f);
+                GameManager.Instance.ShowStoryBanner(e.Result+(gained>0?" +"+gained+" Versorgungsmarken.":" Markenlager voll."),8f);
             }
             else return;
             ProceduralAudioManager.Instance?.PlayLogPickup();GameManager.Instance.SaveProgress();
@@ -220,7 +223,7 @@ namespace Aetherfall.Campaign
             }
             if(bestTrader!=null)
             {
-                NearbyPrompt="Aktion · "+bestTrader.Title+" · "+Save.supplyTokens+" Marken";
+                NearbyPrompt="Aktion · "+bestTrader.Title+" · "+InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)+" Marken";
                 if(input.Interact){input.ConsumeInteraction();openTrader=bestTrader;MainMenuAndPauseUI.SetOverlayState(true);}
             }
             else if(bestIncident!=null)
@@ -236,14 +239,16 @@ namespace Aetherfall.Campaign
         private bool CoreAvailable(Trader t)=>!Save.worldLifeCorePurchases.Contains(t.Resident.Id);
         private void BuyMedical(PlayerController player)
         {
-            if(Save.supplyTokens<1||player.currentHealth>=player.maxHealth-.01f)return;
-            Save.supplyTokens--;player.Heal(35f);GameManager.Instance.SaveProgress();
+            if(player.currentHealth>=player.maxHealth-.01f||
+                !InventoryRules.Remove(Save,InventoryRules.SupplyTokenId,1))return;
+            player.Heal(35f);GameManager.Instance.SaveProgress();
         }
         private void BuyCore(Trader trader)
         {
-            if(Save.supplyTokens<3||!CoreAvailable(trader))return;
-            Save.supplyTokens-=3;Save.worldLifeCorePurchases.Add(trader.Resident.Id);
-            Save.upgradeCores++;GameManager.Instance.SaveProgress();
+            if(!CoreAvailable(trader)||!InventoryRules.Remove(Save,InventoryRules.SupplyTokenId,3))return;
+            Save.worldLifeCorePurchases.Add(trader.Resident.Id);
+            InventoryRules.Add(Save,InventoryRules.UpgradeCoreId,1);
+            GameManager.Instance.SaveProgress();
         }
         private void OnGUI()
         {
@@ -254,12 +259,12 @@ namespace Aetherfall.Campaign
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             float x=(Screen.width/scale-540f)/2,y=(Screen.height/scale-365f)/2;
             GUI.Box(new Rect(x,y,540,365),openTrader.Title);
-            GUI.Label(new Rect(x+24,y+39,492,30),"Versorgungsmarken: "+Save.supplyTokens+" · Hilfeereignisse: "+CompletedCount+"/10");
+            GUI.Label(new Rect(x+24,y+39,492,30),"Versorgungsmarken: "+InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)+" · Hilfeereignisse: "+CompletedCount+"/10");
             GUI.Label(new Rect(x+24,y+83,492,26),"Leben: "+Mathf.RoundToInt(player.currentHealth)+"/"+Mathf.RoundToInt(player.maxHealth));
             bool enabled=GUI.enabled;
-            GUI.enabled=enabled&&Save.supplyTokens>=1&&player.currentHealth<player.maxHealth-.01f;
+            GUI.enabled=enabled&&InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)>=1&&player.currentHealth<player.maxHealth-.01f;
             if(GUI.Button(new Rect(x+24,y+118,492,45),openTrader.Medical+" · +35 Leben · 1 Marke"))BuyMedical(player);
-            GUI.enabled=enabled&&Save.supplyTokens>=3&&CoreAvailable(openTrader);
+            GUI.enabled=enabled&&InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)>=3&&CoreAvailable(openTrader);
             if(GUI.Button(new Rect(x+24,y+178,492,45),CoreAvailable(openTrader)?openTrader.Core+" · 3 Marken":"Ersatzkern bereits ausgegeben"))BuyCore(openTrader);
             GUI.enabled=enabled;
             GUI.Label(new Rect(x+24,y+238,492,48),"Marken gibt es für freiwillige Hilfe an den zivilen Außenwegen. Keine Pflicht für die Kampagne.",new GUIStyle(GUI.skin.label){wordWrap=true});

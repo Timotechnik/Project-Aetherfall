@@ -82,8 +82,9 @@ namespace Aetherfall.Core
             CurrentSave.openedVaultIds.Add(id);
             CurrentSave.vaultsOpened = CurrentSave.openedVaultIds.Count;
             CurrentSave.weaponUpgradeLevel++;
-            CurrentSave.upgradeCores++;
-            ShowStoryBanner($"Tresor geöffnet. Waffen-Level {CurrentSave.weaponUpgradeLevel}, +1 Upgrade-Kern.", 6f);
+            InventoryRules.GrantOnce(CurrentSave, "vault." + id + ".core", InventoryRules.UpgradeCoreId, 1);
+            ShowStoryBanner($"Tresor geöffnet. Waffen-Level {CurrentSave.weaponUpgradeLevel}, " +
+                $"Upgrade-Kerne {InventoryRules.Quantity(CurrentSave, InventoryRules.UpgradeCoreId)}.", 6f);
             ProceduralAudioManager.Instance?.PlayLogPickup();
             SaveProgress();
         }
@@ -93,6 +94,7 @@ namespace Aetherfall.Core
             if (reloadInProgress) return;
             CurrentSave.deathsCount++;
             CurrentSave.playerHealth = 100f + 25f * CurrentSave.suitUpgrades;
+            CaptureRuntimeState();
             SaveSystem.Save(CurrentSave);
             ShowStoryBanner("Kritischer Schaden. Neustart am letzten Kontrollpunkt.", 5f);
             ReloadWorld();
@@ -114,14 +116,22 @@ namespace Aetherfall.Core
 
         public void SaveProgress()
         {
+            CaptureRuntimeState();
+            SaveSystem.Save(CurrentSave);
+        }
+
+        private void CaptureRuntimeState()
+        {
             var player = PlayerController.Instance;
-            if (player && player.currentHealth > 0f)
+            if (!player) return;
+            var weapons = player.GetComponent<WeaponSystem>();
+            if (weapons) weapons.CaptureToSave(CurrentSave);
+            if (player.currentHealth > 0f)
             {
                 if (!player.IsInVehicle && player.transform.position.y >= 0.5f)
                     CurrentSave.playerPosition = player.transform.position;
                 CurrentSave.playerHealth = player.currentHealth;
             }
-            SaveSystem.Save(CurrentSave);
         }
     }
 }
