@@ -237,3 +237,34 @@ Mund und einfache Armgesten folgen der Audio-Amplitude. Zusätzliche Figuren
 sind nur während des Gesprächs vorhanden und besitzen keine Kollision.
 Die Platzhalterfiguren sind noch keine finalen Gesichtsmodelle: Die
 Animation ist amplitudenbasiert und keine phonemgenaue Lippensynchronisation.
+
+### Sprachabnahme ohne Unity-Export
+
+Der separat manuell auslösbare Workflow **Audio preparation and voice QA**
+erstellt ausschließlich Audiodateien, Mundbewegungs-Hüllkurven und einen
+QA-Bericht. Er führt weder Unity noch einen APK-/EXE-Build aus. Alternativ:
+
+```bash
+python3 Tools/generate_voices.py --catalog audio-qa/recording-script.tsv
+python3 Tools/generate_voices.py --report audio-qa/render-report.json
+python3 Tools/generate_voices.py --verify --report audio-qa/verify-report.json
+```
+
+Der Generator dekodiert jede Ogg-Datei vollständig und weist fehlende,
+beschädigte oder nahezu stumme Aufnahmen zurück. Die 50-Hz-Hüllkurven
+synchronisieren die Mundanimation unabhängig von der Lautstärke.
+Ein Unity-Export ohne vollständige Hüllkurven wird abgewiesen.
+
+Für finale eingesprochene Aufnahmen dient der TSV-Katalog als Sprecherbuch.
+Lege pro Kennung die aufgenommene WAV-Datei unter <Kennung>.wav in einen
+lokalen Ordner und führe aus:
+
+```bash
+python3 Tools/generate_voices.py --engine recorded --recordings /pfad/zu/aufnahmen
+python3 Tools/generate_voices.py --verify
+```
+
+Sowohl professionelle Aufnahmen als auch lokal generierte Piper-Stimmen
+verwenden dieselben stabilen Kennungen. Die manuelle Standard-CI erzeugt
+weiterhin eSpeak-Entwicklungsstimmen; die finalen freigegebenen Aufnahmen
+müssen bei der späteren Release-Konfiguration gesondert verwendet werden.

@@ -20,6 +20,8 @@ namespace Aetherfall.UI
         private int lineIndex;
         private int openedFrame;
         private float advanceAt;
+        private int lastAdvanceFrame=-1;
+        private Vector2 subtitleScroll;
         private bool autoAdvance;
         private bool playingChoice;
         private ConversationCast cast;
@@ -69,6 +71,7 @@ namespace Aetherfall.UI
 
         private void SpeakCurrent()
         {
+            subtitleScroll=Vector2.zero;
             var line=CurrentLine;
             if(line==null){DialogueVoice.Instance?.Stop();advanceAt=float.PositiveInfinity;return;}
             var voice=DialogueVoice.Instance;
@@ -79,6 +82,8 @@ namespace Aetherfall.UI
 
         private void Next()
         {
+            if(scene==null||AwaitingChoice||lastAdvanceFrame==Time.frameCount)return;
+            lastAdvanceFrame=Time.frameCount;
             if(playingChoice){playingChoice=false;SpeakCurrent();return;}
             if (lineIndex + 1 < lines.Count)
                 lineIndex++;
@@ -91,8 +96,9 @@ namespace Aetherfall.UI
 
         private void Choose(int index)
         {
-            if (AwaitingChoice && index >= 0 && index < scene.Choices.Count)
+            if (scene!=null && AwaitingChoice && lastAdvanceFrame!=Time.frameCount && index >= 0 && index < scene.Choices.Count)
             {
+                lastAdvanceFrame=Time.frameCount;
                 answer=scene.Choices[index];playingChoice=true;SpeakCurrent();
             }
         }
@@ -147,7 +153,12 @@ namespace Aetherfall.UI
             }
             else
             {
-                GUI.Label(new Rect(x + 28f, y + 44f, width - 56f, 115f), line?.Text ?? "", style);
+                string text=line?.Text??"";
+                float contentHeight=style.CalcHeight(new GUIContent(text),width-77);
+                subtitleScroll=GUI.BeginScrollView(new Rect(x+28,y+43,width-56,104),subtitleScroll,
+                    new Rect(0,0,width-77,Mathf.Max(103,contentHeight)));
+                GUI.Label(new Rect(0,0,width-77,Mathf.Max(103,contentHeight)),text,style);
+                GUI.EndScrollView();
                 bool nextAuto=GUI.Toggle(new Rect(x+28f,y+151f,260f,25f),autoAdvance,"Automatischer Gesprächsfluss");
                 if(nextAuto!=autoAdvance){autoAdvance=nextAuto;PlayerPrefs.SetInt("dialogueAuto",autoAdvance?1:0);PlayerPrefs.Save();}
                 string label = playingChoice || answer == null && (lineIndex + 1 < lines.Count || scene.Choices.Count > 0)

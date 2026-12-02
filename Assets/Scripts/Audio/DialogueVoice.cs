@@ -14,6 +14,9 @@ namespace Aetherfall.Audio
         private AudioClip current;
         private Transform speakingActor;
         private readonly float[] waveform=new float[256];
+        private Dictionary<string,string> envelopes;
+        private string currentEnvelope;
+        private const int EnvelopeHz=50;
         public float MouthAmplitude {get;private set;}
         private readonly Queue<(string Speaker,string Text)> narration = new Queue<(string,string)>();
         private bool narrating;
@@ -34,6 +37,7 @@ namespace Aetherfall.Audio
         private void Awake()
         {
             Instance=this;
+            envelopes=ReadEnvelopes(false);
             var emitter=new GameObject("Dialogstimme");emitter.transform.SetParent(transform,false);
             source=emitter.AddComponent<AudioSource>();
             source.playOnAwake=false;source.spatialBlend=0;source.loop=false;source.ignoreListenerPause=true;source.priority=16;source.dopplerLevel=0;source.minDistance=2f;source.maxDistance=14f;source.rolloffMode=AudioRolloffMode.Linear;
@@ -51,7 +55,9 @@ namespace Aetherfall.Audio
         private bool PlayInternal(string speaker,string text,Transform actor=null)
         {
             Release();
-            current=Resources.Load<AudioClip>("Voice/"+Key(speaker,text));
+            string key=Key(speaker,text);
+            current=Resources.Load<AudioClip>("Voice/"+key);
+            envelopes.TryGetValue(key,out currentEnvelope);
             if(!current){Debug.LogWarning("Fehlende Sprachausgabe: "+speaker+" "+Key(speaker,text));return false;}
             speakingActor=actor;
             source.spatialBlend=actor ? .65f : 0f;
@@ -83,22 +89,51 @@ namespace Aetherfall.Audio
             float amplitude=0;
             if(Speaking)
             {
-                source.GetOutputData(waveform,0);
-                float sum=0;
-                foreach(float sample in waveform)sum+=sample*sample;
-                amplitude=Mathf.Sqrt(sum/waveform.Length);
+                if(!string.IsNullOrEmpty(currentEnvelope))
+                {
+                    int frame=Mathf.Clamp(Mathf.FloorToInt(source.time*EnvelopeHz),0,currentEnvelope.Length/2-1);
+                    amplitude=Convert.ToByte(currentEnvelope.Substring(frame*2,2),16)/255f;
+                }
+                else
+                {
+                    source.GetOutputData(waveform,0);
+                    float sum=0;
+                    foreach(float sample in waveform)sum+=sample*sample;
+                    amplitude=Mathf.Sqrt(sum/waveform.Length);
+                }
             }
             MouthAmplitude=Mathf.Lerp(MouthAmplitude,amplitude,Mathf.Min(1,Time.unscaledDeltaTime*18f));
             if(narrating&&!Speaking&&Time.timeScale>0)AdvanceNarration();
         }
         private void Release()
         {
-            speakingActor=null;MouthAmplitude=0;
+            speakingActor=null;currentEnvelope=null;MouthAmplitude=0;
             if(source){source.Stop();source.clip=null;source.spatialBlend=0;}
             if(current){Resources.UnloadAsset(current);current=null;}
         }
         public void Stop(){narration.Clear();narrating=false;Release();}
         private void OnDestroy(){Stop();if(Instance==this)Instance=null;}
+        private static Dictionary<string,string> ReadEnvelopes(bool required)
+        {
+            var result=new Dictionary<string,string>();
+            var asset=Resources.Load<TextAsset>("Voice/envelopes");
+            if(!asset)
+            {
+                if(required)throw new InvalidOperationException("Sprachhüllkurven fehlen; Sprachpaket neu erzeugen.");
+                return result;
+            }
+            foreach(string raw in asset.text.Split('\n'))
+            {
+                if(string.IsNullOrWhiteSpace(raw))continue;
+                string[] f=raw.Trim().Split('|');
+                if(f.Length!=2||f[0].Length!=64||f[1].Length<2||f[1].Length%2!=0||result.ContainsKey(f[0]))
+                    throw new InvalidOperationException("Ungültige Sprachhüllkurve");
+                foreach(char ch in f[1])
+                    if(!Uri.IsHexDigit(ch))throw new InvalidOperationException("Ungültiger Hüllkurvenwert");
+                result.Add(f[0],f[1]);
+            }
+            return result;
+        }
         public static void ValidatePackagedVoices()
         {
             var required=new HashSet<string>();
@@ -131,10 +166,14 @@ namespace Aetherfall.Audio
             if(!manifest)throw new InvalidOperationException("Sprachausgabe fehlt. Zuerst Tools/generate_voices.py ausführen.");
             var keys=new HashSet<string>(manifest.text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries));
             if(!keys.SetEquals(required))throw new InvalidOperationException("Sprachmanifest stimmt nicht mit Dialogen überein.");
+            var animation=ReadEnvelopes(true);
+            if(!required.SetEquals(animation.Keys))throw new InvalidOperationException("Sprachhüllkurven unvollständig.");
             foreach(string k in required)
             {
                 var clip=Resources.Load<AudioClip>("Voice/"+k);
                 if(!clip||clip.length<.2f)throw new InvalidOperationException("Fehlende Sprachdatei: "+k);
+                if(Mathf.Abs(animation[k].Length/2f/EnvelopeHz-clip.length)>.15f)
+                    throw new InvalidOperationException("Sprachdauer und Animation stimmen nicht überein: "+k);
                 Resources.UnloadAsset(clip);
             }
             Debug.Log("Sprachabdeckung vollständig: "+required.Count+" Clips.");
