@@ -148,6 +148,7 @@ namespace Aetherfall.Campaign
             const float grid=15f;
             var vertices = new List<Vector3>((nx+1)*(nz+1));
             var colors = new List<Color>(vertices.Capacity);
+            var uv = new List<Vector2>(vertices.Capacity);
             var heights = new List<float>(vertices.Capacity);
             var zones = new List<int>(vertices.Capacity);
             var mapPixels = new Color[vertices.Capacity];
@@ -155,7 +156,8 @@ namespace Aetherfall.Campaign
             {
                 float wx=MinX+x*grid,wz=MinZ+z*grid;
                 float h=Relief(wx,wz,out Color color,out int zone);
-                vertices.Add(new Vector3(wx,.49f+h,wz)); colors.Add(color); heights.Add(h);zones.Add(zone);
+                vertices.Add(new Vector3(wx,.50f+h,wz)); colors.Add(color); heights.Add(h);zones.Add(zone);
+                uv.Add(new Vector2(wx/18f,wz/18f));
                 float contour = h > .5f && h % 4f < .7f ? .82f : 1f;
                 mapPixels[vertices.Count-1]=Color.Lerp(color*.72f,color*1.35f,Mathf.Clamp01(h/22f))*contour;
                 mapPixels[vertices.Count-1].a=1f;
@@ -164,12 +166,11 @@ namespace Aetherfall.Campaign
             for(int z=0;z<nz;z++) for(int x=0;x<nx;x++)
             {
                 int a=z*(nx+1)+x,b=a+1,c=a+nx+1,d=c+1;
-                if (Mathf.Max(heights[a],heights[b],heights[c],heights[d])<.01f) continue;
                 var region=tris[zones[a]];
                 region.Add(a);region.Add(c);region.Add(b);region.Add(b);region.Add(c);region.Add(d);
             }
             var mesh=new Mesh { name="Sektor 09 Relief" };
-            mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.subMeshCount=5;
+            mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetUVs(0,uv);mesh.subMeshCount=5;
             for(int i=0;i<5;i++)mesh.SetTriangles(tris[i],i);
             mesh.RecalculateNormals();mesh.RecalculateBounds();
             MapTexture=new Texture2D(nx+1,nz+1,TextureFormat.RGBA32,false) { name="Topografie Sektor 09",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear };
@@ -182,10 +183,35 @@ namespace Aetherfall.Campaign
             {
                 if(WorldGenerator.PrimitiveMaterial) materials[i]=new Material(WorldGenerator.PrimitiveMaterial);
                 else { var shader=Shader.Find("Standard");if(shader)materials[i]=new Material(shader); }
-                if(materials[i])materials[i].color=Color.Lerp(new Color(.22f,.25f,.26f),Palette[i],.44f);
+                if(materials[i])
+                {
+                    materials[i].color=Color.white;
+                    materials[i].mainTexture=GroundTexture(i);
+                    if(materials[i].HasProperty("_Glossiness"))materials[i].SetFloat("_Glossiness",i==1?.24f:.06f);
+                }
             }
             renderer.sharedMaterials=materials;
             root.AddComponent<MeshCollider>().sharedMesh=mesh;
+        }
+        private static Texture2D GroundTexture(int region)
+        {
+            const int size=128;
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Bodentextur Region "+(region+1),wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Bilinear};
+            Color[] baseColors={new Color(.23f,.29f,.28f),new Color(.30f,.23f,.38f),new Color(.31f,.26f,.21f),new Color(.35f,.40f,.38f),new Color(.20f,.19f,.24f)};
+            var data=new Color[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float grain=Mathf.PerlinNoise(x*.17f+region*13,y*.17f+region*9);
+                float broad=Mathf.PerlinNoise(x*.043f+region*8,y*.043f+region*11);
+                Color c=baseColors[region]*(.75f+grain*.32f+broad*.25f);
+                if(region==0 && Mathf.Abs(Mathf.Sin(y*.21f+broad*4))<.13f)c=Color.Lerp(c,new Color(.42f,.43f,.35f),.27f); // salt / silt lines
+                if(region==1 && Mathf.Abs(Mathf.Sin(x*.16f+y*.13f+broad*4))<.09f)c=Color.Lerp(c,new Color(.66f,.45f,.82f),.37f); // mineral veins
+                if(region==2 && grain>.74f)c=Color.Lerp(c,new Color(.46f,.28f,.16f),.45f); // rust / slag
+                if(region==3 && broad>.61f)c=Color.Lerp(c,new Color(.25f,.39f,.27f),.35f); // moss in windbreaks
+                if(region==4 && Mathf.Abs(Mathf.Sin(x*.22f-y*.18f+grain))<.08f)c=Color.Lerp(c,new Color(.41f,.34f,.45f),.25f); // fractured dark aggregate
+                c.a=1;data[y*size+x]=c;
+            }
+            tex.SetPixels(data);tex.Apply(true,true);return tex;
         }
         private void BuildSilhouette(Transform parent,Place p)
         {

@@ -248,6 +248,28 @@ def field_archives(sites, quests):
     return len(records)
 
 
+def environment_stories(sites, quests):
+    profiles, positions = set(), []
+    styles = {"wreck","water","radio","market","signal","rescue","gate","supply","crystal","lab","rail","labor","archive","garden","civic","core"}
+    for line in (RESOURCES / "EnvironmentStories.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        r = line.split("|")
+        require(len(r) == 11 and r[0] == "E" and all(r), "Ungültige Umweltgeschichte")
+        k = int(r[1]), r[2]
+        x,z = float(r[4]),float(r[5])
+        require(k in sites and k not in profiles and sites[k][0] == r[3] and r[6] in styles, "Ungültiger Umweltort")
+        require(r[7] in quests and quests[r[7]]["chapter"] == k[0], "Fremde Ortsmission")
+        require(-1150 < x < 1250 and -850 < z < 950, "Umweltgeschichte außerhalb der Welt")
+        require(math.hypot(x-sites[k][1],z-sites[k][2]) <= 105, "Umweltgeschichte zu weit vom Ort")
+        require(all(math.hypot(x-a,z-b) >= 18 for a,b in positions), "Umweltgeschichten überlappen")
+        require(r[9] != r[10], "Fehlender Zustandswechsel")
+        positions.append((x,z))
+        profiles.add(k)
+    require(profiles == sites.keys(), "Nicht jeder Ort hat eine Umweltgeschichte")
+    return len(profiles)
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -262,6 +284,8 @@ def main():
     settlements, visits = settlement_content(quests, sites, choices)
     places, routes = world_atlas(sites)
     archives = field_archives(sites, quests)
+    environment = environment_stories(sites, quests)
+    print(f'{environment} Umweltgeschichten mit Missionszustand')
     print(f'{archives} versteckte Feldarchive')
     manual_export_only()
     print(f'{places} Atlasorte, {routes} verbundene Routen')

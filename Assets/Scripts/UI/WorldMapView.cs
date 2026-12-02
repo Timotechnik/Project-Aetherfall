@@ -106,6 +106,12 @@ namespace Aetherfall.UI
             if(selected==null){GUI.Label(new Rect(panel.x+9,panel.y+116,197,75),"Wähle einen Ort auf der Karte oder in der Liste.",new GUIStyle(GUI.skin.label){wordWrap=true});return;}
             var style=new GUIStyle(GUI.skin.label){wordWrap=true};
             string body=selected.Site.Name+"\n\n"+selected.Description;
+            var history=EnvironmentStoryWorld.Instance;
+            if(history)
+            {
+                var record=history.ForSite(selected.Site);
+                if(record!=null)body+="\n\n"+record.Title+"\n"+history.CurrentText(record);
+            }
             var open=director.Catalog.Missions.Where(m=>director.IsAvailable(m)&&m.Objectives[director.CompletedSteps(m)].Site==selected.Site).ToArray();
             if(open.Length>0)body+="\n\nVerfügbare Ziele:";
             float height=style.CalcHeight(new GUIContent(body),178);

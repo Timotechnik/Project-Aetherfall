@@ -158,3 +158,19 @@ Von den 30 Feldarchiven liegen zehn zwischen den Außenorten, mindestens
 100 Meter von jedem Missionsort entfernt. Alle Funde liegen abseits der
 Atlasrouten. So gibt es auf längeren Erkundungswegen auch unabhängige
 Entdeckungen statt ausschließlich Ziele direkt am nächsten Schauplatz.
+
+## Umweltgeschichte
+
+Jeder der 70 Missionsorte besitzt einen individuellen, räumlich platzierten
+Szenenaufbau mit einem lesbaren Ortsnamen, einem konkreten historischen
+Gegenstand und einem an eine vorhandene Mission gebundenen Zustandswechsel.
+Die 16 Kulissentypen stellen z. B. Rettungsliegen, Probenstände, Filterpfänder,
+Schichttafeln, getrennte Wasserkreise, Briefregister und zivile Freigaben dar.
+Die Ortskarte zeigt den zum aktuellen Fortschritt passenden Text, nicht die
+spätere Auflösung. Beim Laden wird der sichtbare Zustand aus den vorhandenen
+Missionsabschlüssen rekonstruiert; dafür ist kein neuer Spielstand nötig.
+Die Szenen sind nicht kollidierend und liegen außerhalb der Missionsflächen.
+Die fünf Bodenmaterialien zeigen regional passende Salz-/Schlicklinien,
+Mineraladern, Schlacke, Moos und dunkles gebrochenes Gestein. Das Gelände
+bedeckt auch die ebenen Flächen. Diese prozeduralen Modelle sind noch keine
+finale visuelle Abnahme; ein Unity-Playtest ist weiterhin erforderlich.
