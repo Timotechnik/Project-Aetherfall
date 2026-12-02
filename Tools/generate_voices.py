@@ -222,19 +222,22 @@ def main():
     engine_text=(OUT/"engine.txt").read_text(encoding="utf-8").strip()
     if engine_text not in {VERSION+" "+kind for kind in ("espeak","piper","recorded")}:
         raise ValueError("Unknown or outdated voice engine metadata; regenerate the pack")
-    if args.report:
-        args.report.parent.mkdir(parents=True,exist_ok=True)
-        args.report.write_text(json.dumps({"status":"VOICE_COVERAGE_OK","engine":engine_text,
-            "lines":len(ids),"speakers":len(set(s for s,_ in entries)),
-            "seconds":round(sum(durations.values()),2),
-            "durations":durations},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     manifest = set((OUT/"manifest.txt").read_text(encoding="utf-8").splitlines())
+    actual = {path.stem for path in OUT.glob('*.ogg')}
+    if actual != set(ids):
+        raise ValueError('Missing or obsolete voice files in pack')
     if manifest != set(ids):
         raise ValueError("Voice manifest does not match dialogue")
     for k in ids:
         path = OUT/(k+".ogg")
         if not path.is_file() or path.stat().st_size < 500 or path.read_bytes()[:4] != b"OggS":
             raise ValueError("Missing or invalid voice " + k)
+    if args.report:
+        args.report.parent.mkdir(parents=True,exist_ok=True)
+        args.report.write_text(json.dumps({"status":"VOICE_COVERAGE_OK","engine":engine_text,
+            "lines":len(ids),"speakers":len(set(s for s,_ in entries)),
+            "seconds":round(sum(durations.values()),2),
+            "durations":durations},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("VOICE_COVERAGE_OK",len(ids))
 
 if __name__ == "__main__":
