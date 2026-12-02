@@ -1,0 +1,10 @@
+J|J1-1|1|Siedlung Kaimauer|Funkwarte West|H05|Sanna|Funkkurierin|Nachrichten zwischen Kaimauer und Funkwarte
+J|J1-2|1|Ebbewerk an der Landrinne|Kahnwerft am Salzrand|H06|Viko|Rettungsmechaniker|Rettungsreserve der Werft
+J|J2-1|2|Lastaufzug am Glasfall|Ausweichlabor am Glasgrat|H12|Talin|Archivkurier|Geschützte Kopien vom Glasgrat
+J|J2-2|2|Resonanzsenke|Pflegepfad Nord|H11|Nomi|Pflegekurierin|Unabhängige Nachrichten für den Pflegepfad
+J|J3-1|3|Ziviler Bahnknoten|Filterkolonie Nord|H18|Rami|Versorgungsfahrer|Filter und Ersatzteile für die Nordkolonie
+J|J3-2|3|Kontrollzentrum|Druckerei der Nachtschicht|H17|Mela|Druckkurierin|Ungekürzte Schichtberichte
+J|J4-1|4|Stadtrat|Wohnring Nordost|H22|Soren|Wohnstromhelfer|Messdaten aus dem Wohnring
+J|J4-2|4|Ziviles Nordtor|Nebenarchiv am Nordtor|H24|Liva|Ratsbotin|Zivile Freigaben zum Nebenarchiv
+J|J5-1|5|Atemgarten|Ziviler Außenstollen|H26|Karo|Rettungsbegleiter|Versorgung der entkoppelten Anker
+J|J5-2|5|Ratssender|Ankerregister Ost|H30|Nilan|Archivkurier|Freigegebene Zeugnisse für den Ratssender

@@ -100,8 +100,10 @@ namespace Aetherfall.UI
                 GUI.Box(new Rect(width - 245, 111, 230, 29), "Schwaches Datensignal in der Nähe");
             GUI.Label(new Rect(width / 2f - 4f, height / 2f - 10f, 18, 20), "+");
             GUI.Box(new Rect(width-245,145,230,25),DynamicWeatherAndZones.Clock+" · "+DynamicWeatherAndZones.WeatherLabel);
-            if(SettlementLife.Instance&&!string.IsNullOrEmpty(SettlementLife.Instance.NearbyDescription)&&string.IsNullOrEmpty(localPrompt))
-                GUI.Box(new Rect(15,152,305,48),SettlementLife.Instance.NearbyDescription);
+            string civilian=SettlementLife.Instance?SettlementLife.Instance.NearbyDescription:null;
+            if(string.IsNullOrEmpty(civilian)&&CivilianTraffic.Instance)civilian=CivilianTraffic.Instance.NearbyDescription;
+            if(!string.IsNullOrEmpty(civilian)&&string.IsNullOrEmpty(localPrompt))
+                GUI.Box(new Rect(15,152,305,48),civilian);
             if (!string.IsNullOrEmpty(game.ActiveBannerText))
             {
                 float bannerWidth = Mathf.Min(width - 36f, 650f);

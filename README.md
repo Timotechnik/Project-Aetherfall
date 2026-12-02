@@ -316,3 +316,11 @@ Die Weltzeit startet um 08:00 und läuft auf Basis der gespeicherten Spielzeit
 mit einem 24-Minuten-Tag weiter. Sonnenlicht, Umgebungslicht, regionaler Nebel
 und wechselnde Wetterintensität passen sich weich an. Uhrzeit und Wetter
 stehen im HUD. Laufzeit-, Navigations- und Grafikabnahme stehen noch aus.
+
+Zehn zivile Reiseprofile auf bestehenden Außenrouten (zwei pro Region) werden
+nach konkreten Story-Meilensteinen freigeschaltet. Die Reisenden laufen
+zwischen sicheren Wegabschnitten am Rand der Fahrbahn; die Route wird anhand
+von Bodenneigung, Kollisionen und Mindestabständen zu Missionszentren geprüft.
+Die Position folgt der gespeicherten Weltzeit. In der Nähe zeigt das HUD Name,
+Beruf und Zweck der Reise. Bei einer nicht begehbaren Route wird der Reisende
+nicht aktiviert. Es handelt sich nicht um zusätzliche Pflichtmissionen.

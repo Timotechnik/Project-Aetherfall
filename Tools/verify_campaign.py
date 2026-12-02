@@ -332,6 +332,24 @@ def world_residents(quests):
     return len(ids)
 
 
+def civilian_journeys(quests, sites):
+    routes, ids, counts = set(), set(), Counter()
+    for line in (RESOURCES/"WorldAtlas.txt").read_text(encoding="utf-8").splitlines():
+        r=line.split("|")
+        if r[0]=="R" and r[1]==r[3]:
+            routes.add((int(r[1]),frozenset((sites[int(r[1]),r[2]][0],sites[int(r[3]),r[4]][0]))))
+    for line in (RESOURCES/"CivilianJourneys.txt").read_text(encoding="utf-8").splitlines():
+        r=line.split("|")
+        require(len(r)==9 and r[0]=="J" and all(r) and r[1] not in ids, "Ungültige zivile Reise")
+        c=int(r[2])
+        require((c,frozenset(r[3:5])) in routes and r[5] in quests and quests[r[5]]["chapter"]==c,
+                "Ungültige zivile Route/Freigabe")
+        counts[c]+=1
+        ids.add(r[1])
+    require(counts==Counter({i:2 for i in range(1,6)}), "Zivile Reiseprofile unvollständig")
+    return len(ids)
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -353,6 +371,7 @@ def main():
     print(f'{archives} versteckte Feldarchive')
     print(f'{mission_fieldwork(quests)} missionsspezifische Feldaufgaben')
     print(f'{world_residents(quests)} zivile Bewohnerprofile')
+    print(f'{civilian_journeys(quests,sites)} zivile Reiseprofile')
     manual_export_only()
     print(f'{places} Atlasorte, {routes} verbundene Routen')
     print(f"{len(quests)} Missionen, {objectives} Teilziele, {len(sites)} Missionsorte")
