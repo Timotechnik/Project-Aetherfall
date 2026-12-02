@@ -5,8 +5,8 @@ L|Lyra|Sobald der Ankerhof eine zivile Freigabe erhält. Die Delegation hält de
 D|H26|5|Lyra
 L|Lyra|Die Anker sind frei. Die Familien fragen, wohin wir sie bringen. Der Atemgarten ist ruhiger, die Notstation kann zuerst medizinische Hilfe geben.
 L|Kaelen|Nicht jeder, der draußen ist, will sofort Publikum sehen.
-C|rueckkehr|station|Erst zur stillen medizinischen Aufnahme bringen.|Lyra|Ich bitte Imani, jeden Besuch einzeln abzusprechen. Die Familien bekommen trotzdem eine Nachricht, noch bevor die Station ihre Türen schließt.
-C|rueckkehr|garten|Direkt zum geschützten Treffpunkt am Atemgarten bringen.|Lyra|Dann geht das Sanitätsteam mit. Die zurückgekehrten Menschen entscheiden am Gartentor selbst, wen sie zuerst sehen wollen.
+C|rueckkehr|station|Lyra, bring die Rückkehrer zuerst zur medizinischen Aufnahme. Sie brauchen Ruhe, bevor sie ihren Familien begegnen.|Lyra|Ich bitte Imani, jeden Besuch einzeln abzusprechen. Die Familien bekommen trotzdem eine Nachricht, noch bevor die Station ihre Türen schließt.
+C|rueckkehr|garten|Bring sie direkt zum geschützten Treffpunkt am Atemgarten, Lyra. Das Sanitätsteam soll sie begleiten.|Lyra|Dann geht das Sanitätsteam mit. Die zurückgekehrten Menschen entscheiden am Gartentor selbst, wen sie zuerst sehen wollen.
 D|H27|1|Vex
 L|Vex|Du trägst die Ausweise von Menschen, die nie an einem Systemschalter gestanden haben. Könntest du denen sagen, wann sie ihr Licht verlieren?
 L|Kaelen|Ja. Ich kann sie fragen, bevor ich schalte. Deine Garde hat genau das versucht, ehe du sie zurückgelassen hast.
@@ -16,8 +16,8 @@ L|Vex|Der Archon wird dich nicht zuerst fragen. Er kennt nur Signale und Folgen.
 D|H29|5|Lyra
 L|Lyra|Die Kernsteuerung antwortet nicht mehr. Die Aufnahmen sind da. Der Rat kann sie gemeinsam sichern oder jede Gemeinde für die eigenen Stimmen zuständig machen.
 L|Kaelen|Beides braucht Zustimmung der Menschen, die man damals für die Versuche benutzt hat.
-C|stimmen|gemeinsam|Ein gemeinsames Archiv mit Zustimmung der Betroffenen anlegen.|Lyra|Die Siedlungen erhalten eine identische Lesefassung. Private Nachrichten bleiben gesperrt, bis ihre Sprecher sie freigeben.
-C|stimmen|lokal|Jede Gemeinde soll die eigenen Zeugnisse verwalten.|Lyra|Dann führen wir nur einen Index gemeinsam. Wer eine Aufnahme hören will, spricht mit denjenigen, die sie selbst verwalten.
+C|stimmen|gemeinsam|Wir richten ein gemeinsames Archiv ein, aber nur mit Zustimmung der Betroffenen. Ihre privaten Nachrichten gehören ihnen.|Lyra|Die Siedlungen erhalten eine identische Lesefassung. Private Nachrichten bleiben gesperrt, bis ihre Sprecher sie freigeben.
+C|stimmen|lokal|Jede Gemeinde soll ihre eigenen Zeugnisse verwalten. Gemeinsam brauchen wir nur einen Index.|Lyra|Dann führen wir nur einen Index gemeinsam. Wer eine Aufnahme hören will, spricht mit denjenigen, die sie selbst verwalten.
 D|H30|4|Mara
 L|Mara|Fünf Leitungen melden eigene Versorgung. Die alten Pumpen nehmen keinen Befehl der Direktion mehr an.
 L|Kaelen|Dann gehört das erste Wort am Morgen denen, die auf dem Weg am längsten stillgehalten werden mussten.

@@ -6,13 +6,13 @@ D|H19|5|Mara
 L|Mara|Die Delegation kann entweder in der Halle sprechen oder vom Wintergarten senden. In der Halle sehen die Leute ihre Gesichter. Über den Sender hören auch die Schichten zu.
 R|garde|rat|Mara|Bos offene Befragung ist hier angekommen. Die Stadtwache hat gesehen, dass die Familien selbst Fragen stellen konnten.
 R|garde|aufseher|Mara|Die Aufseher haben mir einen versiegelten Vermerk überlassen. Die Menschen hier lesen das Wort geschützt endlich als Pflicht und nicht als Gefallen.
-C|anhoerung|halle|Die Delegation persönlich im Ratssaal anhören.|Mara|Dann stelle ich Stühle auf beide Seiten des Tisches. Jeder Beitrag von außen kommt mit seiner vollständigen Unterschrift ins Protokoll.
-C|anhoerung|sender|Die Anhörung über den offenen Stadtsender führen.|Mara|Wir lesen die Rückfragen aus den Werken live vor. Wenn die Direktion den Sender schließt, übernimmt der Hafen die Übertragung.
+C|anhoerung|halle|Mara, lass die Delegation persönlich im Ratssaal zu Wort kommen. Sie sollen einander gegenüber sitzen.|Mara|Dann stelle ich Stühle auf beide Seiten des Tisches. Jeder Beitrag von außen kommt mit seiner vollständigen Unterschrift ins Protokoll.
+C|anhoerung|sender|Führen wir die Anhörung über den offenen Stadtsender, Mara. Auch die Menschen unten sollen Fragen stellen können.|Mara|Wir lesen die Rückfragen aus den Werken live vor. Wenn die Direktion den Sender schließt, übernimmt der Hafen die Übertragung.
 D|H21|5|Mara
 L|Mara|Tareks eigener Vertrag ist überprüft. In seinen Anlagen stehen aber auch Unterschriften untergeordneter Beschäftigter.
 L|Tarek|Meinen Namen könnt ihr laut sagen. Bei den Leuten am Tor weiß ich nicht mehr, wer die Wahl hatte.
-C|vertrag|offen|Den geprüften Vertrag unter Aufsicht vollständig in den Rat geben.|Mara|Dann kann das Gremium die jeweiligen Rollen direkt prüfen. Die Familien erhalten seine öffentlich begründete Entscheidung.
-C|vertrag|anlage|Tareks Vertrag offenlegen und die Personalanlagen versiegelt verwahren.|Mara|Dann veröffentlichen wir die Vertragsprüfung und bewahren die Anlagen für konkrete Ermittlungen auf. Den Zugang können Familien im Rat beantragen.
+C|vertrag|offen|Legt den geprüften Vertrag unter Aufsicht vollständig dem Rat vor. Das Gremium soll die Verantwortung nachvollziehen können.|Mara|Dann kann das Gremium die jeweiligen Rollen direkt prüfen. Die Familien erhalten seine öffentlich begründete Entscheidung.
+C|vertrag|anlage|Veröffentlicht Tareks Vertrag, aber verwahrt die Personalanlagen versiegelt. Die Familien brauchen einen geregelten Zugang.|Mara|Dann veröffentlichen wir die Vertragsprüfung und bewahren die Anlagen für konkrete Ermittlungen auf. Den Zugang können Familien im Rat beantragen.
 D|H23|1|Mara
 L|Mara|Keiner von uns will, dass eine einzige Hand den Schlüssel hält. Wir müssen uns aber trotzdem entscheiden, wie alle informiert werden, wenn etwas ausfällt.
 R|anhoerung|halle|Mara|Seit der Anhörung weiß der Saal, wer am anderen Ende des Tisches sitzt. Zwei Delegierte haben ihren ersten öffentlichen Antrag selbst gestellt.

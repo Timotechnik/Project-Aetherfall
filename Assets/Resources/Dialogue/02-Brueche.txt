@@ -8,8 +8,8 @@ D|H08|5|Yara
 L|Yara|Spiel die zweite Stimme nochmal. Das ist Arven. Er hatte allein für den Abbruch nie genug Autorität, aber er hat es versucht.
 L|Kaelen|Der Laborbericht kann diese Aufnahme nur bestreiten, solange es eine einzige Kopie gibt.
 L|Yara|Wir können sie im Archiv sichern oder zuerst den verstreuten Schichten geben. Eine Kopie im Dorf ist angreifbar; viele Kopien lassen sich schlechter schützen.
-C|abbruchruf|archiv|Die Originalaufnahme ins unabhängige Archiv bringen.|Yara|Meret kann dort die Zeitbasis verifizieren. Ich trage den Standort nicht in die öffentliche Meldung ein.
-C|abbruchruf|schichten|Kopien an die Schichten im Werk verteilen.|Yara|Der erste Kurier geht heute. Ich behalte die Rohaufnahme, damit niemand sie unter der Hand umschneiden kann.
+C|abbruchruf|archiv|Wir bringen die Originalaufnahme ins unabhängige Archiv. Meret kann sie dort prüfen.|Yara|Meret kann dort die Zeitbasis verifizieren. Ich trage den Standort nicht in die öffentliche Meldung ein.
+C|abbruchruf|schichten|Verteile Kopien an die Schichten im Werk. So kann Helios sie nicht alle verschwinden lassen.|Yara|Der erste Kurier geht heute. Ich behalte die Rohaufnahme, damit niemand sie unter der Hand umschneiden kann.
 D|H09|1|Meret
 L|Meret|Du bist am gelben Licht vorbeigegangen und hast nicht an die Wand geklopft. Gut. An die Wand klopft der Laborwächter.
 L|Kaelen|Wir brauchen fünf Minuten und einen Weg für dich nach draußen.
@@ -17,8 +17,8 @@ L|Meret|Ich habe jeden zweiten Namen abgeschrieben. Den Rest kann ich aus den Sc
 D|H09|5|Meret
 L|Yara|Auf dem Papier heißt du nur Assistentin B. Unser Rat kann dein Zeugnis unter deinem Namen oder unter deiner Kennung einreichen.
 L|Meret|Wenn mein Name fällt, wissen alle, wer das Archiv geöffnet hat. Wenn er fehlt, kann Helios behaupten, du hättest mich erfunden.
-C|meret|name|Merets eigene Unterschrift soll unter dem Zeugnis stehen.|Meret|Dann unterschreibe ich selbst, mit Datum und Ort. Die Veröffentlichung geht erst raus, wenn Yara meinen Rückweg bestätigt.
-C|meret|schutz|Merets Identität in der öffentlichen Fassung schützen.|Meret|Gebt dem Rat eine verschlossene Originalunterschrift. Öffentlich bleibe ich Assistentin B, bis ich bereit bin, es selbst zu sagen.
+C|meret|name|Meret, wenn du dazu bereit bist, soll deine eigene Unterschrift unter dem Zeugnis stehen.|Meret|Dann unterschreibe ich selbst, mit Datum und Ort. Die Veröffentlichung geht erst raus, wenn Yara meinen Rückweg bestätigt.
+C|meret|schutz|Wir schützen deine Identität in der öffentlichen Fassung, Meret. Du entscheidest, wann du deinen Namen nennst.|Meret|Gebt dem Rat eine verschlossene Originalunterschrift. Öffentlich bleibe ich Assistentin B, bis ich bereit bin, es selbst zu sagen.
 D|H12|5|Yara
 L|Yara|Die Kassette bleibt mit Merets Abschrift verbunden. Ich schicke keine Namen allein, die im Werk jemand erneut als Arbeitsnummern benutzen kann.
 R|abbruchruf|archiv|Meret|Das Archiv hat die Zeitbasis beglaubigt. Der Stoppbefehl lag zehn Sekunden vor dem Ausfall; der veröffentlichte Bericht muss sich daran messen lassen.

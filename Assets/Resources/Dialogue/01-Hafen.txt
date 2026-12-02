@@ -16,8 +16,8 @@ D|H02|5|Nera
 L|Nera|Der Bypass hält. Aber die Reserve reicht heute erst für einen Zweig: Krankenstation oder die öffentlichen Zapfstellen.
 L|Kaelen|Wann kann der andere Zweig dazukommen?
 L|Nera|Sobald die Nachtschicht den Filter gewaschen hat. Beide kriegen Wasser. Die Frage ist, wer diese Nacht wartet.
-C|wasser|station|Die Krankenstation bekommt den ersten Durchfluss.|Nera|Dann lege ich den Warmwasserkreis zuerst zur Station. Sag der Kaimauer, wer die Entscheidung getroffen hat. Ich will keinen Namen an der Schiebetür durchstreichen müssen.
-C|wasser|brunnen|Öffne zuerst die öffentlichen Zapfstellen.|Nera|Dann hält die Station ihre Zisterne noch bis zum Morgen. Die Zapfstellen bleiben heute Nacht offen. Ich schreibe die Reihenfolge selbst ans Tor.
+C|wasser|station|Nera, gib der Krankenstation zuerst Wasser. Die Zapfstellen kommen danach.|Nera|Dann lege ich den Warmwasserkreis zuerst zur Station. Sag der Kaimauer, wer die Entscheidung getroffen hat. Ich will keinen Namen an der Schiebetür durchstreichen müssen.
+C|wasser|brunnen|Öffne zuerst die öffentlichen Zapfstellen, Nera. Die Station hat noch ihre Zisterne.|Nera|Dann hält die Station ihre Zisterne noch bis zum Morgen. Die Zapfstellen bleiben heute Nacht offen. Ich schreibe die Reihenfolge selbst ans Tor.
 D|H03|1|Selin
 L|Selin|Ich habe die Nachtschicht bezahlt, obwohl auf denselben Namen schon Trauermarken ausgestellt waren. Sie nannten das eine überhängende Buchung.
 L|Kaelen|Du hast beide Listen behalten.
@@ -25,8 +25,8 @@ L|Selin|Weil jemand auf der anderen Seite der Kaimauer einen Menschen und nicht 
 D|H03|5|Selin
 L|Selin|Ich kann den Familien heute die Namen bringen. Wenn wir zugleich eine namenlose Zusammenfassung aushängen, erfährt die Wache, wie viel wir wissen.
 L|Lyra|Ohne öffentlichen Beleg kann Helios die Sache als Hafengerücht abtun. Aber es sind Selins Listen und die Familien tragen das Risiko.
-C|nachtliste|familien|Die Namen gehen zuerst nur an die Familien.|Selin|Ich nehme die Seiten aus dem Amt und liefere sie selbst. Sobald die Familien zustimmen, entscheide ich mit ihnen, was in die Öffentlichkeit geht.
-C|nachtliste|bilanz|Gib den Familien die Namen und hänge die anonyme Bilanz aus.|Selin|Ich veröffentliche Anzahl und Abfahrtszeiten. Kein Name verlässt meinen Umschlag. Am Morgen kann niemand mehr behaupten, es hätte keine zweite Fähre gegeben.
+C|nachtliste|familien|Bring die Namen zuerst zu den Familien, Selin. Sie sollen selbst über eine Veröffentlichung entscheiden.|Selin|Ich nehme die Seiten aus dem Amt und liefere sie selbst. Sobald die Familien zustimmen, entscheide ich mit ihnen, was in die Öffentlichkeit geht.
+C|nachtliste|bilanz|Gib den Familien die Namen. Die Anzahl und die Abfahrtszeiten können wir öffentlich machen.|Selin|Ich veröffentliche Anzahl und Abfahrtszeiten. Kein Name verlässt meinen Umschlag. Am Morgen kann niemand mehr behaupten, es hätte keine zweite Fähre gegeben.
 D|H06|5|Lyra
 L|Lyra|Die Fahrrinne ist frei. Sobald du den Splittergrund erreichst, such Yara. Sie kann eine Winde am Klang der Rolle erkennen.
 L|Kaelen|Was lässt du hier zurück?

@@ -8,8 +8,8 @@ D|H14|1|Imani
 L|Imani|Ich kann den Strom vom Depot aus umleiten. Aber der erste Filterplatz bei der Umschaltung ist entweder am Kinderflur oder im Kesselgang.
 L|Kaelen|Wo ist die Hilfe am schnellsten, wenn der neue Strang ausfällt?
 L|Imani|Im Depot am Kinderflur. Im Kesselgang atmen mehr Menschen durch denselben alten Verteiler. Wähle die Reihenfolge, die du den Leuten erklären kannst.
-C|filter|depot|Den Kinderflur im Depot zuerst sichern.|Imani|Dann bleibt der Verbandsplatz einsatzbereit. Schick dem Kesselgang einen Läufer mit der Zeitmarke; keiner soll dort von einem stillen Hahn überrascht werden.
-C|filter|kessel|Den Kesselgang mit dem ersten Filterplatz versorgen.|Imani|Dann verlege ich die wärmeren Liegen in den Innenflur, bis wir die zweite Leitung haben. Die breite Schicht ist zuerst abgesichert.
+C|filter|depot|Imani, sichere zuerst den Kinderflur im Depot. Die Leute im Kesselgang müssen wissen, wann sie an der Reihe sind.|Imani|Dann bleibt der Verbandsplatz einsatzbereit. Schick dem Kesselgang einen Läufer mit der Zeitmarke; keiner soll dort von einem stillen Hahn überrascht werden.
+C|filter|kessel|Versorge zuerst den Kesselgang mit Filtern, Imani. Wir brauchen die zweite Leitung so schnell wie möglich.|Imani|Dann verlege ich die wärmeren Liegen in den Innenflur, bis wir die zweite Leitung haben. Die breite Schicht ist zuerst abgesichert.
 D|H15|5|Bo
 L|Bo|Der Ratskanal ist offen. Tareks Angebot bleibt in der Abschrift. Die Direktion kann daran nichts mehr als Hörfehler deklarieren.
 R|meret|name|Bo|Ich nenne Meret als Zeugin und lese ihre Freigabe mit vor. Ihr Name wird den Befund begleiten, nicht die Nummer auf ihrem Arbeitsausweis.
@@ -24,8 +24,8 @@ L|Bo|Das nächste Mal unterschreibt keine Direktion allein, wessen Heimleitung a
 D|H17|5|Bo
 L|Bo|Die Gardisten am Nebentor wollen aussagen. Einige Familien wollen ihnen begegnen, andere fordern eine gesicherte Anhörung ohne Publikum.
 L|Lyra|Schutz vor einem Übergriff ist keine Straffreiheit. Wir können das als offene Versammlung regeln oder mit unabhängigen Aufsehern beginnen.
-C|garde|rat|Eine öffentliche Anhörung mit zivilen Zeugen ansetzen.|Bo|Dann nehmen wir die Aussagen im Schichthaus auf. Wer Verantwortung übernimmt, kann sie nicht hinter einer geschlossenen Tür kleinreden.
-C|garde|aufseher|Die ersten Aussagen von unabhängigen Aufsehern aufnehmen lassen.|Bo|Eine Aufseherin aus jeder Gemeinde bekommt Zugriff auf das Protokoll. Die Zeugen können zunächst geschützt berichten.
+C|garde|rat|Bo, ich möchte eine öffentliche Anhörung mit zivilen Zeugen. Die Aussagen sollen nicht hinter verschlossenen Türen bleiben.|Bo|Dann nehmen wir die Aussagen im Schichthaus auf. Wer Verantwortung übernimmt, kann sie nicht hinter einer geschlossenen Tür kleinreden.
+C|garde|aufseher|Lass unabhängige Aufseher die ersten Aussagen aufnehmen, Bo. Die Zeugen brauchen zunächst Schutz.|Bo|Eine Aufseherin aus jeder Gemeinde bekommt Zugriff auf das Protokoll. Die Zeugen können zunächst geschützt berichten.
 D|H18|5|Bo
 L|Bo|Du hast Hafen, Brüche und Werk als drei Unterschriften. Wenn der Stadtrat dir ein Papier mit seiner eigenen Unterschrift anstelle aller drei anbietet, nimm es nicht.
 L|Kaelen|Was willst du tatsächlich zurückbekommen?
