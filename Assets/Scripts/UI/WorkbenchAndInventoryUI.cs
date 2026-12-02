@@ -15,7 +15,7 @@ namespace Aetherfall.UI
         private void Update()
         {
             var input = GameInput.Current;
-            if (!input || GetComponent<MainMenuAndPauseUI>().IsMenuOpen) return;
+            if (!input || CampaignConversation.ConsumesInput || GetComponent<MainMenuAndPauseUI>().IsMenuOpen) return;
             if (input.Datapad || IsOpen && input.Pause) Toggle();
         }
 

@@ -1,0 +1,33 @@
+D|H19|1|Mara
+L|Mara|Ein Brief aus dem Werk und drei Unterschriften für eine einzige Anhörung. Unten seid ihr offenbar gewohnt, dass eine Stimme allein nicht reicht.
+L|Kaelen|Oben soll eine einzige reichen, um Leuten die Luft abzuschalten.
+L|Mara|Ich kann dir das zivile Tor zeigen. Bevor du urteilst, hör die Menschen an, die dort noch nie einen Fuß hinaussetzen durften.
+D|H19|5|Mara
+L|Mara|Die Delegation kann entweder in der Halle sprechen oder vom Wintergarten senden. In der Halle sehen die Leute ihre Gesichter. Über den Sender hören auch die Schichten zu.
+R|garde|rat|Mara|Bos offene Befragung ist hier angekommen. Die Stadtwache hat gesehen, dass die Familien selbst Fragen stellen konnten.
+R|garde|aufseher|Mara|Die Aufseher haben mir einen versiegelten Vermerk überlassen. Die Menschen hier lesen das Wort geschützt endlich als Pflicht und nicht als Gefallen.
+C|anhoerung|halle|Die Delegation persönlich im Ratssaal anhören.|Mara|Dann stelle ich Stühle auf beide Seiten des Tisches. Jeder Beitrag von außen kommt mit seiner vollständigen Unterschrift ins Protokoll.
+C|anhoerung|sender|Die Anhörung über den offenen Stadtsender führen.|Mara|Wir lesen die Rückfragen aus den Werken live vor. Wenn die Direktion den Sender schließt, übernimmt der Hafen die Übertragung.
+D|H21|5|Mara
+L|Mara|Tareks eigener Vertrag ist überprüft. In seinen Anlagen stehen aber auch Unterschriften untergeordneter Beschäftigter.
+L|Tarek|Meinen Namen könnt ihr laut sagen. Bei den Leuten am Tor weiß ich nicht mehr, wer die Wahl hatte.
+C|vertrag|offen|Den geprüften Vertrag unter Aufsicht vollständig in den Rat geben.|Mara|Dann kann das Gremium die jeweiligen Rollen direkt prüfen. Die Familien erhalten seine öffentlich begründete Entscheidung.
+C|vertrag|anlage|Tareks Vertrag offenlegen und die Personalanlagen versiegelt verwahren.|Mara|Dann veröffentlichen wir die Vertragsprüfung und bewahren die Anlagen für konkrete Ermittlungen auf. Den Zugang können Familien im Rat beantragen.
+D|H23|1|Mara
+L|Mara|Keiner von uns will, dass eine einzige Hand den Schlüssel hält. Wir müssen uns aber trotzdem entscheiden, wie alle informiert werden, wenn etwas ausfällt.
+R|anhoerung|halle|Mara|Seit der Anhörung weiß der Saal, wer am anderen Ende des Tisches sitzt. Zwei Delegierte haben ihren ersten öffentlichen Antrag selbst gestellt.
+R|anhoerung|sender|Mara|Vor den Radios standen drei Schichten gleichzeitig. Wir haben mehr Einwände aus den Wohnungen als aus dem alten Amt erhalten.
+L|Kaelen|Die Anlage kann drei Freigaben prüfen, ohne dass eine Stelle die anderen nachahmt. Wir brauchen die alte Netzkarte.
+D|H24|5|Mara
+L|Mara|Das Tor nimmt drei zivile Stimmen an. Vor der Abschaltung kommt eine vierte hinzu, und dann melden sich die Menschen im Ankerhof selbst.
+R|vertrag|offen|Mara|Das Ratsgremium vergleicht jede Unterschrift mit einer Handlung am Tor. Der Vertrag bleibt als Ganzes in der Prüfung.
+R|vertrag|anlage|Mara|Die Vertragsprüfung ist öffentlich. Die erste Familie hat bereits Zugang zu einer versiegelten Anlage beantragt und einen Termin bekommen.
+L|Kaelen|Dann bringen wir weiter, was hier funktioniert hat. Jede Freigabe bleibt bei den Leuten, die sie ausgestellt haben.
+D|N45|1|Mara
+L|Mara|Die Delegation wartet am unteren Bogen. Die Arbeiterin soll selber entscheiden, ob sie den Saal von vorn oder von der Zuschauerbank betritt.
+L|Kaelen|Sie möchte als Beschäftigte sprechen, nicht bloß als Beispiel für die Akte.
+L|Mara|Dann trägt das Protokoll ihren Beruf. Die Akte liegt mit der Vorderseite nach unten.
+Z|anhoerung|halle|Der neue Rat lässt die gegenüberliegenden Stuhlreihen stehen. Der Saal behält Plätze für die anreisenden Delegationen.
+Z|anhoerung|sender|Der zivile Stadtsender überträgt die erste Ratssitzung an Werk, Hafen und Brüche.
+Z|vertrag|offen|Das Ratsgremium erklärt seine Prüfung sämtlicher Vertragsunterschriften vor den Familien.
+Z|vertrag|anlage|Ein Vertrauensarchiv verwahrt die Personalanlagen. Jede Familie kann eine begründete Einsicht anfragen.

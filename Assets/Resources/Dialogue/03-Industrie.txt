@@ -1,0 +1,40 @@
+D|H13|1|Bo
+L|Bo|Die Sirene begann vor elf Tagen. Wer sie ausschaltet, muss bestätigen, dass alle aus der Halle sind. Wer alle herauslässt, verliert die Filterverwaltung.
+L|Kaelen|Dann kontrolliert Helios nicht nur die Uhr, sondern auch, wer atmet.
+R|abbruchruf|schichten|Bo|Die Werksschichten haben eure Funkkopien. Sie wollen die Aufzeichnung während der Versammlung gleichzeitig auf ihren Geräten starten.
+R|abbruchruf|archiv|Bo|Eure beglaubigte Aufnahme liegt im Ratskasten. Ich öffne ihn vor zwei Zeugen, damit die Direktion keine zweite Uhrzeit hineinträgt.
+L|Bo|Prüfe erst den alten mechanischen Zähler. Den haben die Direktionsleute bei der letzten Wartung übersehen.
+D|H14|1|Imani
+L|Imani|Ich kann den Strom vom Depot aus umleiten. Aber der erste Filterplatz bei der Umschaltung ist entweder am Kinderflur oder im Kesselgang.
+L|Kaelen|Wo ist die Hilfe am schnellsten, wenn der neue Strang ausfällt?
+L|Imani|Im Depot am Kinderflur. Im Kesselgang atmen mehr Menschen durch denselben alten Verteiler. Wähle die Reihenfolge, die du den Leuten erklären kannst.
+C|filter|depot|Den Kinderflur im Depot zuerst sichern.|Imani|Dann bleibt der Verbandsplatz einsatzbereit. Schick dem Kesselgang einen Läufer mit der Zeitmarke; keiner soll dort von einem stillen Hahn überrascht werden.
+C|filter|kessel|Den Kesselgang mit dem ersten Filterplatz versorgen.|Imani|Dann verlege ich die wärmeren Liegen in den Innenflur, bis wir die zweite Leitung haben. Die breite Schicht ist zuerst abgesichert.
+D|H15|5|Bo
+L|Bo|Der Ratskanal ist offen. Tareks Angebot bleibt in der Abschrift. Die Direktion kann daran nichts mehr als Hörfehler deklarieren.
+R|meret|name|Bo|Ich nenne Meret als Zeugin und lese ihre Freigabe mit vor. Ihr Name wird den Befund begleiten, nicht die Nummer auf ihrem Arbeitsausweis.
+R|meret|schutz|Bo|Ich vermerke, dass eine versiegelte Unterschrift im Ratskasten liegt. Der öffentliche Text enthält ihre Kennung und keine Wohnadresse.
+L|Lyra|Ich war bei dieser Entscheidung nicht in der Leitung. Aber der Schlüssel unseres Bundes steht darunter. Ich beantrage die vollständige Offenlegung.
+L|Kaelen|Dann bleibt auch eure Verantwortung im Text, zusammen mit dem Auftrag der Direktion.
+D|H16|5|Bo
+L|Bo|Die Produktionsleitung ist bei null. Die Heizleitung ist freigegeben. Jetzt weiß jeder in den Häusern, was der rote Hahn draußen wirklich tut.
+R|filter|depot|Imani|Die Kinderstation blieb durchgehend offen. Den Kesselgang haben die Sanitäter mit den restlichen tragbaren Filtern überbrückt.
+R|filter|kessel|Imani|Der Kesselgang musste die Halle nicht mehr verriegeln. Die Kinderstation kann jetzt auf dem zweiten Kreis wieder alle Liegen betreiben.
+L|Bo|Das nächste Mal unterschreibt keine Direktion allein, wessen Heimleitung auf dem Rücklauf liegt.
+D|H17|5|Bo
+L|Bo|Die Gardisten am Nebentor wollen aussagen. Einige Familien wollen ihnen begegnen, andere fordern eine gesicherte Anhörung ohne Publikum.
+L|Lyra|Schutz vor einem Übergriff ist keine Straffreiheit. Wir können das als offene Versammlung regeln oder mit unabhängigen Aufsehern beginnen.
+C|garde|rat|Eine öffentliche Anhörung mit zivilen Zeugen ansetzen.|Bo|Dann nehmen wir die Aussagen im Schichthaus auf. Wer Verantwortung übernimmt, kann sie nicht hinter einer geschlossenen Tür kleinreden.
+C|garde|aufseher|Die ersten Aussagen von unabhängigen Aufsehern aufnehmen lassen.|Bo|Eine Aufseherin aus jeder Gemeinde bekommt Zugriff auf das Protokoll. Die Zeugen können zunächst geschützt berichten.
+D|H18|5|Bo
+L|Bo|Du hast Hafen, Brüche und Werk als drei Unterschriften. Wenn der Stadtrat dir ein Papier mit seiner eigenen Unterschrift anstelle aller drei anbietet, nimm es nicht.
+L|Kaelen|Was willst du tatsächlich zurückbekommen?
+L|Bo|Eine Strecke, die unsere Kinder benutzen dürfen, selbst wenn unsere Schicht das nächste Mal einen Fehler macht.
+D|N34|2|Bo
+L|Bo|Die Rückkehrerin ist vom Zug. Sie hat nur nach dem gelben Tassenrand gefragt. Keiner muss heute noch ein Formular lesen.
+L|Kaelen|Kann Selin schon zum Kai kommen?
+L|Bo|Ja, ohne Presse, sagt sie. Wer später Geschichten veröffentlichen will, kann sie selbst fragen.
+Z|filter|depot|Imani liest die Meldung über die offene Kinderstation vor. Danach tritt die Nachtbesatzung zum ersten Mal selbst ans Mikrofon.
+Z|filter|kessel|Die Nachtbesatzung dankt für den freien Kesselgang und entsendet die erste eigene Sanitätsrotation zum Depot.
+Z|garde|rat|Bo veröffentlicht das Protokoll der offenen Gardistenanhörung mitsamt den Gegenfragen der Familien.
+Z|garde|aufseher|Die unabhängigen Aufseher legen ihr zunächst geschütztes Verfahren offen und geben freigegebene Aussagen an die Familien zurück.

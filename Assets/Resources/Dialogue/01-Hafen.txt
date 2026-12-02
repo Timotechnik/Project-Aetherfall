@@ -1,0 +1,45 @@
+D|H01|1|Lyra
+L|Lyra|Kaelen? Ich höre Metall auf Stein. Wenn du antworten kannst, sag mir zuerst, ob du deine Hände bewegen kannst.
+L|Kaelen|Die rechte. Am linken Handschuh blinkt ein fremder Code.
+L|Lyra|Der Flugschreiber hing außen am Lastschlitten. Dein Notsignal kam zwölf Sekunden vor deinem Absturz. Jemand hat euch herbestellt.
+L|Kaelen|Wer kennt den Funkruf der Freien?
+L|Lyra|Zu viele. Hol den Schreiber und bring ihn zu mir. Eine Vermutung ist hier draußen weniger wert als ein verschrammter Datenblock.
+D|H01|5|Lyra
+L|Lyra|Leg den Block hin. Der Pumpenkanal ist im Protokoll als Rettungsstelle bezeichnet.
+L|Kaelen|Die Drohnen hatten zivile Nummern.
+L|Lyra|Dann hat jemand einen Dienst für Evakuierte benutzt, um euch abzufangen. Wir geben die Daten nicht ins Netz, bevor Nera ihren Druckschreiber gesehen hat.
+D|H02|1|Nera
+L|Nera|Guck in das Schauglas. Es zeigt ein volles Becken und trotzdem ist der Hahn trocken. Jemand hat uns aus dem Kreis gerechnet.
+L|Kaelen|Die Westleitung hat Druck. Können wir sie öffnen?
+L|Nera|Nur wenn du am Pumpenhof zuerst den echten Sollwert abliest. Die Leute oben haben mir schon einmal einen Wert geschickt, der bloß auf dem Papier existierte.
+D|H02|5|Nera
+L|Nera|Der Bypass hält. Aber die Reserve reicht heute erst für einen Zweig: Krankenstation oder die öffentlichen Zapfstellen.
+L|Kaelen|Wann kann der andere Zweig dazukommen?
+L|Nera|Sobald die Nachtschicht den Filter gewaschen hat. Beide kriegen Wasser. Die Frage ist, wer diese Nacht wartet.
+C|wasser|station|Die Krankenstation bekommt den ersten Durchfluss.|Nera|Dann lege ich den Warmwasserkreis zuerst zur Station. Sag der Kaimauer, wer die Entscheidung getroffen hat. Ich will keinen Namen an der Schiebetür durchstreichen müssen.
+C|wasser|brunnen|Öffne zuerst die öffentlichen Zapfstellen.|Nera|Dann hält die Station ihre Zisterne noch bis zum Morgen. Die Zapfstellen bleiben heute Nacht offen. Ich schreibe die Reihenfolge selbst ans Tor.
+D|H03|1|Selin
+L|Selin|Ich habe die Nachtschicht bezahlt, obwohl auf denselben Namen schon Trauermarken ausgestellt waren. Sie nannten das eine überhängende Buchung.
+L|Kaelen|Du hast beide Listen behalten.
+L|Selin|Weil jemand auf der anderen Seite der Kaimauer einen Menschen und nicht eine ausstehende Zahlung vermisst.
+D|H03|5|Selin
+L|Selin|Ich kann den Familien heute die Namen bringen. Wenn wir zugleich eine namenlose Zusammenfassung aushängen, erfährt die Wache, wie viel wir wissen.
+L|Lyra|Ohne öffentlichen Beleg kann Helios die Sache als Hafengerücht abtun. Aber es sind Selins Listen und die Familien tragen das Risiko.
+C|nachtliste|familien|Die Namen gehen zuerst nur an die Familien.|Selin|Ich nehme die Seiten aus dem Amt und liefere sie selbst. Sobald die Familien zustimmen, entscheide ich mit ihnen, was in die Öffentlichkeit geht.
+C|nachtliste|bilanz|Gib den Familien die Namen und hänge die anonyme Bilanz aus.|Selin|Ich veröffentliche Anzahl und Abfahrtszeiten. Kein Name verlässt meinen Umschlag. Am Morgen kann niemand mehr behaupten, es hätte keine zweite Fähre gegeben.
+D|H06|5|Lyra
+L|Lyra|Die Fahrrinne ist frei. Sobald du den Splittergrund erreichst, such Yara. Sie kann eine Winde am Klang der Rolle erkennen.
+L|Kaelen|Was lässt du hier zurück?
+R|wasser|station|Lyra|Die Krankenstation hat die erste Ladung. Die Kaimauer hat die Wartezeit am Tor angeschrieben. Nera musste sich vor allen erklären und hat es getan.
+R|wasser|brunnen|Lyra|Die Zapfstellen liefen bis zum Morgen. Die Station hat ihre letzte Reserve geteilt. Nera beschreibt beides im Protokoll, auch den Preis dafür.
+R|nachtliste|familien|Lyra|Selin trägt die Listen von Tür zu Tür. Helios kennt ihre Route noch nicht.
+R|nachtliste|bilanz|Lyra|Seit die Bilanz am Markt hängt, können die Familien Fragen stellen, ohne einzeln vor der Wache vorstellig zu werden.
+L|Lyra|Ich lasse den Kanal offen. Wenn in den Brüchen jemand antwortet, sollen die Familien es zuerst hören.
+D|N12|2|Selin
+L|Selin|Dies ist Selin vom Hafen. Eine Familie sucht den Mann, der beim Einsteigen seine Tasse zurückließ. Gelb, mit einem abgebrochenen Rand.
+L|Kaelen|Sollen wir seinen Namen mitsenden?
+L|Selin|Er weiß, ob er gemeint ist. Wenn er antworten will, soll er erst sagen können, wo wir die Nachricht abgeben dürfen.
+Z|wasser|station|Nera liest das letzte Schichtprotokoll der Krankenstation vor. Dort blieb in der Nacht der erste Heizkreis an.
+Z|wasser|brunnen|Nera eröffnet die Ratsrunde an den öffentlichen Zapfstellen. Die Zisterne der Krankenstation wird zur gemeinsamen Reserve erklärt.
+Z|nachtliste|familien|Die Angehörigen bestimmen einzeln, welche Namen vom Hafen in das gemeinsame Gedenkbuch übergehen.
+Z|nachtliste|bilanz|Die veröffentlichte Hafenbilanz hängt am Ratssender. Die Namen bleiben weiterhin bei den Familien.

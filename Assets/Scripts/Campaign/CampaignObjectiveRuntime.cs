@@ -3,6 +3,7 @@ using Aetherfall.AI;
 using Aetherfall.Audio;
 using Aetherfall.Core;
 using Aetherfall.Player;
+using Aetherfall.UI;
 using Aetherfall.World;
 using UnityEngine;
 
@@ -35,6 +36,7 @@ namespace Aetherfall.Campaign
         private int scanCount;
         private bool retired;
         private ChapterLandmark landmark;
+        private DialogueScene dialogue;
         private static readonly Color Amber = new Color(0.95f, 0.60f, 0.16f);
         private static readonly Color Cyan = new Color(0.18f, 0.88f, 0.92f);
 
@@ -68,7 +70,9 @@ namespace Aetherfall.Campaign
             switch (step.Kind)
             {
                 case ObjectiveKind.Talk:
-                    Person("Kontakt", station);
+                    dialogue = director.Dialogues.Get(mission.Id, index);
+                    if (dialogue == null) Person("Kontakt", station);
+                    else StoryActor.Create(transform, dialogue.PrimarySpeaker, station);
                     break;
                 case ObjectiveKind.Scan:
                     scanSamples = mission.IsMain ? 2 : 1;
@@ -145,7 +149,7 @@ namespace Aetherfall.Campaign
             Prompt = null;
             var player = PlayerController.Instance;
             var input = GameInput.Current;
-            if (retired || !player || !input || !GameManager.Instance.HasStarted || Time.timeScale == 0f || player.currentHealth <= 0f) return;
+            if (retired || CampaignConversation.ConsumesInput || !player || !input || !GameManager.Instance.HasStarted || Time.timeScale == 0f || player.currentHealth <= 0f) return;
             Vector3 position = player.transform.position;
 
             switch (objective.Kind)
@@ -172,8 +176,12 @@ namespace Aetherfall.Campaign
             switch (objective.Kind)
             {
                 case ObjectiveKind.Talk:
-                    Prompt = "Aktion · Gespräch";
-                    if (input.Interact) Finish();
+                    Prompt = dialogue == null ? "Aktion · Gespräch" : $"Aktion · Mit {dialogue.PrimarySpeaker} sprechen";
+                    if (input.Interact)
+                    {
+                        if (dialogue == null) Finish();
+                        else director.BeginConversation(this, dialogue);
+                    }
                     break;
                 case ObjectiveKind.Scan:
                     Prompt = $"Aktion · Spur lesen ({scanCount + 1}/{scanSamples})";

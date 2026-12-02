@@ -12,10 +12,18 @@ namespace Aetherfall.Core
     }
 
     [System.Serializable]
+    public sealed class StoryDecision
+    {
+        public string id;
+        public string value;
+    }
+
+    [System.Serializable]
     public class SaveData
     {
         public List<MissionProgress> missionProgress = new List<MissionProgress>();
         public string trackedMissionId = "";
+        public List<StoryDecision> storyDecisions = new List<StoryDecision>();
         public int deathsCount;
         public float playTimeSeconds;
         public int loreCollected;
@@ -65,6 +73,9 @@ namespace Aetherfall.Core
                 var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
                 if (data == null) return null;
                 data.missionProgress ??= new List<MissionProgress>();
+                data.storyDecisions ??= new List<StoryDecision>();
+                data.storyDecisions.RemoveAll(decision => decision == null || string.IsNullOrEmpty(decision.id) ||
+                    string.IsNullOrEmpty(decision.value));
                 if (data.missionProgress.Count == 0)
                 {
                     data.campaignCompleted = false;

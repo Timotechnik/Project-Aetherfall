@@ -82,8 +82,13 @@ namespace Aetherfall.UI
             else
             {
                 var entries = mission.Objectives.Select((objective, index) =>
-                    (index < steps ? "✓ " : "• ") + objective.Instruction +
-                    (index < steps ? "\n" + objective.Result : ""));
+                {
+                    if (index >= steps) return "• " + objective.Instruction;
+                    var scene = campaign.Dialogues.Get(mission.Id, index);
+                    var answer = scene?.Choices.FirstOrDefault(choice => campaign.ReadDecision(choice.Flag) == choice.Value);
+                    string record = answer == null ? "" : "\nEntscheidung: " + answer.Label;
+                    return "✓ " + objective.Instruction + "\n" + objective.Result + record;
+                });
                 body += "\n\n" + string.Join("\n\n", entries);
             }
 

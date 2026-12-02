@@ -1,0 +1,36 @@
+D|H07|1|Yara
+L|Yara|Die falsche Seite der Winde steht rot. Komm über die Markierungen; in den Brüchen fällt ein Gewicht nicht immer dahin, wo du es loslässt.
+L|Kaelen|Ich suche eine Fähre, die offiziell nie angekommen ist.
+L|Yara|Hier kommt viel an, das nie losgefahren sein soll. Hilf mir, den Lastweg von der Direktionsleitung zu trennen. Danach fragst du die Leute selbst.
+R|nachtliste|familien|Yara|Eine Familie hat mir deinen Namen geschickt. Die Nachricht war persönlich unterschrieben. Darum warte ich hier auf dich.
+R|nachtliste|bilanz|Yara|Wir haben die Zeiten von Selins Bilanz abgeglichen. In dieser Nacht kam eine Lastkabine ohne Personenliste an.
+D|H08|5|Yara
+L|Yara|Spiel die zweite Stimme nochmal. Das ist Arven. Er hatte allein für den Abbruch nie genug Autorität, aber er hat es versucht.
+L|Kaelen|Der Laborbericht kann diese Aufnahme nur bestreiten, solange es eine einzige Kopie gibt.
+L|Yara|Wir können sie im Archiv sichern oder zuerst den verstreuten Schichten geben. Eine Kopie im Dorf ist angreifbar; viele Kopien lassen sich schlechter schützen.
+C|abbruchruf|archiv|Die Originalaufnahme ins unabhängige Archiv bringen.|Yara|Meret kann dort die Zeitbasis verifizieren. Ich trage den Standort nicht in die öffentliche Meldung ein.
+C|abbruchruf|schichten|Kopien an die Schichten im Werk verteilen.|Yara|Der erste Kurier geht heute. Ich behalte die Rohaufnahme, damit niemand sie unter der Hand umschneiden kann.
+D|H09|1|Meret
+L|Meret|Du bist am gelben Licht vorbeigegangen und hast nicht an die Wand geklopft. Gut. An die Wand klopft der Laborwächter.
+L|Kaelen|Wir brauchen fünf Minuten und einen Weg für dich nach draußen.
+L|Meret|Ich habe jeden zweiten Namen abgeschrieben. Den Rest kann ich aus den Schichtbildern zusammensetzen. Lass mich die Kassette selbst tragen.
+D|H09|5|Meret
+L|Yara|Auf dem Papier heißt du nur Assistentin B. Unser Rat kann dein Zeugnis unter deinem Namen oder unter deiner Kennung einreichen.
+L|Meret|Wenn mein Name fällt, wissen alle, wer das Archiv geöffnet hat. Wenn er fehlt, kann Helios behaupten, du hättest mich erfunden.
+C|meret|name|Merets eigene Unterschrift soll unter dem Zeugnis stehen.|Meret|Dann unterschreibe ich selbst, mit Datum und Ort. Die Veröffentlichung geht erst raus, wenn Yara meinen Rückweg bestätigt.
+C|meret|schutz|Merets Identität in der öffentlichen Fassung schützen.|Meret|Gebt dem Rat eine verschlossene Originalunterschrift. Öffentlich bleibe ich Assistentin B, bis ich bereit bin, es selbst zu sagen.
+D|H12|5|Yara
+L|Yara|Die Kassette bleibt mit Merets Abschrift verbunden. Ich schicke keine Namen allein, die im Werk jemand erneut als Arbeitsnummern benutzen kann.
+R|abbruchruf|archiv|Meret|Das Archiv hat die Zeitbasis beglaubigt. Der Stoppbefehl lag zehn Sekunden vor dem Ausfall; der veröffentlichte Bericht muss sich daran messen lassen.
+R|abbruchruf|schichten|Yara|Zwei Werksschichten haben den Ruf schon unabhängig bestätigt. Eine Wache nahm dem Kurier die erste Kopie ab und fand die zweite trotzdem nicht.
+R|meret|name|Meret|Meine Unterschrift bleibt sichtbar. Sag Bo, dass er die Aussage auch ohne mich verlesen darf, solange er kein Wort auslässt.
+R|meret|schutz|Meret|Die versiegelte Fassung geht nur in den Ratskasten. Lass niemanden meine Kennung in eine Adresse verwandeln.
+L|Kaelen|Ich bringe beides in die Nachtversammlung. Ihr hört die Antwort über euren eigenen Kanal.
+D|N23|2|Yara
+L|Yara|Die Person lebt. Auf der Nebenfrequenz sagte sie zuerst dieselbe Tassenfarbe, dann den Namen des Fährpferdes.
+L|Kaelen|Gib der Familie die Antwort, aber behalte den aktuellen Aufenthaltsort bei dir.
+L|Yara|Sie kann ihn später selbst nennen. Ich schicke den Umschlag offen mit der Bitte, ihn sofort an Selin weiterzugeben.
+Z|abbruchruf|archiv|Das unabhängige Archiv bewahrt die beglaubigte Originalaufnahme aus den Brüchen und öffnet sein erstes öffentliches Lesefenster.
+Z|abbruchruf|schichten|Zwei Werksschichten spielen den Abbruchruf gleichzeitig ab. Keine einzelne Wache kann alle Kopien einsammeln.
+Z|meret|name|Meret gibt dem Archiv eine lesbare Abschrift und korrigiert ihren Titel eigenhändig. Sie lässt ihren Namen sichtbar stehen.
+Z|meret|schutz|Merets Original verbleibt beim Vertrauensrat. Die öffentliche Abschrift behält die Kennung, die sie selbst gewählt hat.

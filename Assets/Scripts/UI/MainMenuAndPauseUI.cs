@@ -24,7 +24,7 @@ namespace Aetherfall.UI
         private void Update()
         {
             var input = GameInput.Current;
-            if (input && input.Pause && GameManager.Instance.HasStarted &&
+            if (!CampaignConversation.ConsumesInput && input && input.Pause && GameManager.Instance.HasStarted &&
                 !GetComponent<WorkbenchAndInventoryUI>().IsOpen)
                 OpenMenu(!IsMenuOpen);
         }

@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Aetherfall.Campaign;
+using UnityEngine;
+
+namespace Aetherfall.UI
+{
+    internal sealed class CampaignConversation : MonoBehaviour
+    {
+        internal static bool IsOpen => active && active.scene != null;
+        internal static bool ConsumesInput => IsOpen || lastClosedFrame == Time.frameCount;
+        private static CampaignConversation active;
+        private static int lastClosedFrame = -1;
+        private DialogueScene scene;
+        private List<DialogueLine> lines;
+        private Action<DialogueChoice> completed;
+        private DialogueChoice answer;
+        private int lineIndex;
+        private int openedFrame;
+
+        internal void Begin(DialogueScene dialogue, Func<string, string> read, Action<DialogueChoice> onCompleted)
+        {
+            if (IsOpen) return;
+            scene = dialogue;
+            lines = dialogue.Lines.Where(line => line.Flag == null || read(line.Flag) == line.Value).ToList();
+            completed = onCompleted;
+            lineIndex = 0;
+            answer = null;
+            openedFrame = Time.frameCount;
+            active = this;
+            MainMenuAndPauseUI.SetOverlayState(true);
+        }
+
+        private void Update()
+        {
+            if (scene == null || openedFrame == Time.frameCount || Application.isMobilePlatform) return;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Close(false);
+                return;
+            }
+            if (AwaitingChoice)
+            {
+                if (Input.GetKeyDown(KeyCode.Alpha1)) Choose(0);
+                if (Input.GetKeyDown(KeyCode.Alpha2)) Choose(1);
+            }
+            else if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return))
+                Next();
+        }
+
+        private bool AwaitingChoice => lineIndex >= lines.Count && answer == null && scene.Choices.Count > 0;
+
+        private void Next()
+        {
+            if (lineIndex + 1 < lines.Count)
+                lineIndex++;
+            else if (lineIndex < lines.Count && scene.Choices.Count > 0)
+                lineIndex = lines.Count;
+            else
+                Close(true);
+        }
+
+        private void Choose(int index)
+        {
+            if (AwaitingChoice && index >= 0 && index < scene.Choices.Count)
+                answer = scene.Choices[index];
+        }
+
+        private void Close(bool finish)
+        {
+            var callback = completed;
+            var decision = answer;
+            scene = null;
+            completed = null;
+            lines = null;
+            active = null;
+            lastClosedFrame = Time.frameCount;
+            MainMenuAndPauseUI.SetOverlayState(false);
+            if (finish) callback?.Invoke(decision);
+        }
+
+        private void OnDestroy()
+        {
+            if (active == this)
+            {
+                active = null;
+                MainMenuAndPauseUI.SetOverlayState(false);
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (scene == null) return;
+            GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
+            Matrix4x4 previous = GUI.matrix;
+            float scale = Mathf.Min(Screen.width / 790f, Screen.height / 470f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+            const float width = 686f;
+            const float height = 265f;
+            float x = (Screen.width / scale - width) / 2f;
+            float y = (Screen.height / scale - height) / 2f + 32f;
+
+            DialogueLine line = lineIndex < lines.Count ? lines[lineIndex] : answer?.Response;
+            GUI.Box(new Rect(x, y, width, height), line?.Speaker ?? "Kaelen · Antwort auswählen");
+            var style = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 17 };
+            if (AwaitingChoice)
+            {
+                for (int i = 0; i < scene.Choices.Count; i++)
+                    if (GUI.Button(new Rect(x + 24f, y + 44f + 69f * i, width - 48f, 60f),
+                        $"{i + 1}. {scene.Choices[i].Label}", new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 15 }))
+                        Choose(i);
+            }
+            else
+            {
+                GUI.Label(new Rect(x + 28f, y + 44f, width - 56f, 148f), line.Text, style);
+                string label = answer == null && (lineIndex + 1 < lines.Count || scene.Choices.Count > 0)
+                    ? "Weiter" : "Gespräch beenden";
+                if (GUI.Button(new Rect(x + width - 219f, y + 204f, 192f, 38f), label)) Next();
+            }
+
+            if (scene != null && GUI.Button(new Rect(x + 25f, y + 204f, 164f, 38f), "Unterbrechen"))
+                Close(false);
+            GUI.matrix = previous;
+        }
+    }
+}

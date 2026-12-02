@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Aetherfall.Core;
 using Aetherfall.Player;
+using Aetherfall.UI;
 using UnityEngine;
 
 namespace Aetherfall.Campaign
@@ -10,6 +11,8 @@ namespace Aetherfall.Campaign
     {
         public static CampaignDirector Instance { get; private set; }
         internal CampaignCatalog Catalog { get; private set; }
+        internal CampaignDialogues Dialogues { get; private set; }
+        private CampaignConversation conversation;
         internal CampaignMission TrackedMission { get; private set; }
         internal CampaignObjective Objective { get; private set; }
         internal CampaignObjectiveRuntime SceneObjective { get; private set; }
@@ -21,6 +24,8 @@ namespace Aetherfall.Campaign
         {
             Instance = this;
             Catalog = catalog;
+            Dialogues = CampaignDialogues.Load(catalog);
+            conversation = gameObject.AddComponent<CampaignConversation>();
             var progress = Save.missionProgress;
             progress.RemoveAll(entry => entry == null || string.IsNullOrEmpty(entry.id) ||
                 !Catalog.ById.ContainsKey(entry.id));
@@ -96,9 +101,19 @@ namespace Aetherfall.Campaign
                 GameManager.Instance.ShowStoryBanner(TrackedMission.Briefing, 12f);
         }
 
-        internal void FinishObjective(CampaignObjectiveRuntime source)
+        internal string ReadDecision(string flag) => Save.storyDecisions.Find(decision => decision.id == flag)?.value;
+
+        internal void BeginConversation(CampaignObjectiveRuntime source, DialogueScene scene)
+        {
+            if (source == SceneObjective)
+                conversation.Begin(scene, ReadDecision, answer => FinishObjective(source, answer));
+        }
+
+        internal void FinishObjective(CampaignObjectiveRuntime source, DialogueChoice answer = null)
         {
             if (source != SceneObjective || TrackedMission == null || !GameManager.Instance.HasStarted) return;
+            if (answer != null && ReadDecision(answer.Flag) == null)
+                Save.storyDecisions.Add(new StoryDecision { id = answer.Flag, value = answer.Value });
             CampaignMission mission = TrackedMission;
             CampaignObjective objective = Objective;
             MissionProgress progress = Save.missionProgress.Find(item => item.id == mission.Id);
@@ -152,6 +167,7 @@ namespace Aetherfall.Campaign
             };
             foreach (var voice in voices)
                 if (IsComplete(Catalog.ById[voice.Key])) yield return voice.Value;
+            foreach (string ending in Dialogues.Epilogue(ReadDecision)) yield return ending;
         }
 
         internal ChapterLandmark GetLandmark(CampaignSite site) => landmarks[site];

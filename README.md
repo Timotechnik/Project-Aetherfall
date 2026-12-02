@@ -63,6 +63,15 @@ ergeben sich aus Hauptmissionen oder früheren Nebenhandlungen. Einige ändern
 die Stimmen im Epilog. Nach Abschluss der Hauptgeschichte bleiben offene
 Nebenmissionen zugänglich.
 
+Schlüsselgespräche mit Lyra, Nera, Selin, Yara, Meret, Bo, Imani, Mara und
+Vex sind als Dialogszenen spielbar. Die Antwortoptionen erscheinen am
+Bildschirm und lassen sich per Maus, Touch oder den Tasten 1 und 2 wählen.
+Mit E oder Enter zum nächsten Satz und mit Esc das Gespräch unterbrechen.
+Entscheidungen werden beim Abschließen des Gesprächs mit dem Missionsstand
+gespeichert. Spätere Figuren reagieren darauf. Der Epilog und das Datapad
+halten die Folgen fest. Bereits abgeschlossene Ziele erhalten bei älteren
+Spielständen keine rückwirkend gewählten Antworten.
+
 Die fünf Kapitelhöhepunkte haben eigene Anlagen mit sichtbaren Zustandsänderungen:
 das Ebbewerk mit Gegengewicht und Hubtor, den Lastaufzug am Glasfall,
 den zivilen Versorgungszug, den Stimmhof mit drei getrennten Freigaben

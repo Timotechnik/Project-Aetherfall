@@ -1,0 +1,36 @@
+D|H25|1|Lyra
+L|Lyra|Kaelen, die unabhängigen Leitungen melden sich. Hafen, Brüche und Werk beantworten den Ruf einzeln.
+L|Kaelen|Kannst du mir den Rückweg freihalten, wenn die Anlage den Hauptaufzug schließt?
+L|Lyra|Sobald der Ankerhof eine zivile Freigabe erhält. Die Delegation hält den Schalter, bis auch der letzte Mensch zurückkommt.
+D|H26|5|Lyra
+L|Lyra|Die Anker sind frei. Die Familien fragen, wohin wir sie bringen. Der Atemgarten ist ruhiger, die Notstation kann zuerst medizinische Hilfe geben.
+L|Kaelen|Nicht jeder, der draußen ist, will sofort Publikum sehen.
+C|rueckkehr|station|Erst zur stillen medizinischen Aufnahme bringen.|Lyra|Ich bitte Imani, jeden Besuch einzeln abzusprechen. Die Familien bekommen trotzdem eine Nachricht, noch bevor die Station ihre Türen schließt.
+C|rueckkehr|garten|Direkt zum geschützten Treffpunkt am Atemgarten bringen.|Lyra|Dann geht das Sanitätsteam mit. Die zurückgekehrten Menschen entscheiden am Gartentor selbst, wen sie zuerst sehen wollen.
+D|H27|1|Vex
+L|Vex|Du trägst die Ausweise von Menschen, die nie an einem Systemschalter gestanden haben. Könntest du denen sagen, wann sie ihr Licht verlieren?
+L|Kaelen|Ja. Ich kann sie fragen, bevor ich schalte. Deine Garde hat genau das versucht, ehe du sie zurückgelassen hast.
+R|garde|rat|Vex|Ich hörte die Anhörung über das alte Relais. Zwei von ihnen lasen meinen vollständigen Befehl vor.
+R|garde|aufseher|Vex|Die Aufseher haben nicht jedes Zeugnis veröffentlicht. Trotzdem weiß ich, was sie unter Eid gehört haben.
+L|Vex|Der Archon wird dich nicht zuerst fragen. Er kennt nur Signale und Folgen. Vielleicht hörst du endlich, wie still so ein Raum klingt.
+D|H29|5|Lyra
+L|Lyra|Die Kernsteuerung antwortet nicht mehr. Die Aufnahmen sind da. Der Rat kann sie gemeinsam sichern oder jede Gemeinde für die eigenen Stimmen zuständig machen.
+L|Kaelen|Beides braucht Zustimmung der Menschen, die man damals für die Versuche benutzt hat.
+C|stimmen|gemeinsam|Ein gemeinsames Archiv mit Zustimmung der Betroffenen anlegen.|Lyra|Die Siedlungen erhalten eine identische Lesefassung. Private Nachrichten bleiben gesperrt, bis ihre Sprecher sie freigeben.
+C|stimmen|lokal|Jede Gemeinde soll die eigenen Zeugnisse verwalten.|Lyra|Dann führen wir nur einen Index gemeinsam. Wer eine Aufnahme hören will, spricht mit denjenigen, die sie selbst verwalten.
+D|H30|4|Mara
+L|Mara|Fünf Leitungen melden eigene Versorgung. Die alten Pumpen nehmen keinen Befehl der Direktion mehr an.
+L|Kaelen|Dann gehört das erste Wort am Morgen denen, die auf dem Weg am längsten stillgehalten werden mussten.
+R|rueckkehr|station|Imani|Die Stillstation ließ die Geretteten ausruhen. Heute sind einige zum ersten Mal aus eigener Entscheidung hier.
+R|rueckkehr|garten|Lyra|Die Familien und das Sanitätsteam standen gemeinsam am Gartentor. Die Geretteten haben selbst entschieden, wen sie zuerst sehen wollten.
+R|stimmen|gemeinsam|Mara|Das neue Archiv schickt seine erste Lesefassung an alle fünf Gemeinden. Die privaten Nachrichten bleiben hinter ihren eigenen Schlüsseln.
+R|stimmen|lokal|Mara|Jede Gemeinde hat die eigenen Aufnahmen zurück. Der gemeinsame Registereintrag verlinkt nur auf die Stellen, die einer Anfrage zugestimmt haben.
+L|Kaelen|Kein zentraler Befehl heute. Lasst uns anfangen, indem jede Gemeinde ihre eigene Antwort spricht.
+D|N56|2|Selin
+L|Selin|Wir haben im Hafen eine anonyme Frage gestellt. Jetzt führt die Frau, die wir suchten, das Gespräch an fünf Sendern selbst.
+L|Kaelen|Hat sie ihren Namen freigegeben?
+L|Selin|Sie hat ihn als letztes Wort gewählt. Davor will sie die Namen der Menschen nennen, die ihre Frage weitergegeben haben.
+Z|rueckkehr|station|Imani empfängt die ehemaligen Anker nach ihrem ersten selbst gewählten freien Tag am Atemgarten.
+Z|rueckkehr|garten|Die Angehörigen halten die Gartentore offen. Wer wiederkommt, wählt selbst den Zeitpunkt und den ersten Besuch.
+Z|stimmen|gemeinsam|Ein gemeinsam verwaltetes Archiv sendet die freigegebenen Zeugnisse. Private Nachrichten bleiben bei den Betroffenen.
+Z|stimmen|lokal|Die fünf Gemeinden verwalten ihre eigenen Zeugnisse und führen nur die freigegebenen Fundstellen zusammen.
