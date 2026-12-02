@@ -63,6 +63,39 @@ namespace Aetherfall.Campaign
             });
             var signal = Box("Nachtsignal am Fensterhaus", 10, 4.77f, 2.8f, 2.9f, 0.32f, 0.35f, Brass);
             TintAfter(signal, "N11", Brass, Sea);
+
+            // Harbor facade & interior accents
+            for (int i = -1; i <= 1; i += 2)
+            {
+                // Wall cornice trim - Verteilerhaus
+                Box("Verteilerhaus Gesims", -10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Steel);
+                // Wall cornice trim - Fensterhaus
+                Box("Fensterhaus Gesims", 10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Steel);
+            }
+            // Ceiling beams Verteilerhaus
+            for (int i = 0; i < 3; i++)
+                Box("Verteilerhaus Deckenbalken", -10, 3.95f, 5 - 3f + i * 3f, 9.5f, 0.12f, 0.18f, Steel);
+            // Ceiling beams Fensterhaus
+            for (int i = 0; i < 3; i++)
+                Box("Fensterhaus Deckenbalken", 10, 3.95f, 5 - 3f + i * 3f, 9.5f, 0.12f, 0.18f, Steel);
+            // Mooring cleats on pier edges
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Box("Pollerklaue", i * 4f + 0.6f, 0.85f, 13.2f, 0.35f, 0.25f, 0.35f, Brass);
+                Box("Pollerklaue", i * 4f - 0.6f, 0.85f, 13.2f, 0.35f, 0.25f, 0.35f, Brass);
+            }
+            // Crates near Verteilerhaus entrance (not blocking)
+            Box("Hafen Kiste", -13.5f, 0.85f, 2f, 0.7f, 0.7f, 0.7f, Clay);
+            Box("Hafen Kiste", -13.5f, 1.55f, 2f, 0.7f, 0.7f, 0.7f, Clay);
+            Box("Hafen Fass", -14.2f, 0.9f, 3.5f, 0.5f, 0.8f, 0.5f, Brass);
+            // Lanterns on Verteilerhaus exterior corners
+            var lanternL = Cylinder("Verteilerhaus Laterne L", -14.9f, 2.8f, 0.2f, 0.18f, 0.6f, 0.18f, Brass);
+            var lanternR = Cylinder("Verteilerhaus Laterne R", -5.1f, 2.8f, 0.2f, 0.18f, 0.6f, 0.18f, Brass);
+            lanternL.GetComponent<Renderer>().material.color = Brass;
+            lanternR.GetComponent<Renderer>().material.color = Brass;
+            // Non-shadow casting point lights on lanterns
+            AddPointLight(lanternL.transform.position + Vector3.up * 0.4f, new Color(1f, 0.85f, 0.5f), 3f, 0.6f);
+            AddPointLight(lanternR.transform.position + Vector3.up * 0.4f, new Color(1f, 0.85f, 0.5f), 3f, 0.6f);
         }
 
         private void Crystal()
@@ -78,6 +111,38 @@ namespace Aetherfall.Campaign
             Cylinder("Leer gehaltener Seilkorb", 0, 1.26f, 10.1f, 2.4f, 0.56f, 2.4f, Brass);
             var cart = Box("Rückgabe der Pflegebatterie", 12.8f, 1.12f, 7.5f, 1.7f, 0.75f, 1.2f, Pale);
             ShowAfter(cart, "N20");
+
+            // Crystal facade & interior accents
+            for (int i = -1; i <= 1; i += 2)
+            {
+                // Wall cornice trim - Lesefenster
+                Box("Lesefenster Gesims", -10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Violet);
+                // Wall cornice trim - Ladehalle
+                Box("Ladehalle Gesims", 10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Steel);
+            }
+            // Ceiling crystal ribs - Lesefenster
+            for (int i = 0; i < 4; i++)
+                Box("Lesefenster Kristallrippe", -10, 3.95f, 5 - 3.5f + i * 2.3f, 0.15f, 0.25f, 9.5f, Violet);
+            // Ceiling beams - Ladehalle
+            for (int i = 0; i < 3; i++)
+                Box("Ladehalle Deckenbalken", 10, 3.95f, 5 - 3f + i * 3f, 9.5f, 0.12f, 0.18f, Steel);
+            // Crystal display shelves on Lesefenster side walls (interior, not blocking entrance)
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Box("Lesefenster Regal", -10 + i * 4.5f, 1.3f, 5 + 3.5f, 0.25f, 1.8f, 1.2f, Violet);
+                Box("Lesefenster Regal", -10 + i * 4.5f, 2.6f, 5 + 3.5f, 0.25f, 1.0f, 1.2f, Violet);
+            }
+            // Crystal sample pedestals near Lesefenster entrance
+            Cylinder("Kristallsockel", -11.5f, 0.9f, 0.5f, 0.35f, 0.6f, 0.35f, Sea);
+            Cylinder("Kristallsockel", -8.5f, 0.9f, 0.5f, 0.35f, 0.6f, 0.35f, Violet);
+            // Lanterns on Lesefenster exterior
+            var crystalLanternL = Cylinder("Lesefenster Laterne L", -14.9f, 2.8f, 0.2f, 0.15f, 0.55f, 0.15f, Violet);
+            var crystalLanternR = Cylinder("Lesefenster Laterne R", -5.1f, 2.8f, 0.2f, 0.15f, 0.55f, 0.15f, Violet);
+            AddPointLight(crystalLanternL.transform.position + Vector3.up * 0.35f, new Color(0.7f, 0.5f, 1f), 2.5f, 0.5f);
+            AddPointLight(crystalLanternR.transform.position + Vector3.up * 0.35f, new Color(0.7f, 0.5f, 1f), 2.5f, 0.5f);
+            // Ladehalle wall-mounted cable guides
+            for (int i = -1; i <= 1; i += 2)
+                Box("Ladehalle Kabelrinne", 10 + i * 4.88f, 1.8f, 5 + 2f, 0.12f, 0.15f, 6f, Brass);
         }
 
         private void Factory()
@@ -93,6 +158,41 @@ namespace Aetherfall.Campaign
             TintAfter(old, "H16", Brass, Steel);
             var light = Cylinder("Wärmeraumlampe", -10, 3.35f, 5, 1f, 0.24f, 1f, Steel);
             TintAfter(light, "N30", Steel, Brass);
+
+            // Factory facade & interior accents
+            for (int i = -1; i <= 1; i += 2)
+            {
+                // Wall cornice trim - Wärmeraum
+                Box("Wärmeraum Gesims", -10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Clay);
+                // Wall cornice trim - Leitstand
+                Box("Leitstand Gesims", 10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Steel);
+            }
+            // Exposed pipe runs along Wärmeraum ceiling
+            for (int i = 0; i < 4; i++)
+                Cylinder("Wärmeraum Rohr", -10, 3.9f, 5 - 3.5f + i * 2.3f, 0.12f, 0.12f, 9.5f, Brass);
+            // Exposed pipe runs along Leitstand ceiling
+            for (int i = 0; i < 4; i++)
+                Cylinder("Leitstand Rohr", 10, 3.9f, 5 - 3.5f + i * 2.3f, 0.12f, 0.12f, 9.5f, Steel);
+            // Valve clusters on Wärmeraum side walls (interior, not blocking)
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Box("Wärmeraum Ventilblock", -10 + i * 4.5f, 1.5f, 5 + 4f, 0.4f, 0.6f, 0.4f, Brass);
+                Box("Wärmeraum Ventilblock", -10 + i * 4.5f, 2.3f, 5 + 4f, 0.4f, 0.6f, 0.4f, Brass);
+            }
+            // Pressure gauges on Leitstand walls
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Cylinder("Leitstand Manometer", 10 + i * 4.5f, 1.8f, 5 + 3.5f, 0.25f, 0.25f, 0.15f, Brass);
+                Cylinder("Leitstand Manometer", 10 + i * 4.5f, 2.5f, 5 + 3.5f, 0.25f, 0.25f, 0.15f, Brass);
+            }
+            // Industrial lanterns on Wärmeraum exterior
+            var factoryLanternL = Cylinder("Wärmeraum Laterne L", -14.9f, 2.8f, 0.2f, 0.18f, 0.5f, 0.18f, Brass);
+            var factoryLanternR = Cylinder("Wärmeraum Laterne R", -5.1f, 2.8f, 0.2f, 0.18f, 0.5f, 0.18f, Brass);
+            AddPointLight(factoryLanternL.transform.position + Vector3.up * 0.3f, new Color(1f, 0.7f, 0.4f), 3f, 0.7f);
+            AddPointLight(factoryLanternR.transform.position + Vector3.up * 0.3f, new Color(1f, 0.7f, 0.4f), 3f, 0.7f);
+            // Cable trays on Leitstand exterior
+            for (int i = -1; i <= 1; i += 2)
+                Box("Leitstand Kabelrinne", 10 + i * 4.88f, 1.6f, 5 + 2f, 0.15f, 0.12f, 6f, Steel);
         }
 
         private void UpperCity()
@@ -114,6 +214,44 @@ namespace Aetherfall.Campaign
             });
             var lantern = Box("Anzeige für den Wohnkreis", 10, 3.44f, 8.9f, 3.2f, 0.44f, 0.22f, Steel);
             TintAfter(lantern, "H22", Steel, Green);
+
+            // UpperCity facade & interior accents
+            for (int i = -1; i <= 1; i += 2)
+            {
+                // Wall cornice trim - Anhörung
+                Box("Anhörung Gesims", -10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Pale);
+                // Wall cornice trim - Wohnstromwarte
+                Box("Wohnstromwarte Gesims", 10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Sea);
+            }
+            // Decorative ceiling moldings - Anhörung
+            for (int i = 0; i < 3; i++)
+                Box("Anhörung Stuckleiste", -10, 3.95f, 5 - 3f + i * 3f, 9.5f, 0.1f, 0.15f, Pale);
+            // Decorative ceiling moldings - Wohnstromwarte
+            for (int i = 0; i < 3; i++)
+                Box("Wohnstromwarte Stuckleiste", 10, 3.95f, 5 - 3f + i * 3f, 9.5f, 0.1f, 0.15f, Sea);
+            // Wall sconces on Anhörung interior walls (not blocking entrance)
+            for (int i = -1; i <= 1; i += 2)
+            {
+                var sconce = Cylinder("Anhörung Wandleuchte", -10 + i * 4.5f, 2.2f, 5 + 3.8f, 0.18f, 0.35f, 0.18f, Brass);
+                AddPointLight(sconce.transform.position + Vector3.forward * 0.2f, new Color(1f, 0.9f, 0.7f), 2.5f, 0.4f);
+            }
+            // Wall sconces on Wohnstromwarte interior walls
+            for (int i = -1; i <= 1; i += 2)
+            {
+                var sconce = Cylinder("Wohnstromwarte Wandleuchte", 10 + i * 4.5f, 2.2f, 5 + 3.8f, 0.18f, 0.35f, 0.18f, Sea);
+                AddPointLight(sconce.transform.position + Vector3.forward * 0.2f, new Color(0.6f, 0.85f, 1f), 2.5f, 0.4f);
+            }
+            // Decorative planters near Gartenlauben (not blocking paths)
+            for (int i = 0; i < 4; i++)
+            {
+                Box("Gartenlaube Blumenkasten", -6f + i * 4f, 0.9f, -7.5f - 2.8f, 0.45f, 0.4f, 0.4f, Clay);
+                Cylinder("Gartenlaube Pflanze", -6f + i * 4f, 1.4f, -7.5f - 2.8f, 0.3f, 0.6f, 0.3f, Green);
+            }
+            // Elegant lanterns on Anhörung exterior
+            var upperLanternL = Cylinder("Anhörung Laterne L", -14.9f, 2.8f, 0.2f, 0.15f, 0.5f, 0.15f, Brass);
+            var upperLanternR = Cylinder("Anhörung Laterne R", -5.1f, 2.8f, 0.2f, 0.15f, 0.5f, 0.15f, Brass);
+            AddPointLight(upperLanternL.transform.position + Vector3.up * 0.3f, new Color(1f, 0.95f, 0.8f), 2.5f, 0.5f);
+            AddPointLight(upperLanternR.transform.position + Vector3.up * 0.3f, new Color(1f, 0.95f, 0.8f), 2.5f, 0.5f);
         }
 
         private void Garden()
@@ -134,6 +272,43 @@ namespace Aetherfall.Campaign
             var copies = Box("Regal mit gemeinsamen Lesefassungen", -12.6f, 1.7f, 7.6f, 0.82f, 2.15f, 2f, Steel);
             changes.Add(campaign => copies.SetActive(campaign.IsMissionComplete("H30") &&
                 campaign.ReadDecision("stimmen") == "gemeinsam"));
+
+            // Garden facade & interior accents
+            for (int i = -1; i <= 1; i += 2)
+            {
+                // Wall cornice trim - Lesebank
+                Box("Lesebank Gesims", -10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Steel);
+                // Wall cornice trim - Saatgutlager
+                Box("Saatgutlager Gesims", 10 + i * 4.88f, 3.85f, 5, 0.32f, 0.18f, 10.6f, Clay);
+            }
+            // Wooden ceiling beams - Lesebank
+            for (int i = 0; i < 3; i++)
+                Box("Lesebank Deckenbalken", -10, 3.95f, 5 - 3f + i * 3f, 9.5f, 0.15f, 0.2f, Clay);
+            // Wooden ceiling beams - Saatgutlager
+            for (int i = 0; i < 3; i++)
+                Box("Saatgutlager Deckenbalken", 10, 3.95f, 5 - 3f + i * 3f, 9.5f, 0.15f, 0.2f, Clay);
+            // Trellis on Lesebank side walls (interior, not blocking entrance)
+            for (int i = -1; i <= 1; i += 2)
+            {
+                for (int v = 0; v < 3; v++)
+                    Box("Lesebank Spalier", -10 + i * 4.5f, 1.2f + v * 0.9f, 5 + 4.2f, 0.08f, 0.7f, 0.08f, Clay);
+                for (int h = 0; h < 4; h++)
+                    Box("Lesebank Spalier", -10 + i * 4.5f - 1.2f + h * 0.8f, 1.2f, 5 + 4.2f, 0.08f, 0.08f, 2.5f, Clay);
+            }
+            // Seed storage shelves in Saatgutlager (interior walls)
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Box("Saatgutlager Regal", 10 + i * 4.5f, 1.3f, 5 + 3.5f, 0.3f, 1.6f, 1.5f, Clay);
+                Box("Saatgutlager Regal", 10 + i * 4.5f, 2.5f, 5 + 3.5f, 0.3f, 1.0f, 1.5f, Clay);
+            }
+            // Garden lanterns on Lesebank exterior (warm green tint)
+            var gardenLanternL = Cylinder("Lesebank Laterne L", -14.9f, 2.8f, 0.2f, 0.15f, 0.5f, 0.15f, Green);
+            var gardenLanternR = Cylinder("Lesebank Laterne R", -5.1f, 2.8f, 0.2f, 0.15f, 0.5f, 0.15f, Green);
+            AddPointLight(gardenLanternL.transform.position + Vector3.up * 0.3f, new Color(0.5f, 0.9f, 0.5f), 2.5f, 0.4f);
+            AddPointLight(gardenLanternR.transform.position + Vector3.up * 0.3f, new Color(0.5f, 0.9f, 0.5f), 2.5f, 0.4f);
+            // Saatgutlager exterior tool hooks
+            for (int i = -1; i <= 1; i += 2)
+                Box("Saatgutlager Werkzeughaken", 10 + i * 4.88f, 1.5f, 5 + 2f, 0.12f, 0.12f, 0.4f, Steel);
         }
 
         private void Room(string name, float x, float z, Color wall, Color roof, string opensAfter = null)
@@ -152,6 +327,23 @@ namespace Aetherfall.Campaign
                 var door = Box(name + " Sperrtür", x, 1.99f, z - 4.9f, 3.58f, 2.78f, 0.32f, Brass);
                 changes.Add(campaign => door.SetActive(!campaign.IsMissionComplete(opensAfter)));
             }
+
+            // Interior decorative accents - baseboard trim along walls (not blocking entrance)
+            for (int i = -1; i <= 1; i += 2)
+            {
+                // Baseboard on side walls
+                Box(name + " Sockelleiste", x + i * 4.88f, 0.72f, z, 0.32f, 0.12f, 10, wall);
+                // Chair rail on side walls
+                Box(name + " Stuhlleiste", x + i * 4.88f, 1.45f, z, 0.32f, 0.08f, 10, wall);
+            }
+            // Baseboard on back wall
+            Box(name + " Rückwand Sockel", x, 0.72f, z + 4.9f, 10, 0.12f, 0.35f, wall);
+            // Chair rail on back wall
+            Box(name + " Rückwand Stuhlleiste", x, 1.45f, z + 4.9f, 10, 0.08f, 0.35f, wall);
+            // Crown molding under ceiling (interior)
+            for (int i = -1; i <= 1; i += 2)
+                Box(name + " Kranzleiste", x + i * 4.88f, 3.85f, z, 0.32f, 0.15f, 10.3f, roof);
+            Box(name + " Rückwand Kranzleiste", x, 3.85f, z + 4.9f, 10.3f, 0.15f, 0.35f, roof);
         }
 
         private void Table(string title, float x, float z, Color color) =>
@@ -177,6 +369,20 @@ namespace Aetherfall.Campaign
             var item = WorldGenerator.Primitive(type, name, center + new Vector3(x, y, z), new Vector3(w, h, l), color);
             item.transform.SetParent(root, true);
             return item;
+        }
+
+        private void AddPointLight(Vector3 position, Color color, float range, float intensity)
+        {
+            var lightObj = new GameObject("PointLight");
+            lightObj.transform.position = position;
+            lightObj.transform.SetParent(root, true);
+            var light = lightObj.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = color;
+            light.range = range;
+            light.intensity = intensity;
+            light.shadows = LightShadows.None;
+            light.renderMode = LightRenderMode.Auto;
         }
     }
 }
