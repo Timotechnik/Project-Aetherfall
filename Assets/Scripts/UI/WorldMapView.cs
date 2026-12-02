@@ -61,13 +61,21 @@ namespace Aetherfall.UI
                 var place=visible[i];
                 Vector2 pos=Point(place.Site.Position);
                 bool target=objective?.Site==place.Site;
-                GUI.color=target?Color.yellow:place==selected?Color.white:WorldAtlas.Palette[place.Site.Chapter-1];
-                float size=chapter==0?13:19;
+                GUI.color=target?Color.yellow:place==selected?Color.white:place.IsOutpost?Color.Lerp(WorldAtlas.Palette[place.Site.Chapter-1],Color.white,.4f):WorldAtlas.Palette[place.Site.Chapter-1];
+                float size=chapter==0?(place.IsOutpost?9:13):19;
                 string label=chapter==0?"":(i+1).ToString();
                 if(GUI.Button(new Rect(pos.x-size/2,pos.y-size/2,size,size),label))
                 {selected=place;detailScroll=Vector2.zero;}
                 GUI.color=old;
             }
+            var archives=FieldArchiveWorld.Instance;
+            if(archives)
+                foreach(var entry in archives.Entries)
+                    if(archives.Found(entry)&&(chapter==0||chapter==entry.Chapter)&&Inside(entry.Position))
+                    {
+                        Vector2 p=Point(entry.Position);
+                        Fill(new Rect(p.x-2,p.y-2,4,4),new Color(.25f,.9f,1f));
+                    }
             if(director.SceneObjective&&Inside(director.SceneObjective.Marker))
             {
                 Vector2 p=Point(director.SceneObjective.Marker);
@@ -82,7 +90,7 @@ namespace Aetherfall.UI
             float hundred=100f*scale;
             Line(new Vector2(map.x+10,map.yMax-10),new Vector2(map.x+10+hundred,map.yMax-10),Color.white,2);
             GUI.Label(new Rect(map.x+10,map.yMax-32,80,22),"100 m");
-            GUI.Label(new Rect(x,y+266,440,24),"Weiß: Kaelen · Gelb: Ziel · Grün: zivile Siedlung");
+            GUI.Label(new Rect(x,y+266,440,24),"Weiß: Spieler · Gelb: Ziel · Grün: Siedlung · Cyan: Fund");
             Rect panel=new Rect(x+452,y+34,215,230);
             GUI.Box(panel,"Ortsverzeichnis");
             placeScroll=GUI.BeginScrollView(new Rect(panel.x+7,panel.y+25,201,88),placeScroll,
@@ -90,7 +98,7 @@ namespace Aetherfall.UI
             for(int i=0;i<visible.Length;i++)
             {
                 var place=visible[i];
-                string prefix=chapter==0?Regions[place.Site.Chapter]+" · ":(i+1)+". ";
+                string prefix=(chapter==0?Regions[place.Site.Chapter]+" · ":(i+1)+". ")+(place.IsOutpost?"Außen · ":"");
                 if(GUI.Toggle(new Rect(0,i*27,179,25),selected==place,prefix+place.Site.Name,GUI.skin.button)&&selected!=place)
                 {selected=place;detailScroll=Vector2.zero;}
             }

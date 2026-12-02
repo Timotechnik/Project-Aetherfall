@@ -58,7 +58,7 @@ def campaign_content():
             require(key in sites, f"{name}:{line}: unbekannter Zielort")
             current["objectives"].append((kind, key))
             objectives.append((current["id"], kind))
-    require(len(sites) == 45 and len(quests) == 86, "Falsche Anzahl an Orten oder Missionen")
+    require(len(sites) == 70 and len(quests) == 86, "Falsche Anzahl an Orten oder Missionen")
     require(all(counts[item, "M"] == 6 and counts[item, "N"] == (12 if item == 1 else 11)
                 for item in range(1, 6)), "Falsche Kapitelverteilung")
     require(minutes == 2100, "Das redaktionelle Zeitbudget beträgt nicht 2.100 Minuten")
@@ -205,6 +205,31 @@ def world_atlas(sites):
     return len(profiles), len(edges)
 
 
+def field_archives(sites, quests):
+    records, positions, counts = set(), [], Counter()
+    for line in (RESOURCES / "FieldArchives.txt").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = line.split("|")
+        require(len(row) == 8 and row[0] == "D" and all(row), "Ungültiges Feldarchiv")
+        chapter, x, z = int(row[2]), float(row[3]), float(row[4])
+        require(row[1] not in records and 1 <= chapter <= 5, "Doppelte Archiv-ID")
+        require(-1150 < x < 1250 and -850 < z < 950, "Feldarchiv außerhalb der Welt")
+        require(all(math.hypot(x-a, z-b) >= 30 for a,b in positions), "Feldarchive überlappen")
+        require(any(k[0] == chapter and v[0] == row[7] for k,v in sites.items()), "Unbekannter Archivhinweis")
+        records.add(row[1])
+        positions.append((x,z))
+        counts[chapter] += 1
+    require(counts == Counter({i: 6 for i in range(1,6)}), "Feldarchive nicht vollständig")
+    outskirts = {k for k in sites if int(k[1]) >= 9}
+    require(len(outskirts) == 25, "Außenorte fehlen")
+    used = {k for q in quests.values() if q["kind"] == "N" for _,k in q["objectives"] if k in outskirts}
+    require(used == outskirts, "Außenort ohne Nebenmissionsziel")
+    require(not any(k in outskirts for q in quests.values() if q["kind"] == "M" for _,k in q["objectives"]),
+            "Hauptmission wurde unerwartet verlegt")
+    return len(records)
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -218,6 +243,8 @@ def main():
     investigations = investigation_content(quests)
     settlements, visits = settlement_content(quests, sites, choices)
     places, routes = world_atlas(sites)
+    archives = field_archives(sites, quests)
+    print(f'{archives} versteckte Feldarchive')
     manual_export_only()
     print(f'{places} Atlasorte, {routes} verbundene Routen')
     print(f"{len(quests)} Missionen, {objectives} Teilziele, {len(sites)} Missionsorte")

@@ -14,12 +14,12 @@ namespace Aetherfall.Campaign
         };
 
         public static bool IsInside(Vector3 point) =>
-            point.x > -545f && point.x < 625f && point.z > -275f && point.z < 625f && point.y >= 0.5f && point.y < 90f;
+            point.x > WorldAtlas.MinX && point.x < WorldAtlas.MaxX && point.z > WorldAtlas.MinZ && point.z < WorldAtlas.MaxZ && point.y >= 0.5f && point.y < 90f;
 
         public static void Build(CampaignCatalog catalog)
         {
-            WorldGenerator.Primitive(PrimitiveType.Cube, "Verbindungsland Sektor 09", new Vector3(40, -0.5f, 175),
-                new Vector3(1174, 1.98f, 904), new Color(0.24f, 0.26f, 0.27f));
+            WorldGenerator.Primitive(PrimitiveType.Cube, "Verbindungsland Sektor 09", new Vector3((WorldAtlas.MinX+WorldAtlas.MaxX)/2f, -0.5f, (WorldAtlas.MinZ+WorldAtlas.MaxZ)/2f),
+                new Vector3(WorldAtlas.MaxX-WorldAtlas.MinX+4f, 1.98f, WorldAtlas.MaxZ-WorldAtlas.MinZ+4f), new Color(0.24f, 0.26f, 0.27f));
 
             WorldAtlas.Build(catalog);
             var specializedSites = new HashSet<CampaignSite>();
@@ -38,10 +38,51 @@ namespace Aetherfall.Campaign
 
                 AddStructure(root.transform, PrimitiveType.Cube, "Vorplatz", center + Vector3.down * 0.85f,
                     new Vector3(35f, 0.8f, 37f), color * 0.7f);
-                BuildLandmark(root.transform, site, color);
+                var profile=WorldAtlas.Current.Places.Find(p=>p.Site==site);
+                if(profile.IsOutpost) BuildOutpost(root.transform,site,profile.Style,color);
+                else BuildLandmark(root.transform, site, color);
 
                 AddStructure(root.transform, PrimitiveType.Cylinder, "Weglicht", center + new Vector3(-16f, 1f, 13f),
                     new Vector3(0.6f, 1.4f, 0.6f), color * 1.6f);
+            }
+        }
+
+        private static void BuildOutpost(Transform parent, CampaignSite site, string style, Color tint)
+        {
+            Vector3 p=site.Position;
+            void Box(string n,float x,float y,float z,float w,float h,float d,Color c) =>
+                AddStructure(parent,PrimitiveType.Cube,n,p+new Vector3(x,y,z),new Vector3(w,h,d),c);
+            void Cylinder(string n,float x,float y,float z,float w,float h,Color c) =>
+                AddStructure(parent,PrimitiveType.Cylinder,n,p+new Vector3(x,y,z),new Vector3(w,h,w),c);
+            Color steel=Color.Lerp(tint,new Color(.22f,.24f,.25f),.5f);
+            // Back and side structures only: objective cargo, waves and escort paths use the central apron.
+            Box("Rückwand",0,2.4f,-23,34,4.8f,1,steel);
+            switch(style)
+            {
+                case "Dock": case "Wreck":
+                    for(int i=0;i<4;i++)Cylinder("Festmacher",-15+i*10,1.4f,-21,1.2f,1.4f,tint);
+                    Box("Rumpf- oder Stegträger",0,4.8f,-23,28,.8f,6,tint);break;
+                case "Pump": case "Factory":
+                    for(int i=0;i<3;i++){Cylinder("Prozesstank",-12+i*12,4.8f,-25,6,4.5f,tint);Cylinder("Entlüfter",-12+i*12,11,-25,1.2f,2.2f,steel);}
+                    Box("Sammelrohr",0,6,-21,32,1,1,tint*1.3f);break;
+                case "Tower":
+                    Box("Signalgerüst",0,12,-26,5,24,5,steel);
+                    Cylinder("Antennenring",0,24,-26,9,.35f,tint*1.3f);break;
+                case "Bridge": case "Gate":
+                    for(int i=-1;i<=1;i+=2)Box("Tragstütze",i*13,6,-23,2,12,3,steel);
+                    Box("Traverse",0,12,-23,28,1.3f,3,tint);break;
+                case "Crystal":
+                    for(int i=0;i<5;i++){var r=WorldGenerator.Primitive(PrimitiveType.Cube,"Glasader",p+new Vector3(-14+i*7,4+i%2,-25),new Vector3(2,8+i%2*4,2),tint*1.2f);r.transform.rotation=Quaternion.Euler(6*i,17*i,12*(i-2));r.transform.SetParent(parent,true);}
+                    break;
+                case "Rail":
+                    for(int i=0;i<3;i++)Box("Abgestellter Wagen",-12+i*12,2,-25,10,3.8f,5,tint);
+                    Box("Gleisrest",0,.0f,-21,34,.15f,.4f,steel);break;
+                case "Garden": case "Market":
+                    for(int i=0;i<3;i++){Box("Standpfosten",-12+i*12,2,-23,.6f,4,.6f,steel);Box("Wetterdach",-12+i*12,4,-23,8,.35f,6,tint);}
+                    break;
+                default:
+                    for(int i=0;i<3;i++){Box("Archiv- oder Schutzkabine",-12+i*12,2.4f,-26,9,4.5f,6,steel);Box("Fensterband",-12+i*12,3,-22.9f,6,1,.15f,tint*1.4f);}
+                    break;
             }
         }
 

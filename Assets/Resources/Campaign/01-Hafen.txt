@@ -8,6 +8,11 @@ L|5|Fährbecken|-250|-145
 L|6|Schleuse Neun|-385|-90
 L|7|Siedlung Kaimauer|-350|88
 L|8|Ebbewerk an der Landrinne|-442|-176
+L|9|Salzspeicher West|-600|-330
+L|10|Versunkene Rettungsrampe|-220|-480
+L|11|Außenpegel Schlickland|-820|-120
+L|12|Funkwarte West|-590|145
+L|13|Kahnwerft am Salzrand|-840|-440
 M|H01|Der stille Absturz|45||Das Notsignal des Konvois lockte Kaelen in einen Sturm, der auf keiner Karte verzeichnet war.|Lyra erkennt den Funkcode auf dem Flugschreiber. Das Signal kam aus einem als stillgelegt gemeldeten Pumpwerk.
 T|0|Nimm Lyras Notruf am Wrack entgegen.|Lyra: Wenn jemand den Flugschreiber zerstören wollte, bleibt uns nur das, was du jetzt herausholst.
 K|0|Zieh die versiegelte Flugschreiberkiste mit dem Kinetik-Handschuh zur Bergungsplattform.|Über der letzten Kursmarke steht ein zweiter, absichtlich gesetzter Zielpunkt.
@@ -46,39 +51,39 @@ D|6|Halte die Sperrmannschaft auf, während der Korridor gesichert wird.|Die Fun
 T|2|Verabschiede dich von Lyra am mobilen Sender.|Lyra bleibt in Reichweite, aber Antworten auf die Listen warten in den Brüchen.
 N|N01|Salz auf dem Brot|24|H01|Bäckerin Asra hortet kein Mehl. Sie versteckt es vor der Feuchte in einer alten Spundwand.|Der Markt kann wieder backen. Asra spendet die erste Ladung dem Lazarett.
 T|3|Höre Asras Geschichte von der letzten Brotschicht.|Asra: Seit der Evakuierung schmeckt hier sogar der Staub nach Salz.
-K|1|Hol die gewachste Mehlkiste von der überfluteten Rampe.|Unter der Plane liegt auch eine Zeichnung der alten Gemeinschaftsküche.
+K|9|Hol die gewachste Mehlkiste von der überfluteten Rampe.|Unter der Plane liegt auch eine Zeichnung der alten Gemeinschaftsküche.
 T|3|Bringe Asra die Kiste und die Zeichnung.|Asra lädt die Familien zur ersten offenen Backschicht ein.
 N|N02|Ein Mantel im Kanal|24|H01|Ein gefundener Mantel zwingt Nera, über den verschwundenen Pumpenwärter zu sprechen.|Die Witwe erfährt, dass er noch nach Evakuierungsbeginn Menschen aus dem Kanal holte.
-S|0|Untersuche die eingeschriebene Personalnummer am Mantel.|Die Nummer gehört zum Pumpenwärter Ivo.
+S|10|Untersuche die eingeschriebene Personalnummer am Mantel.|Die Nummer gehört zum Pumpenwärter Ivo.
 S|1|Lies Ivos letzte Schleusenmeldung aus.|Der Mann meldete freie Fahrt für einen zweiten Rettungskahn.
 T|7|Gib die Meldung bei seiner Familie ab.|Sie behalten den Mantel und geben Kaelen die Karte der Rettungsstege.
 N|N03|Kaltes Bett|13|H02|Im Feldlazarett fehlt eine Wärmezelle für die Nachtschicht.|Die mobile Intensivliege kann im Hafen bleiben.
-R|1|Kalibriere den Spannungsregler der Ersatzzelle.|Die Zelle stabilisiert sich auf dem Sollwert des Lazaretts.
+R|9|Kalibriere den Spannungsregler der Ersatzzelle.|Die Zelle stabilisiert sich auf dem Sollwert des Lazaretts.
 T|7|Melde Nera die reparierte Stromversorgung.|Die nächste Fähre muss keine Schwerverletzten mitnehmen.
 N|N04|Das Husten der Rohre|13|H02|Rohre schlagen zu einer Uhrzeit, zu der kein Trinkwasser fließen sollte.|Der Lärm kommt vom verbotenen Nebenabfluss. Nera dokumentiert den privaten Verbrauch.
 S|1|Lies die Uhrzeit des letzten Druckschlags aus.|Das Signal fällt genau auf den Schichtwechsel der Helioswache.
-R|6|Schalte den Wartungsabfluss auf den öffentlichen Zähler.|Von jetzt an taucht jeder fremde Verbrauch in der Bilanz auf.
+R|11|Schalte den Wartungsabfluss auf den öffentlichen Zähler.|Von jetzt an taucht jeder fremde Verbrauch in der Bilanz auf.
 N|N05|Licht für die Namen|13|H03|Selin will den Angehörigen eine Möglichkeit geben, Namen ohne Überwachung einzutragen.|Die Gedenkliste bleibt bei den Familien und wird zur Quelle für spätere Nachforschungen.
 T|3|Frage Selin, welche Namen sie verschlüsseln will.|Die Kinder sollen selbst über ihre Geschichten verfügen können.
-R|2|Richte den lokalen Kanal am Gedenkterminal ein.|Die Namen bleiben auch nach dem Ende der Netzverbindung lesbar.
+R|12|Richte den lokalen Kanal am Gedenkterminal ein.|Die Namen bleiben auch nach dem Ende der Netzverbindung lesbar.
 N|N06|Der Bootsbrief|13|H03|Ein Steuermann verkauft sein Boot, obwohl es gerade wieder fahrtüchtig ist.|Das Boot bleibt als Genossenschaftsfähre im Hafen.
-S|5|Vergleiche Bootsregister und Verkaufsurkunde.|Der vermeintliche Käufer ist eine Briefkastenfirma von Helios.
+S|13|Vergleiche Bootsregister und Verkaufsurkunde.|Der vermeintliche Käufer ist eine Briefkastenfirma von Helios.
 T|3|Überzeuge die Marktvertretung, den Bootsbrief zu übernehmen.|Die Anteile gehen an die Menschen der Nachtschicht.
 N|N07|Sprechstunde für einen Geist|13|H04|Eine Krankenschwester wird jeden Abend auf einem stillgelegten Funkkanal gerufen.|Die Stimme ist eine alte Fernleitung zu einem verschütteten Sanitätsposten.
-R|4|Stimme den Empfänger auf den zweiten Träger ab.|Der angebliche Geist beantwortet eine Rückfrage live.
+R|12|Stimme den Empfänger auf den zweiten Träger ab.|Der angebliche Geist beantwortet eine Rückfrage live.
 T|7|Bring die Verbindung zur Sanitäterin.|Sie beschließt, ihre Gegenstelle künftig beim Namen zu rufen.
 N|N08|Der gelbe Schwimmer|13|H04|Ein gelber Schwimmer markiert einen Beutel, den ein Kind ins Becken werfen musste.|Der Beutel enthält die unverschickten Papiere einer Sackgassenfamilie.
-K|5|Zieh den wasserdichten Beutel auf den Trockendock-Tisch.|Der Beutel ist mit dem Knoten der Fährschicht verschlossen.
+K|10|Zieh den wasserdichten Beutel auf den Trockendock-Tisch.|Der Beutel ist mit dem Knoten der Fährschicht verschlossen.
 T|3|Übergib dem Kind den Beutel in Sichtweite seiner Familie.|Es entscheidet selbst, welches Papier geöffnet wird.
 N|N09|Schlickzeichen|13|H05|In der Rinne erscheinen handgemalte Markierungen, die auf keiner Sperrkarte stehen.|Die Zeichen stammen von den Hafenleuten und markieren tragfähigen Boden.
-S|6|Halte die Abfolge der Markierungen fest.|Die alten Poller gehören zu einem eigenen Leitsystem.
+S|11|Halte die Abfolge der Markierungen fest.|Die alten Poller gehören zu einem eigenen Leitsystem.
 T|4|Korrigiere mit Oren die öffentlichen Karten.|Kleine Boote können die Strecke künftig ohne Helioslotsen fahren.
 N|N10|Kleine Reserve|13|H05|Jemand stiehlt Treibstoff, aber alle Buggyfahrer decken die Tat.|Die Reserve gehört einer freiwilligen Rettungsrotation und wird offen verbucht.
 T|3|Frag nach der unbeschrifteten Versorgungsmarke.|Die Fahrer nennen zum ersten Mal ihren eigentlichen Einsatzzweck.
-K|0|Bringe den Reservekanister auf den Markierungsplatz der Nachtschicht.|Ein Protokoll am Platz regelt die Übergabe fair.
+K|13|Bringe den Reservekanister auf den Markierungsplatz der Nachtschicht.|Ein Protokoll am Platz regelt die Übergabe fair.
 N|N11|Abend an der Kaimauer|13|H06|Nera sucht eine Stelle, von der aus die Kinder den Himmel ohne Warnlicht sehen können.|Auf dem Dach der Kaimauer wird im Epilog ein gemeinsames Nachtfenster geöffnet.
 D|7|Halte den Zugang zum Dach gegen eine letzte Patrouille.|Die Patrouille zieht ab, als die Siedlung geschlossen erscheint.
 T|7|Hole die Kinderwache zum Dachaufgang.|Die Wache schaltet ihr eigenes Licht selbst aus.
 N|N12|Ein offener Kanal|13|N05|Die Namen vom Gedenkterminal benötigen einen dauerhaften Rückkanal in die Brüche.|Angehörige können später direkt aus den Brüchen Antwort erhalten.
-R|2|Stelle das alte Funkpult auf wechselseitige Nachrichten um.|Jede Meldung erhält jetzt eine Rückadresse.
+R|12|Stelle das alte Funkpult auf wechselseitige Nachrichten um.|Jede Meldung erhält jetzt eine Rückadresse.
 T|3|Lass Selin die erste öffentliche Nachricht sprechen.|Sie liest keinen Namen vor, bevor die jeweilige Familie zustimmt.

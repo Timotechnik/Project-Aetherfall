@@ -13,6 +13,7 @@ namespace Aetherfall.UI
         private readonly WorldMapView worldMap = new WorldMapView();
         public bool IsOpen { get; private set; }
         private int selectedTab;
+        private bool fieldLore;
         private Vector2 scrollPosition;
 
         private void Update()
@@ -44,7 +45,7 @@ namespace Aetherfall.UI
             if (GUI.Button(new Rect(x + 540, y + 35, 155, 32), "Schließen")) Toggle();
             if (GUI.Button(new Rect(x + 25, y + 35, 152, 32), "Werkbank")) selectedTab = 0;
             if (GUI.Button(new Rect(x + 188, y + 35, 153, 32),
-                $"Lore ({state.collectedLogIds.Count}/{StoryData.LoreEntries.Length})")) selectedTab = 1;
+                $"Lore ({state.collectedLogIds.Count+state.fieldArchiveIds.Count}/{StoryData.LoreEntries.Length+30})")) selectedTab = 1;
             if (GUI.Button(new Rect(x + 341, y + 35, 90, 32), "Sektoren")) selectedTab = 2;
 
             if (GUI.Button(new Rect(x + 438, y + 35, 95, 32), "Missionen")) selectedTab = 3;
@@ -108,8 +109,37 @@ namespace Aetherfall.UI
 
         private void DrawLore(float x, float y, SaveData state)
         {
-            if (state.collectedLogIds.Count == 0)
-                GUI.Label(new Rect(x + 25, y + 87, 665, 30), "Noch keine Daten-Logs geborgen.");
+            var archives=FieldArchiveWorld.Instance;
+            if (GUI.Button(new Rect(x+25,y+80,210,32),$"Alte Logs {state.collectedLogIds.Count}/{StoryData.LoreEntries.Length}"))
+            { fieldLore=false;scrollPosition=Vector2.zero; }
+            if (GUI.Button(new Rect(x+246,y+80,245,32),$"Feldarchive {archives?.FoundCount??0}/30"))
+            { fieldLore=true;scrollPosition=Vector2.zero; }
+            if(fieldLore)
+            {
+                if(!archives)return;
+                var textStyle=new GUIStyle(GUI.skin.label){wordWrap=true};
+                var content=new System.Collections.Generic.List<string>();
+                foreach(var e in archives.Entries)
+                    if(archives.Found(e))content.Add(e.Title+" · "+e.Hint+"\n"+e.Body);
+                if(content.Count==0)content.Add("Noch kein Feldarchiv gefunden. Achte beim Erkunden abseits der Wege auf schwache Datensignale.");
+                float total=0;
+                foreach(string s in content)total+=textStyle.CalcHeight(new GUIContent(s),610)+12;
+                scrollPosition=GUI.BeginScrollView(new Rect(x+25,y+124,665,272),scrollPosition,new Rect(0,0,635,Mathf.Max(270,total)));
+                float top=0;
+                foreach(string s in content)
+                {
+                    float h=textStyle.CalcHeight(new GUIContent(s),610);
+                    GUI.Label(new Rect(8,top,610,h),s,textStyle);
+                    top+=h+12;
+                }
+                GUI.EndScrollView();
+                return;
+            }
+            if(state.collectedLogIds.Count==0)
+            {
+                GUI.Label(new Rect(x+25,y+124,665,30),"Noch keine Daten-Logs geborgen.");
+                return;
+            }
             scrollPosition = GUI.BeginScrollView(new Rect(x + 25, y + 124, 665, 272), scrollPosition,
                 new Rect(0, 0, 635, Mathf.Max(270, state.collectedLogIds.Count * 64)));
             var style = new GUIStyle(GUI.skin.label) { wordWrap = true };

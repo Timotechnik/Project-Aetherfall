@@ -95,6 +95,8 @@ namespace Aetherfall.UI
             if (glove && glove.IsHoldingObject)
                 GUI.Label(new Rect(width - 235, 79, 220, 20), "Handschuh hält ein Objekt");
 
+            if (FieldArchiveWorld.Instance && FieldArchiveWorld.Instance.SignalNearby)
+                GUI.Box(new Rect(width - 245, 111, 230, 29), "Schwaches Datensignal in der Nähe");
             GUI.Label(new Rect(width / 2f - 4f, height / 2f - 10f, 18, 20), "+");
             if (!string.IsNullOrEmpty(game.ActiveBannerText))
             {

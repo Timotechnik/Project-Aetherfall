@@ -14,6 +14,7 @@ namespace Aetherfall.Campaign
             internal CampaignSite Site;
             internal string Style;
             internal string Description;
+            internal bool IsOutpost;
         }
         internal sealed class Route
         {
@@ -24,7 +25,7 @@ namespace Aetherfall.Campaign
         internal readonly List<Route> Routes = new List<Route>();
         internal IReadOnlyList<SettlementDefinition> Settlements { get; private set; }
         internal Texture2D MapTexture { get; private set; }
-        internal const float MinX = -545f, MaxX = 625f, MinZ = -275f, MaxZ = 625f;
+        internal const float MinX = -1150f, MaxX = 1250f, MinZ = -850f, MaxZ = 950f;
         internal static readonly Color[] Palette = {
             new Color(.26f,.63f,.65f), new Color(.66f,.43f,.85f),
             new Color(.78f,.51f,.28f), new Color(.44f,.67f,.83f),
@@ -47,7 +48,7 @@ namespace Aetherfall.Campaign
                     var site = catalog.Sites.Single(s => s.Chapter == chapter && s.Name == f[3]);
                     if (!styles.Contains(f[4]) || string.IsNullOrWhiteSpace(f[5]) ||
                         result.Places.Any(p => p.Site == site)) throw new FormatException("Ungültiges Ortsprofil " + f[3]);
-                    var p = new Place { Site = site, Style = f[4], Description = f[5] };
+                    var p = new Place { Site = site, Style = f[4], Description = f[5], IsOutpost = int.Parse(f[2],CultureInfo.InvariantCulture)>=9 };
                     places.Add(f[1] + "/" + f[2], p);
                     result.Places.Add(p);
                 }
@@ -134,7 +135,7 @@ namespace Aetherfall.Campaign
             foreach(var town in Settlements)
                 clearance=Mathf.Min(clearance,Mathf.Clamp01((Vector2.Distance(p,new Vector2(town.Center.x,town.Center.z))-42f)/28f));
             foreach (var route in Routes)
-                clearance = Mathf.Min(clearance,Mathf.Clamp01((DistanceToRoute(p,route)-18f)/28f));
+                clearance = Mathf.Min(clearance,Mathf.Clamp01((DistanceToRoute(p,route)-26f)/34f));
             float n = Mathf.PerlinNoise((x+1200f)*.017f,(z+1200f)*.017f);
             float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
             float[] heights = { 7f,25f,11f,17f,15f };
@@ -142,8 +143,9 @@ namespace Aetherfall.Campaign
         }
         private void BuildRelief(Transform parent)
         {
-            // 10 m mesh, fixed topology, no random global state. Skip all-flat faces.
-            const int nx=117, nz=90;
+            // 15 m mesh, fixed topology, no random global state. Skip all-flat faces.
+            const int nx=160, nz=120;
+            const float grid=15f;
             var vertices = new List<Vector3>((nx+1)*(nz+1));
             var colors = new List<Color>(vertices.Capacity);
             var heights = new List<float>(vertices.Capacity);
@@ -151,7 +153,7 @@ namespace Aetherfall.Campaign
             var mapPixels = new Color[vertices.Capacity];
             for (int z=0;z<=nz;z++) for (int x=0;x<=nx;x++)
             {
-                float wx=MinX+x*10f,wz=MinZ+z*10f;
+                float wx=MinX+x*grid,wz=MinZ+z*grid;
                 float h=Relief(wx,wz,out Color color,out int zone);
                 vertices.Add(new Vector3(wx,.49f+h,wz)); colors.Add(color); heights.Add(h);zones.Add(zone);
                 float contour = h > .5f && h % 4f < .7f ? .82f : 1f;

@@ -8,6 +8,11 @@ L|5|Ankerhof|355|245
 L|6|Ratssender|530|220
 L|7|Atemgarten|560|25
 L|8|Überladungskammer am Auslass|544|140
+L|9|Ziviler Außenstollen|820|105
+L|10|Ankerregister Ost|1100|110
+L|11|Kalte Wacht|1060|380
+L|12|Kühlwasser-Feldstation|1050|-70
+L|13|Freier Sendeposten|790|-90
 M|H25|Unter der schwarzen Wand|45|H24|Die drei Stimmen öffnen den Monolithen. Der Aufzug dahinter akzeptiert jedoch nur einen Weg zum Kern.|Die Helfer erhalten einen unabhängigen Rückweg, bevor Kaelen tiefer vorgeht.
 T|0|Triff die Delegation am Fundament.|Lyra: Jede Freigabe wurde nur geliehen. Die Leute erwarten, dass wir ihnen einen Ausgang zurückgeben.
 S|3|Prüfe, wie der alte Zugang zu den Versorgungsgängen führt.|Die Karte führt zu einem separaten Rettungsstollen.
@@ -45,35 +50,35 @@ E|5|Begleite den letzten Anker auf dem freigehaltenen Rückweg.|Zum ersten Mal s
 S|6|Prüfe die Bestätigung aller fünf Verbindungen.|Das Netz meldet fünf unabhängige Stimmen auf einem geteilten Kanal.
 T|7|Höre die Bilanz der Gemeinden im Atemgarten.|Die ausgeführten Nebenaufträge bestimmen, wer hier eine zusätzliche Bilanz abgibt.
 N|N46|Nicht aus Stahl|13|H25|Ein Bauplan sieht vor, einen Stollen mit altem Eisen zu schließen, obwohl dahinter Menschen wohnen.|Der Stollen bleibt als ziviler Durchlass erhalten.
-S|3|Prüfe den eingezeichneten vermeintlichen Leerraum.|Auf der Gegenseite gibt es frische Fußspuren.
+S|9|Prüfe den eingezeichneten vermeintlichen Leerraum.|Auf der Gegenseite gibt es frische Fußspuren.
 R|5|Gib die Sperre an den zivilen Sicherheitskreis zurück.|Der Durchlass darf nur beidseitig geschlossen werden.
 N|N47|Der doppelte Name|13|H25|Zwei Anker tragen dieselbe registrierte Nummer. Einer soll bei der Rettung als überzählig gelten.|Beide Anker erhalten eigene offene Datensätze.
-S|5|Entziffere die zweite Signatur auf der Ankerliste.|Die Doppelnummer wurde nach einer Zuteilung von Helios vergeben.
+S|10|Entziffere die zweite Signatur auf der Ankerliste.|Die Doppelnummer wurde nach einer Zuteilung von Helios vergeben.
 T|6|Lege dem Rat beide Namen vor.|Die Retter benutzen keinen Namen, den die Betroffenen nicht bestätigen.
 N|N48|Das letzte Bett|13|H26|Der jüngste gerettete Anker möchte seine erste Nacht außerhalb des Lagers verbringen.|Eine Familie nimmt ihn auf und behält Verbindung zur Sanitätsstation.
-E|5|Geh mit dem Jungen bis zum hellen Ausgang.|Er entscheidet selbst, wann er die Hand von der Stütze nimmt.
+E|9|Geh mit dem Jungen bis zum hellen Ausgang.|Er entscheidet selbst, wann er die Hand von der Stütze nimmt.
 T|7|Übergib den Notkanal an die Familie.|Der Rückweg zur Station bleibt offen, auch wenn er ihn nicht braucht.
 N|N49|Briefe aus der Halterung|13|H26|Gerettete Anker fragen nach den Nachrichten, die man während der Versuche bei ihnen fand.|Die Nachrichten werden einzeln und nach Zustimmung zurückgegeben.
-K|5|Berge eine druckversiegelte Briefkassette.|Die Kassette enthält Briefe, die der Archon nie gelesen hat.
+K|10|Berge eine druckversiegelte Briefkassette.|Die Kassette enthält Briefe, die der Archon nie gelesen hat.
 T|6|Übergib die Kassette dem gewählten Vertrauensrat.|Die Öffnung findet ohne Direktionsprotokoll statt.
 N|N50|An der kalten Kante|13|H27|Die zurückgebliebene Garde hält die äußere Leitung und wartet auf Vex' Antwort.|Die Garde gibt die Leitung frei und kann das Feld unter Aufsicht verlassen.
-D|4|Halte die Auslasskante gegen den ferngesteuerten Sicherungstrupp.|Die Garde erkennt, dass der Schließbefehl ihre eigene Stellung opfert.
+D|11|Halte die Auslasskante gegen den ferngesteuerten Sicherungstrupp.|Die Garde erkennt, dass der Schließbefehl ihre eigene Stellung opfert.
 T|5|Lass die Wache ihren eigenen Abzug aushandeln.|Die Wache übergibt den Handregler ohne Gegenleistung.
 N|N51|Der Takt der Überladung|13|H27|Messreihen aus den Siedlungen verraten, wann ein sicheres Fenster zur Abschaltung entsteht.|Der Rat erhält ein verlässliches Warnsignal für die Überladung.
 R|6|Gleiche die empfangenen Messreihen am unabhängigen Sender ab.|Die Spitze liegt genau zwischen zwei Automatikimpulsen.
-S|4|Bestätige das Fenster am lokalen Auslassmesser.|Die Messung bleibt auch im Inselbetrieb gültig.
+S|12|Bestätige das Fenster am lokalen Auslassmesser.|Die Messung bleibt auch im Inselbetrieb gültig.
 N|N52|Was im Wasser bleibt|13|H28|Im Kühlring liegen Proben aus dem Hafen. Nera will wissen, was von der Direktion beigemischt wurde.|Die Proben bleiben als Beweis erhalten und der Hafen erhält die Messergebnisse.
-K|2|Berge den Probenzylinder aus der Auffangrinne.|Die Beschriftung stimmt mit Neras erster Filterprobe überein.
+K|12|Berge den Probenzylinder aus der Auffangrinne.|Die Beschriftung stimmt mit Neras erster Filterprobe überein.
 T|6|Übermittle Nera den unveränderten Befund.|Sie veröffentlicht die Messreihe unter den Namen ihrer Wassermeister.
 N|N53|Zweiter Verriegelungsbolzen|13|H28|Eine Überlaufsperre des Auslassfelds arbeitet nur noch mit einem Bolzen.|Die Reserveleitung bleibt auch nach der Überladung dicht.
-S|4|Bestimme die Last am verbliebenen Bolzen.|Das Gewicht verdoppelt sich, wenn der vierte Stab sitzt.
+S|11|Bestimme die Last am verbliebenen Bolzen.|Das Gewicht verdoppelt sich, wenn der vierte Stab sitzt.
 R|2|Synchronisiere den Hilfssteller mit dem Hauptkreis.|Beide Endlagen werden am Auslass bestätigt.
 N|N54|Stimmen nach dem Kern|13|H29|Ein Teil der Ankeraufnahmen enthält private Nachrichten, ein anderer Teil öffentliches Zeugnis.|Die Betroffenen entscheiden gemeinsam über ihre Freigabe.
-S|3|Trenne die Indexspuren des Nebenregisters.|Nicht jede Stimme wurde für denselben Zweck aufgenommen.
+S|13|Trenne die Indexspuren des Nebenregisters.|Nicht jede Stimme wurde für denselben Zweck aufgenommen.
 T|6|Übergebe das Register den gewählten Ankervertretern.|Sie veröffentlichen das Zeugnis und behalten ihre privaten Aufnahmen.
 N|N55|Der Atemgarten|13|H30|Nach dem Abschalten suchen Helfer einen Ort, an dem die letzten Ankommenden niemandem Bericht erstatten müssen.|Der Garten wird ein gemeinsamer Ankunftsort. Sein Wasser kommt vom Hafen.
 K|7|Ziehe die verschlossene Pflanzkiste zum freien Beet.|In der Kiste liegen Samen aus allen Siedlungen.
 T|7|Lass die frühere Ankergruppe den ersten Pflanzplan wählen.|Ihr Plan lässt ein leeres Beet für Menschen, die noch unterwegs sind.
 N|N56|Ein Platz für Antworten|13|N45,H30|Die Rückkehrerin aus dem Hafen will ihre Aussage in den Gemeinden selbst hörbar machen.|Das Zeugnis schließt den Bogen von Selins Hafenliste bis zum Ratssender.
-S|6|Kopiere die Aufzeichnung für alle fünf Sender.|Das Verfahren lässt Änderungen nur mit Zustimmung der Sprecherin zu.
+S|13|Kopiere die Aufzeichnung für alle fünf Sender.|Das Verfahren lässt Änderungen nur mit Zustimmung der Sprecherin zu.
 T|7|Höre ihre Antwort im Atemgarten.|Sie nennt sich beim Namen und zählt zuerst die Menschen auf, die sie nach Hause begleitet haben.

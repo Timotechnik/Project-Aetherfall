@@ -43,6 +43,31 @@ P|5|5|Ankerhof|Lab|Niedrige Wartungskabinen stehen neben den hohen Netzknoten.
 P|5|6|Ratssender|Tower|Ein weithin sichtbares Antennenfeld verbindet die fünf Gemeinden.
 P|5|7|Atemgarten|Garden|Offene Beete und Windschutzrahmen bilden eine zivile Zuflucht.
 P|5|8|Überladungskammer am Auslass|Core|Fünf Leitungsarme führen zur isolierten Abschaltanlage.
+P|1|9|Salzspeicher West|Bunker|Verlassene Vorratskammern hinter der alten Spundwand.
+P|1|10|Versunkene Rettungsrampe|Dock|Ein trockengefallener Außenkai mit Resten der letzten Rettungsfahrt.
+P|1|11|Außenpegel Schlickland|Pump|Abgelegener Handpegel und Wartungsabfluss außerhalb der Sperrkarte.
+P|1|12|Funkwarte West|Tower|Ein unabhängiger Außenempfänger und ein ziviles Gedenkterminal.
+P|1|13|Kahnwerft am Salzrand|Wreck|Aufgebockte Boote und ein ehemaliger Rettungstreibstoffplatz.
+P|2|9|Splitterfeld Süd|Crystal|Ein aufgegebenes Probefeld mit scharfkantigen Glasadern.
+P|2|10|Windenstation Sieben|Bridge|Der Handwindenstand liegt hinter der letzten Frachttrasse.
+P|2|11|Spiegelantenne Ost|Tower|Die isolierte Richtantenne empfängt schwache Antworten aus dem Bruch.
+P|2|12|Ausweichlabor am Glasgrat|Lab|Ein abseits liegendes Archiv und dessen ungesendete Entwürfe.
+P|2|13|Pflegepfad Nord|Gate|Ein niedriger Durchlass verbindet den Pflegestützpunkt mit dem Lastnetz.
+P|3|9|Alte Gießerei|Factory|Ein stillgelegtes Schmelzwerk mit Schichtzeichen und Namensplatten.
+P|3|10|Handaufzug am Westwall|Tower|Ein mechanischer Aufzug und ein verdeckter Zwischenposten.
+P|3|11|Filterkolonie Nord|Market|Kleine Ausgabewerkstätten, medizinische Vorräte und Wärmeleitungen.
+P|3|12|Bahnhof der Rückkehr|Rail|Ein ziviler Haltepunkt jenseits der alten Rangiergrenze.
+P|3|13|Druckerei der Nachtschicht|Lab|Ein verlassenes Druckhaus bewahrt die ungekürzten Schichtberichte.
+P|4|9|Glasdach-Außenhof|Garden|Ein entlegener Messgarten mit stillgelegten Probepulten.
+P|4|10|Windschutzstation|Bridge|Ein hoher Windschutzrahmen an einer ehemaligen Versorgungsstrecke.
+P|4|11|Wohnring Nordost|Market|Ein abgelegener Wohnblock mit eigener Nachtlast und altem Passbüro.
+P|4|12|Sternwarte am Nordgrat|Tower|Ein freier Sichtpunkt und ein ungestörter Messkanal über der Stadt.
+P|4|13|Nebenarchiv am Nordtor|Lab|Ein ziviler Nebenweg mit Archivregalen und einer ehemaligen Wachstelle.
+P|5|9|Ziviler Außenstollen|Bunker|Ein Wartungsdurchlass und ein zweiter heller Rettungsausgang.
+P|5|10|Ankerregister Ost|Lab|Eine ausgelagerte Registratur mit versiegelten persönlichen Kassetten.
+P|5|11|Kalte Wacht|Gate|Die letzte äußere Wachstellung an der getrennten Auslassleitung.
+P|5|12|Kühlwasser-Feldstation|Pump|Ein entfernter Probensammler und ein unabhängiger Messstand.
+P|5|13|Freier Sendeposten|Tower|Ein Ausweichregister und ziviler Sender für die freigegebenen Aussagen.
 R|1|0|1|1
 R|1|1|1|2
 R|1|1|1|4
@@ -109,3 +134,53 @@ R|3|8|4|7
 R|4|6|5|5
 R|4|8|5|3
 R|2|5|5|7
+R|1|1|1|9
+R|1|5|1|10
+R|1|6|1|11
+R|1|7|1|12
+R|1|8|1|13
+R|2|2|2|9
+R|2|8|2|10
+R|2|5|2|11
+R|2|8|2|12
+R|2|7|2|13
+R|3|2|3|9
+R|3|7|3|10
+R|3|8|3|11
+R|3|4|3|12
+R|3|4|3|13
+R|4|7|4|9
+R|4|3|4|10
+R|4|4|4|11
+R|4|5|4|12
+R|4|6|4|13
+R|5|7|5|9
+R|5|6|5|10
+R|5|6|5|11
+R|5|4|5|12
+R|5|7|5|13
+R|1|9|1|10
+R|1|10|1|11
+R|1|11|1|12
+R|1|12|1|13
+R|2|9|2|10
+R|2|10|2|11
+R|2|11|2|12
+R|2|12|2|13
+R|3|9|3|10
+R|3|10|3|11
+R|3|11|3|12
+R|3|12|3|13
+R|4|9|4|10
+R|4|10|4|11
+R|4|11|4|12
+R|4|12|4|13
+R|5|9|5|10
+R|5|10|5|11
+R|5|11|5|12
+R|5|12|5|13
+R|1|10|2|9
+R|1|12|3|9
+R|3|13|4|9
+R|4|13|5|11
+R|2|13|5|13

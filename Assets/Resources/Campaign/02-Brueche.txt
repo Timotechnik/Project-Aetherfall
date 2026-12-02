@@ -8,6 +8,11 @@ L|5|Tiefenlift|520|-55
 L|6|Quellgang|285|5
 L|7|Resonanzsenke|425|25
 L|8|Lastaufzug am Glasfall|540|-160
+L|9|Splitterfeld Süd|260|-430
+L|10|Windenstation Sieben|620|-500
+L|11|Spiegelantenne Ost|860|-270
+L|12|Ausweichlabor am Glasgrat|940|-620
+L|13|Pflegepfad Nord|650|-80
 M|H07|Die Stadt am Seil|45|H06|Splittergrund lebt über einer Anomalie. Ortskundige kennen den Frachthafen, verweigern Helios jedoch jeden Wegweiser.|Die Siedlung bietet Hilfe an, nachdem ihre Versorgung unabhängig ist.
 T|1|Lerne Vorarbeiterin Yara an der Lastwinde kennen.|Yara: Hier vertraut man Menschen, die etwas abfangen, statt es fallen zu lassen.
 K|0|Berge den abgerissenen Ballast auf die Wägeplattform.|Der Ballast hält die südliche Strecke gerade.
@@ -45,35 +50,35 @@ D|4|Stoppe die Wache am Übergabepunkt.|Der Begleittrupp kann den Korridor nicht
 E|3|Führe den Kurier der Brüche über den Laststeg.|Der Kurier trägt eine unverschlüsselte Kopie für die Arbeitervertretung.
 T|1|Bestätige die Übergabe mit Yara und Meret.|Sie bleiben, um Rückkehrer aufzunehmen, und senden Kaelen weiter.
 N|N13|Schwerer als Glas|13|H07|Yaras Sohn sammelt Glasproben, ohne ihre Strahlung zu prüfen.|Aus den Proben entsteht ein sicherer, öffentlich markierter Lehrpfad.
-S|2|Prüfe die Probe mit dem ungewöhnlich hellen Rand.|Die gefährliche Spitze ist nur bei einer bestimmten Frequenz sichtbar.
+S|9|Prüfe die Probe mit dem ungewöhnlich hellen Rand.|Die gefährliche Spitze ist nur bei einer bestimmten Frequenz sichtbar.
 T|1|Hole Yaras Sohn zum sicheren Messstand.|Er lässt Freiwillige künftig nur markierte Proben anfassen.
 N|N14|Die blinde Winde|13|H07|Eine alte Lastwinde läuft ohne Aufsicht. Ihr letzter Führer hört schlechter als früher.|Die Winde bekommt ein fühlbares Warnsignal.
-T|0|Frage den Windenführer, welches Warnlicht er am Griff sieht.|Er erkennt das Vibrieren schneller als den verbauten Summer.
+T|10|Frage den Windenführer, welches Warnlicht er am Griff sieht.|Er erkennt das Vibrieren schneller als den verbauten Summer.
 R|1|Stelle die Warnung auf das mechanische Gegengewicht um.|Die Warnanzeige bleibt auch ohne Strom wirksam.
 N|N15|Knochen im Licht|13|H08|Am Glasrand findet Meret ein persönliches Erinnerungsstück zwischen Laborresten.|Eine Familie erhält einen echten Hinweis auf ihren Vermissten.
-S|2|Entziffere die nachträglich eingravierten Initialen.|Der Ring war vor dem Versuch bereits im Labor.
+S|9|Entziffere die nachträglich eingravierten Initialen.|Der Ring war vor dem Versuch bereits im Labor.
 T|6|Spiele Meret die Aufnahme der Schichtdurchsage vor.|Sie erinnert sich, wer den Ring als Pfand abgab.
 N|N16|Gute Frequenz|13|H08|Die eigene Antenne einer Funkerin fällt seit dem Lichtsturm im Minutentakt aus.|Ein privater Funkkanal überlebt die nächste Störung.
-R|7|Stimme den Nebenkanal auf die stabile Spiegelwelle ab.|Die Quelle der Aussetzer lässt sich von der Antenne wegschalten.
+R|11|Stimme den Nebenkanal auf die stabile Spiegelwelle ab.|Die Quelle der Aussetzer lässt sich von der Antenne wegschalten.
 T|1|Höre mit der Funkerin die ungestörte Antwort.|Sie kann erstmals seit drei Wochen wieder mit ihrem Vater sprechen.
 N|N17|Ein Fenster ohne Zaun|13|H09|Meret will ein altes Laborfenster als öffentliches Archiv nutzen.|Das Archiv kann auch aus der Siedlung eingesehen werden.
-K|3|Bring die zerlegte Archivwanne zum Wandanschluss.|Der alte Anschluss akzeptiert die Kassette ohne Direktionscode.
+K|12|Bring die zerlegte Archivwanne zum Wandanschluss.|Der alte Anschluss akzeptiert die Kassette ohne Direktionscode.
 R|6|Stelle den Leseschlüssel auf freie Einsicht.|Nur Zeugenaussagen mit persönlicher Sperre bleiben geschützt.
 N|N18|Achtzehn Stufen|13|H09|Ein alter Sanitätshelfer kann den oberen Sammelpunkt nicht mehr allein erreichen.|Die Siedlung erhält eine ebene Nebenroute zum Verbandplatz.
-E|6|Begleite den Sanitätshelfer bis knapp hinter die Liftkurve.|Er zeigt, wo man vor Helios ebenerdig zum Lager kam.
+E|13|Begleite den Sanitätshelfer bis knapp hinter die Liftkurve.|Er zeigt, wo man vor Helios ebenerdig zum Lager kam.
 T|1|Melde der Siedlung den Verlauf des Wegs.|Die Freiwilligen bauen keine neue Treppe, sondern öffnen den alten Durchlass.
 N|N19|Nachtdienst der Träger|13|H10|Die Träger wollen wissen, warum ihr Kollege wegen angeblicher Unachtsamkeit entlassen wurde.|Die gefälschte Schichtliste wird beim Rat öffentlich gemacht.
-S|4|Lies den handschriftlichen Schichtwechsel im Trägerbuch.|Der Kollege hatte die Brücke zu jener Stunde schon verlassen.
+S|10|Lies den handschriftlichen Schichtwechsel im Trägerbuch.|Der Kollege hatte die Brücke zu jener Stunde schon verlassen.
 T|5|Bringe das Buch zur unabhängigen Schiedsstelle.|Die Stelle setzt den Fall vor dem Werk auf die Tagesordnung.
 N|N20|Geliehene Zeit|13|H10|Die Ersatzbatterie des Lifts wurde einem Pflegeheim nur geliehen.|Die Batterie wird zurückgegeben und der Lift läuft aus einem separaten Kreis.
 R|5|Schalte den Speicher auf den getrennten Ladepfad um.|Der Lift nimmt keine Ladung mehr aus dem Pflegekreis.
-K|6|Lege die Pflegebatterie auf den Übergabestand.|Ein Bote nimmt sie beim nächsten Versorgungszug mit.
+K|13|Lege die Pflegebatterie auf den Übergabestand.|Ein Bote nimmt sie beim nächsten Versorgungszug mit.
 N|N21|Kurier im Seitenwind|13|H11|Ein Kurier hat eine Aufnahme gerettet, wird aber an seiner alten Jacke erkannt.|Der Kurier kann seine Aussage unter eigenem Namen abgeben.
 D|4|Halte den Trägersteg gegen die Kontrollmannschaft.|Die Mannschaft versucht, die Kuriertasche vom Steg zu stoßen.
-E|4|Führe den Kurier vom Wartepunkt in Sichtweite der Funker.|Er übergibt die Aufnahme außerhalb des Heliosnetzes.
+E|13|Führe den Kurier vom Wartepunkt in Sichtweite der Funker.|Er übergibt die Aufnahme außerhalb des Heliosnetzes.
 N|N22|Der ungesendete Bericht|13|H12|Eine Rohfassung des Laborberichts zeigt, wer die Retter zuerst alarmierte.|Das Siedlungsarchiv dokumentiert den Rettungsversuch.
-S|3|Hole die noch gesperrte Entwurfsfassung.|Die Meldung wurde nicht gelöscht, sondern im Entwurf festgehalten.
+S|12|Hole die noch gesperrte Entwurfsfassung.|Die Meldung wurde nicht gelöscht, sondern im Entwurf festgehalten.
 T|1|Übergebe den Bericht an Merets Archivgruppe.|Sie lässt die ursprüngliche Uhrzeit in der öffentlichen Fassung stehen.
 N|N23|Antwort aus dem Glas|13|N12,H07|Eine Nachricht aus dem Hafen erreicht Splittergrund mit der Frage nach einem einzelnen Passagier.|Eine Hafenfamilie erhält einen Brief und ein Zeichen, das nur sie kennt.
-S|7|Lies die auf der Nebenfrequenz abgelegte Antwort aus.|Der Passagier erinnert sich an die Farbe seines Tassenrands.
+S|11|Lies die auf der Nebenfrequenz abgelegte Antwort aus.|Der Passagier erinnert sich an die Farbe seines Tassenrands.
 T|1|Gib dem Ortssender das Zeichen für die Hafenfamilie.|Die Antwort geht ohne Umweg über ein Heliosbüro zurück.

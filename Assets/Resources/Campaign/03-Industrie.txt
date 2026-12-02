@@ -8,6 +8,11 @@ L|5|Sortierwerk|-80|345
 L|6|Sanitätsdepot|-400|170
 L|7|Kesselbahn|-480|390
 L|8|Ziviler Bahnknoten|-451|511
+L|9|Alte Gießerei|-720|330
+L|10|Handaufzug am Westwall|-950|550
+L|11|Filterkolonie Nord|-610|680
+L|12|Bahnhof der Rückkehr|-310|750
+L|13|Druckerei der Nachtschicht|-90|780
 M|H13|Nachtschicht ohne Ende|45|H12|Der Industrierat lässt die mitgebrachten Beweise nur zu, wenn die Nachtbesatzung sie unabhängig bezeugt.|Die Schicht stimmt für eine Untersuchung und gibt Kaelen Zugang zum Kesselgang.
 T|1|Sprich mit Schichtsprecher Bo an der Einfahrt.|Bo: Solange die Sirene läuft, dürfen die Nachtarbeiter das Werk offiziell nicht verlassen.
 S|5|Lies die ununterbrochene Arbeitszeit vom alten Kontrollgerät ab.|Die angebliche Nachtschicht läuft seit elf Tagen.
@@ -45,35 +50,35 @@ D|0|Sichere die letzte Weiche gegen den Direktionszug.|Der Direktionszug macht k
 X|8|Stelle die Weiche, gib das Signal und begleite den ersten zivilen Versorgungszug bis zum Übergabeposten.|Die Bahnwache übergibt die Vollmachten aller drei Gemeinden. Die zivile Bahnstrecke bleibt offen.
 T|1|Nimm das Mandat des Schichtrates entgegen.|Kaelen soll Stimmen nach oben tragen und mit einer Antwort zurückkehren.
 N|N24|Kreide am Kessel|13|H13|Ein Kreidestrich vermerkt die Namen ausgefallener Schichten.|Die Liste wird von allen Schichten gemeinsam geführt.
-S|2|Übertrage die verblassende Reihe.|Die Liste zählt mehr ausgefallene Menschen als die digitale Bilanz.
+S|9|Übertrage die verblassende Reihe.|Die Liste zählt mehr ausgefallene Menschen als die digitale Bilanz.
 T|1|Lass Bo die Liste beim Rat aushängen.|Die Reihenfolge folgt den tatsächlichen Ausfällen.
 N|N25|Der rote Schlüssel|13|H13|Ein Lehrling trägt den Schlüssel seines verschwundenen Ausbilders.|Der Lehrling erhält offizielle Verantwortung über den Notweg.
 T|5|Frag den Lehrling nach der roten Kerbe.|Sie bezeichnet den Handaufzug, der in keiner Zeichnung steht.
-R|0|Prüfe den Notaufzug am lokalen Steuerkasten.|Der Schlüssel kann bei Netzverlust tatsächlich öffnen.
+R|10|Prüfe den Notaufzug am lokalen Steuerkasten.|Der Schlüssel kann bei Netzverlust tatsächlich öffnen.
 N|N26|Tauschschicht|13|H14|Imani braucht eine Ablösung, damit sie ihre Schwester besuchen kann.|Das Depot richtet eine echte Rotationsliste ein.
 T|6|Erfrage, welche Dienste Imani abgeben kann.|Die Atemmessung muss auch beim Wechsel durchgehend laufen.
-E|1|Führe die eingeteilte Ablösung zum Außendienstbüro.|Die Ablösung kann lernen, ohne selbst zwei Dienste zu übernehmen.
+E|11|Führe die eingeteilte Ablösung zum Außendienstbüro.|Die Ablösung kann lernen, ohne selbst zwei Dienste zu übernehmen.
 N|N27|Pfand für einen Atemzug|13|H14|Ein alternativer Filterhändler hält Gefangenenpfänder ein.|Die Pfänder werden an die Familien zurückgegeben.
-S|5|Sichere die Ausgabeliste des Zwischenhändlers.|Die Artikel sind Personennummern zugeordnet.
+S|11|Sichere die Ausgabeliste des Zwischenhändlers.|Die Artikel sind Personennummern zugeordnet.
 D|5|Schütze die Ausgabewerkstatt, bis der Abtransport sicher ist.|Die Prüfstellen behalten Zugriff auf die Liste.
 N|N28|Für die Wand|13|H15|Eine Schweißerin versteckt handgeschlagene Namensplatten vor der Direktion.|Die Wand wird zum öffentlichen Erinnerungsort.
-K|2|Berge eine zu schwere Plattenkiste zum Montageplatz.|Die Platten tragen auch Namen von Verurteilten.
+K|9|Berge eine zu schwere Plattenkiste zum Montageplatz.|Die Platten tragen auch Namen von Verurteilten.
 T|3|Übergib den Entwurf an das Archiv.|Die Archivgruppe verzichtet auf eine politische Vorauswahl.
 N|N29|Aus erster Hand|13|H15|Merets Zeugnis wurde im Werk in gekürzter Form verteilt.|Die Zeugin bestimmt selbst, welche Fassung verbindlich wird.
-S|3|Vergleiche Kopie und bestätigtes Protokoll.|Die Kürzungen verschweigen die Hilfe einzelner Schichtleiter.
+S|13|Vergleiche Kopie und bestätigtes Protokoll.|Die Kürzungen verschweigen die Hilfe einzelner Schichtleiter.
 T|1|Gib die Originalfassung mit einem Vermerk frei.|Die nächste Ausgabe macht die Eingriffe sichtbar.
 N|N30|Warmer Ziegel|13|H16|Ein Quartier verliert bei der kontrollierten Abschaltung seine tragende Heizleitung.|Die Häuser laufen vorerst am Rückwasser des Depots.
-R|2|Stelle den Wärmetauscher auf Rücklaufbetrieb.|Das Quartier kommt ohne Produktionsdampf aus.
+R|11|Stelle den Wärmetauscher auf Rücklaufbetrieb.|Das Quartier kommt ohne Produktionsdampf aus.
 T|6|Lass Imani die Temperatur am Verteilpunkt bestätigen.|Die stärkste Wärme bleibt bei der Kinderstation.
 N|N31|Gleis ohne Nummer|13|H16|Die Kesselbahn endet an einem unbeschrifteten Seitenast.|Der Ast wird zum öffentlichen Werkstor, nicht zum neuen Sperrgürtel.
-S|7|Lies die Richtung am alten Gleisplan.|Der Seitenast wurde für Arbeiter gebaut, vor der Direktionsbahn.
+S|12|Lies die Richtung am alten Gleisplan.|Der Seitenast wurde für Arbeiter gebaut, vor der Direktionsbahn.
 K|7|Lege das ausrangierte Gleisschild auf den Übergabepunkt.|Der Name der alten Schichtgemeinschaft wird restauriert.
 N|N32|Verlorene Uniform|13|H17|Ein zurückgelassener Gardist bittet um Kleidung, bevor er Zeugnis ablegt.|Bo ermöglicht ihm ein öffentliches Zeugnis ohne Uniform.
-E|4|Begleite den Gardisten zum Zwischenposten.|Er nennt den Fluchtweg von Vex in die Oberstadt.
+E|10|Begleite den Gardisten zum Zwischenposten.|Er nennt den Fluchtweg von Vex in die Oberstadt.
 T|1|Bitte Bo, den Zeugen selbst anzuhören.|Die Öffentlichkeit erhält die Aussage mitsamt der Verantwortung des Zeugen.
 N|N33|Bleibende Rechnung|13|H18|Helios stellt nach Abfahrt des Zugs plötzlich Lösegeld als Fahrpreis in Rechnung.|Der Schichtrat übernimmt die Rechnung und bestreitet die Forderung.
-S|7|Lies den alten zivilen Tarif an der Bahnstation.|Das Ticket wurde schon beim Bau durch alle Schichten finanziert.
+S|12|Lies den alten zivilen Tarif an der Bahnstation.|Das Ticket wurde schon beim Bau durch alle Schichten finanziert.
 T|3|Lege den Tarif dem Ratsarchiv vor.|Der Preis für den ersten Zug bleibt null.
 N|N34|Die erste Rückfahrt|13|N23,H13|Die Rückantwort aus Splittergrund ermöglicht die Rückkehr einer vermissten Arbeiterin.|Die Hafenfamilie bekommt die Nachricht ihrer Ankunft.
-E|7|Begleite die Arbeiterin vom Zug in den gedeckten Wartebereich.|Sie will zunächst mit einer einzigen vertrauten Person sprechen.
+E|12|Begleite die Arbeiterin vom Zug in den gedeckten Wartebereich.|Sie will zunächst mit einer einzigen vertrauten Person sprechen.
 T|1|Schicke ihre Zustimmung an die Funker.|Die Familie wartet am Kai, statt die Bahn zu stürmen.

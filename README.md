@@ -135,3 +135,21 @@ unterstützen die Orientierung; die fünf Siedlungen haben eigene Zufahrten.
 Das Relief hält die separaten Siedlungshöfe, die Missionsflächen und die
 Straßen frei. Zusätzliche Kulissen werden nur an geeigneten Positionen
 außerhalb vorhandener Schauplätze gesetzt.
+
+## Außenbezirke und Erkundung
+
+Sektor 09 wurde auf 2.400 × 1.800 Meter (4,32 km²) vergrößert, ohne die
+Koordinaten der Hauptgeschichte zu verschieben. 54 Teilziele aus 54 Nebenmissionen
+liegen nun an 25 neuen Außenorten, die über eigene Nebenstraßen mit dem
+bestehenden Netz verbunden sind. Insgesamt gibt es 70 Missionsorte und
+116 Atlasrouten sowie fünf Siedlungszufahrten. Die Außenorte besitzen
+zweckbezogene, physische Kulissen und freie Missionsflächen. Das Zeitbudget
+bleibt 35 Stunden; die tatsächliche Dauer muss im Spiel gemessen werden.
+
+30 versteckte Feldarchive (sechs pro Region) liegen abseits der Straßen.
+Innerhalb von 30 m erscheint zu Fuß ein schwacher Signalhinweis; innerhalb
+von 2,2 m wird die Kassette automatisch geborgen. Keine exakte Markierung
+vor dem Fund. Im Datapad unter Lore → Feldarchive stehen die gefundenen
+Texte; danach erscheint ein cyanfarbener Punkt auf der Weltkarte.
+Die Funde werden separat gespeichert, alte Logs und Missionsfortschritt
+bleiben kompatibel. Ein neuer Spielstand setzt die Archive zurück.
