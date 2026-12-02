@@ -1,40 +1,48 @@
 # Project Aetherfall
 
-Unity-2022-LTS-Prototyp nach dem Aetherfall-Code- und CI/CD-Paket. Die Szene
-„Sektor 09“ verbindet Kampagnenstatus, fünf Waffentypen, zwei Gegnertypen,
-Buggy mit Magnetwinde und die Demo-Abfolge Relais → Tresor → Werkbank.
-Die Kampagne mit sechs Akten, die große Hub-Welt, die weiteren Tresore und
-die Produktions-Assets sind im PDF beschrieben und fehlen in diesem Stand.
+First-Person-Sci-Fi-Prototyp mit vier generierten Zonen, sechs Story-Akten,
+fünf Waffentypen, Kinetik-Handschuh, Gegnern und Buggy. Lore-Terminals,
+Tresore und sechs Relais liefern Einträge und Upgrade-Kerne für das Datapad.
+Im sechsten Akt öffnet sich die Begegnung mit dem dreiphasigen Archon-Kern.
+Aetherfall verwendet prozedurale Modelle und Audio. Die Spielzeit hängt vom
+Durchlauf ab.
 
-## Unity
+## Lokal mit Unity starten und bauen
 
-1. Unity 2022.3.62f1 über den Unity Hub installieren. Für lokale Exporte die
-   gewünschten Plattformmodule hinzufügen. Für Android werden auch SDK, NDK
-   und OpenJDK benötigt.
-2. Den Repository-Ordner mit Unity Hub öffnen. In Unity
-   `Assets/Scenes/Main.unity` öffnen und **Play** drücken.
-3. **Aetherfall → 1. Komplette Test-Welt generieren** speichert auf Wunsch
-   die Demo-Objekte zur Bearbeitung direkt in der Szene. Unity fragt vor
-   dem Ersetzen der vorhandenen Szene nach.
+1. Im Unity Hub **2022.3.40f1** installieren und dieses Repository als Projekt öffnen.
+2. **Assets/Scenes/MainWorld.unity** laden und **Play** drücken. Die Szene
+   erzeugt die Welt beim Start.
+3. Für einen lokalen Build **File → Build Settings** öffnen, **Windows x86_64**
+   oder **Android** wählen und **Build** anklicken. Die entsprechenden Module
+   im Unity Hub ergänzen. Android benötigt zusätzlich SDK, NDK und OpenJDK.
+4. Zum Neuanlegen der Startszene steht **Aetherfall → 1. Generate Complete
+   Playable Scene** zur Verfügung. Die eingecheckte Startszene ist bereits
+   unter den Build-Szenen registriert.
 
-**Windows** – WASD oder Pfeiltasten zum Bewegen, Maus zum Umsehen,
-Linksklick zum Schießen, R zum Nachladen, 1–5 zum Waffenwechsel, G für den Kinetik-Handschuh zum Heranziehen von Kisten, E zur
-Interaktion. Im Buggy Shift für Boost, Leertaste zum Bremsen und
-Rechtsklick für die Magnetwinde.
-
-**Android** – Links unten bewegen, auf der freien Fläche wischen zum
-Umsehen. Die Schaltflächen steuern Schießen, Nachladen, Interaktion,
-Waffenwechsel, Handschuh, Boost, Bremse und Winde.
+Unter Windows: WASD/Pfeiltasten bewegen, Maus blickt, Shift sprintet, Leertaste
+springt, Linksklick feuert, R lädt nach, 1–5 oder Mausrad wechseln die Waffe.
+G oder Rechtsklick aktiviert den Handschuh. Linksklick wirft gehaltene
+Objekte. E aktiviert Relais und wechselt zwischen Fahrer- und Fußmodus.
+Im Buggy nutzt Shift den Boost und Rechtsklick die Magnetwinde. Tab öffnet
+das Datapad, Esc pausiert und F5 speichert. Auf Android stehen dafür
+Touch-Schaltflächen bereit.
 
 ## GitHub Actions
 
-Unter **Settings → Secrets and variables → Actions** die Secrets
-`UNITY_LICENSE`, `UNITY_EMAIL` und `UNITY_PASSWORD` für die
-[GameCI-Aktivierung](https://game.ci/docs/github/activation/) anlegen.
-Die Lizenz und Zugangsdaten gehören ausschließlich in die GitHub-Secrets.
+Ein Push auf `main` oder `master` startet den Workflow **Build Project
+Aetherfall (Windows EXE & Android APK)**. Unter **Actions → Run workflow** kann
+er manuell gestartet werden.
 
-Ein Push auf `main` oder **Actions → Build Project Aetherfall → Run workflow**
-prüft die Konfiguration und startet anschließend Windows x64 und Android ARM64.
-Nach einem erfolgreichen Lauf stehen beide Archive unter **Artifacts**.
-Für Windows das gesamte Archiv entpacken und `ProjectAetherfall.exe` aus
-dem entpackten Ordner starten. Android erhält eine Test-APK.
+Für GameCI die [Unity-Aktivierung](https://game.ci/docs/github/activation/)
+einrichten. Unter **Settings → Secrets and variables → Actions** die
+Repository-Secrets `UNITY_LICENSE`, `UNITY_EMAIL` und `UNITY_PASSWORD`
+hinterlegen. Bei fehlenden Secrets stoppt die vorgeschaltete Lizenzprüfung.
+Für einen lokalen Unity-Build genügen die lokal aktivierte Unity-Installation
+und die Plattformmodule.
+
+Nach einem erfolgreichen Lauf stehen folgende **Artifacts** zur Verfügung:
+
+| Artifact | Inhalt |
+| --- | --- |
+| `ProjectAetherfall-Windows` | `ProjectAetherfall.exe` und erforderliche Unity-Laufzeitdateien. Das vollständige Archiv entpacken. |
+| `ProjectAetherfall-Android` | `ProjectAetherfall.apk` für einen ARM64-Testbuild. |

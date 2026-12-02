@@ -11,13 +11,13 @@ PlayerSettings:
   defaultScreenOrientation: 3
   runInBackground: 1
   usePlayerLog: 1
-  bundleVersion: 0.1.0
+  bundleVersion: 1.0.0
   applicationIdentifier:
-    Android: com.projectaetherfall.game
-    Standalone: com.projectaetherfall.game
+    Android: com.aetherfallstudios.projectaetherfall
+    Standalone: com.aetherfallstudios.projectaetherfall
   AndroidBundleVersionCode: 1
-  AndroidMinSdkVersion: 26
-  AndroidTargetSdkVersion: 0
+  AndroidMinSdkVersion: 24
+  AndroidTargetSdkVersion: 33
   AndroidTargetArchitectures: 2
   AndroidBuildApkPerCpuArchitecture: 0
   scriptingBackend:

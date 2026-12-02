@@ -1,0 +1,146 @@
+using Aetherfall.Audio;
+using Aetherfall.Core;
+using Aetherfall.Player;
+using Aetherfall.World;
+using UnityEngine;
+
+namespace Aetherfall.AI
+{
+    public class BossMonolithCore : MonoBehaviour
+    {
+        public float maxHealth = 3500f;
+        public float currentHealth = 3500f;
+        public int currentPhase = 1;
+
+        private int remainingShields;
+        private float attackTimer;
+        private bool encountered;
+        private bool defeated;
+        private float initialGravity;
+        private PlayerController player;
+
+        private void Update()
+        {
+            player = PlayerController.Instance;
+            if (defeated || !player || Time.timeScale == 0f || !GameManager.Instance.CurrentSave.bossEncounterStarted) return;
+            if ((player.transform.position - transform.position).sqrMagnitude > 55f * 55f) return;
+            if (!encountered) BeginEncounter();
+
+            transform.Rotate(Vector3.up, 25f * currentPhase * Time.deltaTime);
+            attackTimer += Time.deltaTime;
+            if (attackTimer < Mathf.Max(1.2f, 3.5f - currentPhase * 0.7f)) return;
+            attackTimer = 0f;
+            FireGravityShockwave();
+        }
+
+        private void BeginEncounter()
+        {
+            encountered = true;
+            initialGravity = player.gravity;
+            ProceduralAudioManager.Instance?.PlayBossAlert();
+            Vector3[] offsets = { new Vector3(-9, 0, 0), new Vector3(6, 0, -8), new Vector3(-5, 0, 8) };
+            remainingShields = offsets.Length;
+            foreach (Vector3 offset in offsets)
+            {
+                Vector3 position = transform.position + offset;
+                position.y = 1.5f;
+                var generator = WorldGenerator.Primitive(PrimitiveType.Cube, "Schildgenerator", position,
+                    new Vector3(1.5f, 2f, 1.5f), new Color(0.1f, 0.75f, 0.95f));
+                generator.AddComponent<BossShieldGenerator>().boss = this;
+            }
+            GameManager.Instance.ShowStoryBanner("Der Archon ist abgeschirmt. Zerstöre die drei Schildgeneratoren.", 8f);
+        }
+
+        internal void RemoveShield()
+        {
+            remainingShields--;
+            if (remainingShields == 0) GameManager.Instance.ShowStoryBanner("Schild deaktiviert. Archon-Kern verwundbar.", 5f);
+        }
+
+        public void TakeDamage(float amount)
+        {
+            if (!encountered || defeated || remainingShields > 0 || amount <= 0f) return;
+            currentHealth = Mathf.Max(0f, currentHealth - amount);
+            if (currentHealth <= 0f)
+            {
+                defeated = true;
+                if (player) player.gravity = initialGravity;
+                GameManager.Instance.CompleteCampaign();
+                Destroy(gameObject);
+                return;
+            }
+
+            if (currentPhase == 1 && currentHealth < maxHealth * 0.66f)
+            {
+                currentPhase = 2;
+                SpawnSupportDrones(3);
+                GameManager.Instance.ShowStoryBanner("Phase 2. Der Archon ruft Wächter.", 5f);
+            }
+            if (currentPhase == 2 && currentHealth < maxHealth * 0.33f)
+            {
+                currentPhase = 3;
+                if (player) player.gravity = -4.2f;
+                SpawnSupportDrones(5);
+                GameManager.Instance.ShowStoryBanner("Phase 3. Die Schwerkraft bricht ein.", 5f);
+            }
+        }
+
+        private void FireGravityShockwave()
+        {
+            Vector3 direction = (player.transform.position - transform.position).normalized;
+            var orb = WorldGenerator.Primitive(PrimitiveType.Sphere, "Gravitationswelle",
+                transform.position + direction * 4.9f, Vector3.one * 1.2f, new Color(0.85f, 0.1f, 0.95f));
+            var body = orb.AddComponent<Rigidbody>();
+            body.useGravity = false;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.velocity = direction * (22f + currentPhase * 6f);
+            orb.AddComponent<BossProjectile>();
+            Destroy(orb, 5f);
+        }
+
+        private void SpawnSupportDrones(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float angle = 2f * Mathf.PI * i / count;
+                Vector3 position = transform.position + new Vector3(Mathf.Cos(angle) * 12f, 0f, Mathf.Sin(angle) * 12f);
+                position.y = 1.5f;
+                WorldGenerator.CreateEnemy(position, false);
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (!encountered || defeated || !player || Time.timeScale == 0f ||
+                (player.transform.position - transform.position).sqrMagnitude > 55f * 55f) return;
+            float width = Mathf.Min(Screen.width - 30f, 460f);
+            string health = remainingShields > 0 ? $"Schildgeneratoren {remainingShields}/3" : $"{currentHealth:0} / {maxHealth:0} HP";
+            GUI.Box(new Rect((Screen.width - width) / 2f, 18f, width, 34f), $"Archon-Kern · Phase {currentPhase}/3 · {health}");
+        }
+    }
+
+    public class BossShieldGenerator : MonoBehaviour
+    {
+        public BossMonolithCore boss;
+        private float health = 100f;
+
+        public void TakeDamage(float amount)
+        {
+            if (health <= 0f) return;
+            health -= amount;
+            if (health > 0f) return;
+            if (boss) boss.RemoveShield();
+            Destroy(gameObject);
+        }
+    }
+
+    public class BossProjectile : MonoBehaviour
+    {
+        private void OnCollisionEnter(Collision collision)
+        {
+            var player = collision.collider.GetComponentInParent<PlayerController>();
+            if (player) player.TakeDamage(20f);
+            Destroy(gameObject);
+        }
+    }
+}

@@ -1,0 +1,43 @@
+using Aetherfall.Audio;
+using Aetherfall.Core;
+using Aetherfall.Player;
+using UnityEngine;
+
+namespace Aetherfall.World
+{
+    public class RelayTowerSystem : MonoBehaviour
+    {
+        public int relayId;
+        public Vector3 activationPoint;
+        public string sectorName = "Sektor-Relais";
+
+        private void Start()
+        {
+            if (GameManager.Instance.CurrentSave.activeRelayIds.Contains(relayId)) MarkActivated();
+        }
+
+        private void Update()
+        {
+            var player = PlayerController.Instance;
+            var input = GameInput.Current;
+            if (!player || player.IsInVehicle || !input || !input.Interact || Time.timeScale == 0f ||
+                Vector3.Distance(activationPoint, player.transform.position) > 2.2f) return;
+
+            var game = GameManager.Instance;
+            var save = game.CurrentSave;
+            if (save.activeRelayIds.Contains(relayId)) return;
+            save.activeRelayIds.Add(relayId);
+            save.upgradeCores += 2;
+            game.ShowStoryBanner(sectorName + " synchronisiert. +2 Upgrade-Kerne und Kartendaten.", 6f);
+            game.SaveProgress();
+            ProceduralAudioManager.Instance?.PlayLogPickup();
+            MarkActivated();
+        }
+
+        private void MarkActivated()
+        {
+            GetComponent<Renderer>().material.color = Color.green;
+            enabled = false;
+        }
+    }
+}

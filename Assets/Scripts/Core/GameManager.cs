@@ -1,81 +1,158 @@
-using System;
-using System.Collections.Generic;
+using Aetherfall.Audio;
+using Aetherfall.Player;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Aetherfall.Core
 {
-    public enum GameState { ExploringHub, InStoryMission, InEngineCutscene, WorkbenchUI, Paused, GameOver }
-
-    [Serializable]
-    public class CampaignProgress
-    {
-        public int currentAct = 1; // Akte 1 bis 6
-        public int deathsCount = 0; // Muss 0 bleiben fuer "Perfect Run"
-        public float totalPlaytimeSeconds = 0f;
-        public List<string> unlockedRelays = new List<string>();
-        public List<string> openedVaults = new List<string>();
-        public List<string> collectedLogs = new List<string>();
-        public int decryptModulesFound = 0; // 3 benoetigt fuer Basis-Monolith (Akt 6)
-    }
-
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
-        public GameState CurrentState { get; private set; } = GameState.ExploringHub;
-        public CampaignProgress Progress = new CampaignProgress();
-
-        public event Action<GameState> OnStateChanged;
+        public SaveData CurrentSave { get; private set; }
+        public string ActiveBannerText { get; private set; } = "";
+        public bool HasStarted { get; private set; }
+        private float bannerTimer;
+        private bool reloadInProgress;
 
         private void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            if (Instance && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            SetState(CurrentState);
+            CurrentSave = SaveSystem.Load();
+            ShowCurrentMission();
         }
 
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            Time.timeScale = 1f;
         }
 
         private void Update()
         {
-            if (CurrentState != GameState.Paused && CurrentState != GameState.GameOver)
-                Progress.totalPlaytimeSeconds += Time.deltaTime;
-        }
-
-        public void SetState(GameState newState)
-        {
-            CurrentState = newState;
-            Cursor.lockState = (newState == GameState.WorkbenchUI || newState == GameState.Paused || newState == GameState.GameOver)
-                ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = (Cursor.lockState == CursorLockMode.None);
-            OnStateChanged?.Invoke(newState);
-        }
-
-        public void RegisterPlayerDeath()
-        {
-            Progress.deathsCount++;
-            SetState(GameState.GameOver);
-            Debug.LogWarning("Spieler gestorben. Perfect-Run-Status verloren.");
-        }
-
-        public void CompleteAct(int actNumber)
-        {
-            if (actNumber >= Progress.currentAct && actNumber < 6)
+            if (!HasStarted || Time.timeScale == 0f || reloadInProgress) return;
+            CurrentSave.playTimeSeconds += Time.deltaTime;
+            if (bannerTimer > 0f)
             {
-                Progress.currentAct = actNumber + 1;
-                SetState(GameState.ExploringHub);
+                bannerTimer -= Time.deltaTime;
+                if (bannerTimer <= 0f) ActiveBannerText = "";
             }
+            if (Input.GetKeyDown(KeyCode.F5)) SaveProgress();
         }
 
-        public bool CanEnterMonolith() => Progress.decryptModulesFound >= 3 && Progress.currentAct >= 5;
-        public void RestartCurrentScene()
+        public void ContinueCampaign() => HasStarted = true;
+        public void NewCampaign()
         {
-            SetState(GameState.ExploringHub);
+            CurrentSave = new SaveData();
+            HasStarted = true;
+            SaveSystem.Save(CurrentSave);
+            ShowCurrentMission();
+            ReloadWorld();
+        }
+
+        public void ShowStoryBanner(string text, float duration = 6f)
+        {
+            ActiveBannerText = text;
+            bannerTimer = duration;
+        }
+
+        private void ShowCurrentMission()
+        {
+            var mission = StoryData.Missions[CurrentSave.currentAct - 1];
+            ShowStoryBanner(mission.Title + ": " + mission.CutsceneDialog, 12f);
+        }
+
+        public bool ActivateMission(int act)
+        {
+            if (CurrentSave.campaignCompleted || CurrentSave.currentAct != act) return false;
+            if (act == StoryData.Missions.Count)
+            {
+                if (!CurrentSave.bossEncounterStarted)
+                {
+                    CurrentSave.bossEncounterStarted = true;
+                    ShowStoryBanner("ARCHON-KERN AKTIV. Erreiche das Zentrum des Monolithen.", 9f);
+                    SaveProgress();
+                }
+            }
+            else
+            {
+                CurrentSave.currentAct++;
+                ShowCurrentMission();
+                SaveProgress();
+            }
+            return true;
+        }
+
+        public void CompleteCampaign()
+        {
+            if (!CurrentSave.bossEncounterStarted || CurrentSave.campaignCompleted) return;
+            CurrentSave.campaignCompleted = true;
+            string result = CurrentSave.deathsCount == 0 ? "Perfekter Lauf (0 Tode)." : $"Tode: {CurrentSave.deathsCount}";
+            ShowStoryBanner("MONOLITH-KERN ZERSTÖRT. Kampagne abgeschlossen. " + result, 15f);
+            SaveProgress();
+        }
+
+        public void RegisterLoreFound(int index)
+        {
+            if (index < 0 || index >= StoryData.LoreEntries.Length || CurrentSave.collectedLogIds.Contains(index)) return;
+            CurrentSave.collectedLogIds.Add(index);
+            CurrentSave.loreCollected = CurrentSave.collectedLogIds.Count;
+            ShowStoryBanner("DATEN-LOG: " + StoryData.LoreEntries[index], 8f);
+            ProceduralAudioManager.Instance?.PlayLogPickup();
+            SaveProgress();
+        }
+
+        public void RegisterVaultOpened(int id)
+        {
+            if (CurrentSave.openedVaultIds.Contains(id)) return;
+            CurrentSave.openedVaultIds.Add(id);
+            CurrentSave.vaultsOpened = CurrentSave.openedVaultIds.Count;
+            CurrentSave.weaponUpgradeLevel++;
+            CurrentSave.upgradeCores++;
+            ShowStoryBanner($"Tresor geöffnet. Waffen-Level {CurrentSave.weaponUpgradeLevel}, +1 Upgrade-Kern.", 6f);
+            ProceduralAudioManager.Instance?.PlayLogPickup();
+            SaveProgress();
+        }
+
+        public void OnPlayerDeath()
+        {
+            if (reloadInProgress) return;
+            CurrentSave.deathsCount++;
+            CurrentSave.playerHealth = 100f + 25f * CurrentSave.suitUpgrades;
+            SaveSystem.Save(CurrentSave);
+            ShowStoryBanner("Kritischer Schaden. Neustart am letzten Kontrollpunkt.", 5f);
+            ReloadWorld();
+        }
+
+        private void ReloadWorld()
+        {
+            reloadInProgress = true;
+            Time.timeScale = 1f;
+            SceneManager.sceneLoaded += OnWorldReloaded;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        private void OnWorldReloaded(Scene scene, LoadSceneMode mode)
+        {
+            SceneManager.sceneLoaded -= OnWorldReloaded;
+            reloadInProgress = false;
+        }
+
+        public void SaveProgress()
+        {
+            var player = PlayerController.Instance;
+            if (player && player.currentHealth > 0f)
+            {
+                if (!player.IsInVehicle && player.transform.position.y >= 0.5f)
+                    CurrentSave.playerPosition = player.transform.position;
+                CurrentSave.playerHealth = player.currentHealth;
+            }
+            SaveSystem.Save(CurrentSave);
         }
     }
 }

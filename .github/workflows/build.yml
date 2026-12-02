@@ -2,7 +2,7 @@ name: Build Project Aetherfall (Windows EXE & Android APK)
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
           done
           exit "${missing:-0}"
 
-  build-all-platforms:
+  build-all:
     name: Build ${{ matrix.targetPlatform }}
     needs: license
     runs-on: ubuntu-latest
@@ -42,8 +42,10 @@ jobs:
         include:
           - targetPlatform: StandaloneWindows64
             extension: exe
+            artifact: Windows
           - targetPlatform: Android
             extension: apk
+            artifact: Android
 
     steps:
       - name: Repository auschecken
@@ -53,7 +55,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Library-Cache wiederherstellen
+      - name: Unity-Import-Cache wiederherstellen
         uses: actions/cache@v4
         with:
           path: Library
@@ -61,14 +63,16 @@ jobs:
           restore-keys: |
             Library-${{ runner.os }}-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
 
-      - name: Unity-Projekt kompilieren
+      - name: MainWorld mit Unity bauen
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
+          unityVersion: auto
           targetPlatform: ${{ matrix.targetPlatform }}
+          buildMethod: Aetherfall.Editor.ProjectBuilder.BuildFromCI
           buildName: ProjectAetherfall
           androidExportType: androidPackage
 
@@ -77,7 +81,7 @@ jobs:
           BUILD_DIR: build/${{ matrix.targetPlatform }}
           EXTENSION: ${{ matrix.extension }}
         run: |
-          if ! find "$BUILD_DIR" -type f -name "ProjectAetherfall.$EXTENSION" -size +0c -print -quit | grep -q .; then
+          if [[ ! -s "$BUILD_DIR/ProjectAetherfall.$EXTENSION" ]]; then
             echo "::error::ProjectAetherfall.$EXTENSION fehlt im Build-Verzeichnis."
             exit 1
           fi
@@ -85,6 +89,6 @@ jobs:
       - name: Build als Download bereitstellen
         uses: actions/upload-artifact@v4
         with:
-          name: ProjectAetherfall-${{ matrix.targetPlatform }}
+          name: ProjectAetherfall-${{ matrix.artifact }}
           path: build/${{ matrix.targetPlatform }}
           if-no-files-found: error

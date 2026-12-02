@@ -1,0 +1,102 @@
+using Aetherfall.Core;
+using Aetherfall.Player;
+using UnityEngine;
+
+namespace Aetherfall.Vehicles
+{
+    [RequireComponent(typeof(Rigidbody))]
+    public class BuggyController : MonoBehaviour
+    {
+        public float motorForce = 28f;
+        public float steerSpeed = 75f;
+        public float boostMultiplier = 1.65f;
+        public float enterDistance = 4.5f;
+
+        private Rigidbody body;
+        private PlayerController driver;
+        private Vector3 seatOffset = new Vector3(0f, 0.75f, 0.25f);
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            body.mass = 850f;
+            body.drag = 1.5f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            body.centerOfMass = new Vector3(0f, -0.4f, 0f);
+        }
+
+        private void Update()
+        {
+            var input = GameInput.Current;
+            var player = PlayerController.Instance;
+            if (!input || !player || player.currentHealth <= 0f || Time.timeScale == 0f) return;
+
+            if (input.Interact)
+            {
+                if (driver) ExitBuggy();
+                else if (Vector3.Distance(player.transform.position, transform.position) <= enterDistance)
+                    EnterBuggy(player);
+            }
+            if (driver && input.Glove) UseMagnetWinch();
+        }
+
+        private void LateUpdate()
+        {
+            if (!driver) return;
+            driver.transform.position = transform.TransformPoint(seatOffset);
+            if (transform.position.y < -15f) driver.TakeDamage(driver.currentHealth);
+        }
+
+        private void FixedUpdate()
+        {
+            var input = GameInput.Current;
+            if (!driver || !input) return;
+
+            float throttle = input.Move.y;
+            float steer = input.Move.x;
+            float boost = input.Boost ? boostMultiplier : 1f;
+            body.AddForce(transform.forward * (throttle * motorForce * boost), ForceMode.Acceleration);
+            if (body.velocity.sqrMagnitude > 0.64f)
+            {
+                float direction = Vector3.Dot(body.velocity, transform.forward) < 0f ? -1f : 1f;
+                body.MoveRotation(body.rotation * Quaternion.Euler(0, steer * steerSpeed * direction * Time.fixedDeltaTime, 0));
+            }
+        }
+
+        private void EnterBuggy(PlayerController player)
+        {
+            player.GetComponent<KineticGlove>().ReleaseObject(false);
+            driver = player;
+            player.IsInVehicle = true;
+            player.Controller.enabled = false;
+            player.transform.rotation = transform.rotation;
+            GameManager.Instance.ShowStoryBanner("Buggy: Bewegen zum Fahren, Sprint für Boost, Handschuh für die Winde, Aktion zum Aussteigen.", 6f);
+        }
+
+        private void ExitBuggy()
+        {
+            Vector3 exit = transform.position - transform.right * 2.5f + Vector3.up * 1.2f;
+            if (Physics.CheckCapsule(exit - Vector3.up * 0.4f, exit + Vector3.up * 0.4f, 0.4f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                exit = transform.position + transform.right * 2.5f + Vector3.up * 1.2f;
+                if (Physics.CheckCapsule(exit - Vector3.up * 0.4f, exit + Vector3.up * 0.4f, 0.4f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
+            }
+            driver.transform.position = exit;
+            driver.Controller.enabled = true;
+            driver.IsInVehicle = false;
+            driver = null;
+        }
+
+        private void UseMagnetWinch()
+        {
+            Vector3 origin = transform.position + Vector3.up;
+            if (!Physics.Raycast(origin, transform.forward, out RaycastHit hit, 20f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
+            if (hit.rigidbody && hit.rigidbody != body && !hit.rigidbody.isKinematic)
+                hit.rigidbody.AddForce((origin - hit.point).normalized * 25f, ForceMode.Impulse);
+        }
+    }
+}
