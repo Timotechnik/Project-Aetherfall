@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Aetherfall.Core;
+using Aetherfall.Audio;
 using Aetherfall.Player;
 using Aetherfall.UI;
 using UnityEngine;
@@ -174,8 +175,10 @@ namespace Aetherfall.Campaign
                 }
                 if (mission.Id == "H30")
                 {
-                    string voices = string.Join(" ", Epilogue().Take(2));
-                    game.ShowStoryBanner(string.IsNullOrEmpty(voices) ? mission.Outcome : voices, 20f);
+                    var voices = Epilogue().ToArray();
+                    game.ShowStoryBanner(voices.Length==0?mission.Outcome:voices[0],20f);
+                    if(DialogueVoice.Instance)
+                        DialogueVoice.Instance.Narrate(voices.Length==0?new[]{mission.Outcome}:voices);
                 }
                 else game.ShowStoryBanner(mission.Outcome, 13f);
                 Select(CurrentMain(), false);
@@ -188,9 +191,7 @@ namespace Aetherfall.Campaign
             game.SaveProgress();
         }
 
-        internal IEnumerable<string> Epilogue()
-        {
-            var voices = new Dictionary<string, string>
+        internal static readonly Dictionary<string,string> SideEpilogueTexts = new Dictionary<string,string>
             {
                 { "N11", "Nera öffnet das Nachtfenster an der Kaimauer. Die Kinder sehen den Himmel ohne Warnlicht." },
                 { "N22", "Meret liest die ursprüngliche Uhrzeit der Rettungsmeldung im öffentlichen Archiv vor." },
@@ -199,7 +200,9 @@ namespace Aetherfall.Campaign
                 { "N54", "Die ehemaligen Anker senden ihre freigegebenen Zeugnisse selbst und behalten private Briefe bei sich." },
                 { "N56", "Die erste Rückkehrerin aus Selins Liste spricht an allen fünf Sendern unter ihrem eigenen Namen." }
             };
-            foreach (var voice in voices)
+        internal IEnumerable<string> Epilogue()
+        {
+            foreach (var voice in SideEpilogueTexts)
                 if (IsComplete(Catalog.ById[voice.Key])) yield return voice.Value;
             foreach (string ending in Dialogues.Epilogue(ReadDecision)) yield return ending;
         }

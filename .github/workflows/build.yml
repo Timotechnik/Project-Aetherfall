@@ -53,6 +53,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Offline-Sprachausgabe vollständig erzeugen und prüfen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y espeak-ng ffmpeg
+          python3 Tools/generate_voices.py
+          python3 Tools/generate_voices.py --verify
+          python3 Tools/verify_campaign.py
+
       - name: Unity-Import-Cache wiederherstellen
         uses: actions/cache@v4
         with:

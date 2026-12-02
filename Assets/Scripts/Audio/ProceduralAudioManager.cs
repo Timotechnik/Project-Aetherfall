@@ -32,12 +32,7 @@ namespace Aetherfall.Audio
             Instance = this;
 
             sfxSource = gameObject.AddComponent<AudioSource>();
-            ambientSource = gameObject.AddComponent<AudioSource>();
-            ambientSource.loop = true;
-            ambientSource.volume = 0.18f * masterVolume;
-            ambient = GenerateAmbientDrone(4f);
-            ambientSource.clip = ambient;
-            ambientSource.Play();
+            // RegionalSoundscape owns the environmental audio instead of a single universal drone.
         }
 
         public void SetVolume(float vol)

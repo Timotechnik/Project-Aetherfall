@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
+using UnityEngine;
+
+namespace Aetherfall.Audio
+{
+    // All spoken lines are pre-rendered. No network, Android TTS service or Windows voice dependency at runtime.
+    public sealed class DialogueVoice : MonoBehaviour
+    {
+        public static DialogueVoice Instance { get; private set; }
+        private AudioSource source;
+        private AudioClip current;
+        private readonly Queue<(string Speaker,string Text)> narration = new Queue<(string,string)>();
+        private bool narrating;
+        private float master = .7f, speech = 1f;
+        public bool Speaking => source && source.isPlaying;
+        public bool HasClip => current;
+        public float Duration => current ? current.length : 0f;
+        public static string Key(string speaker,string text)
+        {
+            using(var sha=SHA256.Create())
+            {
+                byte[] bytes=sha.ComputeHash(Encoding.UTF8.GetBytes(speaker+"\n"+text));
+                var builder=new StringBuilder(64);
+                foreach(byte b in bytes)builder.Append(b.ToString("x2"));
+                return builder.ToString();
+            }
+        }
+        private void Awake()
+        {
+            Instance=this;
+            source=gameObject.AddComponent<AudioSource>();
+            source.playOnAwake=false;source.spatialBlend=0;source.loop=false;source.ignoreListenerPause=true;
+            speech=PlayerPrefs.GetFloat("speechVolume",1f);
+            master=PlayerPrefs.GetFloat("volume",.7f);
+            Apply();
+        }
+        private void Apply(){if(source)source.volume=Mathf.Clamp01(master*speech);}
+        public void SetVolume(float volume,float voice){master=volume;speech=voice;Apply();}
+        public bool Play(string speaker,string text)
+        {
+            narration.Clear();narrating=false;
+            return PlayInternal(speaker,text);
+        }
+        private bool PlayInternal(string speaker,string text)
+        {
+            Release();
+            current=Resources.Load<AudioClip>("Voice/"+Key(speaker,text));
+            if(!current){Debug.LogWarning("Fehlende Sprachausgabe: "+speaker+" "+Key(speaker,text));return false;}
+            source.clip=current;source.Play();return true;
+        }
+        public void Narrate(IEnumerable<string> lines)
+        {
+            Stop();
+            foreach(string text in lines)if(!string.IsNullOrWhiteSpace(text))narration.Enqueue(("Erzähler",text));
+            narrating=true;AdvanceNarration();
+        }
+        private void AdvanceNarration()
+        {
+            while(narration.Count>0)
+            {
+                var line=narration.Dequeue();
+                if(PlayInternal(line.Speaker,line.Text))
+                {
+                    Aetherfall.Core.GameManager.Instance.ShowStoryBanner(line.Text,Mathf.Max(4f,current.length+1f));
+                    return;
+                }
+            }
+            narrating=false;Release();
+        }
+        private void Update(){if(narrating&&!Speaking)AdvanceNarration();}
+        private void Release()
+        {
+            if(source){source.Stop();source.clip=null;}
+            if(current){Resources.UnloadAsset(current);current=null;}
+        }
+        public void Stop(){narration.Clear();narrating=false;Release();}
+        private void OnDestroy(){Stop();if(Instance==this)Instance=null;}
+        public static void ValidatePackagedVoices()
+        {
+            var required=new HashSet<string>();
+            void Read(string folder)
+            {
+                foreach(var asset in Resources.LoadAll<TextAsset>(folder))
+                    foreach(var raw in asset.text.Split('\n'))
+                    {
+                        if(string.IsNullOrWhiteSpace(raw))continue;
+                        var f=raw.Trim().Split('|');
+                        switch(f[0])
+                        {
+                            case "L":required.Add(Key(f[1],f[2]));break;
+                            case "R":required.Add(Key(f[3],f[4]));break;
+                            case "C":required.Add(Key("Kaelen",f[3]));required.Add(Key(f[4],f[5]));break;
+                            case "Z":required.Add(Key("Erzähler",f[3]));break;
+                        }
+                    }
+            }
+            Read("Dialogue");Read("Settlements");
+            foreach(string text in Aetherfall.Campaign.CampaignDirector.SideEpilogueTexts.Values)
+                required.Add(Key("Erzähler",text));
+            foreach(var asset in Resources.LoadAll<TextAsset>("Campaign"))
+                foreach(var raw in asset.text.Split('\n'))
+                {
+                    var f=raw.Trim().Split('|');
+                    if(f.Length>=7&&f[0]=="M"&&f[1]=="H30")required.Add(Key("Erzähler",f[6]));
+                }
+            var manifest=Resources.Load<TextAsset>("Voice/manifest");
+            if(!manifest)throw new InvalidOperationException("Sprachausgabe fehlt. Zuerst Tools/generate_voices.py ausführen.");
+            var keys=new HashSet<string>(manifest.text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries));
+            if(!keys.SetEquals(required))throw new InvalidOperationException("Sprachmanifest stimmt nicht mit Dialogen überein.");
+            foreach(string k in required)
+            {
+                var clip=Resources.Load<AudioClip>("Voice/"+k);
+                if(!clip||clip.length<.2f)throw new InvalidOperationException("Fehlende Sprachdatei: "+k);
+                Resources.UnloadAsset(clip);
+            }
+            Debug.Log("Sprachabdeckung vollständig: "+required.Count+" Clips.");
+        }
+    }
+}

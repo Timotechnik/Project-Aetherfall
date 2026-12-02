@@ -15,3 +15,5 @@
 *.alf
 *.keystore
 *.jks
+# Generated locally before export; sources and deterministic generation are versioned.
+/Assets/Resources/Voice/

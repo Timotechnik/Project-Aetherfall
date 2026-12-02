@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Aetherfall.Campaign;
+using Aetherfall.Audio;
 using UnityEngine;
 
 namespace Aetherfall.UI
@@ -18,6 +19,10 @@ namespace Aetherfall.UI
         private DialogueChoice answer;
         private int lineIndex;
         private int openedFrame;
+        private float advanceAt;
+        private bool autoAdvance;
+        private bool playingChoice;
+        private DialogueLine CurrentLine => playingChoice ? new DialogueLine("Kaelen",answer.Label) : lineIndex < lines.Count ? lines[lineIndex] : answer?.Response;
 
         internal void Begin(DialogueScene dialogue, Func<string, string> read, Action<DialogueChoice> onCompleted)
         {
@@ -30,11 +35,19 @@ namespace Aetherfall.UI
             openedFrame = Time.frameCount;
             active = this;
             MainMenuAndPauseUI.SetOverlayState(true);
+            autoAdvance=PlayerPrefs.GetInt("dialogueAuto",1)!=0;
+            playingChoice=false;
+            SpeakCurrent();
         }
 
         private void Update()
         {
-            if (scene == null || openedFrame == Time.frameCount || Application.isMobilePlatform) return;
+            if (scene == null || openedFrame == Time.frameCount) return;
+            if(autoAdvance&&!AwaitingChoice&&Time.unscaledTime>=advanceAt&&(!DialogueVoice.Instance||!DialogueVoice.Instance.Speaking))
+            {
+                Next();return;
+            }
+            if(Application.isMobilePlatform)return;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 Close(false);
@@ -51,24 +64,38 @@ namespace Aetherfall.UI
 
         private bool AwaitingChoice => lineIndex >= lines.Count && answer == null && scene.Choices.Count > 0;
 
+        private void SpeakCurrent()
+        {
+            var line=CurrentLine;
+            if(line==null){DialogueVoice.Instance?.Stop();advanceAt=float.PositiveInfinity;return;}
+            var voice=DialogueVoice.Instance;
+            bool played=voice&&voice.Play(line.Speaker,line.Text);
+            advanceAt=Time.unscaledTime+(played?Mathf.Max(1f,voice.Duration+.35f):Mathf.Clamp(line.Text.Length/13f,2.4f,14f));
+        }
+
         private void Next()
         {
+            if(playingChoice){playingChoice=false;SpeakCurrent();return;}
             if (lineIndex + 1 < lines.Count)
                 lineIndex++;
             else if (lineIndex < lines.Count && scene.Choices.Count > 0)
                 lineIndex = lines.Count;
             else
-                Close(true);
+            {Close(true);return;}
+            SpeakCurrent();
         }
 
         private void Choose(int index)
         {
             if (AwaitingChoice && index >= 0 && index < scene.Choices.Count)
-                answer = scene.Choices[index];
+            {
+                answer=scene.Choices[index];playingChoice=true;SpeakCurrent();
+            }
         }
 
         private void Close(bool finish)
         {
+            DialogueVoice.Instance?.Stop();
             var callback = completed;
             var decision = answer;
             scene = null;
@@ -84,6 +111,7 @@ namespace Aetherfall.UI
         {
             if (active == this)
             {
+                DialogueVoice.Instance?.Stop();
                 active = null;
                 MainMenuAndPauseUI.SetOverlayState(false);
             }
@@ -101,7 +129,7 @@ namespace Aetherfall.UI
             float x = (Screen.width / scale - width) / 2f;
             float y = (Screen.height / scale - height) / 2f + 32f;
 
-            DialogueLine line = lineIndex < lines.Count ? lines[lineIndex] : answer?.Response;
+            DialogueLine line = CurrentLine;
             GUI.Box(new Rect(x, y, width, height), line?.Speaker ?? "Kaelen · Antwort auswählen");
             var style = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 17 };
             if (AwaitingChoice)
@@ -113,8 +141,10 @@ namespace Aetherfall.UI
             }
             else
             {
-                GUI.Label(new Rect(x + 28f, y + 44f, width - 56f, 148f), line.Text, style);
-                string label = answer == null && (lineIndex + 1 < lines.Count || scene.Choices.Count > 0)
+                GUI.Label(new Rect(x + 28f, y + 44f, width - 56f, 148f), line?.Text ?? "", style);
+                bool nextAuto=GUI.Toggle(new Rect(x+28f,y+174f,260f,25f),autoAdvance,"Automatischer Gesprächsfluss");
+                if(nextAuto!=autoAdvance){autoAdvance=nextAuto;PlayerPrefs.SetInt("dialogueAuto",autoAdvance?1:0);PlayerPrefs.Save();}
+                string label = playingChoice || answer == null && (lineIndex + 1 < lines.Count || scene.Choices.Count > 0)
                     ? "Weiter" : "Gespräch beenden";
                 if (GUI.Button(new Rect(x + width - 219f, y + 204f, 192f, 38f), label)) Next();
             }

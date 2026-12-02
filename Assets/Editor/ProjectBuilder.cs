@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Aetherfall.Core;
+using Aetherfall.Audio;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -39,6 +40,7 @@ namespace Aetherfall.Editor
 
         public static void BuildFromCI()
         {
+            DialogueVoice.ValidatePackagedVoices();
             if (!File.Exists(ScenePath)) GenerateScene();
 
             BuildTarget target = EditorUserBuildSettings.activeBuildTarget;

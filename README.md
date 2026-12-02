@@ -186,3 +186,38 @@ Hochbeete und Monolith-Isolatoren. Alle Korridore liegen abseits der
 Fahrbahnen, mindestens 90 Meter von den Missionszentren entfernt.
 Die alten überlagernden Bodenplatten wurden entfernt, sodass die neuen
 regionalen Bodenmaterialien auch im Startgebiet sichtbar bleiben.
+
+## Offline-Sprachausgabe und Umgebungston
+
+Vor dem ersten Unity-Import/Export lokal Python 3, FFmpeg und eSpeak NG
+installieren und im Projektverzeichnis ausführen:
+
+```bash
+python3 Tools/generate_voices.py
+python3 Tools/generate_voices.py --verify
+````
+
+Die Routine erzeugt für alle Dialogzeilen, Entscheidungsantworten von Kaelen,
+Reaktionen, Siedlungsdialoge und Epiloge deutsche Ogg-Audiodateien mit stabilen
+SHA-256-Kennungen. Die manuell ausgelöste CI führt die Routine vor Unity aus.
+Ein Build ohne vollständige Audiodateien wird abgebrochen, auch im Editor.
+Die generierten Dateien sind nicht versioniert. Die Standardstimmen sind
+synthetische eSpeak-Stimmen für eine funktionale Offline-Vertonung, noch
+keine professionellen Sprachaufnahmen. Für natürlichere Offline-Stimmen
+kann die gleiche Routine mit lokal installierten Piper-Modellen und einer
+JSON-Zuordnung (Sprechername oder default → ONNX-Pfad) ausgeführt werden:
+
+```bash
+python3 Tools/generate_voices.py --engine piper --models voices.local.json
+python3 Tools/generate_voices.py --verify
+````
+
+Die fertige APK/EXE enthält die Audio-Clips, benötigt weder eine Online-API
+noch eine installierte TTS-Engine. Im Dialog bleiben Untertitel sichtbar;
+automatischer Wechsel nach dem gesprochenen Satz ist abschaltbar. Entscheidungen
+werden erst nach der gesprochenen Antwort und Reaktion übernommen. Unterbrechen
+stoppt die Stimme. Die Pauseneinstellungen regeln Gesamt-, Sprach- und
+Umgebungslautstärke separat. Fünf regionale Ambience-Schleifen, räumliche
+Ortsquellen und Untergrund-Schrittgeräusche werden offline prozedural erzeugt;
+bei Dialogen wird die Geräuschkulisse abgesenkt. Die Klangkulissen sind
+synthetische Annäherungen, keine aufgenommenen Naturgeräusche.

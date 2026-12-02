@@ -10,6 +10,8 @@ namespace Aetherfall.Core
         private void Awake()
         {
             gameObject.AddComponent<ProceduralAudioManager>();
+            gameObject.AddComponent<DialogueVoice>();
+            gameObject.AddComponent<RegionalSoundscape>();
             gameObject.AddComponent<MainMenuAndPauseUI>();
             gameObject.AddComponent<WorkbenchAndInventoryUI>();
             gameObject.AddComponent<DynamicWeatherAndZones>();
