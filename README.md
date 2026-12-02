@@ -122,6 +122,20 @@ zehn freiwilligen Hilfeereignissen mit je zwei Marken. Hauptmissionen geben
 `100 + Kapitel * 20` XP, Nebenmissionen `40 + Kapitel * 10`; die Stufe folgt
 `1 + floor(sqrt(XP / 100))` und ist auf 10 begrenzt.
 
+| Kapitel | Haupt-XP (6 Missionen) | Neben-XP | XP gesamt | Stufe danach |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 720 | 600 (12 Missionen) | 1.320 | 4 |
+| 2 | 840 | 660 (11 Missionen) | 1.500 | 6 |
+| 3 | 960 | 770 (11 Missionen) | 1.730 | 7 |
+| 4 | 1.080 | 880 (11 Missionen) | 1.960 | 9 |
+| 5 | 1.200 | 990 (11 Missionen) | 2.190 | 10 |
+
+Nach allen 86 Missionen sind 8.700 XP und die Maximalstufe 10 erreichbar.
+Pro Kapitel kommen sechs Upgrade-Kerne aus Hauptmissionen hinzu; die übrigen
+20 Kerne stammen aus optionalen Tresoren, Relais und Ersatzkernen. Damit
+bleiben alle drei Upgrade-Pfade vollständig ausbaubar, ohne Missionspflicht
+für die optionale Zusatzausrüstung.
+
 Beim Laden werden alte Spielstände ohne `saveVersion` auf Version 2
 migriert: vorhandene `upgradeCores` und `supplyTokens` werden in das Inventar
 übernommen, fehlende Munitions- und Ausrüstungszustände mit Defaults ergänzt,

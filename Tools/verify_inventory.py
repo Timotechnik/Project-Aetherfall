@@ -81,6 +81,27 @@ def catalog():
     return items, ammo, upgrades, defaults
 
 
+def chapter_balance():
+    expected = [(1, 720, 600, 1320, 4), (2, 840, 660, 1500, 6), (3, 960, 770, 1730, 7),
+                (4, 1080, 880, 1960, 9), (5, 1200, 990, 2190, 10)]
+    paths = sorted((RESOURCES / "Campaign").glob("*.txt"))
+    require(len(paths) == 5, "Kapiteldateien unvollständig")
+    cumulative = 0
+    actual = []
+    for chapter, path in enumerate(paths, 1):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        mains = sum(1 for line in lines if line.startswith("M|"))
+        sides = sum(1 for line in lines if line.startswith("N|"))
+        main_xp = mains * (100 + chapter * 20)
+        side_xp = sides * (40 + chapter * 10)
+        cumulative += main_xp + side_xp
+        level = max(1, min(10, 1 + int(math.floor(math.sqrt(cumulative / 100.0)))))
+        actual.append((chapter, main_xp, side_xp, main_xp + side_xp, level))
+    require(actual == expected, f"Kapitel-Balancing weicht ab: {actual}")
+    require(cumulative == 8700, "Gesamt-XP weicht ab")
+    return expected
+
+
 def campaign_totals():
     mains = 0
     for _, _, fields in rows("Campaign"):
@@ -344,6 +365,7 @@ def check_sources():
 def main():
     items, ammo, upgrades, defaults = catalog()
     available_cores, available_tokens = campaign_totals()
+    chapters = chapter_balance()
     model = Model(items, ammo, upgrades, defaults)
     old = check_model(model)
     check_sources()
@@ -351,6 +373,8 @@ def main():
                for upgrade in upgrades.values() for level in range(upgrade["max"]))
     print(f"{len(items)} Gegenstände, {len(ammo)} Waffen-/Munitionsprofile, {len(upgrades)} Upgrade-Pfade")
     print(f"Verfügbar: {available_cores} Kerne / {available_tokens} Marken; Maximalausbau: {cost} Kerne")
+    print("Kapitel-XP: " + ", ".join(f"K{chapter}={xp} (Stufe {level})"
+                                     for chapter, _, _, xp, level in chapters))
     print(f"Save-Migration: {len(old['inventory'])} Ressourcen, {len(old['weaponAmmo'])} Munitionsprofile, "
           f"{len(old['equipment'])} Ausrüstungsslots")
     print("Inventar-, Kauf-, Ausrüstungs-, Save/Load-, Doppelbelohnungs- und Eingabeprioritätsprüfungen bestanden.")
