@@ -14,6 +14,7 @@ namespace Aetherfall.Core
         {
             if (!GameManager.Instance) new GameObject("GameManager").AddComponent<GameManager>();
             gameObject.AddComponent<GameInput>();
+            gameObject.AddComponent<WorldRenderRange>();
             WorldGenerator.PrimitiveMaterial = primitiveMaterial;
             var catalog = CampaignCatalog.Load();
             CampaignTerrain.Build(catalog);

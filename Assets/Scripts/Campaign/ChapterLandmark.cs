@@ -101,8 +101,8 @@ namespace Aetherfall.Campaign
             if (gate) gate.transform.position = gateClosed + Vector3.up * (finished ? 7f : 0f);
             if (water) water.transform.position = waterRaised + Vector3.down * (finished ? 2f : 0f);
             if (deck) deck.transform.position = finished ? deckEnd : deckStart;
-            if (alarm) alarm.GetComponent<Renderer>().material.color = finished ? Green : Dark;
-            foreach (Renderer console in consoles) console.material.color = finished ? Green : Amber;
+            if (alarm) WorldVisuals.SetColor(alarm.GetComponent<Renderer>(), finished ? Green : Dark);
+            foreach (Renderer console in consoles) WorldVisuals.SetColor(console, finished ? Green : Amber);
             RemovePayload();
         }
 
@@ -314,7 +314,7 @@ namespace Aetherfall.Campaign
             if (!hazard) return;
             float elapsed = Time.time - hazardStart;
             float phase = elapsed % 3.5f;
-            alarm.GetComponent<Renderer>().material.color = phase > 2.3f ? Color.red : Amber;
+            WorldVisuals.SetColor(alarm.GetComponent<Renderer>(), phase > 2.3f ? Color.red : Amber);
             Vector3 offset = player.transform.position - center;
             if (elapsed < 3f || phase < 3.15f || Time.time - lastDamage <= 2.8f ||
                 offset.z < -24 || offset.z > 16 || Mathf.Abs(offset.x) > 13f) return;
@@ -347,7 +347,7 @@ namespace Aetherfall.Campaign
             consoles.Add(console);
             Add(ActionKind.Use, At(x, y, z), hint, () =>
             {
-                console.material.color = Green;
+                WorldVisuals.SetColor(console, Green);
                 effect?.Invoke();
             });
         }

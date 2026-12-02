@@ -19,6 +19,20 @@ namespace Aetherfall.Campaign
         internal sealed class Route
         {
             internal Place A, B;
+            internal Vector2 Start, Delta, Minimum, Maximum;
+            internal float InverseSquaredLength;
+
+            internal Route(Place a, Place b)
+            {
+                A = a;
+                B = b;
+                Start = new Vector2(a.Site.Position.x, a.Site.Position.z);
+                Vector2 end = new Vector2(b.Site.Position.x, b.Site.Position.z);
+                Delta = end - Start;
+                InverseSquaredLength = 1f / Delta.sqrMagnitude;
+                Minimum = Vector2.Min(Start, end);
+                Maximum = Vector2.Max(Start, end);
+            }
         }
         internal static WorldAtlas Current { get; private set; }
         internal readonly List<Place> Places = new List<Place>();
@@ -57,7 +71,7 @@ namespace Aetherfall.Campaign
                     string a = f[1] + "/" + f[2], b = f[3] + "/" + f[4];
                     string key = string.CompareOrdinal(a,b) < 0 ? a + ":" + b : b + ":" + a;
                     if (a == b || !edges.Add(key)) throw new FormatException("Doppelter Weg " + key);
-                    result.Routes.Add(new Route { A = places[a], B = places[b] });
+                    result.Routes.Add(new Route(places[a], places[b]));
                 }
                 else throw new FormatException("Unbekannter Atlas-Eintrag " + line);
             }
@@ -78,6 +92,7 @@ namespace Aetherfall.Campaign
             Current.Settlements = SettlementCatalog.Load(catalog, CampaignDialogues.Load(catalog));
             var parent = new GameObject("Sektor 09 – Landschaft und Verkehrsnetz").transform;
             Current.BuildRelief(parent);
+            var roadSectors = new Dictionary<Vector2Int, Transform>();
             foreach (var route in Current.Routes)
             {
                 Vector3 a = route.A.Site.Position, b = route.B.Site.Position;
@@ -88,8 +103,16 @@ namespace Aetherfall.Campaign
                     mid, new Vector3(inter ? 9f : 6f,.028f,d.magnitude), new Color(.15f,.19f,.20f));
                 road.transform.rotation = Quaternion.LookRotation(d);
                 road.GetComponent<Collider>().enabled = false;
-                road.transform.SetParent(parent,true);
+                Vector2Int sector = new Vector2Int(Mathf.FloorToInt(mid.x / 240f), Mathf.FloorToInt(mid.z / 240f));
+                if (!roadSectors.TryGetValue(sector, out Transform sectorRoot))
+                {
+                    sectorRoot = new GameObject("Straßenabschnitt " + sector).transform;
+                    sectorRoot.SetParent(parent, false);
+                    roadSectors.Add(sector, sectorRoot);
+                }
+                road.transform.SetParent(sectorRoot,true);
             }
+            foreach (Transform sector in roadSectors.Values) WorldRenderRange.Instance?.Register(sector);
             foreach (var town in Current.Settlements)
             {
                 var anchor=Current.Places.Single(p=>p.Site.Chapter==town.Chapter &&
@@ -107,23 +130,24 @@ namespace Aetherfall.Campaign
         }
         private float DistanceToRoute(Vector2 q, Route route)
         {
-            var a = new Vector2(route.A.Site.Position.x, route.A.Site.Position.z);
-            var b = new Vector2(route.B.Site.Position.x, route.B.Site.Position.z);
-            var d = b-a;
-            float t = Mathf.Clamp01(Vector2.Dot(q-a,d)/d.sqrMagnitude);
-            return Vector2.Distance(q,a+d*t);
+            Vector2 offset = q - route.Start;
+            float t = Mathf.Clamp01(Vector2.Dot(offset, route.Delta) * route.InverseSquaredLength);
+            return (offset - route.Delta * t).magnitude;
         }
         private static readonly float[] ReliefHeights = { 7f,25f,11f,17f,15f };
         private float Relief(float x,float z,out Color color,out int c)
         {
             Vector2 p = new Vector2(x,z);
             var nearest = Places[0];
-            float distance = float.PositiveInfinity;
+            float closestSquared = float.PositiveInfinity;
             foreach (var place in Places)
             {
-                float d = Vector2.Distance(p,new Vector2(place.Site.Position.x,place.Site.Position.z));
-                if (d < distance) { distance = d; nearest = place; }
+                float xDistance = x - place.Site.Position.x;
+                float zDistance = z - place.Site.Position.z;
+                float squared = xDistance * xDistance + zDistance * zDistance;
+                if (squared < closestSquared) { closestSquared = squared; nearest = place; }
             }
+            float distance = Mathf.Sqrt(closestSquared);
             c = nearest.Site.Chapter-1;
             color = Color.Lerp(new Color(.22f,.25f,.26f),Palette[c],.36f);
             // Keep mission stations, settlements, old props and all travel lanes at their existing height.
@@ -135,63 +159,182 @@ namespace Aetherfall.Campaign
             clearance = Mathf.Min(clearance,Mathf.Clamp01(edge/24f));
             foreach(var town in Settlements)
                 clearance=Mathf.Min(clearance,Mathf.Clamp01((Vector2.Distance(p,new Vector2(town.Center.x,town.Center.z))-42f)/28f));
+            if (clearance <= 0f) return 0f;
             foreach (var route in Routes)
-                clearance = Mathf.Min(clearance,Mathf.Clamp01((DistanceToRoute(p,route)-26f)/34f));
+            {
+                if (p.x < route.Minimum.x - 60f || p.x > route.Maximum.x + 60f ||
+                    p.y < route.Minimum.y - 60f || p.y > route.Maximum.y + 60f) continue;
+                clearance = Mathf.Min(clearance, Mathf.Clamp01((DistanceToRoute(p, route) - 26f) / 34f));
+                if (clearance <= 0f) return 0f;
+            }
             float n = Mathf.PerlinNoise((x+1200f)*.017f,(z+1200f)*.017f);
             float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
             return clearance*ReliefHeights[c]*(.18f+.65f*n+.17f*ridge);
         }
+        private sealed class ReliefTile
+        {
+            internal Mesh Mesh;
+            internal Material[] Materials;
+        }
+
+        private sealed class ReliefAssets
+        {
+            internal readonly List<ReliefTile> Tiles = new List<ReliefTile>();
+            internal readonly Material[] Materials = new Material[5];
+            internal readonly Texture2D[] GroundTextures = new Texture2D[5];
+            internal Texture2D Map;
+        }
+
+        private static ReliefAssets cachedRelief;
+        internal static int ReliefBuildCount { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRelief()
+        {
+            ReliefBuildCount = 0;
+            if (cachedRelief == null) return;
+            foreach (ReliefTile tile in cachedRelief.Tiles)
+                if (tile.Mesh) UnityEngine.Object.Destroy(tile.Mesh);
+            foreach (Material material in cachedRelief.Materials)
+                if (material) UnityEngine.Object.Destroy(material);
+            foreach (Texture2D texture in cachedRelief.GroundTextures)
+                if (texture) UnityEngine.Object.Destroy(texture);
+            if (cachedRelief.Map) UnityEngine.Object.Destroy(cachedRelief.Map);
+            cachedRelief = null;
+        }
+
         private void BuildRelief(Transform parent)
         {
-            // 15 m mesh, fixed topology, textured even on flat ground.
-            const int nx=160, nz=120;
-            const float grid=15f;
-            var vertices = new List<Vector3>((nx+1)*(nz+1));
-            var colors = new List<Color>(vertices.Capacity);
-            var uv = new List<Vector2>(vertices.Capacity);
-            var zones = new List<int>(vertices.Capacity);
-            var mapPixels = new Color[vertices.Capacity];
-            for (int z=0;z<=nz;z++) for (int x=0;x<=nx;x++)
+            // The authored terrain is immutable during play. Reuse its meshes and textures on scene reload.
+            if (cachedRelief == null)
             {
-                float wx=MinX+x*grid,wz=MinZ+z*grid;
-                float h=Relief(wx,wz,out Color color,out int zone);
-                vertices.Add(new Vector3(wx,.50f+h,wz)); colors.Add(color);zones.Add(zone);
-                uv.Add(new Vector2(wx/18f,wz/18f));
-                float contour = h > .5f && h % 4f < .7f ? .82f : 1f;
-                mapPixels[vertices.Count-1]=Color.Lerp(color*.72f,color*1.35f,Mathf.Clamp01(h/22f))*contour;
-                mapPixels[vertices.Count-1].a=1f;
+                cachedRelief = CreateReliefAssets();
+                ReliefBuildCount++;
             }
-            var tris=Enumerable.Range(0,5).Select(_=>new List<int>()).ToArray();
-            for(int z=0;z<nz;z++) for(int x=0;x<nx;x++)
+            MapTexture = cachedRelief.Map;
+            var root = new GameObject("Begehbares Gelände").transform;
+            root.SetParent(parent, false);
+            foreach (ReliefTile tile in cachedRelief.Tiles)
             {
-                int a=z*(nx+1)+x,b=a+1,c=a+nx+1,d=c+1;
-                var region=tris[zones[a]];
-                region.Add(a);region.Add(c);region.Add(b);region.Add(b);region.Add(c);region.Add(d);
+                var chunk = new GameObject(tile.Mesh.name);
+                chunk.transform.SetParent(root, false);
+                chunk.AddComponent<MeshFilter>().sharedMesh = tile.Mesh;
+                chunk.AddComponent<MeshRenderer>().sharedMaterials = tile.Materials;
+                chunk.AddComponent<MeshCollider>().sharedMesh = tile.Mesh;
+                WorldRenderRange.Instance?.Register(chunk.transform);
             }
-            var mesh=new Mesh { name="Sektor 09 Relief" };
-            mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetUVs(0,uv);mesh.subMeshCount=5;
-            for(int i=0;i<5;i++)mesh.SetTriangles(tris[i],i);
-            mesh.RecalculateNormals();mesh.RecalculateBounds();
-            MapTexture=new Texture2D(nx+1,nz+1,TextureFormat.RGBA32,false) { name="Topografie Sektor 09",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear };
-            MapTexture.SetPixels(mapPixels);MapTexture.Apply(false,true);
-            var root=new GameObject("Begehbares Gelände");root.transform.SetParent(parent,false);
-            root.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var renderer=root.AddComponent<MeshRenderer>();
-            var materials=new Material[5];
-            for(int i=0;i<materials.Length;i++)
-            {
-                if(WorldGenerator.PrimitiveMaterial) materials[i]=new Material(WorldGenerator.PrimitiveMaterial);
-                else { var shader=Shader.Find("Standard");if(shader)materials[i]=new Material(shader); }
-                if(materials[i])
-                {
-                    materials[i].color=Color.white;
-                    materials[i].mainTexture=GroundTexture(i);
-                    if(materials[i].HasProperty("_Glossiness"))materials[i].SetFloat("_Glossiness",i==1?.24f:.06f);
-                }
-            }
-            renderer.sharedMaterials=materials;
-            root.AddComponent<MeshCollider>().sharedMesh=mesh;
         }
+
+        private ReliefAssets CreateReliefAssets()
+        {
+            const int columns = 160;
+            const int rows = 120;
+            const int tileSize = 40;
+            const float grid = 15f;
+            int width = columns + 1;
+            var vertices = new Vector3[width * (rows + 1)];
+            var colors = new Color[vertices.Length];
+            var normals = new Vector3[vertices.Length];
+            var zones = new int[vertices.Length];
+            var mapPixels = new Color[vertices.Length];
+            for (int z = 0; z <= rows; z++)
+            for (int x = 0; x <= columns; x++)
+            {
+                int index = z * width + x;
+                float wx = MinX + x * grid;
+                float wz = MinZ + z * grid;
+                float height = Relief(wx, wz, out Color color, out int zone);
+                vertices[index] = new Vector3(wx, .5f + height, wz);
+                colors[index] = color;
+                zones[index] = zone;
+                float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
+                mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
+                mapPixels[index].a = 1f;
+            }
+
+            // Accumulate the same two triangles per cell as the original mesh, across tile boundaries.
+            for (int z = 0; z < rows; z++)
+            for (int x = 0; x < columns; x++)
+            {
+                int a = z * width + x, b = a + 1, c = a + width, d = c + 1;
+                Vector3 first = Vector3.Cross(vertices[c] - vertices[a], vertices[b] - vertices[a]);
+                Vector3 second = Vector3.Cross(vertices[c] - vertices[b], vertices[d] - vertices[b]);
+                normals[a] += first;
+                normals[b] += first + second;
+                normals[c] += first + second;
+                normals[d] += second;
+            }
+            for (int i = 0; i < normals.Length; i++) normals[i].Normalize();
+
+            var assets = new ReliefAssets();
+            assets.Map = new Texture2D(width, rows + 1, TextureFormat.RGBA32, false)
+            {
+                name = "Topografie Sektor 09", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            assets.Map.SetPixels(mapPixels);
+            assets.Map.Apply(false, true);
+
+            Shader fallback = WorldGenerator.PrimitiveMaterial ? null : Shader.Find("Standard");
+            for (int region = 0; region < assets.Materials.Length; region++)
+            {
+                Material material = WorldGenerator.PrimitiveMaterial ? new Material(WorldGenerator.PrimitiveMaterial) :
+                    fallback ? new Material(fallback) : null;
+                if (!material) continue;
+                assets.Materials[region] = material;
+                assets.GroundTextures[region] = GroundTexture(region);
+                material.color = Color.white;
+                material.mainTexture = assets.GroundTextures[region];
+                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", region == 1 ? .24f : .06f);
+            }
+
+            for (int z = 0; z < rows; z += tileSize)
+            for (int x = 0; x < columns; x += tileSize)
+                assets.Tiles.Add(CreateTile(x, z, tileSize, width, vertices, normals, colors, zones, assets.Materials));
+            return assets;
+        }
+
+        private static ReliefTile CreateTile(int startX, int startZ, int size, int gridWidth,
+            Vector3[] baseVertices, Vector3[] baseNormals, Color[] baseColors, int[] zones, Material[] regionMaterials)
+        {
+            int side = size + 1;
+            var vertices = new Vector3[side * side];
+            var normals = new Vector3[vertices.Length];
+            var colors = new Color[vertices.Length];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new List<int>[regionMaterials.Length];
+
+            for (int z = 0; z <= size; z++)
+            for (int x = 0; x <= size; x++)
+            {
+                int source = (startZ + z) * gridWidth + startX + x;
+                int index = z * side + x;
+                Vector3 vertex = vertices[index] = baseVertices[source];
+                normals[index] = baseNormals[source];
+                colors[index] = baseColors[source];
+                uv[index] = new Vector2(vertex.x / 18f, vertex.z / 18f);
+                if (x == size || z == size) continue;
+                var region = triangles[zones[source]] ?? (triangles[zones[source]] = new List<int>());
+                int a = index, b = a + 1, c = a + side, d = c + 1;
+                region.Add(a); region.Add(c); region.Add(b);
+                region.Add(b); region.Add(c); region.Add(d);
+            }
+
+            var mesh = new Mesh { name = $"Geländekachel {startX / size}:{startZ / size}" };
+            mesh.vertices = vertices;
+            mesh.normals = normals;
+            mesh.colors = colors;
+            mesh.uv = uv;
+            var materials = new List<Material>();
+            for (int region = 0; region < triangles.Length; region++)
+                if (triangles[region] != null) materials.Add(regionMaterials[region]);
+            mesh.subMeshCount = materials.Count;
+            int slot = 0;
+            foreach (List<int> region in triangles)
+                if (region != null) mesh.SetTriangles(region, slot++, false);
+            mesh.RecalculateBounds();
+            return new ReliefTile { Mesh = mesh, Materials = materials.ToArray() };
+        }
+
         private static Texture2D GroundTexture(int region)
         {
             const int size=128;
@@ -290,6 +433,7 @@ namespace Aetherfall.Campaign
                     for(int i=0;i<5;i++)Part(PrimitiveType.Cube,"Abschirmrippe",-14+i*7,6,0,2,12+i%2*4,5,.55f+i*.1f);
                     Part(PrimitiveType.Cylinder,"Netzknoten",0,13,0,5,1,5,1.4f);break;
             }
+            WorldRenderRange.Instance?.Register(root);
         }
     }
 }

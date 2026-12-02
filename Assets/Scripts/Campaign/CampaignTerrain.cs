@@ -44,6 +44,7 @@ namespace Aetherfall.Campaign
 
                 AddStructure(root.transform, PrimitiveType.Cylinder, "Weglicht", center + new Vector3(-16f, 1f, 13f),
                     new Vector3(0.6f, 1.4f, 0.6f), color * 1.6f);
+                WorldRenderRange.Instance?.Register(root.transform);
             }
         }
 

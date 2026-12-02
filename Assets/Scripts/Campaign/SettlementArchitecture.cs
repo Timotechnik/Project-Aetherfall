@@ -58,8 +58,8 @@ namespace Aetherfall.Campaign
             {
                 string first = campaign.ReadDecision("wasser");
                 bool restored = campaign.IsMissionComplete("H02");
-                clinic.material.color = !restored ? Steel : first == "station" ? Green : Sea;
-                well.material.color = !restored ? Steel : first == "brunnen" ? Green : Sea;
+                WorldVisuals.SetColor(clinic, !restored ? Steel : first == "station" ? Green : Sea);
+                WorldVisuals.SetColor(well, !restored ? Steel : first == "brunnen" ? Green : Sea);
             });
             var signal = Box("Nachtsignal am Fensterhaus", 10, 4.77f, 2.8f, 2.9f, 0.32f, 0.35f, Brass);
             TintAfter(signal, "N11", Brass, Sea);
@@ -163,7 +163,7 @@ namespace Aetherfall.Campaign
         private void TintAfter(GameObject item, string mission, Color before, Color after)
         {
             var renderer = item.GetComponent<Renderer>();
-            changes.Add(campaign => renderer.material.color = campaign.IsMissionComplete(mission) ? after : before);
+            changes.Add(campaign => WorldVisuals.SetColor(renderer, campaign.IsMissionComplete(mission) ? after : before));
         }
 
         private GameObject Box(string name, float x, float y, float z, float w, float h, float l, Color color) =>
