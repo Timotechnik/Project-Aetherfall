@@ -39,6 +39,9 @@ ART = ("Assets/Art/Environment/", "Assets/Materials/Environment/", "Assets/Textu
 os.umask(0o077)
 BASELINE = "1fc10f57fdc34138a44258f2496c24dab3d0502e"
 JOURNAL = STATE / "aider-aetherfall-graphics-rest-v1.json"
+LOOP_ROUTE = "aider-aetherfall"
+LOOP_SCRIPT = STATE / "aider_aetherfall_launch.py"
+LOOP_TOKEN = "AETHERFALL_GRAPHICS_ISSUE_1_CONTINUE"
 STAGES = (
     ("01-region-placement", FILES[0],
      "Correct BuildRegionalDetails: it currently restarts the same world grid for each region. Use the actual region from Relief(wx,wz,out _,out int zone) and require zone == region. Exclude ALL sites and settlements regardless of chapter, avoid overlapping decorative props, ensure a conservative distance to silhouette and corridor footprints. Use deterministic distinct candidates, ground-relative dimensions and explicit decoration collider disable. Add capped regional vegetation, rock and water-like visual details appropriate to existing five biomes without changing physical water, terrain topology, route or mission logic. Keep existing palette and relief APIs. Add distance LOD/culling only using supported Unity APIs and no new files. Document actual caps and safety margins in comments."),
@@ -191,7 +194,7 @@ def write_journal(state):
 def foreground(cmd,env,stage):
     # Aider uses the existing terminal. Only report running state during a turn;
     # never read/write/commit partially written files while it is running.
-    with subprocess.Popen(cmd,cwd=ROOT,env=env) as proc:
+    with subprocess.Popen(cmd,cwd=ROOT,env=env,stdin=subprocess.DEVNULL if "--loop" in sys.argv else None) as proc:
         while True:
             try:
                 code=proc.wait(timeout=600)
@@ -211,6 +214,60 @@ def foreground(cmd,env,stage):
                 except subprocess.TimeoutExpired:
                     proc.kill();proc.wait()
                 raise
+
+def private_registry():
+    path=STATE/"agent-routes.json"
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,"rb") as f:
+        info=os.fstat(f.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_uid==os.geteuid() and not info.st_mode&0o077,
+                "Private local route registry required")
+        data=f.read(65537)
+        require(len(data)<=65536,"Route registry too large")
+    routes=json.loads(data)
+    require(isinstance(routes,dict),"Invalid route registry")
+    return path,data,routes
+
+def atomic_private(path,data):
+    fd,name=tempfile.mkstemp(prefix=".aider-route-",dir=STATE)
+    try:
+        with os.fdopen(fd,"wb") as file:
+            file.write(data)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(name,path)
+    finally:
+        if os.path.exists(name):os.unlink(name)
+
+def enroll_loop():
+    require(os.geteuid()!=0,"Run as VM developer")
+    require(STATE.is_dir() and STATE.resolve()==STATE and STATE.stat().st_uid==os.geteuid()
+            and not STATE.stat().st_mode&0o077,"Private local maintenance directory required")
+    require(ROOT.is_dir() and ROOT.resolve()==ROOT and ROOT.stat().st_uid==os.geteuid(),
+            "Existing Aetherfall checkout required; no new checkout")
+    require(git("remote","get-url","origin") in (URL,URL.removesuffix(".git")) and
+            git("branch","--show-current")==BRANCH,"Wrong Aetherfall checkout")
+    git("merge-base","--is-ancestor",BASELINE,"HEAD")
+    require(AIDER.is_file() and os.access(AIDER,os.X_OK),"Existing Aider executable required")
+    lockfd=os.open(STATE/"aider-aetherfall.lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+    with os.fdopen(lockfd,"w") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        path,before,routes=private_registry()
+        route={"argv":[str(Path(sys.executable).resolve()),str(LOOP_SCRIPT),"--loop"],"cwd":str(ROOT)}
+        require(LOOP_ROUTE not in routes or routes[LOOP_ROUTE]==route,"Different Aetherfall route already exists")
+        new=Path(__file__).read_bytes()
+        compile(new,str(LOOP_SCRIPT),"exec")
+        require(path.read_bytes()==before,"Concurrent route registry update")
+        backup=STATE/("aider-route-before-"+str(time.time_ns())+".json")
+        backup.write_bytes(before)
+        atomic_private(LOOP_SCRIPT,new)
+        routes[LOOP_ROUTE]=route
+        require(path.read_bytes()==before,"Concurrent route registry update")
+        atomic_private(path,(json.dumps(routes,indent=2)+"\n").encode())
+        _,_,after=private_registry()
+        require(after==routes,"Route registration not verified")
+        print("AIDER_AETHERFALL_LOOP_ENROLLED",flush=True)
+        print("No Aider inference or manual agent start was performed.",flush=True)
 
 def main():
     require(os.geteuid() != 0, "Run in the existing developer account, never as root")
@@ -392,7 +449,15 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        if sys.argv[1:]==["--enroll-loop"]:
+            enroll_loop()
+        elif sys.argv[1:]==["--loop"]:
+            require(sys.stdin.read(256).strip()==LOOP_TOKEN,"Invalid fixed graphics task")
+            main()
+        elif sys.argv[1:] in ([],["--recover-only"]):
+            main()
+        else:
+            raise Blocked("Unsupported launcher arguments")
     except (Blocked, OSError, ValueError, KeyError, subprocess.TimeoutExpired, decimal.InvalidOperation) as exc:
         # Blocked messages are fixed or contain only a verified file/flag; never publish raw errors.
         reason = str(exc) if isinstance(exc, Blocked) else type(exc).__name__
