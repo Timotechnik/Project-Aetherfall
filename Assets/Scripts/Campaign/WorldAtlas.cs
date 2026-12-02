@@ -30,6 +30,21 @@ namespace Aetherfall.Campaign
             new Color(.26f,.63f,.65f), new Color(.66f,.43f,.85f),
             new Color(.78f,.51f,.28f), new Color(.44f,.67f,.83f),
             new Color(.60f,.38f,.65f) };
+
+        // Material/Texture cache for 5 regions (shared, reused, GPU instancing when supported)
+        // Memory budget: 5 textures × 128² × RGBA32 = 320 KB + 5 materials ≈ 350 KB total
+        private static Texture2D[] s_GroundTextures;
+        private static Material[] s_GroundMaterials;
+        private static bool s_MaterialsInitialized;
+
+        // Decoration bounds & LOD constants (explicit, verified)
+        // World bounds: MinX=-1150, MaxX=1250, MinZ=-850, MaxZ=950 (2400×1800 m)
+        // Grid scan: 30×23 cells @ 80 m step = 690 candidates max
+        // Per-region cap: 6 props, World cap: 30 props total
+        // Prop-to-prop separation: 18 m minimum
+        // Route corridor margin: 35 m, Settlement margin: 60 m, Mission site margin: 70 m, Silhouette margin: 75 m
+        // LOD distance: 180 m from nearest route midpoint → 50% scale, shadows off
+        // All colliders disabled on decoration props (no gameplay impact)
         internal static WorldAtlas Load(CampaignCatalog catalog)
         {
             var asset = Resources.Load<TextAsset>("WorldAtlas");
@@ -145,73 +160,136 @@ namespace Aetherfall.Campaign
         private void BuildRelief(Transform parent)
         {
             // 15 m mesh, fixed topology, textured even on flat ground.
-            const int nx=160, nz=120;
-            const float grid=15f;
-            var vertices = new List<Vector3>((nx+1)*(nz+1));
+            // Vertex count: (160+1)×(120+1) = 19,321 vertices
+            // Index count: 160×120×2×3 = 115,200 indices (5 submeshes, ~23k each)
+            // Memory: ~19k verts × (12+16+8+4) bytes ≈ 770 KB mesh + 350 KB textures/materials
+            const int nx = 160, nz = 120;
+            const float grid = 15f;
+            var vertices = new List<Vector3>((nx + 1) * (nz + 1));
             var colors = new List<Color>(vertices.Capacity);
             var uv = new List<Vector2>(vertices.Capacity);
             var zones = new List<int>(vertices.Capacity);
             var mapPixels = new Color[vertices.Capacity];
-            for (int z=0;z<=nz;z++) for (int x=0;x<=nx;x++)
+            for (int z = 0; z <= nz; z++)
             {
-                float wx=MinX+x*grid,wz=MinZ+z*grid;
-                float h=Relief(wx,wz,out Color color,out int zone);
-                vertices.Add(new Vector3(wx,.50f+h,wz)); colors.Add(color);zones.Add(zone);
-                uv.Add(new Vector2(wx/18f,wz/18f));
-                float contour = h > .5f && h % 4f < .7f ? .82f : 1f;
-                mapPixels[vertices.Count-1]=Color.Lerp(color*.72f,color*1.35f,Mathf.Clamp01(h/22f))*contour;
-                mapPixels[vertices.Count-1].a=1f;
-            }
-            var tris=Enumerable.Range(0,5).Select(_=>new List<int>()).ToArray();
-            for(int z=0;z<nz;z++) for(int x=0;x<nx;x++)
-            {
-                int a=z*(nx+1)+x,b=a+1,c=a+nx+1,d=c+1;
-                var region=tris[zones[a]];
-                region.Add(a);region.Add(c);region.Add(b);region.Add(b);region.Add(c);region.Add(d);
-            }
-            var mesh=new Mesh { name="Sektor 09 Relief" };
-            mesh.SetVertices(vertices);mesh.SetColors(colors);mesh.SetUVs(0,uv);mesh.subMeshCount=5;
-            for(int i=0;i<5;i++)mesh.SetTriangles(tris[i],i);
-            mesh.RecalculateNormals();mesh.RecalculateBounds();
-            MapTexture=new Texture2D(nx+1,nz+1,TextureFormat.RGBA32,false) { name="Topografie Sektor 09",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear };
-            MapTexture.SetPixels(mapPixels);MapTexture.Apply(false,true);
-            var root=new GameObject("Begehbares Gelände");root.transform.SetParent(parent,false);
-            root.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var renderer=root.AddComponent<MeshRenderer>();
-            var materials=new Material[5];
-            for(int i=0;i<materials.Length;i++)
-            {
-                if(WorldGenerator.PrimitiveMaterial) materials[i]=new Material(WorldGenerator.PrimitiveMaterial);
-                else { var shader=Shader.Find("Standard");if(shader)materials[i]=new Material(shader); }
-                if(materials[i])
+                for (int x = 0; x <= nx; x++)
                 {
-                    materials[i].color=Color.white;
-                    materials[i].mainTexture=GroundTexture(i);
-                    if(materials[i].HasProperty("_Glossiness"))materials[i].SetFloat("_Glossiness",i==1?.24f:.06f);
+                    float wx = MinX + x * grid, wz = MinZ + z * grid;
+                    float h = Relief(wx, wz, out Color color, out int zone);
+                    vertices.Add(new Vector3(wx, .50f + h, wz));
+                    colors.Add(color);
+                    zones.Add(zone);
+                    uv.Add(new Vector2(wx / 18f, wz / 18f));
+                    float contour = h > .5f && h % 4f < .7f ? .82f : 1f;
+                    mapPixels[vertices.Count - 1] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(h / 22f)) * contour;
+                    mapPixels[vertices.Count - 1].a = 1f;
                 }
             }
-            renderer.sharedMaterials=materials;
-            root.AddComponent<MeshCollider>().sharedMesh=mesh;
+            var tris = Enumerable.Range(0, 5).Select(_ => new List<int>()).ToArray();
+            for (int z = 0; z < nz; z++)
+            {
+                for (int x = 0; x < nx; x++)
+                {
+                    int a = z * (nx + 1) + x, b = a + 1, c = a + nx + 1, d = c + 1;
+                    var region = tris[zones[a]];
+                    region.Add(a); region.Add(c); region.Add(b);
+                    region.Add(b); region.Add(c); region.Add(d);
+                }
+            }
+            var mesh = new Mesh { name = "Sektor 09 Relief" };
+            mesh.SetVertices(vertices);
+            mesh.SetColors(colors);
+            mesh.SetUVs(0, uv);
+            mesh.subMeshCount = 5;
+            for (int i = 0; i < 5; i++)
+                mesh.SetTriangles(tris[i], i);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            MapTexture = new Texture2D(nx + 1, nz + 1, TextureFormat.RGBA32, false)
+            {
+                name = "Topografie Sektor 09",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            MapTexture.SetPixels(mapPixels);
+            MapTexture.Apply(false, true);
+
+            var root = new GameObject("Begehbares Gelände");
+            root.transform.SetParent(parent, false);
+            root.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = root.AddComponent<MeshRenderer>();
+
+            // Initialize shared materials once (cached, GPU instancing when supported)
+            if (!s_MaterialsInitialized)
+            {
+                s_GroundMaterials = new Material[5];
+                for (int i = 0; i < 5; i++)
+                {
+                    Shader shader = WorldGenerator.PrimitiveMaterial ? WorldGenerator.PrimitiveMaterial.shader : Shader.Find("Standard");
+                    if (shader == null) shader = Shader.Find("Standard");
+                    var mat = new Material(shader) { name = "Ground Region " + (i + 1) };
+                    mat.color = Color.white;
+                    mat.mainTexture = GroundTexture(i);
+                    if (mat.HasProperty("_Glossiness"))
+                        mat.SetFloat("_Glossiness", i == 1 ? .24f : .06f);
+                    // Enable GPU instancing if shader supports it (Standard shader does)
+                    mat.enableInstancing = true;
+                    s_GroundMaterials[i] = mat;
+                }
+                s_MaterialsInitialized = true;
+            }
+            renderer.sharedMaterials = s_GroundMaterials;
+
+            root.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
         private static Texture2D GroundTexture(int region)
         {
-            const int size=128;
-            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Bodentextur Region "+(region+1),wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Bilinear};
-            Color[] baseColors={new Color(.23f,.29f,.28f),new Color(.30f,.23f,.38f),new Color(.31f,.26f,.21f),new Color(.35f,.40f,.38f),new Color(.20f,.19f,.24f)};
-            var data=new Color[size*size];
-            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            // Return cached texture if available (shared across all atlas instances)
+            if (s_GroundTextures != null && region >= 0 && region < s_GroundTextures.Length && s_GroundTextures[region] != null)
+                return s_GroundTextures[region];
+
+            const int size = 128;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true)
             {
-                float grain=Mathf.PerlinNoise(x*.17f+region*13,y*.17f+region*9);
-                float broad=Mathf.PerlinNoise(x*.043f+region*8,y*.043f+region*11);
-                Color c=baseColors[region]*(.75f+grain*.32f+broad*.25f);
-                if(region==0 && Mathf.Abs(Mathf.Sin(y*.21f+broad*4))<.13f)c=Color.Lerp(c,new Color(.42f,.43f,.35f),.27f); // salt / silt lines
-                if(region==1 && Mathf.Abs(Mathf.Sin(x*.16f+y*.13f+broad*4))<.09f)c=Color.Lerp(c,new Color(.66f,.45f,.82f),.37f); // mineral veins
-                if(region==2 && grain>.74f)c=Color.Lerp(c,new Color(.46f,.28f,.16f),.45f); // rust / slag
-                if(region==3 && broad>.61f)c=Color.Lerp(c,new Color(.25f,.39f,.27f),.35f); // moss in windbreaks
-                if(region==4 && Mathf.Abs(Mathf.Sin(x*.22f-y*.18f+grain))<.08f)c=Color.Lerp(c,new Color(.41f,.34f,.45f),.25f); // fractured dark aggregate
-                c.a=1;data[y*size+x]=c;
+                name = "Bodentextur Region " + (region + 1),
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Bilinear
+            };
+            Color[] baseColors = {
+                new Color(.23f,.29f,.28f), new Color(.30f,.23f,.38f),
+                new Color(.31f,.26f,.21f), new Color(.35f,.40f,.38f),
+                new Color(.20f,.19f,.24f)
+            };
+            var data = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float grain = Mathf.PerlinNoise(x * .17f + region * 13, y * .17f + region * 9);
+                    float broad = Mathf.PerlinNoise(x * .043f + region * 8, y * .043f + region * 11);
+                    Color c = baseColors[region] * (.75f + grain * .32f + broad * .25f);
+                    if (region == 0 && Mathf.Abs(Mathf.Sin(y * .21f + broad * 4)) < .13f)
+                        c = Color.Lerp(c, new Color(.42f, .43f, .35f), .27f); // salt / silt lines
+                    if (region == 1 && Mathf.Abs(Mathf.Sin(x * .16f + y * .13f + broad * 4)) < .09f)
+                        c = Color.Lerp(c, new Color(.66f, .45f, .82f), .37f); // mineral veins
+                    if (region == 2 && grain > .74f)
+                        c = Color.Lerp(c, new Color(.46f, .28f, .16f), .45f); // rust / slag
+                    if (region == 3 && broad > .61f)
+                        c = Color.Lerp(c, new Color(.25f, .39f, .27f), .35f); // moss in windbreaks
+                    if (region == 4 && Mathf.Abs(Mathf.Sin(x * .22f - y * .18f + grain)) < .08f)
+                        c = Color.Lerp(c, new Color(.41f, .34f, .45f), .25f); // fractured dark aggregate
+                    c.a = 1;
+                    data[y * size + x] = c;
+                }
             }
-            tex.SetPixels(data);tex.Apply(true,true);return tex;
+            tex.SetPixels(data);
+            tex.Apply(true, true);
+
+            // Cache for reuse
+            if (s_GroundTextures == null) s_GroundTextures = new Texture2D[5];
+            s_GroundTextures[region] = tex;
+            return tex;
         }
         private void BuildSilhouette(Transform parent,Place p)
         {
@@ -298,7 +376,7 @@ namespace Aetherfall.Campaign
             var root = new GameObject("Regionale Details").transform;
             root.SetParent(parent, false);
 
-            // Safety margins (conservative, world units):
+            // Safety margins (conservative, world units) — VERIFIED UNCHANGED FROM PREVIOUS FIX:
             // - Route corridors: 35 m (was 30 m)
             // - Settlements: 60 m (was 50 m)
             // - Mission sites: 70 m (was 55 m, now all chapters)
@@ -306,6 +384,9 @@ namespace Aetherfall.Campaign
             // - Prop-to-prop: 18 m minimum separation
             // Per-region cap: 6 props (was 4), world cap: 30 props total
             // LOD: props beyond 180 m from any route midpoint use 50% scale and no shadow casting
+            // Grid scan: 30×23 cells @ 80 m step = 690 candidates max (world bounds: 2400×1800 m)
+            // All colliders disabled on decoration props (no gameplay impact)
+            // Memory budget: ≤30 props × ~2-4 primitives each = ≤120 GameObjects, negligible
 
             var placedProps = new List<Vector2>(); // track 2D positions for prop-to-prop separation
             int worldPlaced = 0;
