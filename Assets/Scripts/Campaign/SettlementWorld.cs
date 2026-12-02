@@ -86,7 +86,7 @@ namespace Aetherfall.Campaign
             if (!input.Interact) return;
 
             SettlementVisit visit = match.Visit;
-            director.OpenWorldConversation(visit.Dialogue, () =>
+            director.OpenWorldConversation(visit.Dialogue, match.Actor, () =>
             {
                 if (!Save.settlementVisits.Contains(visit.Id))
                 {

@@ -12,6 +12,9 @@ namespace Aetherfall.Audio
         public static DialogueVoice Instance { get; private set; }
         private AudioSource source;
         private AudioClip current;
+        private Transform speakingActor;
+        private readonly float[] waveform=new float[256];
+        public float MouthAmplitude {get;private set;}
         private readonly Queue<(string Speaker,string Text)> narration = new Queue<(string,string)>();
         private bool narrating;
         private float master = .7f, speech = 1f;
@@ -31,24 +34,28 @@ namespace Aetherfall.Audio
         private void Awake()
         {
             Instance=this;
-            source=gameObject.AddComponent<AudioSource>();
-            source.playOnAwake=false;source.spatialBlend=0;source.loop=false;source.ignoreListenerPause=true;source.priority=16;
+            var emitter=new GameObject("Dialogstimme");emitter.transform.SetParent(transform,false);
+            source=emitter.AddComponent<AudioSource>();
+            source.playOnAwake=false;source.spatialBlend=0;source.loop=false;source.ignoreListenerPause=true;source.priority=16;source.dopplerLevel=0;source.minDistance=2f;source.maxDistance=14f;source.rolloffMode=AudioRolloffMode.Linear;
             speech=PlayerPrefs.GetFloat("speechVolume",1f);
             master=PlayerPrefs.GetFloat("volume",.7f);
             Apply();
         }
         private void Apply(){if(source)source.volume=Mathf.Clamp01(master*speech);}
         public void SetVolume(float volume,float voice){master=volume;speech=voice;Apply();}
-        public bool Play(string speaker,string text)
+        public bool Play(string speaker,string text,Transform actor=null)
         {
             narration.Clear();narrating=false;
-            return PlayInternal(speaker,text);
+            return PlayInternal(speaker,text,actor);
         }
-        private bool PlayInternal(string speaker,string text)
+        private bool PlayInternal(string speaker,string text,Transform actor=null)
         {
             Release();
             current=Resources.Load<AudioClip>("Voice/"+Key(speaker,text));
             if(!current){Debug.LogWarning("Fehlende Sprachausgabe: "+speaker+" "+Key(speaker,text));return false;}
+            speakingActor=actor;
+            source.spatialBlend=actor ? .65f : 0f;
+            if(actor)source.transform.position=actor.position+Vector3.up*1.15f;
             source.clip=current;source.Play();return true;
         }
         public void Narrate(IEnumerable<string> lines)
@@ -70,10 +77,24 @@ namespace Aetherfall.Audio
             }
             narrating=false;Release();
         }
-        private void Update(){if(narrating&&!Speaking&&Time.timeScale>0)AdvanceNarration();}
+        private void Update()
+        {
+            if(speakingActor)source.transform.position=speakingActor.position+Vector3.up*1.15f;
+            float amplitude=0;
+            if(Speaking)
+            {
+                source.GetOutputData(waveform,0);
+                float sum=0;
+                foreach(float sample in waveform)sum+=sample*sample;
+                amplitude=Mathf.Sqrt(sum/waveform.Length);
+            }
+            MouthAmplitude=Mathf.Lerp(MouthAmplitude,amplitude,Mathf.Min(1,Time.unscaledDeltaTime*18f));
+            if(narrating&&!Speaking&&Time.timeScale>0)AdvanceNarration();
+        }
         private void Release()
         {
-            if(source){source.Stop();source.clip=null;}
+            speakingActor=null;MouthAmplitude=0;
+            if(source){source.Stop();source.clip=null;source.spatialBlend=0;}
             if(current){Resources.UnloadAsset(current);current=null;}
         }
         public void Stop(){narration.Clear();narrating=false;Release();}

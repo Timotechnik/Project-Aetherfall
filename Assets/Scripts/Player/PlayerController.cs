@@ -75,6 +75,18 @@ namespace Aetherfall.Player
             if (transform.position.y < -15f) TakeDamage(currentHealth);
         }
 
+        internal void FocusConversation(Vector3 target,float dt)
+        {
+            if(!playerCamera||IsInVehicle)return;
+            Vector3 direction=target-playerCamera.transform.position;
+            Vector3 flat=Vector3.ProjectOnPlane(direction,Vector3.up);
+            if(flat.sqrMagnitude<.01f)return;
+            transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(flat),120f*dt);
+            float goal=-Mathf.Atan2(direction.y,flat.magnitude)*Mathf.Rad2Deg;
+            pitch=Mathf.MoveTowards(pitch,Mathf.Clamp(goal,-65f,65f),95f*dt);
+            playerCamera.transform.localRotation=Quaternion.Euler(pitch,0,0);
+        }
+
         public void TakeDamage(float amount)
         {
             if (currentHealth <= 0f || amount <= 0f) return;

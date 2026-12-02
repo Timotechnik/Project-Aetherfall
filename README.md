@@ -229,3 +229,11 @@ Reaktoren. Nach dem zugehörigen Missionsabschluss werden die betreffenden
 Quellen ruhiger. Dazu kommen sporadische regionale Klangereignisse,
 Landegeräusche und ein geschwindigkeitsabhängiger Buggy-Motor. Die
 synthetischen Geräusche sind zur weiteren Audiogestaltung austauschbar.
+
+Während eines Gesprächs erscheinen die tatsächlich beteiligten Sprecher neben
+dem Missionskontakt. Die Kamera orientiert sich weich zur aktiven Figur;
+NPC-Stimmen werden räumlich aus ihrer Position wiedergegeben. Der sichtbare
+Mund und einfache Armgesten folgen der Audio-Amplitude. Zusätzliche Figuren
+sind nur während des Gesprächs vorhanden und besitzen keine Kollision.
+Die Platzhalterfiguren sind noch keine finalen Gesichtsmodelle: Die
+Animation ist amplitudenbasiert und keine phonemgenaue Lippensynchronisation.

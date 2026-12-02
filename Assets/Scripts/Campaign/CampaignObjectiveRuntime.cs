@@ -37,6 +37,7 @@ namespace Aetherfall.Campaign
         private bool retired;
         private ChapterLandmark landmark;
         private DialogueScene dialogue;
+        private Transform dialogueActor;
         private InvestigationObjective investigation;
         private static readonly Color Amber = new Color(0.95f, 0.60f, 0.16f);
         private static readonly Color Cyan = new Color(0.18f, 0.88f, 0.92f);
@@ -75,7 +76,7 @@ namespace Aetherfall.Campaign
                 case ObjectiveKind.Talk:
                     dialogue = director.Dialogues.Get(mission.Id, index);
                     if (dialogue == null) Person("Kontakt", station);
-                    else StoryActor.Create(transform, dialogue.PrimarySpeaker, station);
+                    else dialogueActor=StoryActor.Create(transform, dialogue.PrimarySpeaker, station);
                     break;
                 case ObjectiveKind.Scan:
                     var caseFile = director.Investigations.Get(mission.Id, index);
@@ -194,7 +195,7 @@ namespace Aetherfall.Campaign
                     if (input.Interact)
                     {
                         if (dialogue == null) Finish();
-                        else director.BeginConversation(this, dialogue);
+                        else director.BeginConversation(this, dialogue, dialogueActor);
                     }
                     break;
                 case ObjectiveKind.Scan:

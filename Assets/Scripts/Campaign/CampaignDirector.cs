@@ -61,8 +61,8 @@ namespace Aetherfall.Campaign
             if (Instance == this) Instance = null;
         }
 
-        internal void OpenWorldConversation(DialogueScene scene, System.Action finish) =>
-            conversation.Begin(scene, ReadDecision, _ => finish());
+        internal void OpenWorldConversation(DialogueScene scene, Transform actor, System.Action finish) =>
+            conversation.Begin(scene, ReadDecision, _ => finish(), actor);
 
         internal bool IsMissionComplete(string missionId) =>
             Catalog.ById.TryGetValue(missionId, out CampaignMission mission) && IsComplete(mission);
@@ -138,10 +138,10 @@ namespace Aetherfall.Campaign
 
         internal string ReadDecision(string flag) => Save.storyDecisions.Find(decision => decision.id == flag)?.value;
 
-        internal void BeginConversation(CampaignObjectiveRuntime source, DialogueScene scene)
+        internal void BeginConversation(CampaignObjectiveRuntime source, DialogueScene scene, Transform actor)
         {
             if (source == SceneObjective)
-                conversation.Begin(scene, ReadDecision, answer => FinishObjective(source, answer));
+                conversation.Begin(scene, ReadDecision, answer => FinishObjective(source, answer), actor);
         }
 
         internal void FinishObjective(CampaignObjectiveRuntime source, DialogueChoice answer = null)

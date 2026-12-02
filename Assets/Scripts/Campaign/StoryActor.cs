@@ -5,14 +5,14 @@ namespace Aetherfall.Campaign
 {
     internal static class StoryActor
     {
-        internal static Transform Create(Transform parent, string name, Vector3 position)
+        internal static Transform Create(Transform parent, string name, Vector3 position, bool solid = true)
         {
             Color clothing = Clothing(name);
             var root = new GameObject(name).transform;
             root.position = position;
             root.SetParent(parent, true);
             Add(root, PrimitiveType.Capsule, "Jacke", new Vector3(0, 0.39f, 0),
-                new Vector3(0.7f, 0.72f, 0.55f), clothing, true);
+                new Vector3(0.7f, 0.72f, 0.55f), clothing, solid);
             var skin = new Color(0.54f, 0.35f, 0.25f);
             Add(root, PrimitiveType.Sphere, "Kopf", new Vector3(0, 1.20f, 0),
                 new Vector3(0.36f, 0.42f, 0.35f), skin);
@@ -28,15 +28,31 @@ namespace Aetherfall.Campaign
             if (name == "Imani" || name == "Vex" || name == "Yara")
                 Add(root, PrimitiveType.Cylinder, "Kopfschutz", new Vector3(0, 1.36f, 0),
                     new Vector3(0.43f, 0.10f, 0.43f), clothing * 1.12f);
+            Add(root, PrimitiveType.Sphere, "Linkes Auge", new Vector3(-.073f,1.25f,-.163f), new Vector3(.048f,.035f,.023f), boots);
+            Add(root, PrimitiveType.Sphere, "Rechtes Auge", new Vector3(.073f,1.25f,-.163f), new Vector3(.048f,.035f,.023f), boots);
+            var mouth=Add(root,PrimitiveType.Sphere,"Mund",new Vector3(0,1.13f,-.169f),new Vector3(.095f,.014f,.019f),new Color(.19f,.065f,.052f));
+            var left=Arm(root,-1,clothing,skin);
+            var right=Arm(root,1,clothing,skin);
+            root.gameObject.AddComponent<StoryActorPerformance>().Initialize(mouth,left,right);
             return root;
         }
 
-        private static void Add(Transform root, PrimitiveType type, string name, Vector3 offset, Vector3 scale,
+        private static Transform Arm(Transform root,int side,Color clothing,Color skin)
+        {
+            var pivot=new GameObject(side<0?"Linke Schulter":"Rechte Schulter").transform;
+            pivot.SetParent(root,false);pivot.localPosition=new Vector3(side*.35f,.83f,0);
+            Add(pivot,PrimitiveType.Capsule,"Ärmel",new Vector3(0,-.24f,0),new Vector3(.19f,.26f,.19f),clothing);
+            Add(pivot,PrimitiveType.Sphere,"Hand",new Vector3(0,-.52f,0),new Vector3(.14f,.18f,.13f),skin);
+            return pivot;
+        }
+
+        private static Transform Add(Transform root, PrimitiveType type, string name, Vector3 offset, Vector3 scale,
             Color color, bool hasCollider = false)
         {
             var part = WorldGenerator.Primitive(type, name, root.position + offset, scale, color);
             part.transform.SetParent(root, true);
             if (!hasCollider) part.GetComponent<Collider>().enabled = false;
+            return part.transform;
         }
 
         private static Color Clothing(string name)

@@ -22,9 +22,10 @@ namespace Aetherfall.UI
         private float advanceAt;
         private bool autoAdvance;
         private bool playingChoice;
+        private ConversationCast cast;
         private DialogueLine CurrentLine => playingChoice ? new DialogueLine("Kaelen",answer.Label) : lineIndex < lines.Count ? lines[lineIndex] : answer?.Response;
 
-        internal void Begin(DialogueScene dialogue, Func<string, string> read, Action<DialogueChoice> onCompleted)
+        internal void Begin(DialogueScene dialogue, Func<string, string> read, Action<DialogueChoice> onCompleted, Transform actor)
         {
             if (ConsumesInput) return;
             scene = dialogue;
@@ -37,12 +38,14 @@ namespace Aetherfall.UI
             MainMenuAndPauseUI.SetOverlayState(true);
             autoAdvance=PlayerPrefs.GetInt("dialogueAuto",1)!=0;
             playingChoice=false;
+            cast=new ConversationCast(actor,lines.Select(l=>l.Speaker).Concat(scene.Choices.Select(choice=>choice.Response.Speaker)));
             SpeakCurrent();
         }
 
         private void Update()
         {
             if (scene == null || openedFrame == Time.frameCount) return;
+            cast?.Tick(CurrentLine?.Speaker,Time.unscaledDeltaTime);
             if(autoAdvance&&!AwaitingChoice&&Time.unscaledTime>=advanceAt&&(!DialogueVoice.Instance||!DialogueVoice.Instance.Speaking))
             {
                 Next();return;
@@ -69,7 +72,8 @@ namespace Aetherfall.UI
             var line=CurrentLine;
             if(line==null){DialogueVoice.Instance?.Stop();advanceAt=float.PositiveInfinity;return;}
             var voice=DialogueVoice.Instance;
-            bool played=voice&&voice.Play(line.Speaker,line.Text);
+            cast?.Select(line.Speaker);
+            bool played=voice&&voice.Play(line.Speaker,line.Text,cast?.Speaker(line.Speaker));
             advanceAt=Time.unscaledTime+(played?Mathf.Max(1f,voice.Duration+.35f):Mathf.Clamp(line.Text.Length/13f,2.4f,14f));
         }
 
@@ -96,6 +100,7 @@ namespace Aetherfall.UI
         private void Close(bool finish)
         {
             DialogueVoice.Instance?.Stop();
+            cast?.Dispose();cast=null;
             var callback = completed;
             var decision = answer;
             scene = null;
@@ -112,6 +117,7 @@ namespace Aetherfall.UI
             if (active == this)
             {
                 DialogueVoice.Instance?.Stop();
+                cast?.Dispose();cast=null;
                 active = null;
                 MainMenuAndPauseUI.SetOverlayState(false);
             }
