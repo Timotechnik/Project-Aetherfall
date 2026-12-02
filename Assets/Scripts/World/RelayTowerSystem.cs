@@ -27,7 +27,7 @@ namespace Aetherfall.World
             var save = game.CurrentSave;
             if (save.activeRelayIds.Contains(relayId)) return;
             save.activeRelayIds.Add(relayId);
-            save.upgradeCores += 2;
+            InventoryRules.Add(save, InventoryRules.UpgradeCoreId, 2);
             game.ShowStoryBanner(sectorName + " synchronisiert. +2 Upgrade-Kerne und Kartendaten.", 6f);
             game.SaveProgress();
             ProceduralAudioManager.Instance?.PlayLogPickup();

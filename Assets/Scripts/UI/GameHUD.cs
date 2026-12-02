@@ -35,7 +35,7 @@ namespace Aetherfall.UI
             if (string.IsNullOrEmpty(localPrompt) && services) localPrompt = services.NearbyPrompt;
 
             DrawMission(surface, text, player, campaign);
-            DrawSuit(surface.Width, text, player);
+            DrawSuit(surface.Width, text, player, game.CurrentSave);
 
             var town = settlements ? settlements.Tracked : null;
             if (town != null)
@@ -60,7 +60,8 @@ namespace Aetherfall.UI
                     DynamicWeatherAndZones.Clock + " · " + DynamicWeatherAndZones.WeatherLabel, text);
                 if (services)
                     GUI.Label(new Rect(right + 12f, 250f, 224f, 21f),
-                        $"{game.CurrentSave.supplyTokens} Marken · Hilfe {services.CompletedCount}/10", text);
+                        $"{InventoryRules.Quantity(game.CurrentSave, InventoryRules.SupplyTokenId)} Marken · " +
+                        $"{InventoryRules.Quantity(game.CurrentSave, InventoryRules.UpgradeCoreId)} Kerne · Hilfe {services.CompletedCount}/10", text);
                 string civilian = SettlementLife.Instance ? SettlementLife.Instance.NearbyDescription : null;
                 if (string.IsNullOrEmpty(civilian) && CivilianTraffic.Instance) civilian = CivilianTraffic.Instance.NearbyDescription;
                 if (!string.IsNullOrEmpty(civilian) && string.IsNullOrEmpty(localPrompt))
@@ -108,11 +109,11 @@ namespace Aetherfall.UI
             }
         }
 
-        private void DrawSuit(float width, GUIStyle text, PlayerController player)
+        private void DrawSuit(float width, GUIStyle text, PlayerController player, SaveData save)
         {
             float x = width - 263f;
             InterfaceSurface.Panel(new Rect(x, 15f, 248f, 110f), "KINETIK-ANZUG");
-            GUI.Label(new Rect(x + 12f, 39f, 224f, 20f), $"Leben {player.currentHealth:0}/{player.maxHealth:0} · Energie {player.suitEnergy:0} %", text);
+            GUI.Label(new Rect(x + 12f, 39f, 224f, 20f), $"Stufe {save.characterLevel} · Leben {player.currentHealth:0}/{player.maxHealth:0} · Energie {player.suitEnergy:0} %", text);
             InterfaceSurface.Fill(new Rect(x + 12f, 62f, 224f, 4f), new Color(.2f, .30f, .35f));
             float health = player.maxHealth > 0f ? Mathf.Clamp01(player.currentHealth / player.maxHealth) : 0f;
             InterfaceSurface.Fill(new Rect(x + 12f, 62f, 224f * health, 4f), health < .25f ? new Color(1f, .55f, .40f) : InterfaceSurface.Accent);

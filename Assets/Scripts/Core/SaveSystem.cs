@@ -42,6 +42,7 @@ namespace Aetherfall.Core
     [System.Serializable]
     public class SaveData
     {
+        public int saveVersion;
         public int supplyTokens;
         public List<WorldLifeEventProgress> worldLifeEvents=new List<WorldLifeEventProgress>();
         public List<string> worldLifeCorePurchases=new List<string>();
@@ -65,10 +66,17 @@ namespace Aetherfall.Core
         public int plasmaUpgrades;
         public int suitUpgrades;
         public int gloveUpgrades;
+        public int characterExperience;
+        public int characterLevel = 1;
         public bool campaignCompleted;
         public List<int> collectedLogIds = new List<int>();
         public List<int> openedVaultIds = new List<int>();
         public List<int> activeRelayIds = new List<int>();
+        public List<ItemStack> inventory = new List<ItemStack>();
+        public List<AmmoState> weaponAmmo = new List<AmmoState>();
+        public List<EquipmentEntry> equipment = new List<EquipmentEntry>();
+        public List<string> unlockedItemIds = new List<string>();
+        public List<string> claimedRewardIds = new List<string>();
     }
 
     public static class SaveSystem
@@ -82,6 +90,7 @@ namespace Aetherfall.Core
             string temp = path + ".tmp";
             try
             {
+                InventoryRules.Normalize(data);
                 Directory.CreateDirectory(Application.persistentDataPath);
                 File.WriteAllText(temp, JsonUtility.ToJson(data, true));
                 if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
@@ -132,6 +141,7 @@ namespace Aetherfall.Core
                 data.collectedLogIds ??= new List<int>();
                 data.openedVaultIds ??= new List<int>();
                 data.activeRelayIds ??= new List<int>();
+                InventoryRules.Normalize(data);
                 return data;
             }
             catch (System.Exception exception) when (exception is IOException || exception is System.UnauthorizedAccessException || exception is System.ArgumentException)

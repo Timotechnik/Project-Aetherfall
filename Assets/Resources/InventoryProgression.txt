@@ -1,0 +1,30 @@
+# Aetherfall inventory and progression catalog. Stable IDs are save-facing; do not rename.
+# I|id|name|category|equipmentSlot|stackCap|initialQuantity|weaponIndex
+I|weapon.impulse|Impulspistole|weapon|weapon|1|1|0
+I|weapon.rifle|Sturmgewehr|weapon|weapon|1|1|1
+I|weapon.shotgun|Schrotflinte|weapon|weapon|1|1|2
+I|weapon.bolter|Bolzenwerfer|weapon|weapon|1|1|3
+I|weapon.rocket|Raketenwerfer|weapon|weapon|1|1|4
+I|ammo.impulse|Impulsmunition|ammo||999|0|-1
+I|ammo.rifle|Gewehrmunition|ammo||999|0|-1
+I|ammo.shotgun|Schrotmunition|ammo||999|0|-1
+I|ammo.bolter|Bolzenmunition|ammo||999|0|-1
+I|ammo.rocket|Raketenmunition|ammo||999|0|-1
+I|gear.suit|Kinetik-Anzug|equipment|suit|1|1|-1
+I|gear.glove|Kinetik-Handschuh|equipment|glove|1|1|-1
+I|resource.upgrade-core|Upgrade-Kern|resource||9999|0|-1
+I|resource.supply-token|Versorgungsmarke|resource||20|0|-1
+# A|weaponIndex|weaponId|ammoId|clipSize|reserveCap|initialClip|initialReserve
+A|0|weapon.impulse|ammo.impulse|18|999|18|999
+A|1|weapon.rifle|ammo.rifle|30|180|30|180
+A|2|weapon.shotgun|ammo.shotgun|8|48|8|48
+A|3|weapon.bolter|ammo.bolter|6|30|6|30
+A|4|weapon.rocket|ammo.rocket|3|12|3|12
+# U|id|name|maxLevel|baseCost|costStep
+U|upgrade.plasma|Plasma-Lauf|6|1|1
+U|upgrade.suit|Anzug-Reaktor|6|1|1
+U|upgrade.glove|Kinetik-Kondensator|6|1|1
+# E|slot|itemId
+E|weapon|weapon.impulse
+E|suit|gear.suit
+E|glove|gear.glove
