@@ -32,7 +32,7 @@ namespace Aetherfall.Audio
         {
             Instance=this;
             source=gameObject.AddComponent<AudioSource>();
-            source.playOnAwake=false;source.spatialBlend=0;source.loop=false;source.ignoreListenerPause=true;
+            source.playOnAwake=false;source.spatialBlend=0;source.loop=false;source.ignoreListenerPause=true;source.priority=16;
             speech=PlayerPrefs.GetFloat("speechVolume",1f);
             master=PlayerPrefs.GetFloat("volume",.7f);
             Apply();
@@ -70,7 +70,7 @@ namespace Aetherfall.Audio
             }
             narrating=false;Release();
         }
-        private void Update(){if(narrating&&!Speaking)AdvanceNarration();}
+        private void Update(){if(narrating&&!Speaking&&Time.timeScale>0)AdvanceNarration();}
         private void Release()
         {
             if(source){source.Stop();source.clip=null;}

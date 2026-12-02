@@ -14,7 +14,14 @@ namespace Aetherfall.Audio
         private const int Rate=22050;
         private readonly AudioClip[] beds=new AudioClip[5];
         private readonly AudioClip[] steps=new AudioClip[5];
-        private readonly AudioClip[] localClips=new AudioClip[5];
+        private readonly Dictionary<string,AudioClip> localClips=new Dictionary<string,AudioClip>();
+        private readonly AudioClip[] events=new AudioClip[5];
+        private readonly Dictionary<AudioSource,string> emitterMissions=new Dictionary<AudioSource,string>();
+        private AudioSource transientSource,vehicleSource;
+        private AudioClip engine;
+        private bool wasGrounded;
+        private float eventAt,duck=1f;
+        private static readonly string[] PlaceStyles={"Wreck","Pump","Bunker","Market","Tower","Dock","Gate","Crystal","Lab","Bridge","Factory","Rail","Garden","Core"};
         private readonly AudioSource[] layers=new AudioSource[2];
         private readonly List<AudioSource> emitters=new List<AudioSource>();
         private AudioSource footsteps;
@@ -29,7 +36,12 @@ namespace Aetherfall.Audio
         {
             Instance=this;
             SetVolume(PlayerPrefs.GetFloat("volume",.7f),PlayerPrefs.GetFloat("environmentVolume",.8f));
-            for(int i=0;i<5;i++){beds[i]=Bed(i);steps[i]=Step(i);localClips[i]=Local(i);}
+            for(int i=0;i<5;i++){beds[i]=Bed(i);steps[i]=Step(i);events[i]=Event(i);}
+            foreach(string style in PlaceStyles)localClips[style]=Local(style);
+            transientSource=Source(gameObject,false,false);
+            vehicleSource=Source(gameObject,false,true);
+            engine=Engine();vehicleSource.clip=engine;vehicleSource.volume=0;
+            eventAt=Time.unscaledTime+8f;
             for(int i=0;i<2;i++){layers[i]=Source(gameObject,false,true);layers[i].volume=0;}
             footsteps=Source(gameObject,false,false);
             var atlas=WorldAtlas.Current;
@@ -41,9 +53,11 @@ namespace Aetherfall.Audio
                     obj.transform.SetParent(transform,false);
                     obj.transform.position=site.Position+new Vector3(0,2,-20);
                     var s=Source(obj,true,true);
-                    s.clip=localClips[site.Chapter-1];s.minDistance=6;s.maxDistance=65;s.rolloffMode=AudioRolloffMode.Linear;
+                    s.clip=localClips[place.Style];s.minDistance=6;s.maxDistance=65;s.rolloffMode=AudioRolloffMode.Linear;
                     s.volume=0;
                     obj.SetActive(false);emitters.Add(s);
+                    var history=EnvironmentStoryWorld.Instance;
+                    if(history){var record=history.ForSite(site);if(record!=null)emitterMissions[s]=record.Mission;}
                 }
         }
         private static AudioSource Source(GameObject obj,bool spatial,bool loop)
@@ -59,7 +73,9 @@ namespace Aetherfall.Audio
             float dt=Time.unscaledDeltaTime;
             bool dialogue=CampaignConversation.IsOpen||(DialogueVoice.Instance&&DialogueVoice.Instance.Speaking);
             bool playing=game.HasStarted;
-            float mix=master*environment*(playing?1f:.12f)*(dialogue?.27f:Time.timeScale==0?.45f:1f);
+            float targetDuck=dialogue ? .24f : Time.timeScale==0 ? .45f : 1f;
+            duck=Mathf.MoveTowards(duck,targetDuck,dt*2.8f);
+            float mix=master*environment*(playing ? 1f : .12f)*duck;
             int next=DynamicWeatherAndZones.GetZone(player.transform.position);
             if(next!=zone)
             {
@@ -81,11 +97,34 @@ namespace Aetherfall.Audio
                     else if(!near&&s.gameObject.activeSelf){s.Stop();s.gameObject.SetActive(false);}
                 }
             }
-            foreach(var s in emitters)if(s&&s.gameObject.activeSelf)s.volume=mix*.55f;
+            foreach(var s in emitters)if(s&&s.gameObject.activeSelf)
+            {
+                bool restored=emitterMissions.TryGetValue(s,out string mission)&&CampaignDirector.Instance&&CampaignDirector.Instance.IsMissionComplete(mission);
+                s.volume=mix*(restored ? .32f : .55f);
+                s.pitch=restored ? .91f : 1f;
+            }
+            if(playing&&!dialogue&&Time.timeScale>0&&Time.unscaledTime>=eventAt)
+            {
+                transientSource.PlayOneShot(events[zone],mix*.32f);
+                eventAt=Time.unscaledTime+12f+Mathf.PerlinNoise(player.transform.position.x*.02f,player.transform.position.z*.02f)*14f;
+            }
             Vector3 position=player.transform.position;
             if(!positioned){positioned=true;previousPosition=position;}
             Vector3 movement=position-previousPosition;movement.y=0;previousPosition=position;
-            if(!playing||Time.timeScale==0||player.IsInVehicle||!player.Controller.isGrounded||player.currentHealth<=0||movement.magnitude>8)
+            bool grounded=player.Controller.isGrounded;
+            bool driving=playing&&Time.timeScale>0&&player.IsInVehicle&&player.currentHealth>0;
+            if(driving)
+            {
+                if(!vehicleSource.isPlaying)vehicleSource.Play();
+                float speed=movement.magnitude/Mathf.Max(dt,.001f);
+                vehicleSource.pitch=Mathf.Lerp(vehicleSource.pitch,Mathf.Clamp(.65f+speed/24f,.65f,1.8f),dt*4f);
+                vehicleSource.volume=mix*.42f;
+            }
+            else if(vehicleSource.isPlaying)vehicleSource.Stop();
+            if(playing&&Time.timeScale>0&&!player.IsInVehicle&&grounded&&!wasGrounded&&player.currentHealth>0)
+                footsteps.PlayOneShot(steps[zone],mix*.38f);
+            wasGrounded=grounded;
+            if(!playing||Time.timeScale==0||player.IsInVehicle||!grounded||player.currentHealth<=0||movement.magnitude>8)
             {stepDistance=0;return;}
             if(movement.sqrMagnitude<.000001f)return;
             stepDistance+=movement.magnitude;
@@ -94,7 +133,7 @@ namespace Aetherfall.Audio
             {
                 stepDistance=0;
                 footsteps.pitch=.94f+(Mathf.PerlinNoise(position.x,position.z)*.12f);
-                footsteps.PlayOneShot(steps[zone],mix*(sprint?.62f:.42f));
+                footsteps.PlayOneShot(steps[zone],mix*(sprint ? .62f : .42f));
             }
         }
         private static AudioClip Clip(string name,float[] data)
@@ -129,26 +168,64 @@ namespace Aetherfall.Audio
             }
             return Clip("Region_"+z,data);
         }
-        private static AudioClip Local(int z)
+        private static AudioClip Local(string style)
         {
-            var data=new float[Rate*8];var rng=new System.Random(700+z);float low=0;
+            var data=new float[Rate*8];var rng=new System.Random(700+Array.IndexOf(PlaceStyles,style));float low=0,high=0;
             for(int i=0;i<data.Length;i++)
             {
-                float t=(float)i/Rate,noise=SmoothNoise(rng,ref low,z==0?.11f:.035f);
+                float t=(float)i/Rate;
+                float n=SmoothNoise(rng,ref low,.045f),h=SmoothNoise(rng,ref high,.22f);
                 float wave=.5f+.5f*Sine(.5f,t);
                 float v;
-                switch(z)
+                switch(style)
                 {
-                    case 0:v=noise*.8f*wave+Sine(55,t)*.025f;break; // dripping / water flow
-                    case 1:v=(Sine(330,t)+Sine(494,t)*.35f)*.1f*wave;break;
-                    case 2:v=Sine(56,t)*.12f+noise*.65f*Mathf.Pow(wave,6);break; // motor / steam hiss
-                    case 3:v=noise*wave*1.1f+Sine(180,t)*.025f*Mathf.Pow(wave,4);break;
+                    case "Pump":v=Sine(52,t)*.09f+n*.55f+h*.14f*wave;break;
+                    case "Dock":v=n*.65f*wave+h*.2f+Sine(95,t)*.018f;break;
+                    case "Wreck":v=n*.22f+Sine(145,t)*.045f*Mathf.Pow(wave,9);break;
+                    case "Bunker":v=Sine(43,t)*.05f+n*.16f+Sine(86,t)*.025f;break;
+                    case "Market":v=n*.18f+h*.09f*wave+Sine(132,t)*.015f*Mathf.Pow(wave,4);break;
+                    case "Tower":v=n*.6f*wave+Sine(240,t)*.022f*Mathf.Pow(wave,7);break;
+                    case "Gate":v=Sine(60,t)*.045f+Sine(205,t)*.035f*Mathf.Pow(wave,10);break;
+                    case "Crystal":v=(Sine(330,t)+Sine(494,t)*.35f)*.1f*wave;break;
+                    case "Lab":v=Sine(120,t)*.05f+Sine(670,t)*.025f*Mathf.Pow(wave,15);break;
+                    case "Bridge":v=n*.45f*wave+Sine(102,t)*.035f*Mathf.Pow(wave,6);break;
+                    case "Factory":v=Sine(56,t)*.11f+n*.55f*Mathf.Pow(wave,6);break;
+                    case "Rail":v=Sine(92,t)*.05f*Mathf.Pow(wave,8)+h*.18f*Mathf.Pow(wave,10);break;
+                    case "Garden":v=n*.35f*wave+h*.12f*Mathf.Pow(wave,2);break;
                     default:v=(Sine(64,t)+Sine(128,t)*.45f)*.13f*(.65f+.35f*wave);break;
                 }
                 float edge=Mathf.Min(1f,Mathf.Min(i,data.Length-1-i)/(Rate*.12f));
                 data[i]=Mathf.Clamp(v*edge,-.8f,.8f);
             }
-            return Clip("Ortsquelle_"+z,data);
+            return Clip("Ortsquelle_"+style,data);
+        }
+        private static AudioClip Event(int z)
+        {
+            var data=new float[Rate*3];var rng=new System.Random(1840+z);float low=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=(float)i/Rate,env=Mathf.Sin(Mathf.PI*i/(data.Length-1));
+                float noise=SmoothNoise(rng,ref low,.07f);
+                switch(z)
+                {
+                    case 0:data[i]=noise*env*.45f;break; // isolated gust/splash
+                    case 1:data[i]=(Sine(410,t)*.09f+Sine(617,t)*.035f)*env*env;break; // resonance echo
+                    case 2:data[i]=noise*env*.32f+Sine(175,t)*Mathf.Exp(-t*3)*.035f;break;
+                    case 3:data[i]=noise*env*.55f;break;
+                    default:data[i]=Sine(52,t)*env*.13f+noise*env*.13f;break;
+                }
+            }
+            return Clip("Umgebungsereignis_"+z,data);
+        }
+        private static AudioClip Engine()
+        {
+            var data=new float[Rate*2];
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=(float)i/Rate;
+                data[i]=Sine(45,t)*.17f+Sine(90,t)*.07f+Sine(135,t)*.028f;
+            }
+            return Clip("Buggy Motor",data);
         }
         private static AudioClip Step(int z)
         {
@@ -169,7 +246,11 @@ namespace Aetherfall.Audio
             foreach(var s in layers)if(s)s.Stop();
             foreach(var s in emitters)if(s)s.Stop();
             if(footsteps)footsteps.Stop();
-            foreach(var bank in new[]{beds,steps,localClips})foreach(var clip in bank)if(clip)Destroy(clip);
+            if(transientSource)transientSource.Stop();
+            if(vehicleSource)vehicleSource.Stop();
+            if(engine)Destroy(engine);
+            foreach(var bank in new[]{beds,steps,events})foreach(var clip in bank)if(clip)Destroy(clip);
+            foreach(var clip in localClips.Values)if(clip)Destroy(clip);
         }
     }
 }

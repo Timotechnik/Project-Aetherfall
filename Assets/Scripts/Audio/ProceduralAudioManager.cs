@@ -8,14 +8,12 @@ namespace Aetherfall.Audio
         [Range(0f, 1f)] public float masterVolume = 0.7f;
 
         private AudioSource sfxSource;
-        private AudioSource ambientSource;
         private const int sampleRate = 44100;
         private readonly AudioClip[] shots = new AudioClip[5];
         private AudioClip pull;
         private AudioClip launch;
         private AudioClip logPickup;
         private AudioClip bossAlert;
-        private AudioClip ambient;
 
         private void OnDestroy()
         {
@@ -23,7 +21,6 @@ namespace Aetherfall.Audio
             foreach (AudioClip clip in shots) if (clip) Destroy(clip);
             foreach (AudioClip clip in new[] { pull, launch, logPickup, bossAlert })
                 if (clip) Destroy(clip);
-            if (ambient) Destroy(ambient);
         }
 
         private void Awake()
@@ -38,7 +35,6 @@ namespace Aetherfall.Audio
         public void SetVolume(float vol)
         {
             masterVolume = Mathf.Clamp01(vol);
-            if (ambientSource != null) ambientSource.volume = 0.18f * masterVolume;
         }
 
         public void PlayGunshot(int weaponIndex)
@@ -102,21 +98,5 @@ namespace Aetherfall.Audio
             return clip;
         }
 
-        private AudioClip GenerateAmbientDrone(float duration)
-        {
-            int samples = Mathf.CeilToInt(sampleRate * duration);
-            float[] data = new float[samples];
-            for (int i = 0; i < samples; i++)
-            {
-                float t = (float)i / sampleRate;
-                float w1 = Mathf.Sin(2f * Mathf.PI * 55f * t);
-                float w2 = Mathf.Sin(2f * Mathf.PI * 82.4f * t) * 0.5f;
-                float lfo = 0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 0.25f * t);
-                data[i] = (w1 + w2) * 0.25f * lfo;
-            }
-            AudioClip clip = AudioClip.Create("AMB_Drone", samples, 1, sampleRate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
     }
 }

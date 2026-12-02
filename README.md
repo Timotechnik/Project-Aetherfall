@@ -221,3 +221,11 @@ Umgebungslautstärke separat. Fünf regionale Ambience-Schleifen, räumliche
 Ortsquellen und Untergrund-Schrittgeräusche werden offline prozedural erzeugt;
 bei Dialogen wird die Geräuschkulisse abgesenkt. Die Klangkulissen sind
 synthetische Annäherungen, keine aufgenommenen Naturgeräusche.
+
+Die Dialogoberfläche lässt den Blick auf die Spielwelt frei. Die 70 räumlichen
+Geräuschquellen nutzen 14 unterschiedliche ortstypische Klangprofile,
+darunter Pumpen, Fährbecken, Metallgerüste, Messlabore, Seilbrücken und
+Reaktoren. Nach dem zugehörigen Missionsabschluss werden die betreffenden
+Quellen ruhiger. Dazu kommen sporadische regionale Klangereignisse,
+Landegeräusche und ein geschwindigkeitsabhängiger Buggy-Motor. Die
+synthetischen Geräusche sind zur weiteren Audiogestaltung austauschbar.

@@ -120,14 +120,14 @@ namespace Aetherfall.UI
         private void OnGUI()
         {
             if (scene == null) return;
-            GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
+            // Keep the conversation partner and the world visible behind the subtitles.
             Matrix4x4 previous = GUI.matrix;
             float scale = Mathf.Min(Screen.width / 790f, Screen.height / 470f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             const float width = 686f;
-            const float height = 265f;
+            const float height = 238f;
             float x = (Screen.width / scale - width) / 2f;
-            float y = (Screen.height / scale - height) / 2f + 32f;
+            float y = Screen.height / scale - height - 19f;
 
             DialogueLine line = CurrentLine;
             GUI.Box(new Rect(x, y, width, height), line?.Speaker ?? "Kaelen · Antwort auswählen");
@@ -141,15 +141,17 @@ namespace Aetherfall.UI
             }
             else
             {
-                GUI.Label(new Rect(x + 28f, y + 44f, width - 56f, 148f), line?.Text ?? "", style);
-                bool nextAuto=GUI.Toggle(new Rect(x+28f,y+174f,260f,25f),autoAdvance,"Automatischer Gesprächsfluss");
+                GUI.Label(new Rect(x + 28f, y + 44f, width - 56f, 115f), line?.Text ?? "", style);
+                bool nextAuto=GUI.Toggle(new Rect(x+28f,y+151f,260f,25f),autoAdvance,"Automatischer Gesprächsfluss");
                 if(nextAuto!=autoAdvance){autoAdvance=nextAuto;PlayerPrefs.SetInt("dialogueAuto",autoAdvance?1:0);PlayerPrefs.Save();}
                 string label = playingChoice || answer == null && (lineIndex + 1 < lines.Count || scene.Choices.Count > 0)
                     ? "Weiter" : "Gespräch beenden";
-                if (GUI.Button(new Rect(x + width - 219f, y + 204f, 192f, 38f), label)) Next();
+                if (GUI.Button(new Rect(x + width - 219f, y + 185f, 192f, 38f), label)) Next();
+                if(DialogueVoice.Instance&&DialogueVoice.Instance.Speaking)
+                    GUI.Label(new Rect(x+308f,y+151f,160f,25f),"Sprachausgabe läuft");
             }
 
-            if (scene != null && GUI.Button(new Rect(x + 25f, y + 204f, 164f, 38f), "Unterbrechen"))
+            if (scene != null && GUI.Button(new Rect(x + 25f, y + 185f, 164f, 38f), "Unterbrechen"))
                 Close(false);
             GUI.matrix = previous;
         }
