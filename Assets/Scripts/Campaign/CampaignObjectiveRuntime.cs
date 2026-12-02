@@ -316,7 +316,7 @@ namespace Aetherfall.Campaign
                 if(!held&&FlatDistance(cargo.position,inspectionPad)<1.9f&&cargo.position.y<2.1f&&cargo.velocity.sqrMagnitude<2f)
                 {
                     inspectionPassed=true;
-                    if(inspectionLamp)inspectionLamp.material.color=new Color(.2f,.85f,.52f);
+                    if(inspectionLamp)WorldVisuals.SetColor(inspectionLamp, new Color(.2f,.85f,.52f));
                     ProceduralAudioManager.Instance?.PlayLogPickup();
                     GameManager.Instance.ShowStoryBanner("Zwischenprüfung bestanden · Bergungsgut zur Zielaufnahme bringen.",5f);
                 }

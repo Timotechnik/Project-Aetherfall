@@ -20,6 +20,9 @@ namespace Aetherfall.Campaign
             internal Transform Actor;
             internal readonly List<Vector3> Path=new List<Vector3>();
             internal float Length;
+            internal float[] CumulativeDistance;
+            internal Vector3 Midpoint;
+            internal float ActivationRadiusSquared;
             internal bool Prepared;
         }
         internal static CivilianTraffic Instance{get;private set;}
@@ -43,7 +46,12 @@ namespace Aetherfall.Campaign
                     ((r.A.Site.Name==f[3]&&r.B.Site.Name==f[4])||(r.A.Site.Name==f[4]&&r.B.Site.Name==f[3])));
                 if(edge==null||!catalog.ById.TryGetValue(f[5],out var mission)||mission.Chapter!=c)
                     throw new FormatException("Zivile Reise ohne gültige Route/Freigabe "+f[1]);
-                list.Add(new Journey{Id=f[1],Chapter=c,Route=edge,Unlock=f[5],Name=f[6],Role=f[7],Cargo=f[8]});
+                float radius = Vector3.Distance(edge.A.Site.Position, edge.B.Site.Position) * .5f + 130f;
+                list.Add(new Journey
+                {
+                    Id=f[1],Chapter=c,Route=edge,Unlock=f[5],Name=f[6],Role=f[7],Cargo=f[8],
+                    Midpoint=(edge.A.Site.Position+edge.B.Site.Position)*.5f,ActivationRadiusSquared=radius*radius
+                });
             }
             if(list.Count!=10||list.GroupBy(j=>j.Chapter).Any(g=>g.Count()!=2))
                 throw new FormatException("Jede Region braucht zwei zivile Reiseprofile.");
@@ -96,39 +104,43 @@ namespace Aetherfall.Campaign
             }
             if(best.Count<5)return;
             j.Path.AddRange(best);
-            for(int i=1;i<best.Count;i++)j.Length+=Vector3.Distance(best[i-1],best[i]);
+            j.CumulativeDistance = new float[best.Count];
+            for (int i = 1; i < best.Count; i++)
+            {
+                j.Length += Vector3.Distance(best[i - 1], best[i]);
+                j.CumulativeDistance[i] = j.Length;
+            }
         }
         private static Vector3 Sample(Journey j,float distance,out Vector3 direction)
         {
-            for(int i=1;i<j.Path.Count;i++)
-            {
-                Vector3 a=j.Path[i-1],b=j.Path[i];
-                float length=Vector3.Distance(a,b);
-                if(distance<=length||i==j.Path.Count-1)
-                {
-                    direction=(b-a).normalized;
-                    return Vector3.Lerp(a,b,Mathf.Clamp01(distance/Mathf.Max(.01f,length)));
-                }
-                distance-=length;
-            }
-            direction=Vector3.forward;return j.Path[0];
+            int next = Array.BinarySearch(j.CumulativeDistance, distance);
+            if (next < 0) next = ~next;
+            next = Mathf.Clamp(next, 1, j.Path.Count - 1);
+            Vector3 a = j.Path[next - 1], b = j.Path[next];
+            float previous = j.CumulativeDistance[next - 1];
+            float length = j.CumulativeDistance[next] - previous;
+            direction = (b - a).normalized;
+            return Vector3.Lerp(a, b, Mathf.Clamp01((distance - previous) / Mathf.Max(.01f, length)));
         }
+
         private void Refresh(PlayerController player)
         {
-            Physics.SyncTransforms();
+            bool synced = false;
+            Vector3 position = player.transform.position;
             foreach(var j in Journeys)
             {
-                Vector3 mid=(j.Route.A.Site.Position+j.Route.B.Site.Position)*.5f;
-                bool allowed=director.IsMissionComplete(j.Unlock);
-                float radius=Vector3.Distance(j.Route.A.Site.Position,j.Route.B.Site.Position)*.5f+130f;
-                bool close=allowed&&(player.transform.position-mid).sqrMagnitude<radius*radius;
+                bool close = director.IsMissionComplete(j.Unlock) && (position - j.Midpoint).sqrMagnitude < j.ActivationRadiusSquared;
                 if(!close)
                 {
                     if(j.Actor)j.Actor.gameObject.SetActive(false);
                     if(j.Path.Count==0)j.Prepared=false;
                     continue;
                 }
-                if(!j.Prepared)Prepare(j);
+                if (!j.Prepared)
+                {
+                    if (!synced) { Physics.SyncTransforms(); synced = true; }
+                    Prepare(j);
+                }
                 if(j.Path.Count<5)continue;
                 if(!j.Actor)j.Actor=StoryActor.Create(transform,j.Name,j.Path[0],false);
                 j.Actor.gameObject.SetActive(true);
@@ -142,6 +154,8 @@ namespace Aetherfall.Campaign
             if(!player||!game||!game.HasStarted||Time.timeScale==0||player.currentHealth<=0)return;
             if(Time.time>=refreshAt)Refresh(player);
             float best=6f*6f;
+            bool dialogue = CampaignConversation.ConsumesInput;
+            Vector3 position = player.transform.position;
             foreach(var j in Journeys)
             {
                 if(!j.Actor||!j.Actor.gameObject.activeSelf||j.Length<1)continue;
@@ -150,13 +164,13 @@ namespace Aetherfall.Campaign
                 bool returning=phase>j.Length;
                 var p=Sample(j,returning?2*j.Length-phase:phase,out Vector3 direction);
                 if(returning)direction=-direction;
-                if(!CampaignConversation.ConsumesInput)
+                if(!dialogue)
                 {
                     j.Actor.position=p;
                     direction.y=0;
                     if(direction.sqrMagnitude>.01f)j.Actor.rotation=Quaternion.RotateTowards(j.Actor.rotation,Quaternion.LookRotation(-direction),140f*Time.deltaTime);
                 }
-                float squared=(j.Actor.position-player.transform.position).sqrMagnitude;
+                float squared=(j.Actor.position-position).sqrMagnitude;
                 if(squared<best&&!player.IsInVehicle)
                 {
                     best=squared;NearbyDescription=j.Name+" · "+j.Role+"\n"+j.Cargo;

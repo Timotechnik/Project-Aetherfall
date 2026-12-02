@@ -25,6 +25,11 @@ Im Buggy nutzt Shift den Boost und Rechtsklick die Magnetwinde. Tab öffnet
 das Datapad, Esc pausiert und F5 speichert. Auf Android stehen dafür
 Touch-Schaltflächen bereit.
 
+Im Pausenmenü lassen sich **Kompaktes HUD** und **Große Untertitel**
+unabhängig einstellen. Das kompakte HUD behält Missionsziel, Anzug, Munition
+und Interaktionshinweise sichtbar. Auf Touch-Displays halten sich die Menüs
+an den von Unity gemeldeten sicheren Bildschirmbereich.
+
 ## GitHub Actions
 
 Der Workflow **Build Project Aetherfall (Windows EXE & Android APK)** ist
@@ -392,3 +397,25 @@ Nachtlichter (ohne Echtzeitschatten, nur in Spielnähe aktiv) beleuchten die
 Siedlungshöfe. Freiwillige Hilferufe zeigen Entfernung und Richtung, bleiben
 aber vor der Entdeckung ohne feste Kartenmarke. Die Charakter-Rigs selbst
 bleiben unverändert. Die Weg- und Grafikabnahme im laufenden Spiel ist offen.
+
+
+## Performanceprüfung im Unity-Editor
+
+Die Welt verwendet wiederverwendete Geländekacheln und Texturen. Straßen,
+Ortskulissen und unbewegliche Bauten blenden sich weit außerhalb des
+Sichtbereichs aus. Inaktive Darstellungsgruppen behalten ihre Kollision.
+Geteilte Materialien mit Farbwerten pro Objekt vermeiden Materialkopien.
+Die Umgebungstöne laden regional; nahe Ortsquellen benutzen einen Pool.
+Zivile Wege speichern ihre Distanzen vorab und Bodenproben der Bewohner
+laufen in kurzen Intervallen.
+
+`python3 Tools/verify_performance.py` prüft Geländekacheln, identische
+Freihaltezonen an Straßen und die sichere Wiederverwendung von Regionsabfragen.
+
+**Aetherfall → 3. Performance messen (20 Sekunden)** misst in MainWorld
+während des aktiven Spiels. Die Konsole zeigt durchschnittliche FPS,
+p95-Framezeit, größte Framezeit, Unity-Speicher, GC-Ereignisse und
+sichtbare Gruppen. Für den Vergleich dieselbe Strecke und dieselben
+Editor-Grafikeinstellungen nutzen. Eine zweite Messung nach Tod oder
+Neuladen kann die einmalige Geländeberechnung pro Play-Sitzung bestätigen.
+Die Editor-Messung setzt keinen Windows- oder Android-Export voraus.

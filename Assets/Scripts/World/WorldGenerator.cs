@@ -157,8 +157,9 @@ namespace Aetherfall.World
             item.transform.position = position;
             item.transform.localScale = scale;
             var renderer = item.GetComponent<Renderer>();
-            if (PrimitiveMaterial) renderer.sharedMaterial = PrimitiveMaterial;
-            renderer.material.color = color;
+            Material shared = WorldVisuals.SharedPrimitive(PrimitiveMaterial ? PrimitiveMaterial : renderer.sharedMaterial);
+            if (shared) renderer.sharedMaterial = shared;
+            WorldVisuals.SetColor(renderer, color);
             return item;
         }
 

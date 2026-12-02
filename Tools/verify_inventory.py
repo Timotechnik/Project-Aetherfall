@@ -332,6 +332,7 @@ def check_sources():
     campaign = (SCRIPTS / "Campaign/CampaignDirector.cs").read_text(encoding="utf-8")
     game_input = (SCRIPTS / "Player/GameInput.cs").read_text(encoding="utf-8")
     menu = (SCRIPTS / "UI/MainMenuAndPauseUI.cs").read_text(encoding="utf-8")
+    hud = (SCRIPTS / "UI/GameHUD.cs").read_text(encoding="utf-8")
 
     require("InventoryRules.Normalize(data);" in save and save.count("InventoryRules.Normalize(data);") >= 2,
             "Save/Load normalisiert Inventar nicht")
@@ -347,6 +348,8 @@ def check_sources():
     require("WorldLifeServices.ConsumesInput" in game_input and
             game_input.index("WorldLifeServices.ConsumesInput") < game_input.index("Input.GetMouseButton"),
             "Eingabepriorität für zivile Dienste fehlt")
+    require("InventoryRules.Quantity(game.CurrentSave, InventoryRules.SupplyTokenId)" in hud and
+            "Stufe {save.characterLevel}" in hud, "HUD zeigt Ressourcen/Stufe nicht aus den Inventarregeln")
     require("CampaignConversation.ConsumesInput" in workbench and
             workbench.index("CampaignConversation.ConsumesInput") < workbench.index("input.Datapad"),
             "Datapad-Eingabe hat keine Prioritätsprüfung")

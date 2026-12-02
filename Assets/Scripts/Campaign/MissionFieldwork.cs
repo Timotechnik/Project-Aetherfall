@@ -121,7 +121,7 @@ namespace Aetherfall.Campaign
                     Vector3.one*.27f,Waiting);
                 indicator.transform.SetParent(root,true);indicator.GetComponent<Collider>().enabled=false;
                 lights[i]=indicator.GetComponent<Renderer>();
-                if(logged[i])lights[i].material.color=CompleteColor;
+                if(logged[i])WorldVisuals.SetColor(lights[i], CompleteColor);
                 var sign=new GameObject("Prüfmarke");sign.transform.SetParent(root,false);
                 sign.transform.position=point+Vector3.up*.62f;
                 var label=sign.AddComponent<TextMesh>();label.text=p.Labels[i];label.fontSize=44;
@@ -211,11 +211,11 @@ namespace Aetherfall.Campaign
             if(profile.Mode=="R"&&next!=progress)
             {
                 progress=0;Array.Clear(logged,0,logged.Length);Persist();
-                foreach(var light in lights)light.material.color=Waiting;
+                foreach(var light in lights)WorldVisuals.SetColor(light, Waiting);
                 GameManager.Instance.ShowStoryBanner("Schaltfolge unterbrochen. "+profile.Hint,8f);
                 return;
             }
-            logged[next]=true;lights[next].material.color=CompleteColor;progress++;Persist();
+            logged[next]=true;WorldVisuals.SetColor(lights[next], CompleteColor);progress++;Persist();
             ProceduralAudioManager.Instance?.PlayLogPickup();
             string evidence=profile.Finding!=null?profile.Finding.Clues[next].Text:profile.Labels[next]+" bestätigt";
             GameManager.Instance.ShowStoryBanner(evidence+" · "+progress+"/3",7f);

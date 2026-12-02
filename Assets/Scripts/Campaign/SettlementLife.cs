@@ -25,6 +25,9 @@ namespace Aetherfall.Campaign
             internal Transform WorkKit, WorkItem;
             internal Vector3 WorkItemBase;
             internal bool Resting;
+            internal float NextWalkingProbe;
+            internal Vector3 WalkingProbe;
+            internal bool WalkingAllowed;
         }
         internal static SettlementLife Instance {get;private set;}
         internal IReadOnlyList<Resident> Residents {get;private set;}
@@ -156,10 +159,11 @@ namespace Aetherfall.Campaign
         }
         private void Refresh(PlayerController player)
         {
-            Physics.SyncTransforms();
+            bool synced = false;
+            Vector3 position = player.transform.position;
             foreach(var resident in Residents)
             {
-                bool near=(resident.Town.Center-player.transform.position).sqrMagnitude<115f*115f;
+                bool near=(resident.Town.Center-position).sqrMagnitude<115f*115f;
                 bool allowed=director.IsMissionComplete(resident.Town.Unlock)&&director.IsMissionComplete(resident.Unlock);
                 if(!near||!allowed)
                 {
@@ -167,13 +171,21 @@ namespace Aetherfall.Campaign
                     if(resident.WorkKit)resident.WorkKit.gameObject.SetActive(false);
                     continue;
                 }
-                if(!resident.Ready&&!Plan(resident))continue; // safe omission if no traversable courtyard remains
+                if (!resident.Ready)
+                {
+                    if (!synced) { Physics.SyncTransforms(); synced = true; }
+                    if (!Plan(resident)) continue;
+                }
                 if(!resident.Actor)
                 {
                     resident.Actor=StoryActor.Create(transform,resident.Name,resident.Rest,false);
                     BuildKit(resident);
                 }
-                resident.Actor.gameObject.SetActive(true);
+                if (!resident.Actor.gameObject.activeSelf)
+                {
+                    resident.NextWalkingProbe = 0f;
+                    resident.Actor.gameObject.SetActive(true);
+                }
             }
             refreshAt=Time.time+1.5f;
         }
@@ -185,9 +197,11 @@ namespace Aetherfall.Campaign
             if(Time.time>=refreshAt)Refresh(player);
             float hour=DynamicWeatherAndZones.WorldHour;
             float night=1-Mathf.Clamp01((Mathf.Sin((hour-6f)*Mathf.PI/12f)+.13f)*1.45f);
+            Vector3 position = player.transform.position;
+            bool dialogue = CampaignConversation.ConsumesInput;
             foreach(var pair in townLights)
             {
-                bool near=(pair.Key.Center-player.transform.position).sqrMagnitude<95f*95f;
+                bool near=(pair.Key.Center-position).sqrMagnitude<95f*95f;
                 var light=pair.Value;
                 light.enabled=near&&night>.12f&&director.IsMissionComplete(pair.Key.Unlock);
                 if(light.enabled)light.intensity=.85f*night;
@@ -202,37 +216,23 @@ namespace Aetherfall.Campaign
                     bool day=adjusted>=6&&adjusted<18;
                     bool rest=adjusted>=12&&adjusted<13.4f||adjusted>=1&&adjusted<4&&r.Shift%3!=0;
                     r.Resting=rest;
-                    r.Target=rest?r.Rest:day?r.Day:r.Night;
+                    Vector3 target = rest ? r.Rest : day ? r.Day : r.Night;
+                    if (target != r.Target)
+                    {
+                        r.Target = target;
+                        r.NextWalkingProbe = 0f;
+                    }
                     r.Activity=rest?"Kurze Ruhepause":day?r.DayTask:r.NightTask;
                     r.NextPlan=Time.time+2f;
                 }
-                if(!CampaignConversation.ConsumesInput)
-                {
-                    Vector3 delta=r.Target-r.Actor.position;delta.y=0;
-                    if(delta.sqrMagnitude>.16f&&Clear(r.Actor.position,r.Target))
-                    {
-                        Vector3 dir=delta.normalized;
-                        var next=Vector3.MoveTowards(r.Actor.position,new Vector3(r.Target.x,r.Actor.position.y,r.Target.z),1.25f*Time.deltaTime);
-                        if(Ground(next,out var onGround))
-                        {
-                            r.Actor.position=onGround;
-                            r.Actor.rotation=Quaternion.RotateTowards(r.Actor.rotation,Quaternion.LookRotation(-dir),120f*Time.deltaTime);
-                        }
-                    }
-                    else if(delta.sqrMagnitude<.16f)
-                    {
-                        // Small work motions without activating the speaker animation.
-                        Vector3 look=r.Town.Center-r.Actor.position;look.y=0;
-                        if(look.sqrMagnitude>.1f)r.Actor.rotation=Quaternion.RotateTowards(r.Actor.rotation,Quaternion.LookRotation(-look),45f*Time.deltaTime);
-                    }
-                }
+                if (!dialogue) MoveResident(r);
                 if(r.WorkKit)
                 {
                     bool working=!r.Resting&&(r.Target-r.Actor.position).sqrMagnitude<.36f;
                     Vector3 side=r.Actor.rotation*Vector3.right;
                     r.WorkKit.position=r.Actor.position+side*.88f;
                     r.WorkKit.rotation=r.Actor.rotation;
-                    r.WorkKit.gameObject.SetActive(working);
+                    if (r.WorkKit.gameObject.activeSelf != working) r.WorkKit.gameObject.SetActive(working);
                     if(working&&r.WorkItem)
                     {
                         float wave=.5f+.5f*Mathf.Sin(Time.time*1.9f+r.Shift);
@@ -240,12 +240,37 @@ namespace Aetherfall.Campaign
                         r.WorkItem.localRotation=Quaternion.Euler(wave*14f,0,0);
                     }
                 }
-                float distance=(r.Actor.position-player.transform.position).sqrMagnitude;
+                float distance=(r.Actor.position-position).sqrMagnitude;
                 if(!player.IsInVehicle&&distance<best)
                 {
                     best=distance;NearbyDescription=r.Name+" · "+r.Role+"\n"+r.Activity;
                 }
             }
+        }
+        private static void MoveResident(Resident resident)
+        {
+            Vector3 position = resident.Actor.position;
+            Vector3 delta = resident.Target - position;
+            delta.y = 0f;
+            if (delta.sqrMagnitude < .16f)
+            {
+                Vector3 look = resident.Town.Center - position;
+                look.y = 0f;
+                if (look.sqrMagnitude > .1f)
+                    resident.Actor.rotation = Quaternion.RotateTowards(resident.Actor.rotation, Quaternion.LookRotation(-look),45f * Time.deltaTime);
+                return;
+            }
+
+            // Probe a short, bounded stretch. Stop at it and recheck when the corridor changes.
+            if (Time.time >= resident.NextWalkingProbe)
+            {
+                Vector3 next = position + Vector3.ClampMagnitude(delta, .40f);
+                resident.WalkingAllowed = Ground(next, out resident.WalkingProbe) && Clear(position, resident.WalkingProbe);
+                resident.NextWalkingProbe = Time.time + .18f;
+            }
+            if (!resident.WalkingAllowed) return;
+            resident.Actor.position = Vector3.MoveTowards(position, resident.WalkingProbe, 1.25f * Time.deltaTime);
+            resident.Actor.rotation = Quaternion.RotateTowards(resident.Actor.rotation, Quaternion.LookRotation(-delta),120f * Time.deltaTime);
         }
     }
 }

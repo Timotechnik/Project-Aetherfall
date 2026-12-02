@@ -1,3 +1,4 @@
+using Aetherfall.World;
 using UnityEngine;
 
 namespace Aetherfall.Graphics
@@ -34,7 +35,7 @@ noise, 1f);
             gunBody.transform.SetParent(root.transform, false);
             gunBody.transform.localPosition = new Vector3(0.32f, -0.26f, 0.55f);
             gunBody.transform.localScale = new Vector3(0.09f, 0.12f, 0.52f);
-            gunBody.GetComponent<Renderer>().material.color = new Color(0.18f, 0.2f, 0.24f);
+            WorldVisuals.SetColor(gunBody.GetComponent<Renderer>(), new Color(0.18f, 0.2f, 0.24f));
 
             GameObject barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.Destroy(barrel.GetComponent<Collider>());
@@ -42,7 +43,7 @@ noise, 1f);
             barrel.transform.localPosition = new Vector3(0f, 0.2f, 0.65f);
             barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             barrel.transform.localScale = new Vector3(0.35f, 0.4f, 0.35f);
-            barrel.GetComponent<Renderer>().material.color = new Color(0.95f, 0.55f, 0.1f);
+            WorldVisuals.SetColor(barrel.GetComponent<Renderer>(), new Color(0.95f, 0.55f, 0.1f));
 
             // Linke Hand: Kinetik-Handschuh Emitter
             GameObject glove = GameObject.CreatePrimitive(PrimitiveType.Sphere);

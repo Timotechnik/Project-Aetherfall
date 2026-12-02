@@ -27,24 +27,41 @@ namespace Aetherfall.World
         public static string Clock => $"{Mathf.FloorToInt(WorldHour):00}:{Mathf.FloorToInt((WorldHour%1)*60):00}";
         public static string WeatherLabel {get;private set;}="Ruhig";
         private static readonly string[] StormNames={"Seewind","Resonanznebel","Schlackestaub","Höhenwind","Kühlnebel"};
+        private static CampaignCatalog cachedCatalog;
+        private static Vector2 zoneSample;
+        private static float stableRadiusSquared;
+        private static int sampledZone;
+
         public static int GetZone(Vector3 position)
         {
             var campaign = CampaignDirector.Instance;
             if (!campaign) return 0;
-            int zone = 0;
-            float closest = float.PositiveInfinity;
+            Vector2 point = new Vector2(position.x, position.z);
+            if (cachedCatalog == campaign.Catalog && (point - zoneSample).sqrMagnitude <= stableRadiusSquared)
+                return sampledZone;
+
+            float nearest = float.PositiveInfinity;
+            float runnerUp = float.PositiveInfinity;
             foreach (CampaignSite site in campaign.Catalog.Sites)
             {
-                float x = site.Position.x - position.x;
-                float z = site.Position.z - position.z;
-                float distance = x * x + z * z;
-                if (distance < closest)
+                float dx = site.Position.x - point.x;
+                float dz = site.Position.z - point.y;
+                float distance = dx * dx + dz * dz;
+                if (distance < nearest)
                 {
-                    closest = distance;
-                    zone = site.Chapter - 1;
+                    runnerUp = nearest;
+                    nearest = distance;
+                    sampledZone = site.Chapter - 1;
                 }
+                else if (distance < runnerUp) runnerUp = distance;
             }
-            return zone;
+            // Distances to two sites can close by at most twice the distance travelled.
+            // Reuse the result only while the winner is mathematically unchanged.
+            float stableRadius = Mathf.Max(0f, (Mathf.Sqrt(runnerUp) - Mathf.Sqrt(nearest)) * .49f);
+            stableRadiusSquared = stableRadius * stableRadius;
+            zoneSample = point;
+            cachedCatalog = campaign.Catalog;
+            return sampledZone;
         }
 
         private void Start()

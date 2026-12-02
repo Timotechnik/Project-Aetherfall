@@ -36,7 +36,7 @@ namespace Aetherfall.World
 
         private void MarkActivated()
         {
-            GetComponent<Renderer>().material.color = Color.green;
+            WorldVisuals.SetColor(GetComponent<Renderer>(), Color.green);
             enabled = false;
         }
     }

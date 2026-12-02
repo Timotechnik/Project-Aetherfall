@@ -17,7 +17,7 @@ namespace Aetherfall.UI
             var director=CampaignDirector.Instance;
             if(atlas==null || !director) return;
             for(int i=0;i<6;i++)
-                if(GUI.Toggle(new Rect(x+i*76,y,73,27),chapter==i,Regions[i],GUI.skin.button)&&chapter!=i)
+                if(InterfaceSurface.Tab(new Rect(x+i*76,y,73,27),Regions[i],chapter==i)&&chapter!=i)
                 { chapter=i;selected=null;detailScroll=Vector2.zero;placeScroll=Vector2.zero; }
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
             var towns=atlas.Settlements.Where(t=>chapter==0||t.Chapter==chapter).ToArray();
@@ -103,8 +103,8 @@ namespace Aetherfall.UI
                 {selected=place;detailScroll=Vector2.zero;}
             }
             GUI.EndScrollView();
-            if(selected==null){GUI.Label(new Rect(panel.x+9,panel.y+116,197,75),"Wähle einen Ort auf der Karte oder in der Liste.",new GUIStyle(GUI.skin.label){wordWrap=true});return;}
-            var style=new GUIStyle(GUI.skin.label){wordWrap=true};
+            if(selected==null){GUI.Label(new Rect(panel.x+9,panel.y+116,197,75),"Wähle einen Ort auf der Karte oder in der Liste.",InterfaceSurface.Text());return;}
+            var style=InterfaceSurface.Text();
             string body=selected.Site.Name+"\n\n"+selected.Description;
             var history=EnvironmentStoryWorld.Instance;
             if(history)

@@ -11,20 +11,29 @@ namespace Aetherfall.Audio
 {
     internal sealed class RegionalSoundscape : MonoBehaviour
     {
+        private sealed class LocalEmitter
+        {
+            internal string Style;
+            internal Vector3 Position;
+            internal string Mission;
+            internal AudioSource Source;
+            internal bool Restored;
+        }
+
         private const int Rate=22050;
-        private readonly AudioClip[] beds=new AudioClip[5];
-        private readonly AudioClip[] steps=new AudioClip[5];
-        private readonly Dictionary<string,AudioClip> localClips=new Dictionary<string,AudioClip>();
-        private readonly AudioClip[] events=new AudioClip[5];
-        private readonly Dictionary<AudioSource,string> emitterMissions=new Dictionary<AudioSource,string>();
-        private AudioSource transientSource,vehicleSource;
-        private AudioClip engine;
+        private static readonly AudioClip[] beds=new AudioClip[5];
+        private static readonly AudioClip[] steps=new AudioClip[5];
+        private static readonly AudioClip[] events=new AudioClip[5];
+        private static readonly Dictionary<string,AudioClip> localClips=new Dictionary<string,AudioClip>();
+        private static readonly string[] PlaceStyles={"Wreck","Pump","Bunker","Market","Tower","Dock","Gate","Crystal","Lab","Bridge","Factory","Rail","Garden","Core"};
+        private static AudioClip engine;
+        private readonly AudioSource[] layers=new AudioSource[2];
+        private readonly List<LocalEmitter> emitters=new List<LocalEmitter>();
+        private readonly List<LocalEmitter> audible=new List<LocalEmitter>();
+        private readonly Stack<AudioSource> emitterPool=new Stack<AudioSource>();
+        private AudioSource transientSource,vehicleSource,footsteps;
         private bool wasGrounded;
         private float eventAt,duck=1f;
-        private static readonly string[] PlaceStyles={"Wreck","Pump","Bunker","Market","Tower","Dock","Gate","Crystal","Lab","Bridge","Factory","Rail","Garden","Core"};
-        private readonly AudioSource[] layers=new AudioSource[2];
-        private readonly List<AudioSource> emitters=new List<AudioSource>();
-        private AudioSource footsteps;
         private int active,zone=-1;
         private float fade=1f,stepDistance,refreshAt;
         private Vector3 previousPosition;
@@ -32,34 +41,98 @@ namespace Aetherfall.Audio
         private float master=.7f,environment=.8f;
         internal static RegionalSoundscape Instance {get;private set;}
         internal void SetVolume(float volume,float ambience){master=Mathf.Clamp01(volume);environment=Mathf.Clamp01(ambience);}
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSoundBank()
+        {
+            if(engine)Destroy(engine);
+            engine=null;
+            foreach(var bank in new[]{beds,steps,events})
+                for(int i=0;i<bank.Length;i++)
+                {
+                    if(bank[i])Destroy(bank[i]);
+                    bank[i]=null;
+                }
+            foreach(var clip in localClips.Values)if(clip)Destroy(clip);
+            localClips.Clear();
+        }
+
         private void Awake()
         {
             Instance=this;
             SetVolume(PlayerPrefs.GetFloat("volume",.7f),PlayerPrefs.GetFloat("environmentVolume",.8f));
-            for(int i=0;i<5;i++){beds[i]=Bed(i);steps[i]=Step(i);events[i]=Event(i);}
-            foreach(string style in PlaceStyles)localClips[style]=Local(style);
             transientSource=Source(gameObject,false,false);
             vehicleSource=Source(gameObject,false,true);
-            engine=Engine();vehicleSource.clip=engine;vehicleSource.volume=0;
+            vehicleSource.volume=0;
             eventAt=Time.unscaledTime+8f;
             for(int i=0;i<2;i++){layers[i]=Source(gameObject,false,true);layers[i].volume=0;}
             footsteps=Source(gameObject,false,false);
             var atlas=WorldAtlas.Current;
+            var history=EnvironmentStoryWorld.Instance;
             if(atlas!=null)
                 foreach(var place in atlas.Places)
                 {
                     var site=place.Site;
-                    var obj=new GameObject("Umgebungston – "+site.Name);
-                    obj.transform.SetParent(transform,false);
-                    obj.transform.position=site.Position+new Vector3(0,2,-20);
-                    var s=Source(obj,true,true);
-                    s.clip=localClips[place.Style];s.minDistance=6;s.maxDistance=65;s.rolloffMode=AudioRolloffMode.Linear;
-                    s.volume=0;
-                    obj.SetActive(false);emitters.Add(s);
-                    var history=EnvironmentStoryWorld.Instance;
-                    if(history){var record=history.ForSite(site);if(record!=null)emitterMissions[s]=record.Mission;}
+                    var record=history?history.ForSite(site):null;
+                    emitters.Add(new LocalEmitter
+                    {
+                        Style=place.Style, Position=site.Position+new Vector3(0,2,-20), Mission=record?.Mission
+                    });
                 }
         }
+
+        private void RefreshEmitters(Vector3 position)
+        {
+            var campaign = CampaignDirector.Instance;
+            for (int i = audible.Count - 1; i >= 0; i--)
+            {
+                LocalEmitter entry = audible[i];
+                if ((entry.Position - position).sqrMagnitude <= 70f * 70f) continue;
+                entry.Source.Stop();
+                entry.Source.clip = null;
+                emitterPool.Push(entry.Source);
+                entry.Source = null;
+                audible.RemoveAt(i);
+            }
+
+            bool generated = false;
+            foreach (LocalEmitter entry in emitters)
+            {
+                if (entry.Source)
+                {
+                    entry.Restored = entry.Mission != null && campaign && campaign.IsMissionComplete(entry.Mission);
+                    continue;
+                }
+                if ((entry.Position - position).sqrMagnitude >= 68f * 68f) continue;
+                if (!localClips.TryGetValue(entry.Style, out AudioClip clip))
+                {
+                    if (generated) continue;
+                    clip = Local(entry.Style);
+                    localClips.Add(entry.Style, clip);
+                    generated = true;
+                }
+
+                AudioSource source;
+                if (emitterPool.Count > 0) source = emitterPool.Pop();
+                else
+                {
+                    var emitter = new GameObject("Zivile Ortsgeräusche");
+                    emitter.transform.SetParent(transform, false);
+                    source = Source(emitter, true, true);
+                    source.minDistance = 6f;
+                    source.maxDistance = 65f;
+                    source.rolloffMode = AudioRolloffMode.Linear;
+                }
+                source.transform.position = entry.Position;
+                source.clip = clip;
+                source.volume = 0f;
+                entry.Restored = entry.Mission != null && campaign && campaign.IsMissionComplete(entry.Mission);
+                entry.Source = source;
+                source.Play();
+                audible.Add(entry);
+            }
+        }
+
         private static AudioSource Source(GameObject obj,bool spatial,bool loop)
         {
             var s=obj.AddComponent<AudioSource>();s.playOnAwake=false;s.loop=loop;
@@ -80,6 +153,7 @@ namespace Aetherfall.Audio
             if(next!=zone)
             {
                 zone=next;active=1-active;fade=0;
+                if (!beds[zone]) beds[zone] = Bed(zone);
                 layers[active].Stop();layers[active].clip=beds[zone];layers[active].volume=0;layers[active].Play();
             }
             fade=Mathf.Min(1,fade+dt/2.5f);
@@ -89,22 +163,16 @@ namespace Aetherfall.Audio
             if(Time.unscaledTime>=refreshAt)
             {
                 refreshAt=Time.unscaledTime+.4f;
-                foreach(var s in emitters)
-                {
-                    if(!s)continue;
-                    bool near=(s.transform.position-player.transform.position).sqrMagnitude<68f*68f;
-                    if(near&&!s.gameObject.activeSelf){s.gameObject.SetActive(true);s.Play();}
-                    else if(!near&&s.gameObject.activeSelf){s.Stop();s.gameObject.SetActive(false);}
-                }
+                RefreshEmitters(player.transform.position);
             }
-            foreach(var s in emitters)if(s&&s.gameObject.activeSelf)
+            foreach (LocalEmitter entry in audible)
             {
-                bool restored=emitterMissions.TryGetValue(s,out string mission)&&CampaignDirector.Instance&&CampaignDirector.Instance.IsMissionComplete(mission);
-                s.volume=mix*(restored ? .32f : .55f);
-                s.pitch=restored ? .91f : 1f;
+                entry.Source.volume = mix * (entry.Restored ? .32f : .55f);
+                entry.Source.pitch = entry.Restored ? .91f : 1f;
             }
             if(playing&&!dialogue&&Time.timeScale>0&&Time.unscaledTime>=eventAt)
             {
+                if (!events[zone]) events[zone] = Event(zone);
                 transientSource.PlayOneShot(events[zone],mix*.32f);
                 eventAt=Time.unscaledTime+12f+Mathf.PerlinNoise(player.transform.position.x*.02f,player.transform.position.z*.02f)*14f;
             }
@@ -115,6 +183,11 @@ namespace Aetherfall.Audio
             bool driving=playing&&Time.timeScale>0&&player.IsInVehicle&&player.currentHealth>0;
             if(driving)
             {
+                if (!vehicleSource.clip)
+                {
+                    if (!engine) engine = Engine();
+                    vehicleSource.clip = engine;
+                }
                 if(!vehicleSource.isPlaying)vehicleSource.Play();
                 float speed=movement.magnitude/Mathf.Max(dt,.001f);
                 vehicleSource.pitch=Mathf.Lerp(vehicleSource.pitch,Mathf.Clamp(.65f+speed/24f,.65f,1.8f),dt*4f);
@@ -122,7 +195,7 @@ namespace Aetherfall.Audio
             }
             else if(vehicleSource.isPlaying)vehicleSource.Stop();
             if(playing&&Time.timeScale>0&&!player.IsInVehicle&&grounded&&!wasGrounded&&player.currentHealth>0)
-                footsteps.PlayOneShot(steps[zone],mix*.38f);
+                PlayFootstep(mix*.38f);
             wasGrounded=grounded;
             if(!playing||Time.timeScale==0||player.IsInVehicle||!grounded||player.currentHealth<=0||movement.magnitude>8)
             {stepDistance=0;return;}
@@ -133,9 +206,15 @@ namespace Aetherfall.Audio
             {
                 stepDistance=0;
                 footsteps.pitch=.94f+(Mathf.PerlinNoise(position.x,position.z)*.12f);
-                footsteps.PlayOneShot(steps[zone],mix*(sprint ? .62f : .42f));
+                PlayFootstep(mix*(sprint ? .62f : .42f));
             }
         }
+        private void PlayFootstep(float volume)
+        {
+            if (!steps[zone]) steps[zone] = Step(zone);
+            footsteps.PlayOneShot(steps[zone], volume);
+        }
+
         private static AudioClip Clip(string name,float[] data)
         {
             var c=AudioClip.Create(name,data.Length,1,Rate,false);c.SetData(data,0);return c;
@@ -244,13 +323,10 @@ namespace Aetherfall.Audio
         {
             if(Instance==this)Instance=null;
             foreach(var s in layers)if(s)s.Stop();
-            foreach(var s in emitters)if(s)s.Stop();
+            foreach (LocalEmitter entry in audible) if (entry.Source) entry.Source.Stop();
             if(footsteps)footsteps.Stop();
             if(transientSource)transientSource.Stop();
             if(vehicleSource)vehicleSource.Stop();
-            if(engine)Destroy(engine);
-            foreach(var bank in new[]{beds,steps,events})foreach(var clip in bank)if(clip)Destroy(clip);
-            foreach(var clip in localClips.Values)if(clip)Destroy(clip);
         }
     }
 }

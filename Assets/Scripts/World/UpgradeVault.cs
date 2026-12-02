@@ -21,7 +21,7 @@ namespace Aetherfall.World
 
         private void MarkOpened()
         {
-            GetComponent<Renderer>().material.color = Color.green;
+            WorldVisuals.SetColor(GetComponent<Renderer>(), Color.green);
             GetComponent<Collider>().enabled = false;
         }
     }

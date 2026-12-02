@@ -133,22 +133,21 @@ namespace Aetherfall.UI
         {
             if (scene == null) return;
             // Keep the conversation partner and the world visible behind the subtitles.
-            Matrix4x4 previous = GUI.matrix;
-            float scale = Mathf.Min(Screen.width / 790f, Screen.height / 470f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+            using var surface = new InterfaceSurface(730f, 425f);
             const float width = 686f;
             const float height = 238f;
-            float x = (Screen.width / scale - width) / 2f;
-            float y = Screen.height / scale - height - 19f;
+            float x = (surface.Width - width) / 2f;
+            float y = surface.Height - height - 19f;
 
             DialogueLine line = CurrentLine;
-            GUI.Box(new Rect(x, y, width, height), line?.Speaker ?? "Kaelen · Antwort auswählen");
-            var style = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 17 };
+            InterfaceSurface.Panel(new Rect(x, y, width, height), line?.Speaker ?? "Kaelen · Antwort auswählen");
+            int subtitleSize = PlayerPrefs.GetInt(InterfaceSurface.LargeSubtitlesKey, 0) == 0 ? 17 : 22;
+            var style = InterfaceSurface.Text(subtitleSize);
             if (AwaitingChoice)
             {
                 for (int i = 0; i < scene.Choices.Count; i++)
                     if (GUI.Button(new Rect(x + 24f, y + 44f + 69f * i, width - 48f, 60f),
-                        $"{i + 1}. {scene.Choices[i].Label}", new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = 15 }))
+                        $"{i + 1}. {scene.Choices[i].Label}", new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = subtitleSize - 2 }))
                         Choose(i);
             }
             else
@@ -170,7 +169,6 @@ namespace Aetherfall.UI
 
             if (scene != null && GUI.Button(new Rect(x + 25f, y + 185f, 164f, 38f), "Unterbrechen"))
                 Close(false);
-            GUI.matrix = previous;
         }
     }
 }

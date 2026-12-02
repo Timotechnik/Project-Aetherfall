@@ -136,7 +136,7 @@ namespace Aetherfall.Audio
         }
         public static void ValidatePackagedVoices()
         {
-            var required=new HashSet<string>();
+            var requiredKeys=new HashSet<string>();
             void Read(string folder)
             {
                 foreach(var asset in Resources.LoadAll<TextAsset>(folder))
@@ -146,29 +146,29 @@ namespace Aetherfall.Audio
                         var f=raw.Trim().Split('|');
                         switch(f[0])
                         {
-                            case "L":required.Add(Key(f[1],f[2]));break;
-                            case "R":required.Add(Key(f[3],f[4]));break;
-                            case "C":required.Add(Key("Kaelen",f[3]));required.Add(Key(f[4],f[5]));break;
-                            case "Z":required.Add(Key("Erzähler",f[3]));break;
+                            case "L":requiredKeys.Add(Key(f[1],f[2]));break;
+                            case "R":requiredKeys.Add(Key(f[3],f[4]));break;
+                            case "C":requiredKeys.Add(Key("Kaelen",f[3]));requiredKeys.Add(Key(f[4],f[5]));break;
+                            case "Z":requiredKeys.Add(Key("Erzähler",f[3]));break;
                         }
                     }
             }
             Read("Dialogue");Read("Settlements");
             foreach(string text in Aetherfall.Campaign.CampaignDirector.SideEpilogueTexts.Values)
-                required.Add(Key("Erzähler",text));
+                requiredKeys.Add(Key("Erzähler",text));
             foreach(var asset in Resources.LoadAll<TextAsset>("Campaign"))
                 foreach(var raw in asset.text.Split('\n'))
                 {
                     var f=raw.Trim().Split('|');
-                    if(f.Length>=7&&f[0]=="M"&&f[1]=="H30")required.Add(Key("Erzähler",f[6]));
+                    if(f.Length>=7&&f[0]=="M"&&f[1]=="H30")requiredKeys.Add(Key("Erzähler",f[6]));
                 }
             var manifest=Resources.Load<TextAsset>("Voice/manifest");
             if(!manifest)throw new InvalidOperationException("Sprachausgabe fehlt. Zuerst Tools/generate_voices.py ausführen.");
             var keys=new HashSet<string>(manifest.text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries));
-            if(!keys.SetEquals(required))throw new InvalidOperationException("Sprachmanifest stimmt nicht mit Dialogen überein.");
+            if(!keys.SetEquals(requiredKeys))throw new InvalidOperationException("Sprachmanifest stimmt nicht mit Dialogen überein.");
             var animation=ReadEnvelopes(true);
-            if(!required.SetEquals(animation.Keys))throw new InvalidOperationException("Sprachhüllkurven unvollständig.");
-            foreach(string k in required)
+            if(!requiredKeys.SetEquals(animation.Keys))throw new InvalidOperationException("Sprachhüllkurven unvollständig.");
+            foreach(string k in requiredKeys)
             {
                 var clip=Resources.Load<AudioClip>("Voice/"+k);
                 if(!clip||clip.length<.2f)throw new InvalidOperationException("Fehlende Sprachdatei: "+k);
@@ -176,7 +176,7 @@ namespace Aetherfall.Audio
                     throw new InvalidOperationException("Sprachdauer und Animation stimmen nicht überein: "+k);
                 Resources.UnloadAsset(clip);
             }
-            Debug.Log("Sprachabdeckung vollständig: "+required.Count+" Clips.");
+            Debug.Log("Sprachabdeckung vollständig: "+requiredKeys.Count+" Clips.");
         }
     }
 }

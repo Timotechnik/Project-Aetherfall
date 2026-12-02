@@ -158,7 +158,7 @@ namespace Aetherfall.Campaign
                 if(!e.Prepared||!e.Root)continue;
                 bool active=unlocked&&near&&stage<2&&Available(e);
                 e.Root.gameObject.SetActive(active);
-                if(active)e.FirstLamp.material.color=stage==1?new Color(.2f,.84f,.54f):new Color(.93f,.57f,.17f);
+                if(active)WorldVisuals.SetColor(e.FirstLamp, stage==1?new Color(.2f,.84f,.54f):new Color(.93f,.57f,.17f));
             }
             refreshAt=Time.time+1.5f;
         }
@@ -168,7 +168,7 @@ namespace Aetherfall.Campaign
             if(data==null){data=new WorldLifeEventProgress{id=e.Journey.Id};Save.worldLifeEvents.Add(data);}
             if(data.stage==0)
             {
-                data.stage=1;e.FirstLamp.material.color=new Color(.2f,.84f,.54f);
+                data.stage=1;WorldVisuals.SetColor(e.FirstLamp, new Color(.2f,.84f,.54f));
                 GameManager.Instance.ShowStoryBanner(e.Title+" – Prüfung erledigt. "+e.Repair+".",6f);
             }
             else if(data.stage==1)

@@ -110,8 +110,8 @@ namespace Aetherfall.Campaign
         private void RefreshDisplay()
         {
             for (int i = 0; i < signals.Length; i++)
-                signals[i].material.color = (mask & (1 << i)) == 0 ? Active : Logged;
-            boardDisplay.material.color = mask == file.FullMask ? Logged : Slate;
+                WorldVisuals.SetColor(signals[i], (mask & (1 << i)) == 0 ? Active : Logged);
+            WorldVisuals.SetColor(boardDisplay, mask == file.FullMask ? Logged : Slate);
         }
 
         private void MakeClue(int index, EvidenceClue clue)
