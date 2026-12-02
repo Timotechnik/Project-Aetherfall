@@ -288,3 +288,12 @@ eine Frage, eine belegte Schlussfolgerung und zwei falsche Alternativen.
 Der bestehende Auswertungsdialog unterstützt auch diese Fälle. Die Position
 der richtigen Antwort variiert. Die 15 ursprünglichen Ermittlungen und ihre
 persistierten Beweis-IDs bleiben unangetastet.
+
+Bei den elf vertieften Bergungsmissionen wird, sofern eine sichere Position
+gefunden wird, eine zusätzliche physische Zwischenaufnahme eingerichtet.
+Sie verlangt das Ablegen des Frachtstücks vor der endgültigen Übergabe.
+Sieben Begleitmissionen suchen geschützte Zwischenpunkte mit Kollisionsprüfung;
+bei fünf Verteidigungsmissionen muss die örtliche Übertragung gegen Annäherung
+von Gegnern gesichert werden. Die Fortschrittsanzeige zeigt die Sicherung in
+Prozent. Die konkrete Platzierung und das Zusammenspiel mit den späteren
+Gegner-/Landschaftsvorschlägen müssen im Spiel geprüft werden.

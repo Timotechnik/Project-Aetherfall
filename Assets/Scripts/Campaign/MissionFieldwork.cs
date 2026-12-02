@@ -33,6 +33,7 @@ namespace Aetherfall.Campaign
         private static readonly Color Waiting = new Color(.92f,.53f,.18f);
         private static readonly Color CompleteColor = new Color(.22f,.86f,.57f);
         internal bool Complete => progress == 3 && reviewed;
+        internal string Mode => profile.Mode;
         internal bool ReplacesObjective => profile.Mode == "S" || profile.Mode == "R";
         internal string Prompt { get; private set; }
 

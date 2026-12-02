@@ -40,6 +40,14 @@ namespace Aetherfall.Campaign
         private Transform dialogueActor;
         private InvestigationObjective investigation;
         private MissionFieldwork fieldwork;
+        private Vector3 inspectionPad;
+        private bool inspectionRequired,inspectionPassed;
+        private Renderer inspectionLamp;
+        private readonly List<Vector3> escortWaypoints=new List<Vector3>();
+        private int escortWaypoint;
+        private bool securePost;
+        private float uploadProgress;
+        private const float UploadSeconds=8f;
         private static readonly Color Amber = new Color(0.95f, 0.60f, 0.16f);
         private static readonly Color Cyan = new Color(0.18f, 0.88f, 0.92f);
 
@@ -52,7 +60,8 @@ namespace Aetherfall.Campaign
                 if (landmark != null) return landmark.Marker;
                 if (investigation != null && PlayerController.Instance)
                     return investigation.Marker(PlayerController.Instance.transform.position);
-                if (escortMoving || cargo && glove && glove.HeldBody == cargo) return destination;
+                if(escortMoving) return escortWaypoint<escortWaypoints.Count?escortWaypoints[escortWaypoint]:destination;
+                if(cargo&&glove&&glove.HeldBody==cargo)return inspectionRequired&&!inspectionPassed?inspectionPad:destination;
                 if (cargo) return cargo.position;
                 if (objective?.Kind == ObjectiveKind.Repair && mission.IsMain && !powered)
                     return station + Vector3.back * 8f;
@@ -122,15 +131,35 @@ namespace Aetherfall.Campaign
                     cargo.mass = 36f;
                     cargo.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                     Pad(destination, "Aufnahme");
+                    if(fieldwork!=null&&fieldwork.Mode=="K")
+                    {
+                        inspectionRequired=FindAccessiblePoint(station,new Vector3(0,0,9),out inspectionPad);
+                        if(inspectionRequired)
+                        {
+                            Pad(inspectionPad,"Zwischenprüfung");
+                            var lamp=Prop(PrimitiveType.Sphere,"Prüfstatus",inspectionPad+Vector3.up*.25f,Vector3.one*.36f,Amber);
+                            lamp.GetComponent<Collider>().enabled=false;inspectionLamp=lamp.GetComponent<Renderer>();
+                        }
+                    }
                     break;
                 case ObjectiveKind.Defense:
                     Prop(PrimitiveType.Cylinder, "Zu sichernder Posten", station, new Vector3(0.9f, 1f, 0.9f), Amber);
                     maxWaves = mission.IsMain ? 2 + (mission.Chapter >= 3 ? 1 : 0) : 1;
+                    securePost=fieldwork!=null&&fieldwork.Mode=="D";
                     break;
                 case ObjectiveKind.Escort:
                     escort = Person("Begleitperson", station);
                     escortCollider = escort.GetComponent<Collider>();
                     destination = station + Vector3.forward * 17f;
+                    if(fieldwork!=null&&fieldwork.Mode=="E")
+                    {
+                        // Explicit intermediate protected waypoints, not a blind follower through walls.
+                        if(FindAccessiblePoint(station,new Vector3(6,0,6),out var first))escortWaypoints.Add(first);
+                        if(FindAccessiblePoint(station,new Vector3(-3,0,12),out var second)&&
+                            (escortWaypoints.Count==0||FlatDistance(first,second)>4f))escortWaypoints.Add(second);
+                        if(FindAccessiblePoint(station,new Vector3(0,0,17),out var end))destination=end;
+                        foreach(var point in escortWaypoints)Pad(point,"Geschützter Zwischenpunkt");
+                    }
                     Pad(destination, "Sammelpunkt");
                     break;
                 case ObjectiveKind.Landmark:
@@ -161,6 +190,23 @@ namespace Aetherfall.Campaign
             pad.GetComponent<Collider>().enabled = false;
         }
 
+        private static bool FindAccessiblePoint(Vector3 center,Vector3 offset,out Vector3 result)
+        {
+            // Search nearby level ground and keep a traversable straight approach from the station.
+            for(int i=0;i<9;i++)
+            {
+                float angle=i==0?0:((i+1)/2)*25f*(i%2==1?1:-1);
+                Vector3 p=center+Quaternion.Euler(0,angle,0)*offset;
+                if(!CampaignTerrain.IsInside(p))continue;
+                if(!Physics.Raycast(new Vector3(p.x,4,p.z),Vector3.down,out var hit,4.2f,~(1<<2),QueryTriggerInteraction.Ignore)||
+                    hit.point.y>1.3f||Vector3.Angle(hit.normal,Vector3.up)>25f)continue;
+                p.y=hit.point.y+1f;
+                if(Physics.CheckSphere(p,.45f,~(1<<2),QueryTriggerInteraction.Ignore)||
+                    Physics.Linecast(center+Vector3.up*.45f,p+Vector3.up*.25f,~(1<<2),QueryTriggerInteraction.Ignore))continue;
+                result=p;return true;
+            }
+            result=center+offset;return false;
+        }
         private static float FlatDistance(Vector3 a, Vector3 b) =>
             new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
@@ -258,6 +304,19 @@ namespace Aetherfall.Campaign
                 cargo.velocity = Vector3.zero;
                 cargo.angularVelocity = Vector3.zero;
             }
+            if(inspectionRequired&&!inspectionPassed)
+            {
+                Prompt=held?"Bergungsgut zur Zwischenprüfung bringen und dort vorsichtig ablegen.":
+                    "Bergungsgut greifen · Zwischenprüfung vor der endgültigen Übergabe.";
+                if(!held&&FlatDistance(cargo.position,inspectionPad)<1.9f&&cargo.position.y<2.1f&&cargo.velocity.sqrMagnitude<2f)
+                {
+                    inspectionPassed=true;
+                    if(inspectionLamp)inspectionLamp.material.color=new Color(.2f,.85f,.52f);
+                    ProceduralAudioManager.Instance?.PlayLogPickup();
+                    GameManager.Instance.ShowStoryBanner("Zwischenprüfung bestanden · Bergungsgut zur Zielaufnahme bringen.",5f);
+                }
+                return;
+            }
             if (Vector3.Distance(position, Marker) <= 16f)
                 Prompt = held ? "An der Aufnahme · Handschuh erneut drücken, um abzulegen." :
                     "Auf das Bergungsgut zielen · Handschuh drücken, um es zu greifen.";
@@ -275,13 +334,21 @@ namespace Aetherfall.Campaign
                 return;
             }
             enemies.RemoveAll(enemy => !enemy);
+            if(securePost&&FlatDistance(position,station)<=10f&&!player.IsInVehicle&&
+                enemies.TrueForAll(enemy=>FlatDistance(enemy.transform.position,station)>4f))
+                uploadProgress=Mathf.Min(UploadSeconds,uploadProgress+Time.deltaTime);
             if (enemies.Count != 0)
             {
-                Prompt = $"Angriff {wave}/{maxWaves} · Gegner im Einsatz: {enemies.Count}";
+                Prompt = $"Angriff {wave}/{maxWaves} · Gegner im Einsatz: {enemies.Count}"+(securePost?$" · Sicherung {Mathf.RoundToInt(uploadProgress/UploadSeconds*100)} %":"");
                 return;
             }
             if (wave >= maxWaves)
             {
+                if(securePost&&uploadProgress<UploadSeconds)
+                {
+                    Prompt=$"Posten sichern · Übertragung {Mathf.RoundToInt(uploadProgress/UploadSeconds*100)} %";
+                    return;
+                }
                 player.Heal(22f);
                 Finish();
             }
@@ -337,13 +404,37 @@ namespace Aetherfall.Campaign
                 return;
             }
 
-            Prompt = "Die Begleitperson folgt zu Fuß. Bleib bis zum Sammelpunkt bei ihr.";
-            Vector3 target = new Vector3(position.x, escort.position.y, position.z);
-            if (!player.IsInVehicle && FlatDistance(target, escort.position) > 1.75f &&
-                FlatDistance(target, escort.position) < 16f)
-                escort.position = Vector3.MoveTowards(escort.position, target, 4.7f * Time.deltaTime);
-            if (FlatDistance(escort.position, destination) < 3.5f && FlatDistance(position, destination) < 4f)
-                Finish();
+            Vector3 goal=escortWaypoint<escortWaypoints.Count?escortWaypoints[escortWaypoint]:destination;
+            Prompt=escortWaypoint<escortWaypoints.Count?
+                $"Begleitung · geschützter Zwischenpunkt {escortWaypoint+1}/{escortWaypoints.Count}":
+                "Die Begleitperson folgt zu Fuß. Bleib bis zum Sammelpunkt bei ihr.";
+            Vector3 target=new Vector3(position.x,escort.position.y,position.z);
+            if(escortWaypoints.Count>0&&FlatDistance(position,goal)<4f)
+                target=new Vector3(goal.x,escort.position.y,goal.z);
+            float separation=FlatDistance(position,escort.position);
+            if(!player.IsInVehicle&&separation<16f&&FlatDistance(target,escort.position)>1.75f)
+            {
+                Vector3 next=Vector3.MoveTowards(escort.position,target,4.7f*Time.deltaTime);
+                Vector3 delta=next-escort.position;
+                if(delta.sqrMagnitude>0.00001f)
+                {
+                    Vector3 direction=delta.normalized;
+                    if(!Physics.SphereCast(escort.position+direction*.4f,.24f,direction,out _,delta.magnitude+.15f,~(1<<2),QueryTriggerInteraction.Ignore))
+                    {
+                        escort.position=next;
+                        escort.rotation=Quaternion.RotateTowards(escort.rotation,Quaternion.LookRotation(direction),180f*Time.deltaTime);
+                    }
+                }
+            }
+            if(FlatDistance(escort.position,goal)<3.5f&&FlatDistance(position,goal)<4f)
+            {
+                if(escortWaypoint<escortWaypoints.Count)
+                {
+                    escortWaypoint++;
+                    ProceduralAudioManager.Instance?.PlayLogPickup();
+                }
+                else Finish();
+            }
         }
 
         private void Finish()
