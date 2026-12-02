@@ -23,10 +23,11 @@ namespace Aetherfall.Campaign
             var places = SettlementCatalog.Load(campaign, dialogues);
             var residents=SettlementLife.Load(campaign,places);
             var journeys=CivilianTraffic.Load(campaign,atlas);
+            var services=WorldLifeServices.Load(residents,journeys);
             int steps = campaign.Missions.Sum(mission => mission.Objectives.Count);
             int hours = campaign.Missions.Sum(mission => mission.BudgetMinutes) / 60;
             Debug.Log($"Aetherfall: {campaign.Missions.Count} Missionen, {steps} Teilziele, " +
-                $"{places.Count} Siedlungen, {atlas.Places.Count} Atlasorte, {atlas.Routes.Count} Wege, {fieldArchives.Count} Feldarchive, {environment.Count} Umweltgeschichten, {corridors.Count} Landschaftskorridore, {fieldwork.Count} Missionsvertiefungen, {residents.Count} Bewohner, {journeys.Count} zivile Reiseprofile. Zielumfang {hours} Stunden. Inhaltsprüfung ohne Export.");
+                $"{places.Count} Siedlungen, {atlas.Places.Count} Atlasorte, {atlas.Routes.Count} Wege, {fieldArchives.Count} Feldarchive, {environment.Count} Umweltgeschichten, {corridors.Count} Landschaftskorridore, {fieldwork.Count} Missionsvertiefungen, {residents.Count} Bewohner, {journeys.Count} zivile Reiseprofile, {services.Traders.Count} Versorgungsstellen, {services.Incidents.Count} Hilfeereignisse. Zielumfang {hours} Stunden. Inhaltsprüfung ohne Export.");
         }
     }
 }

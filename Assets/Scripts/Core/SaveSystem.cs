@@ -33,8 +33,18 @@ namespace Aetherfall.Core
     }
 
     [System.Serializable]
+    public sealed class WorldLifeEventProgress
+    {
+        public string id;
+        public int stage;
+    }
+
+    [System.Serializable]
     public class SaveData
     {
+        public int supplyTokens;
+        public List<WorldLifeEventProgress> worldLifeEvents=new List<WorldLifeEventProgress>();
+        public List<string> worldLifeCorePurchases=new List<string>();
         public List<FieldworkProgress> fieldworkProgress = new List<FieldworkProgress>();
         public List<MissionProgress> missionProgress = new List<MissionProgress>();
         public string trackedMissionId = "";
@@ -93,6 +103,13 @@ namespace Aetherfall.Core
                 var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
                 if (data == null) return null;
                 data.missionProgress ??= new List<MissionProgress>();
+                data.worldLifeEvents ??= new List<WorldLifeEventProgress>();
+                var lifeIds=new HashSet<string>();
+                data.worldLifeEvents.RemoveAll(e=>e==null||string.IsNullOrEmpty(e.id)||!lifeIds.Add(e.id));
+                foreach(var e in data.worldLifeEvents)e.stage=Mathf.Clamp(e.stage,0,2);
+                data.worldLifeCorePurchases ??= new List<string>();
+                data.worldLifeCorePurchases.RemoveAll(string.IsNullOrWhiteSpace);
+                data.supplyTokens=Mathf.Clamp(data.supplyTokens,0,20);
                 data.fieldworkProgress ??= new List<FieldworkProgress>();
                 var fieldIds=new HashSet<string>();
                 data.fieldworkProgress.RemoveAll(entry=>entry==null||string.IsNullOrEmpty(entry.id)||!fieldIds.Add(entry.id));

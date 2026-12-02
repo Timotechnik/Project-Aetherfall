@@ -1,4 +1,5 @@
 using UnityEngine;
+using Aetherfall.Campaign;
 
 namespace Aetherfall.Player
 {
@@ -24,6 +25,7 @@ namespace Aetherfall.Player
         private Rect[] buttons;
         private static readonly string[] Labels = { "Feuer", "Handschuh", "Aktion", "Waffe", "Laden", "Sprint", "Sprung", "Datapad", "Pause" };
 
+        internal void ConsumeInteraction()=>Interact=false;
         private void Awake() => Current = this;
         private void OnDestroy()
         {
@@ -36,6 +38,7 @@ namespace Aetherfall.Player
             Look = Vector2.zero;
             Fire = FirePressed = Glove = Reload = Interact = Boost = Jump = SwitchWeapon = Pause = Datapad = false;
 
+            if(WorldLifeServices.ConsumesInput)return;
             if (!Application.isMobilePlatform)
             {
                 Move = Vector2.ClampMagnitude(new Vector2(

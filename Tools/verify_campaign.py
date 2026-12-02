@@ -350,6 +350,27 @@ def civilian_journeys(quests, sites):
     return len(ids)
 
 
+def world_life_services():
+    residents={r[1]:int(r[2]) for r in (line.split("|") for line in
+        (RESOURCES/"WorldResidents.txt").read_text(encoding="utf-8").splitlines())}
+    journeys={r[1]:int(r[2]) for r in (line.split("|") for line in
+        (RESOURCES/"CivilianJourneys.txt").read_text(encoding="utf-8").splitlines())}
+    traders, events, ids = Counter(), Counter(), set()
+    for line in (RESOURCES/"WorldLifeServices.txt").read_text(encoding="utf-8").splitlines():
+        r=line.split("|")
+        require(len(r)>=2 and all(r) and r[1] not in ids, "Ungültiger ziviler Dienst")
+        ids.add(r[1])
+        if r[0]=="T":
+            require(len(r)==5 and r[1] in residents, "Versorgung ohne Bewohner")
+            traders[residents[r[1]]]+=1
+        else:
+            require(r[0]=="E" and len(r)==6 and r[1] in journeys, "Hilfe ohne zivile Route")
+            events[journeys[r[1]]]+=1
+    require(traders==Counter({i:1 for i in range(1,6)}) and
+            events==Counter({i:2 for i in range(1,6)}), "Zivile Dienste unvollständig")
+    return sum(traders.values()),sum(events.values())
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -372,6 +393,8 @@ def main():
     print(f'{mission_fieldwork(quests)} missionsspezifische Feldaufgaben')
     print(f'{world_residents(quests)} zivile Bewohnerprofile')
     print(f'{civilian_journeys(quests,sites)} zivile Reiseprofile')
+    traders, events=world_life_services()
+    print(f'{traders} Versorgungsstellen, {events} freiwillige Hilfeereignisse')
     manual_export_only()
     print(f'{places} Atlasorte, {routes} verbundene Routen')
     print(f"{len(quests)} Missionen, {objectives} Teilziele, {len(sites)} Missionsorte")

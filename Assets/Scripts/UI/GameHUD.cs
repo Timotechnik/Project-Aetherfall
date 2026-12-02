@@ -35,6 +35,7 @@ namespace Aetherfall.UI
             var mission = campaign.TrackedMission;
             var settlements = SettlementWorld.Instance;
             string localPrompt = settlements ? settlements.NearbyPrompt : null;
+            if(string.IsNullOrEmpty(localPrompt)&&WorldLifeServices.Instance)localPrompt=WorldLifeServices.Instance.NearbyPrompt;
             GUI.Box(new Rect(15, 15, 305, 96), mission == null ? "SEKTOR 09" : campaign.Catalog.Chapters[mission.Chapter]);
             string title = mission?.Title ?? "Hauptgeschichte abgeschlossen";
             GUI.Label(new Rect(24, 39, 289, 20), title);
@@ -100,6 +101,7 @@ namespace Aetherfall.UI
                 GUI.Box(new Rect(width - 245, 111, 230, 29), "Schwaches Datensignal in der Nähe");
             GUI.Label(new Rect(width / 2f - 4f, height / 2f - 10f, 18, 20), "+");
             GUI.Box(new Rect(width-245,145,230,25),DynamicWeatherAndZones.Clock+" · "+DynamicWeatherAndZones.WeatherLabel);
+            if(WorldLifeServices.Instance)GUI.Box(new Rect(width-245,174,230,25),"Versorgung: "+save.supplyTokens+" Marken · Hilfe "+WorldLifeServices.Instance.CompletedCount+"/10");
             string civilian=SettlementLife.Instance?SettlementLife.Instance.NearbyDescription:null;
             if(string.IsNullOrEmpty(civilian)&&CivilianTraffic.Instance)civilian=CivilianTraffic.Instance.NearbyDescription;
             if(!string.IsNullOrEmpty(civilian)&&string.IsNullOrEmpty(localPrompt))

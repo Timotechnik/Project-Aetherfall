@@ -22,8 +22,9 @@ namespace Aetherfall.Core
             director.Initialize(catalog);
             var settlements=gameObject.AddComponent<SettlementWorld>();
             settlements.Initialize(director);
-            gameObject.AddComponent<SettlementLife>().Initialize(director,settlements);
-            gameObject.AddComponent<CivilianTraffic>().Initialize(director,WorldAtlas.Current);
+            var life=gameObject.AddComponent<SettlementLife>();life.Initialize(director,settlements);
+            var traffic=gameObject.AddComponent<CivilianTraffic>();traffic.Initialize(director,WorldAtlas.Current);
+            gameObject.AddComponent<WorldLifeServices>().Initialize(director,life,traffic);
             gameObject.AddComponent<FieldArchiveWorld>().Initialize();
             gameObject.AddComponent<EnvironmentStoryWorld>().Initialize(director);
             gameObject.AddComponent<RegionalCorridorWorld>().Initialize(WorldAtlas.Current);

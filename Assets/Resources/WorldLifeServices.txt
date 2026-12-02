@@ -1,0 +1,15 @@
+T|P1-3|Marktversorgung Kaimauer|Verbandsmaterial|Ersatzkern aus der Werkstatt
+T|P2-4|Pflegestation Splittergrund|Pflegeverband|Resonanz-Ersatzkern
+T|P3-5|Werkzeugausgabe Schichthaus|Sanitätsreserve|Geprüfter Werkstattkern
+T|P4-6|Wohnringversorgung Wintergarten|Erste-Hilfe-Set|Wohnnetz-Ersatzkern
+T|P5-1|Zivile Notstation Atemgarten|Notfallverband|Freier Wartungskern
+E|J1-1|Unterbrochener Funkkasten|Kontaktschiene prüfen|Lose Steckverbindung sichern|Rückmeldung für den unabhängigen Gegenkanal ist wieder möglich.
+E|J1-2|Beschädigte Rettungsreserve|Kanistersiegel kontrollieren|Schutzauflage verriegeln|Die Reserve ist für die nächste Rettungsfahrt gesichert.
+E|J2-1|Verschobene Archivkassette|Kassettenkennung prüfen|Transportverschluss sichern|Die ungesendeten Entwürfe können geschützt weitergebracht werden.
+E|J2-2|Störung am Pflegerepeater|Störanzeige ablesen|Ersatzkontakt koppeln|Der zivile Pflegekanal ist am Weg wieder erreichbar.
+E|J3-1|Undichte Filterreserve|Filtergehäuse prüfen|Dichtung am Reservebehälter schließen|Die Filterreserve bleibt für die Nordkolonie verwendbar.
+E|J3-2|Beschädigter Belegbehälter|Nummer der Druckfassung prüfen|Wasserschutz schließen|Die ungekürzten Schichtberichte bleiben lesbar.
+E|J4-1|Ausgefallener Wohnlastmesser|Messmarke abgleichen|Ersatzmesskontakt sichern|Die Nachtlast des Wohnrings kann wieder erfasst werden.
+E|J4-2|Unlesbare Ratsfreigabe|Versiegelte Kennung abgleichen|Lesekontakt wiederherstellen|Die zivile Freigabe lässt sich am Nebenarchiv prüfen.
+E|J5-1|Blockierte Rettungsreserve|Rettungsbehälter kontrollieren|Notverschluss freigeben|Die entkoppelten Anker erhalten eine zugängliche Reserve.
+E|J5-2|Störung am Zeugnisregister|Originalreferenz abgleichen|Getrennten Lesekontakt sichern|Die freigegebenen Zeugnisse bleiben getrennt von privaten Nachrichten.

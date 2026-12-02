@@ -324,3 +324,17 @@ von Bodenneigung, Kollisionen und Mindestabständen zu Missionszentren geprüft.
 Die Position folgt der gespeicherten Weltzeit. In der Nähe zeigt das HUD Name,
 Beruf und Zweck der Reise. Bei einer nicht begehbaren Route wird der Reisende
 nicht aktiviert. Es handelt sich nicht um zusätzliche Pflichtmissionen.
+
+### Zivile Versorgung und freiwillige Hilfe
+
+Fünf der vorhandenen Bewohner bieten regionale Versorgungsstellen an. Zehn
+optionale, zeitabhängig sichtbare Hilfeereignisse ergänzen die zivilen Wege:
+je zwei sichere Prüf-/Reparaturpunkte, die nach Story-Meilensteinen verfügbar
+werden. Die Platzierung erfolgt nur auf kollisionsgeprüftem Boden abseits
+der Missionszentren. Begonnene Ereignisse bleiben verfügbar. Je Abschluss
+werden einmalig zwei Versorgungsmarken gutgeschrieben. Ein Verband kostet
+1 Marke (+35 Leben), ein einmaliger Ersatzkern je Siedlung 3 Marken. Marken,
+Prüfstatus und Kernkäufe werden im Spielstand gespeichert; alte Spielstände
+bleiben kompatibel. Missionen und Ortsgespräche haben Vorrang bei der Eingabe.
+Dies sind optionale physische Interaktionen, keine neuen Missions- oder
+Sprachdialog-IDs. Keine Build-/Laufzeitprüfung in diesem Arbeitsblock.
