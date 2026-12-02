@@ -1,0 +1,16 @@
+/Library/
+/Temp/
+/Obj/
+/Build/
+/Builds/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/.vs/
+*.csproj
+*.sln
+*.unitypackage
+*.ulf
+*.alf
+*.keystore
+*.jks

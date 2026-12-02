@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  serializedVersion: 26
+  productGUID: 96bfbe4c5dc2463b898f20401fe987151
+  companyName: Project Aetherfall
+  productName: Project Aetherfall
+  defaultScreenWidth: 1280
+  defaultScreenHeight: 720
+  defaultScreenOrientation: 3
+  runInBackground: 1
+  usePlayerLog: 1
+  bundleVersion: 0.1.0
+  applicationIdentifier:
+    Android: com.projectaetherfall.game
+    Standalone: com.projectaetherfall.game
+  AndroidBundleVersionCode: 1
+  AndroidMinSdkVersion: 26
+  AndroidTargetSdkVersion: 0
+  AndroidTargetArchitectures: 2
+  AndroidBuildApkPerCpuArchitecture: 0
+  scriptingBackend:
+    Android: 1
+  activeInputHandler: 0
