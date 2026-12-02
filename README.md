@@ -27,9 +27,9 @@ Touch-Schaltflächen bereit.
 
 ## GitHub Actions
 
-Ein Push auf `main` oder `master` startet den Workflow **Build Project
-Aetherfall (Windows EXE & Android APK)**. Unter **Actions → Run workflow** kann
-er manuell gestartet werden.
+Der Workflow **Build Project Aetherfall (Windows EXE & Android APK)** ist
+auf manuellen Start unter **Actions → Run workflow** eingestellt. Während
+der Arbeit an Geschichte und Welt lösen Commits keinen Unity-Build aus.
 
 Für GameCI die [Unity-Aktivierung](https://game.ci/docs/github/activation/)
 einrichten. Unter **Settings → Secrets and variables → Actions** die

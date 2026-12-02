@@ -1,8 +1,6 @@
 name: Build Project Aetherfall (Windows EXE & Android APK)
 
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:
