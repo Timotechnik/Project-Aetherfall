@@ -303,3 +303,16 @@ separat pro ursprünglicher Teilziel-ID. Missionswechsel, Tod und Laden setzen
 die vorhandenen Feldbelege nicht zurück. Ein falscher Schaltvorgang setzt nur
 die betroffene Schaltfolge zurück. Frachtpositionen, laufende Gefechte und
 Begleitpositionen bleiben wie bisher nicht persistierte Laufzeitabschnitte.
+
+## Lebendige Siedlungen (erster Arbeitsblock)
+
+30 zivile Bewohnerprofile (sechs pro Region) besitzen individuelle Namen,
+Berufe, missionsabhängige Freischaltung, Tages- und Nachtaufgaben sowie
+versetzte Ruhezeiten. Sie bewegen sich zwischen kollisionsgeprüften Punkten
+im öffentlichen Siedlungshof; bei fehlendem sicherem Weg wird kein Bewohner
+an der betreffenden Stelle erzeugt. Figuren außerhalb der Spielnähe werden
+deaktiviert. Bestehende Gesprächspartner und Missionen bleiben unabhängig.
+Die Weltzeit startet um 08:00 und läuft auf Basis der gespeicherten Spielzeit
+mit einem 24-Minuten-Tag weiter. Sonnenlicht, Umgebungslicht, regionaler Nebel
+und wechselnde Wetterintensität passen sich weich an. Uhrzeit und Wetter
+stehen im HUD. Laufzeit-, Navigations- und Grafikabnahme stehen noch aus.

@@ -1,0 +1,30 @@
+P|P1-1|1|Mira|Wasserverteilerin|H02|Zähler und Rücklauf kontrollieren|Kanister zur Ausgabe tragen|0
+P|P1-2|1|Lenn|Fährmechaniker|H04|Rettungsgurte prüfen|Fährregister zur Nachtwache bringen|3
+P|P1-3|1|Sava|Markthelferin|H02|Mehl und Filter verteilen|Gemeinschaftsküche schließen|6
+P|P1-4|1|Jannik|Pegelwart|H05|Flutmarken ablesen|Handpegel beobachten|9
+P|P1-5|1|Runa|Rettungskurierin|H04|Rettungskisten abholen|Notfallreserve bereitstellen|12
+P|P1-6|1|Eddi|Nachtwache|H02|Verteilerhof kontrollieren|Zivilen Notweg überwachen|15
+P|P2-1|2|Enno|Windenwart|H07|Speicherrad kontrollieren|Lastkorb sichern|0
+P|P2-2|2|Vela|Probenhelferin|H07|Probenständer prüfen|Messkassetten einlagern|3
+P|P2-3|2|Jaro|Lastkurier|H10|Pflegebatterien verteilen|Lastregister abschließen|6
+P|P2-4|2|Alma|Sanitätshelferin|H07|Verbandmaterial ausgeben|Warteplatz kontrollieren|9
+P|P2-5|2|Lias|Funkhelfer|H11|Nebenwelle überwachen|Zivile Nachrichten sammeln|12
+P|P2-6|2|Dena|Archivhelferin|H09|Lesefassungen sortieren|Geschützte Kopien verwahren|15
+P|P3-1|3|Kian|Filterwart|H14|Filterausgabe betreuen|Reservekartuschen zählen|0
+P|P3-2|3|Suri|Schichthelferin|H13|Ablösungslisten prüfen|Nachtliste führen|3
+P|P3-3|3|Marek|Wärmetechniker|H16|Notwärmekreis prüfen|Wohnwärme überwachen|6
+P|P3-4|3|Ena|Gleishelferin|H18|Zivilen Fahrweg kontrollieren|Signalmarken prüfen|9
+P|P3-5|3|Nilo|Werkstatthelfer|H14|Werkzeug ausgeben|Werkzeug zurücknehmen|12
+P|P3-6|3|Rika|Betriebsarchivarin|H15|Namenslisten vergleichen|Originale verwahren|15
+P|P4-1|4|Luan|Wohnstromwart|H22|Wohnlasten prüfen|Inselnetz überwachen|0
+P|P4-2|4|Tessa|Delegationshelferin|H19|Besucher zum Empfang leiten|Wartebereich sichern|3
+P|P4-3|4|Elias|Windbeobachter|H19|Windschutz prüfen|Nachtmessung notieren|6
+P|P4-4|4|Fara|Gartenhelferin|H19|Beete pflegen|Wasserreserve kontrollieren|9
+P|P4-5|4|Nils|Ratskurier|H23|Freigaben zustellen|Protokolle abgeben|12
+P|P4-6|4|Vera|Wohnringhelferin|H22|Lampen ausgeben|Wohnkreise kontrollieren|15
+P|P5-1|5|Lina|Rettungshelferin|H25|Notstation vorbereiten|Rettungsweg freihalten|0
+P|P5-2|5|Aron|Kühlwart|H28|Isolierte Kreise prüfen|Kühlwerte überwachen|3
+P|P5-3|5|Mina|Ankerbetreuerin|H26|Rückkehrer empfangen|Geschützten Treffpunkt betreuen|6
+P|P5-4|5|Juri|Senderwart|H27|Getrennte Leitungen prüfen|Zivile Nachrichten empfangen|9
+P|P5-5|5|Rhea|Gartenhelferin|H30|Ankunftsbeete pflegen|Saatgut verwahren|12
+P|P5-6|5|Keno|Archivhelfer|H30|Freigegebene Zeugnisse ordnen|Private Register sichern|15

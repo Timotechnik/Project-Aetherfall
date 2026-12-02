@@ -1,4 +1,6 @@
 using Aetherfall.Campaign;
+using Aetherfall.Core;
+using System.Linq;
 using Aetherfall.Graphics;
 using Aetherfall.Player;
 using UnityEngine;
@@ -18,6 +20,13 @@ namespace Aetherfall.World
 
         private Light sun;
         private int currentZone = -1;
+        private float nextZoneCheck;
+        private float intensity=1f;
+        private const float DaySeconds=1440f;
+        public static float WorldHour => GameManager.Instance ? Mathf.Repeat(8f+GameManager.Instance.CurrentSave.playTimeSeconds/DaySeconds*24f,24f):8f;
+        public static string Clock => $"{Mathf.FloorToInt(WorldHour):00}:{Mathf.FloorToInt((WorldHour%1)*60):00}";
+        public static string WeatherLabel {get;private set;}="Ruhig";
+        private static readonly string[] StormNames={"Seewind","Resonanznebel","Schlackestaub","Höhenwind","Kühlnebel"};
         public static int GetZone(Vector3 position)
         {
             var campaign = CampaignDirector.Instance;
@@ -40,20 +49,41 @@ namespace Aetherfall.World
 
         private void Start()
         {
-            sun = FindObjectOfType<Light>();
+            sun = FindObjectsOfType<Light>().FirstOrDefault(light=>light.type==LightType.Directional);
+            if(sun)intensity=sun.intensity;
+            RenderSettings.fog=true;
             if (Camera.main) ProceduralAssetFactory.BuildViewmodelWeapon(Camera.main.transform);
         }
 
         private void Update()
         {
             if (!PlayerController.Instance) return;
-            int zone = GetZone(PlayerController.Instance.transform.position);
-            if (zone == currentZone) return;
-            currentZone = zone;
-            var weather = Weather[zone];
-            RenderSettings.fogColor = weather.Fog;
-            RenderSettings.fogDensity = weather.Density;
-            if (sun) sun.color = weather.Sun;
+            if(currentZone<0||Time.unscaledTime>=nextZoneCheck)
+            {
+                currentZone=GetZone(PlayerController.Instance.transform.position);
+                nextZoneCheck=Time.unscaledTime+.5f;
+            }
+            var weather=Weather[currentZone];
+            float elapsed=GameManager.Instance?GameManager.Instance.CurrentSave.playTimeSeconds:0;
+            float hour=WorldHour;
+            float daylight=Mathf.Clamp01((Mathf.Sin((hour-6f)*Mathf.PI/12f)+.13f)*1.45f);
+            float dusk=1-Mathf.Clamp01(Mathf.Abs(daylight-.45f)*3.2f);
+            // Weather varies continuously, deterministically with saved play time and region.
+            float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
+            WeatherLabel=storm>.62f?StormNames[currentZone]:storm>.24f?"Bewölkt":"Ruhig";
+            float speed=1-Mathf.Exp(-Time.unscaledDeltaTime*1.1f);
+            Color night=new Color(.065f,.082f,.14f);
+            Color fog=Color.Lerp(night,weather.Fog,.25f+.75f*daylight);
+            fog=Color.Lerp(fog,new Color(.42f,.27f,.19f),dusk*.16f);
+            RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,fog,speed);
+            RenderSettings.fogDensity=Mathf.Lerp(RenderSettings.fogDensity,weather.Density*(1f+storm*.9f+(1-daylight)*.25f),speed);
+            RenderSettings.ambientLight=Color.Lerp(RenderSettings.ambientLight,Color.Lerp(new Color(.16f,.19f,.29f),weather.Sun*.57f,daylight),speed);
+            if(sun)
+            {
+                sun.color=Color.Lerp(sun.color,Color.Lerp(new Color(.42f,.53f,.78f),weather.Sun,daylight),speed);
+                sun.intensity=Mathf.Lerp(sun.intensity,intensity*(.16f+.84f*daylight)*(1-storm*.28f),speed);
+                sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(12f,62f,daylight),Mathf.Repeat(hour/24f*360f+35f,360f),0);
+            }
         }
     }
 }

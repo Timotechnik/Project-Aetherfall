@@ -319,6 +319,19 @@ def mission_fieldwork(quests):
     return len(seen)
 
 
+def world_residents(quests):
+    ids, counts = set(), Counter()
+    for line in (RESOURCES/"WorldResidents.txt").read_text(encoding="utf-8").splitlines():
+        r=line.split("|")
+        require(len(r)==9 and r[0]=="P" and all(r) and r[1] not in ids, "Ungültiger Bewohner")
+        c=int(r[2])
+        require(r[5] in quests and quests[r[5]]["chapter"]==c and 0<=int(r[8])<24, "Bewohnerfreigabe ungültig")
+        ids.add(r[1])
+        counts[c]+=1
+    require(counts==Counter({i:6 for i in range(1,6)}), "Bewohnerzahl ungültig")
+    return len(ids)
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -339,6 +352,7 @@ def main():
     print(f'{environment} Umweltgeschichten mit Missionszustand')
     print(f'{archives} versteckte Feldarchive')
     print(f'{mission_fieldwork(quests)} missionsspezifische Feldaufgaben')
+    print(f'{world_residents(quests)} zivile Bewohnerprofile')
     manual_export_only()
     print(f'{places} Atlasorte, {routes} verbundene Routen')
     print(f"{len(quests)} Missionen, {objectives} Teilziele, {len(sites)} Missionsorte")
