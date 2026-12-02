@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Locally authorized, single-project Aider launch. Does not change DevOrchestra routes."""
+import decimal
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import urllib.request
+
+REPO = "Timotechnik/Project-Aetherfall"
+URL = "https://github.com/" + REPO + ".git"
+ISSUE = 1
+BRANCH = "proposal/aider-region-art"
+OWNER_ID = 342222148
+HOME = Path.home()
+ROOT = HOME / "development" / "aetherfall-aider"
+STATE = HOME / ".local/share/devorchestra/maintenance"
+KEY = HOME / ".config/devorchestra/aider/openrouter.key"
+AIDER = HOME / "development/venv/aider312/bin/aider"
+MODEL_ID = "nvidia/nemotron-3-ultra-550b-a55b:free"
+MODEL = "openrouter/" + MODEL_ID
+FILES = (
+    "Assets/Scripts/Campaign/WorldAtlas.cs",
+    "Assets/Scripts/Campaign/CampaignTerrain.cs",
+    "Assets/Scripts/Campaign/SettlementArchitecture.cs",
+    "Assets/Scripts/Campaign/EnvironmentStoryWorld.cs",
+    "Assets/Scripts/Campaign/RegionalCorridorWorld.cs",
+    "Assets/Scripts/Graphics/ProceduralAssetFactory.cs",
+)
+GRAPHICS = "Assets/Scripts/Graphics/"
+ART = ("Assets/Art/Environment/", "Assets/Materials/Environment/", "Assets/Textures/Environment/")
+os.umask(0o077)
+
+class Blocked(Exception):
+    pass
+
+def require(condition, reason):
+    if not condition:
+        raise Blocked(reason)
+
+def run(args, cwd=None, env=None, capture=True, timeout=120):
+    result = subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=capture, timeout=timeout)
+    if result.returncode:
+        # Never publish raw CLI stderr or credentials.
+        raise Blocked(Path(args[0]).name + " failed, exit " + str(result.returncode))
+    return result.stdout.strip() if capture else ""
+
+def gh(*args):
+    return run(["gh", "api", "--hostname", "github.com", *args])
+
+def git(*args):
+    return run(["git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
+                *args], cwd=ROOT)
+
+def comment(body):
+    return json.loads(gh("--method", "POST", "repos/" + REPO + "/issues/1/comments", "-f", "body=" + body))["id"]
+
+def allowed(path):
+    if path in FILES or path in {p + ".meta" for p in FILES}:
+        return True
+    if path.startswith(GRAPHICS):
+        return path.endswith((".cs", ".cs.meta", ".shader", ".shader.meta", ".hlsl", ".hlsl.meta")) and not re.search(
+            r"character|actor|enemy|weapon|boss|dialogue|animation", path, re.I)
+    return any(path.startswith(prefix) for prefix in ART) and path.endswith(
+        (".cs", ".meta", ".mat", ".shader", ".hlsl", ".fbx", ".obj", ".png", ".jpg", ".jpeg", ".tga", ".asset", ".prefab"))
+
+def free_model():
+    require(MODEL_ID.endswith(":free"), "Model not explicitly free")
+    with urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=30) as response:
+        records = json.load(response)["data"]
+    matches = [item for item in records if item.get("id") == MODEL_ID]
+    require(len(matches) == 1, "Previously configured free model unavailable")
+    pricing = matches[0].get("pricing", {})
+    require("prompt" in pricing and "completion" in pricing, "Model price not verified")
+    for field, value in pricing.items():
+        if field in ("discount",):
+            continue
+        require(decimal.Decimal(str(value)) == 0, "Nonzero or unknown model pricing: " + field)
+
+def private_key():
+    fd = os.open(KEY, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "r", encoding="utf-8") as file:
+        info = os.fstat(file.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and not info.st_mode & 0o077,
+                "Existing Aider credential must remain private")
+        key = file.read(65537).strip()
+    require(bool(key) and len(key) <= 65536, "Existing Aider credential unavailable")
+    return key
+
+def changed():
+    tracked = git("diff", "--name-only", "-z", "HEAD").split("\0")
+    extra = git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
+    return sorted(set(filter(None, tracked + extra)))
+
+def main():
+    require(os.geteuid() != 0, "Run in the existing developer account, never as root")
+    require(shutil.which("gh") and shutil.which("git"), "Git and GitHub CLI required")
+    require(AIDER.is_file() and os.access(AIDER, os.X_OK), "Existing Aider executable unavailable")
+    STATE.mkdir(parents=True, exist_ok=True)
+    require(STATE.stat().st_uid == os.geteuid() and not STATE.stat().st_mode & 0o077,
+            "Private local maintenance directory required")
+    lockfd = os.open(STATE / "aider-aetherfall.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(lockfd, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        for proc in Path("/proc").iterdir():
+            if not proc.name.isdecimal() or int(proc.name) == os.getpid():
+                continue
+            try:
+                if proc.stat().st_uid != os.geteuid():
+                    continue
+                args = (proc / "cmdline").read_bytes().split(b"\0")
+                names = {Path(os.fsdecode(a)).name for a in args[:3]}
+                require(not names.intersection({"aider", "aider_headless.py", "aider_headless_32.py", "aider-aetherfall.py"}),
+                        "Another Aider process is active; no duplicate launch")
+            except (FileNotFoundError, ProcessLookupError, PermissionError):
+                continue
+
+        repo = json.loads(gh("repos/" + REPO))
+        require(repo.get("full_name", "").casefold() == REPO.casefold() and repo.get("owner", {}).get("id") == OWNER_ID
+                and repo.get("private") is False, "Unexpected repository identity")
+        require(repo.get("permissions", {}).get("push") is True, "Local GitHub account has no repository write permission")
+        issue = json.loads(gh("repos/" + REPO + "/issues/1"))
+        require(issue.get("number") == ISSUE and issue.get("state") == "open" and
+                issue.get("repository_url") == "https://api.github.com/repos/" + REPO and
+                issue.get("user", {}).get("id") == OWNER_ID and not issue.get("pull_request"),
+                "Owner-authored open Aetherfall issue #1 not verified")
+        require(issue.get("title", "").startswith("[Aider] 1"), "Wrong task title")
+        require(BRANCH in issue.get("body", ""), "Wrong task branch")
+
+        require(ROOT.parent.resolve() == HOME.resolve() / "development", "Unexpected development path")
+        if not ROOT.exists():
+            run(["git", "clone", "--single-branch", "--branch", BRANCH, URL, str(ROOT)], timeout=240)
+        require(not ROOT.is_symlink() and ROOT.resolve() == ROOT and ROOT.stat().st_uid == os.geteuid(),
+                "Wrong or unsafe Aetherfall checkout")
+        remote = git("remote", "get-url", "origin")
+        require(remote in (URL, URL.removesuffix(".git")), "Wrong repository origin")
+        require(git("branch", "--show-current") == BRANCH, "Wrong branch; existing work preserved")
+        require(not git("status", "--porcelain"), "Checkout has uncommitted changes; preserve and inspect them before retry")
+        git("fetch", "origin", BRANCH)
+        require(git("rev-parse", "HEAD") == git("rev-parse", "origin/" + BRANCH),
+                "Local and remote branch differ; no reset or force push")
+        probe = ROOT / ".git" / "aetherfall-write-check"
+        with probe.open("x") as f:
+            f.write("local write verified")
+        probe.unlink()
+        git("push", "--dry-run", "origin", "HEAD:refs/heads/" + BRANCH)
+
+        free_model()
+        key = private_key()
+        options = ["--no-auto-commits", "--no-dirty-commits", "--no-analytics", "--no-check-update",
+                   "--no-restore-chat-history", "--no-suggest-shell-commands", "--message-file", "--file"]
+        helptext = run([str(AIDER), "--help"])
+        for flag in options:
+            require(flag in helptext, "Installed Aider does not support required option " + flag)
+        for name in FILES:
+            require((ROOT / name).is_file() and not (ROOT / name).is_symlink(), "Missing or unsafe source " + name)
+
+        receipt = comment("AIDER_AETHERFALL_PREFLIGHT_OK\n"
+            "Repository Timotechnik/Project-Aetherfall, Issue #1, Branch proposal/aider-region-art verified locally. "
+            "Local checkout write, GitHub issue read/comment and branch push dry-run verified. "
+            "Existing free model metadata confirms zero pricing. Starting the graphics proposal; actual push and draft PR remain to be verified.")
+        print("AIDER_AETHERFALL_PREFLIGHT_OK", receipt, flush=True)
+        prompt = STATE / "aider-aetherfall-issue1-message.txt"
+        fd = os.open(prompt, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write("Ausschliesslich das oeffentliche Projekt " + REPO + ", Issue #1, bearbeiten.\n"
+                        "Keine anderen Projekte, keine Builds, keine CI, kein Merge, keine Geheimnisse.\n"
+                        "Arbeite im vorhandenen Branch mit den beigefuegten Grafikdateien. "
+                        "Implementiere eine konkrete regionale Landschafts-/Materialverbesserung. "
+                        "Erhalte Missionskoordinaten, Wege und vorhandene Schnittstellen. "
+                        "Keine Charakter-, Gegner-, Missions- oder Audiodateien aendern.\n\n" +
+                        issue["title"] + "\n" + issue["body"])
+            env = dict(os.environ)
+            env["OPENROUTER_API_KEY"] = key
+            cmd = [str(AIDER), "--model", MODEL, "--weak-model", MODEL, "--editor-model", MODEL,
+                   *options[:-2], "--message-file", str(prompt)]
+            for name in FILES:
+                cmd += ["--file", name]
+            run(cmd, cwd=ROOT, env=env, capture=False, timeout=3600)
+        finally:
+            prompt.unlink(missing_ok=True)
+
+        require(git("branch", "--show-current") == BRANCH, "Branch changed during work")
+        changes = changed()
+        require(bool(changes), "Aider returned no file changes")
+        require(all(allowed(path) and not (ROOT / path).is_symlink() for path in changes),
+                "Unexpected file changes; all work preserved locally, no push")
+        git("diff", "--check")
+        for path in changes:
+            git("add", "--", path)
+        git("diff", "--cached", "--check")
+        git("commit", "-m", "Aider proposal: region-specific environment improvements")
+        git("push", "origin", "HEAD:refs/heads/" + BRANCH)
+        existing = json.loads(run(["gh", "pr", "list", "--repo", REPO, "--head", BRANCH,
+                                    "--state", "open", "--json", "url,isDraft"]))
+        if existing:
+            require(existing[0]["isDraft"], "Existing PR is not a draft; no automatic change")
+            pr = existing[0]["url"]
+        else:
+            pr = run(["gh", "pr", "create", "--repo", REPO, "--head", BRANCH, "--base", "main", "--draft",
+                      "--title", "Aider: regionale Landschaftsgestaltung (Vorschlag)", "--body",
+                      "Arbeitsvorschlag zu #1. Keine Unity-Laufzeitpruefung oder Builds. "
+                      "Geaenderte Dateien und fachliche Abnahme im Diff pruefen. Kein Merge."])
+        comment("AIDER_AETHERFALL_PROPOSAL\nCommit: " + git("rev-parse", "HEAD") +
+                "\nDraft-PR: " + pr + "\nDateien: " + ", ".join(changes) +
+                "\nStatisch: git diff --check bestanden; Unity nicht ausgefuehrt. Fachliche Abnahme offen.")
+        print("AIDER_AETHERFALL_DRAFT_PR", pr, flush=True)
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (Blocked, OSError, ValueError, KeyError, subprocess.TimeoutExpired, decimal.InvalidOperation) as exc:
+        # Blocked messages are fixed or contain only a verified file/flag; never publish raw errors.
+        reason = str(exc) if isinstance(exc, Blocked) else type(exc).__name__
+        print("AIDER_AETHERFALL_BLOCKED:", reason, file=sys.stderr, flush=True)
+        sys.exit(1)
