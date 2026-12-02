@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Aetherfall.Campaign
 {
-    internal enum ObjectiveKind { Talk, Scan, Repair, Kinetic, Defense, Escort, Boss }
+    internal enum ObjectiveKind { Talk, Scan, Repair, Kinetic, Defense, Escort, Boss, Landmark }
 
     internal sealed class CampaignSite
     {
@@ -156,6 +156,7 @@ namespace Aetherfall.Campaign
                 case "D": return ObjectiveKind.Defense;
                 case "E": return ObjectiveKind.Escort;
                 case "B": return ObjectiveKind.Boss;
+                case "X": return ObjectiveKind.Landmark;
                 default: throw new FormatException("Unbekanntes Missionsziel: " + value);
             }
         }

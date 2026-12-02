@@ -7,6 +7,7 @@ L|4|Auslassfeld|495|110
 L|5|Ankerhof|355|245
 L|6|Ratssender|530|220
 L|7|Atemgarten|560|25
+L|8|Überladungskammer am Auslass|544|140
 M|H25|Unter der schwarzen Wand|45|H24|Die drei Stimmen öffnen den Monolithen. Der Aufzug dahinter akzeptiert jedoch nur einen Weg zum Kern.|Die Helfer erhalten einen unabhängigen Rückweg, bevor Kaelen tiefer vorgeht.
 T|0|Triff die Delegation am Fundament.|Lyra: Jede Freigabe wurde nur geliehen. Die Leute erwarten, dass wir ihnen einen Ausgang zurückgeben.
 S|3|Prüfe, wie der alte Zugang zu den Versorgungsgängen führt.|Die Karte führt zu einem separaten Rettungsstollen.
@@ -39,7 +40,7 @@ B|1|Schalte die Schildgeneratoren aus und besiege den Archon in seinen drei Phas
 R|3|Verifiziere, dass das Nebenregister noch vollständig ist.|Die Stimmen können ohne den Archon abgespielt werden.
 T|6|Melde der Delegation den Ausgang des Kampfes.|Die letzte Aufgabe ist keine Schlacht mehr. Die Siedlungen entscheiden gemeinsam über die Überladung.
 M|H30|Am Morgen danach|45||Die Abschaltung braucht eine kontrollierte Überladung und fünf unabhängige Freigaben. Wer sich unterwegs verbündet hat, erhält im Epilog eine Stimme.|Sektor 09 atmet aus eigener Kraft. Die Rettungsnetze und öffentlichen Archive bleiben in den Händen ihrer Gemeinden.
-R|4|Leite die kontrollierte Reaktorüberladung in das freigegebene Auslassfeld.|Die Abzugsschächte schließen, ohne die Versorgung der Siedlungen zu unterbrechen.
+X|8|Isoliere in der Auslasskammer die fünf Netze, löse die kontrollierte Überladung aus und verlasse die Kammer.|Die Abzugsschächte sind geschlossen. Die fünf zivilen Netze halten ihre Versorgung unabhängig aufrecht.
 E|5|Begleite den letzten Anker auf dem freigehaltenen Rückweg.|Zum ersten Mal seit dem Versuch öffnet er sein Visier außerhalb der Anlage.
 S|6|Prüfe die Bestätigung aller fünf Verbindungen.|Das Netz meldet fünf unabhängige Stimmen auf einem geteilten Kanal.
 T|7|Höre die Bilanz der Gemeinden im Atemgarten.|Die ausgeführten Nebenaufträge bestimmen, wer hier eine zusätzliche Bilanz abgibt.

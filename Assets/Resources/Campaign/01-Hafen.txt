@@ -7,6 +7,7 @@ L|4|Lotsenturm|-105|78
 L|5|Fährbecken|-250|-145
 L|6|Schleuse Neun|-385|-90
 L|7|Siedlung Kaimauer|-350|88
+L|8|Ebbewerk an der Landrinne|-442|-176
 M|H01|Der stille Absturz|45||Das Notsignal des Konvois lockte Kaelen in einen Sturm, der auf keiner Karte verzeichnet war.|Lyra erkennt den Funkcode auf dem Flugschreiber. Das Signal kam aus einem als stillgelegt gemeldeten Pumpwerk.
 T|0|Nimm Lyras Notruf am Wrack entgegen.|Lyra: Wenn jemand den Flugschreiber zerstören wollte, bleibt uns nur das, was du jetzt herausholst.
 K|0|Zieh die versiegelte Flugschreiberkiste mit dem Kinetik-Handschuh zur Bergungsplattform.|Über der letzten Kursmarke steht ein zweiter, absichtlich gesetzter Zielpunkt.
@@ -40,7 +41,7 @@ T|2|Höre Lyras Auswertung des Senders.|Lyra: Der Sender steht in den Kristall-B
 M|H06|Ausfahrt bei Ebbe|45||Helios hat den Landweg gesperrt. Die Funker brauchen einen unabhängigen Korridor zu den Brüchen.|Der Hafen ist versorgt und der Korridor frei. Kaelen folgt der Route der Nachtfähre ins Kristallgebiet.
 T|5|Hole Orens Karte der trockenen Fahrrinne.|Oren: Bleib bei den alten Pollern. Die neue Grenzlinie wurde für Menschen gezeichnet, die nie hier lebten.
 S|0|Prüfe am Wrackkanal, ob Helios die Buggyroute noch ortet.|Die zivile Peilkennung wird nicht mehr gesendet.
-K|6|Zieh die Wartungssperre aus der Landrinne.|Hinter der Sperre öffnet sich der Durchlass nach Westen.
+X|8|Entwässere das Ebbewerk, setze das Gegengewicht ein und öffne die Landrinne.|Wasser und Stahltor sind zurückgewichen. Der Bodenweg bleibt als ziviler Durchlass erhalten.
 D|6|Halte die Sperrmannschaft auf, während der Korridor gesichert wird.|Die Funker können jetzt selbst Nachschub hinausbringen.
 T|2|Verabschiede dich von Lyra am mobilen Sender.|Lyra bleibt in Reichweite, aber Antworten auf die Listen warten in den Brüchen.
 N|N01|Salz auf dem Brot|24|H01|Bäckerin Asra hortet kein Mehl. Sie versteckt es vor der Feuchte in einer alten Spundwand.|Der Markt kann wieder backen. Asra spendet die erste Ladung dem Lazarett.

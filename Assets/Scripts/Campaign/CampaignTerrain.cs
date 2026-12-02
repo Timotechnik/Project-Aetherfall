@@ -22,9 +22,15 @@ namespace Aetherfall.Campaign
                 new Vector3(1174, 1.98f, 904), new Color(0.24f, 0.26f, 0.27f));
 
             BuildPaths(catalog.Sites);
+            var specializedSites = new HashSet<CampaignSite>();
+            foreach (CampaignMission mission in catalog.Missions)
+                foreach (CampaignObjective objective in mission.Objectives)
+                    if (objective.Kind == ObjectiveKind.Landmark) specializedSites.Add(objective.Site);
+
             var district = new GameObject("Kampagnenschauplätze");
             foreach (CampaignSite site in catalog.Sites)
             {
+                if (specializedSites.Contains(site)) continue;
                 Vector3 center = site.Position;
                 Color color = Colors[site.Chapter - 1];
                 var root = new GameObject(site.Name);

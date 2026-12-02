@@ -7,6 +7,7 @@ L|4|Kontrollzentrum|-210|460
 L|5|Sortierwerk|-80|345
 L|6|Sanitätsdepot|-400|170
 L|7|Kesselbahn|-480|390
+L|8|Ziviler Bahnknoten|-451|511
 M|H13|Nachtschicht ohne Ende|45|H12|Der Industrierat lässt die mitgebrachten Beweise nur zu, wenn die Nachtbesatzung sie unabhängig bezeugt.|Die Schicht stimmt für eine Untersuchung und gibt Kaelen Zugang zum Kesselgang.
 T|1|Sprich mit Schichtsprecher Bo an der Einfahrt.|Bo: Solange die Sirene läuft, dürfen die Nachtarbeiter das Werk offiziell nicht verlassen.
 S|5|Lies die ununterbrochene Arbeitszeit vom alten Kontrollgerät ab.|Die angebliche Nachtschicht läuft seit elf Tagen.
@@ -41,7 +42,7 @@ M|H18|Die freie Strecke|45||Die Arbeiter wollen einen eigenen Versorgungszug und
 R|7|Öffne den kurzen Block Richtung Oberstadt.|Das Nottor erkennt die Frequenz der Kesselbahn.
 K|7|Räume den ausrangierten Streckenanker vom Signalplatz.|Ein Mitarbeiter schaltet die gesicherte Trasse frei.
 D|0|Sichere die letzte Weiche gegen den Direktionszug.|Der Direktionszug macht kehrt.
-E|7|Begleite die erste zivile Bahnwache zum Übergabeposten.|Die Bahnwache trägt Vollmachten aus Hafen, Splittergrund und Werk.
+X|8|Stelle die Weiche, gib das Signal und begleite den ersten zivilen Versorgungszug bis zum Übergabeposten.|Die Bahnwache übergibt die Vollmachten aller drei Gemeinden. Die zivile Bahnstrecke bleibt offen.
 T|1|Nimm das Mandat des Schichtrates entgegen.|Kaelen soll Stimmen nach oben tragen und mit einer Antwort zurückkehren.
 N|N24|Kreide am Kessel|13|H13|Ein Kreidestrich vermerkt die Namen ausgefallener Schichten.|Die Liste wird von allen Schichten gemeinsam geführt.
 S|2|Übertrage die verblassende Reihe.|Die Liste zählt mehr ausgefallene Menschen als die digitale Bilanz.

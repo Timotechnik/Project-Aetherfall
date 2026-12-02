@@ -7,6 +7,7 @@ L|4|Trägerbrücke|480|-160
 L|5|Tiefenlift|520|-55
 L|6|Quellgang|285|5
 L|7|Resonanzsenke|425|25
+L|8|Lastaufzug am Glasfall|540|-160
 M|H07|Die Stadt am Seil|45|H06|Splittergrund lebt über einer Anomalie. Ortskundige kennen den Frachthafen, verweigern Helios jedoch jeden Wegweiser.|Die Siedlung bietet Hilfe an, nachdem ihre Versorgung unabhängig ist.
 T|1|Lerne Vorarbeiterin Yara an der Lastwinde kennen.|Yara: Hier vertraut man Menschen, die etwas abfangen, statt es fallen zu lassen.
 K|0|Berge den abgerissenen Ballast auf die Wägeplattform.|Der Ballast hält die südliche Strecke gerade.
@@ -39,7 +40,7 @@ R|7|Lenke die Sendeleistung auf das zivile Band.|Der Hafen bestätigt den Eingan
 T|1|Höre mit Yara die erste menschliche Antwort.|Ein ehemaliger Lastmeister nennt die Werkhalle, in der Gefangene untergebracht sind.
 M|H12|Gegen die Schwerkraft|45||Meret braucht den letzten Beweis aus dem Frachtgang, bevor Helios die Betriebsdaten endgültig versiegelt.|Die Brüche senden ihre Beweise an den Industrierat. Kaelen fährt mit den Namen der Festgehaltenen ins Werk.
 S|5|Sichere das Einfahrtprotokoll der Frachtschiene.|Die Liste belegt elf Weitertransporte in die Industrie.
-K|5|Ziehe die verschlossene Beweiskassette aus dem Lastkäfig.|Die Kassette enthält eine kartierte Strecke zum Werk.
+X|8|Nimm den Lastaufzug zum Glasfall in Betrieb und hole die Kassette aus dem oberen Lager.|Die Beweiskassette enthält eine kartierte Strecke zum Werk. Der obere Steg bleibt zugänglich.
 D|4|Stoppe die Wache am Übergabepunkt.|Der Begleittrupp kann den Korridor nicht mehr schließen.
 E|3|Führe den Kurier der Brüche über den Laststeg.|Der Kurier trägt eine unverschlüsselte Kopie für die Arbeitervertretung.
 T|1|Bestätige die Übergabe mit Yara und Meret.|Sie bleiben, um Rückkehrer aufzunehmen, und senden Kaelen weiter.

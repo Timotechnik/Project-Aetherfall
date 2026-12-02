@@ -7,6 +7,7 @@ L|4|Stadtrat|405|435
 L|5|Sendebalkon|475|335
 L|6|Ziviles Nordtor|275|315
 L|7|Oberer Speicher|85|560
+L|8|Stimmhof der drei Schlüssel|365|315
 M|H19|Ein Platz über der Stadt|45|H18|Tareks versprochener Fluchtweg ist heute eine echte Siedlung mit Menschen, die über ihre Eintrittsbedingungen im Unklaren sind.|Mara, eine Sprecherin der Siedlung, stimmt einer Anhörung der Delegation zu.
 T|0|Erkläre die Mandate am Untertor.|Mara: Die meisten hier kennen nur den Preis ihrer Passage, nicht den Preis der anderen.
 S|7|Scanne die historischen Aufnahmemarken.|Die ersten Sammelpässe wurden mit Transportnamen verrechnet.
@@ -41,7 +42,7 @@ M|H24|Das Tor aus drei Stimmen|45||Die Zugangskerne liegen verteilt. Kaelen muss
 S|2|Lies die Direktionsfreigabe zur Identifikation aus.|Vex kann das Tor weiterhin als Angestellter passieren.
 R|0|Kopple die Hafenstimme an das Torprotokoll.|Das System erkennt die Autorität der Kaimauer.
 R|5|Kopple Archiv- und Netzfreigabe an denselben Takt.|Der dritte Schlüssel lässt die Sperre von innen und außen lösen.
-D|6|Halte den Eingang während der Öffnung.|Die Kontrollposten können den alten Schließbefehl nicht mehr absetzen.
+X|8|Setze die drei unabhängigen Stimmen am Stimmhof einzeln ein und öffne das gemeinsame Tor.|Das Tor akzeptiert alle drei zivilen Schlüssel. Die Direktion kann es nicht mehr allein verriegeln.
 T|4|Bestätige die Abfahrt mit Mara.|Die Oberstadt tritt als eine Stimme unter mehreren in das Bündnis ein.
 N|N35|Fenster hinter Glas|13|H19|Im Wintergarten soll eine ungeöffnete Luftprobe beweisen, dass unten alle krank sind.|Eine öffentliche Messstelle veröffentlicht ihre echten Rohdaten.
 K|1|Bringe die versiegelte Probeflasche zum Prüfpult.|Die Flasche enthält Luft vom Dach, nicht vom Hafen.

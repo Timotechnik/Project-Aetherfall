@@ -34,6 +34,7 @@ namespace Aetherfall.Campaign
         private int scanSamples;
         private int scanCount;
         private bool retired;
+        private ChapterLandmark landmark;
         private static readonly Color Amber = new Color(0.95f, 0.60f, 0.16f);
         private static readonly Color Cyan = new Color(0.18f, 0.88f, 0.92f);
 
@@ -41,6 +42,7 @@ namespace Aetherfall.Campaign
         {
             get
             {
+                if (landmark != null) return landmark.Marker;
                 if (escortMoving || cargo && glove && glove.HeldBody == cargo) return destination;
                 if (cargo) return cargo.position;
                 if (objective?.Kind == ObjectiveKind.Repair && mission.IsMain && !powered)
@@ -107,6 +109,9 @@ namespace Aetherfall.Campaign
                     destination = station + Vector3.forward * 17f;
                     Pad(destination, "Sammelpunkt");
                     break;
+                case ObjectiveKind.Landmark:
+                    landmark = director.GetLandmark(step.Site);
+                    break;
                 case ObjectiveKind.Boss:
                     station = WorldGenerator.BossPosition;
                     Prop(PrimitiveType.Sphere, "Archon-Kern", station, Vector3.one * 8f,
@@ -153,6 +158,11 @@ namespace Aetherfall.Campaign
                     return;
                 case ObjectiveKind.Escort:
                     UpdateEscort(position, input, player);
+                    return;
+                case ObjectiveKind.Landmark:
+                    landmark.Tick(player, input);
+                    if (landmark.Complete) Finish();
+                    else Prompt = landmark.Prompt;
                     return;
                 case ObjectiveKind.Boss:
                     return;
@@ -305,6 +315,7 @@ namespace Aetherfall.Campaign
         internal void Retire()
         {
             retired = true;
+            if (landmark != null && !landmark.Complete) landmark.Restore(false);
             if (cargo && glove && glove.HeldBody == cargo) glove.ReleaseObject(false);
             gameObject.SetActive(false);
             Destroy(gameObject);

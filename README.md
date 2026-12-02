@@ -63,6 +63,13 @@ ergeben sich aus Hauptmissionen oder früheren Nebenhandlungen. Einige ändern
 die Stimmen im Epilog. Nach Abschluss der Hauptgeschichte bleiben offene
 Nebenmissionen zugänglich.
 
+Die fünf Kapitelhöhepunkte haben eigene Anlagen mit sichtbaren Zustandsänderungen:
+das Ebbewerk mit Gegengewicht und Hubtor, den Lastaufzug am Glasfall,
+den zivilen Versorgungszug, den Stimmhof mit drei getrennten Freigaben
+und die Überladungskammer mit fünf Leitungen und Druckwarnung.
+Erfolgreich abgeschlossene Anlagen behalten ihren Zustand im Spielstand.
+
+
 Die fünf Dateien unter `Assets/Resources/Campaign` enthalten Ausgangslagen,
 Schauplätze, Dialogzeilen, Teilziele und Ergebnisse. Die Zeitwerte in den
 Dateien ergeben zusammen **35 Stunden geplanten Umfang**. Die tatsächliche

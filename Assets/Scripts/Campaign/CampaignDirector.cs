@@ -14,6 +14,7 @@ namespace Aetherfall.Campaign
         internal CampaignObjective Objective { get; private set; }
         internal CampaignObjectiveRuntime SceneObjective { get; private set; }
         internal int TrackedStep { get; private set; }
+        private readonly Dictionary<CampaignSite, ChapterLandmark> landmarks = new Dictionary<CampaignSite, ChapterLandmark>();
         private SaveData Save => GameManager.Instance.CurrentSave;
 
         internal void Initialize(CampaignCatalog catalog)
@@ -25,6 +26,18 @@ namespace Aetherfall.Campaign
                 !Catalog.ById.ContainsKey(entry.id));
             foreach (MissionProgress entry in progress)
                 entry.completedSteps = Mathf.Clamp(entry.completedSteps, 0, Catalog.ById[entry.id].Objectives.Count);
+            foreach (CampaignMission mission in catalog.Missions)
+            {
+                for (int step = 0; step < mission.Objectives.Count; step++)
+                {
+                    CampaignObjective objective = mission.Objectives[step];
+                    if (objective.Kind != ObjectiveKind.Landmark) continue;
+                    var landmark = new ChapterLandmark(transform, objective.Site);
+                    landmark.Restore(CompletedSteps(mission) > step);
+                    landmarks.Add(objective.Site, landmark);
+                }
+            }
+
             CampaignMission saved = null;
             if (!string.IsNullOrEmpty(Save.trackedMissionId))
                 Catalog.ById.TryGetValue(Save.trackedMissionId, out saved);
@@ -140,6 +153,8 @@ namespace Aetherfall.Campaign
             foreach (var voice in voices)
                 if (IsComplete(Catalog.ById[voice.Key])) yield return voice.Value;
         }
+
+        internal ChapterLandmark GetLandmark(CampaignSite site) => landmarks[site];
 
         internal bool BossActive => Objective?.Kind == ObjectiveKind.Boss;
 
