@@ -1,0 +1,411 @@
+Quelle: unity_terrain_scatterer.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 6>
+
+Unity Terrain Scatterer – Bäume & Wildblumenwiesen
+
+  Datei: Assets/Editor/RealisticTerrainScattererUnity.cs
+  Aufruf in Unity Hub / Unity Editor: Tools → Nature → Realistic Terrain Scatterer
+  Verteilt deine zuvor generierten Prefabs (RealisticBroadleafOak.prefab &
+  RealisticWildflowerMeadow.prefab) nach ökologischen Regeln (Perlin-Biomcluster,
+  Mindestabstand, Hangneigung, Höhenlage, Waldsaum-Beschattung & GPU-Instancing) auf jedem
+  Unity-Terrain.
+
+
+Integrierte Ökologie- & Performance-Funktionen
+ Funktion                Umsetzung im Skript
+
+ Natürliche Biom-        Perlin-Noise-Maskierung erzeugt echte Baumgruppen, Lichtungen und organische
+ Cluster                 Wildblumen-Inseln statt künstlicher Raster.
+
+ Hangneigungs- &         Prüft GetSteepness() und GetInterpolatedHeight(), damit keine Bäume an
+ Höhenfilter             Steilklippen oder oberhalb der Baumgrenze entstehen.
+
+ Waldsaum-               Misst den Abstand zum nächsten Stamm: Direkt im tiefen Wurzelschatten wächst
+ Interaktion             weniger Gras, auf sonnigen Lichtungen volle Wildblumendichte.
+
+                         Registriert die Prefabs wahlweise direkt als Unity TreePrototype und GPU-
+ Natives GPU-
+                         instanzierten DetailPrototype (inkl. Wind-Shader-Support) oder als klassische
+ Instancing
+                         Scene-Prefabs mit Hang-Ausrichtung.
+
+
+Vollständiger C#-Code (Assets/Editor/RealisticTerrainScattererUnity.cs)
+
+ // Datei: Assets/Editor/RealisticTerrainScattererUnity.cs
+ // Aufruf in Unity Hub / Unity Editor: Menue -> Tools -> Nature -> Realistic Terrain Scatterer
+ using UnityEngine;
+ using UnityEditor;
+ using System.Collections.Generic;
+
+ public class RealisticTerrainScattererUnity : EditorWindow
+ {
+     private Terrain targetTerrain;
+     private GameObject treePrefab;
+     private GameObject meadowPrefab;
+
+     private int seed = 4207;
+     private int treeCount = 180;
+     private int meadowPatchCount = 1400;
+
+     private float minTreeSpacing = 6.5f;
+     private float maxTreeSlope = 28.0f;
+     private float maxMeadowSlope = 36.0f;
+
+     private float minHeightNormalized = 0.04f;
+     private float maxHeightNormalized = 0.78f;
+
+     private float treeScaleMin = 0.80f;
+     private float treeScaleMax = 1.35f;
+     private float meadowScaleMin = 0.85f;
+     private float meadowScaleMax = 1.30f;
+
+     private float meadowRadiusAroundTrees = 5.5f;
+     private bool useTerrainTreePrototypes = true;
+     private bool useTerrainDetailMeshes = true;
+
+     [MenuItem("Tools/Nature/Realistic Terrain Scatterer")]
+     public static void ShowWindow()
+     {
+         GetWindow<RealisticTerrainScattererUnity>("Terrain Scatterer");
+     }
+
+     private void OnEnable()
+
+<PARSED TEXT FOR PAGE: 2 / 6>
+
+    {
+        if (targetTerrain == null)
+            targetTerrain = FindFirstObjectByType<Terrain>();
+        if (treePrefab == null)
+            treePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/GeneratedNature/
+RealisticBroadleafOak.prefab");
+        if (meadowPrefab == null)
+            meadowPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/GeneratedNature/
+RealisticWildflowerMeadow.prefab");
+    }
+
+    private void OnGUI()
+    {
+        GUILayout.Label("Natürliches Terrain-Streusystem (Bäume & Wildblumenwiesen)", EditorStyles.boldLabel);
+        EditorGUILayout.Space();
+
+         targetTerrain = (Terrain)EditorGUILayout.ObjectField("Ziel-Terrain", targetTerrain, typeof(Terrain),
+true);
+        treePrefab = (GameObject)EditorGUILayout.ObjectField("Laubbaum-Prefab", treePrefab,
+typeof(GameObject), false);
+        meadowPrefab = (GameObject)EditorGUILayout.ObjectField("Wiesen-Prefab", meadowPrefab,
+typeof(GameObject), false);
+
+         EditorGUILayout.Space();
+         seed = EditorGUILayout.IntField("Zufalls-Seed", seed);
+         treeCount = EditorGUILayout.IntSlider("Anzahl Bäume", treeCount, 10, 2500);
+         meadowPatchCount = EditorGUILayout.IntSlider("Anzahl Wiesen-Cluster", meadowPatchCount, 50, 10000);
+
+         EditorGUILayout.Space();
+         GUILayout.Label("Ökologische Platzierungsregeln", EditorStyles.boldLabel);
+         minTreeSpacing = EditorGUILayout.Slider("Min. Baum-Abstand (m)", minTreeSpacing, 2.5f, 20.0f);
+         maxTreeSlope = EditorGUILayout.Slider("Max. Hangneigung Bäume (°)", maxTreeSlope, 5f, 55f);
+         maxMeadowSlope = EditorGUILayout.Slider("Max. Hangneigung Wiese (°)", maxMeadowSlope, 5f, 65f);
+         minHeightNormalized = EditorGUILayout.Slider("Min. Höhenlage (0-1)", minHeightNormalized, 0f, 0.5f);
+         maxHeightNormalized = EditorGUILayout.Slider("Max. Baumgrenze (0-1)", maxHeightNormalized, 0.3f,
+1.0f);
+        meadowRadiusAroundTrees = EditorGUILayout.Slider("Lichtung / Saum um Bäume (m)",
+meadowRadiusAroundTrees, 1.5f, 12.0f);
+
+         EditorGUILayout.Space();
+         GUILayout.Label("Skalierung & Instancing", EditorStyles.boldLabel);
+         treeScaleMin = EditorGUILayout.Slider("Baum Skalierung Min", treeScaleMin, 0.4f, 1.2f);
+         treeScaleMax = EditorGUILayout.Slider("Baum Skalierung Max", treeScaleMax, 0.8f, 2.0f);
+         meadowScaleMin = EditorGUILayout.Slider("Wiese Skalierung Min", meadowScaleMin, 0.4f, 1.2f);
+         meadowScaleMax = EditorGUILayout.Slider("Wiese Skalierung Max", meadowScaleMax, 0.8f, 2.0f);
+
+        useTerrainTreePrototypes = EditorGUILayout.Toggle("Natives Terrain Tree-Instancing",
+useTerrainTreePrototypes);
+        useTerrainDetailMeshes = EditorGUILayout.Toggle("Natives Terrain Detail-Instancing",
+useTerrainDetailMeshes);
+
+         EditorGUILayout.Space();
+         GUI.backgroundColor = new Color(0.28f, 0.72f, 0.38f);
+         if (GUILayout.Button("Terrain natürlich bepflanzen", GUILayout.Height(38)))
+         {
+             ScatterNatureOnTerrain();
+         }
+         GUI.backgroundColor = new Color(0.85f, 0.35f, 0.32f);
+         if (GUILayout.Button("Bepflanzung zurücksetzen", GUILayout.Height(26)))
+         {
+             ClearScatteredNature();
+         }
+         GUI.backgroundColor = Color.white;
+    }
+
+    private void ClearScatteredNature()
+    {
+        if (targetTerrain == null) return;
+        TerrainData data = targetTerrain.terrainData;
+        Undo.RegisterCompleteObjectUndo(data, "Clear Terrain Nature");
+
+         if (useTerrainTreePrototypes)
+             data.treeInstances = new TreeInstance[0];
+
+         if (useTerrainDetailMeshes)
+         {
+             int res = data.detailResolution;
+             int[,] empty = new int[res, res];
+
+<PARSED TEXT FOR PAGE: 3 / 6>
+
+            for (int layer = 0; layer < data.detailPrototypes.Length; layer++)
+                data.SetDetailLayer(0, 0, layer, empty);
+        }
+
+        Transform container = targetTerrain.transform.Find("GeneratedNatureScatter");
+        if (container != null)
+            Undo.DestroyObjectImmediate(container.gameObject);
+
+        targetTerrain.Flush();
+        Debug.Log("[TerrainScatterer] Bestehende Bepflanzung bereinigt.");
+    }
+
+    private void ScatterNatureOnTerrain()
+    {
+        if (targetTerrain == null)
+        {
+            EditorUtility.DisplayDialog("Fehler", "Bitte weise zuerst ein Terrain in der Szene zu.", "OK");
+            return;
+        }
+
+        TerrainData data = targetTerrain.terrainData;
+        Vector3 terrainPos = targetTerrain.transform.position;
+        Vector3 terrainSize = data.size;
+        System.Random rng = new System.Random(seed);
+
+        Undo.RegisterCompleteObjectUndo(data, "Scatter Realistic Nature");
+
+        Transform container = targetTerrain.transform.Find("GeneratedNatureScatter");
+        if (container == null)
+        {
+            GameObject go = new GameObject("GeneratedNatureScatter");
+            Undo.RegisterCreatedObjectUndo(go, "Create Nature Container");
+            go.transform.SetParent(targetTerrain.transform, false);
+            container = go.transform;
+        }
+
+        // 1. Bäume über Poisson-ähnliche Abstands- & Hangneigungsprüfung platzieren
+        List<Vector2> placedTreesXZ = new List<Vector2>();
+        List<TreeInstance> nativeTrees = new List<TreeInstance>(data.treeInstances);
+        int treeProtoIndex = -1;
+
+        if (treePrefab != null && useTerrainTreePrototypes)
+            treeProtoIndex = EnsureTreePrototype(data, treePrefab);
+
+        int maxAttempts = treeCount * 18;
+        int placedCount = 0;
+
+        for (int i = 0; i < maxAttempts && placedCount < treeCount; i++)
+        {
+            float nx = (float)rng.NextDouble();
+            float nz = (float)rng.NextDouble();
+
+            // Biom-Noise für natürliche Baumgruppen statt gleichmäßigem Raster
+            float groveNoise = Mathf.PerlinNoise(nx * 4.5f + seed * 0.01f, nz * 4.5f + seed * 0.01f);
+            if (groveNoise < 0.38f) continue;
+
+            float normH = data.GetInterpolatedHeight(nx, nz) / terrainSize.y;
+            if (normH < minHeightNormalized || normH > maxHeightNormalized) continue;
+
+            float slope = data.GetSteepness(nx, nz);
+            if (slope > maxTreeSlope) continue;
+
+            Vector2 worldXZ = new Vector2(terrainPos.x + nx * terrainSize.x, terrainPos.z + nz *
+terrainSize.z);
+            bool tooClose = false;
+            for (int t = 0; t < placedTreesXZ.Count; t++)
+            {
+                if (Vector2.SqrMagnitude(placedTreesXZ[t] - worldXZ) < minTreeSpacing * minTreeSpacing)
+                {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) continue;
+
+            placedTreesXZ.Add(worldXZ);
+            placedCount++;
+
+<PARSED TEXT FOR PAGE: 4 / 6>
+
+            float scale = Mathf.Lerp(treeScaleMin, treeScaleMax, (float)rng.NextDouble());
+            float rotRad = (float)(rng.NextDouble() * Mathf.PI * 2.0);
+
+            if (treePrefab != null)
+            {
+                if (useTerrainTreePrototypes && treeProtoIndex >= 0)
+                {
+                     TreeInstance ti = new TreeInstance
+                     {
+                         position = new Vector3(nx, normH, nz),
+                         widthScale = scale,
+                         heightScale = scale * Mathf.Lerp(0.92f, 1.08f, (float)rng.NextDouble()),
+                         rotation = rotRad,
+                         color = Color.Lerp(new Color(0.88f, 0.92f, 0.85f), Color.white,
+(float)rng.NextDouble()),
+                         lightmapColor = Color.white,
+                         prototypeIndex = treeProtoIndex
+                     };
+                     nativeTrees.Add(ti);
+                }
+                else
+                {
+                     Vector3 worldPos = new Vector3(worldXZ.x, terrainPos.y + normH * terrainSize.y - 0.12f,
+worldXZ.y);
+                     GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(treePrefab, container);
+                     inst.transform.position = worldPos;
+                     inst.transform.rotation = Quaternion.Euler(0f, rotRad * Mathf.Rad2Deg, 0f);
+                     inst.transform.localScale = Vector3.one * scale;
+                }
+            }
+        }
+
+        if (useTerrainTreePrototypes && treeProtoIndex >= 0)
+            data.treeInstances = nativeTrees.ToArray();
+
+        // 2. Wildblumenwiesen auf Lichtungen und Waldsäumen verteilen
+        if (meadowPrefab != null)
+        {
+            if (useTerrainDetailMeshes)
+            {
+                int detailIndex = EnsureDetailPrototype(data, meadowPrefab);
+                int res = data.detailResolution;
+                int[,] detailMap = data.GetDetailLayer(0, 0, res, res, detailIndex);
+
+                  for (int i = 0; i < meadowPatchCount; i++)
+                  {
+                      float nx = (float)rng.NextDouble();
+                      float nz = (float)rng.NextDouble();
+                      float slope = data.GetSteepness(nx, nz);
+                      if (slope > maxMeadowSlope) continue;
+
+                      float normH = data.GetInterpolatedHeight(nx, nz) / terrainSize.y;
+                      if (normH < minHeightNormalized * 0.5f || normH > maxHeightNormalized + 0.08f) continue;
+
+                      float meadowNoise = Mathf.PerlinNoise(nx * 9.0f + 13.7f, nz * 9.0f + 13.7f);
+                      if (meadowNoise < 0.34f) continue;
+
+                      Vector2 worldXZ = new Vector2(terrainPos.x + nx * terrainSize.x, terrainPos.z + nz *
+terrainSize.z);
+                    float distSq = GetNearestTreeDistSq(placedTreesXZ, worldXZ);
+                    // Direkt am Stamm etwas lichter, auf Lichtungen maximale Dichte
+                    float shadeFactor = distSq < 2.2f ? 0.25f : (distSq < meadowRadiusAroundTrees *
+meadowRadiusAroundTrees ? 0.75f : 1.0f);
+
+                      int dx = Mathf.Clamp(Mathf.RoundToInt(nx * (res - 1)), 0, res - 1);
+                      int dz = Mathf.Clamp(Mathf.RoundToInt(nz * (res - 1)), 0, res - 1);
+                      int density = Mathf.Clamp(Mathf.RoundToInt(meadowNoise * 6f * shadeFactor), 1, 8);
+                      detailMap[dz, dx] = Mathf.Max(detailMap[dz, dx], density);
+                  }
+
+                  data.SetDetailLayer(0, 0, detailIndex, detailMap);
+            }
+            else
+            {
+                  for (int i = 0; i < meadowPatchCount; i++)
+                  {
+                      float nx = (float)rng.NextDouble();
+                      float nz = (float)rng.NextDouble();
+
+<PARSED TEXT FOR PAGE: 5 / 6>
+
+                       if (data.GetSteepness(nx, nz) > maxMeadowSlope) continue;
+
+                       float meadowNoise = Mathf.PerlinNoise(nx * 9.0f + 13.7f, nz * 9.0f + 13.7f);
+                       if (meadowNoise < 0.38f) continue;
+
+                       Vector3 worldPos = new Vector3(
+                           terrainPos.x + nx * terrainSize.x,
+                           terrainPos.y + data.GetInterpolatedHeight(nx, nz) - 0.03f,
+                           terrainPos.z + nz * terrainSize.z
+                       );
+                       Vector3 normal = data.GetInterpolatedNormal(nx, nz);
+                       Quaternion slopeAlign = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up,
+normal, 0.65f));
+                       Quaternion yaw = Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
+
+                       GameObject patch = (GameObject)PrefabUtility.InstantiatePrefab(meadowPrefab, container);
+                       patch.transform.position = worldPos;
+                       patch.transform.rotation = slopeAlign * yaw;
+                       float sc = Mathf.Lerp(meadowScaleMin, meadowScaleMax, (float)rng.NextDouble());
+                       patch.transform.localScale = new Vector3(sc, sc * Mathf.Lerp(0.85f, 1.2f, meadowNoise),
+sc);
+                   }
+               }
+           }
+
+        targetTerrain.Flush();
+        EditorUtility.SetDirty(data);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[TerrainScatterer] Fertig: {placedCount} Bäume und {meadowPatchCount} Wiesen-Cluster
+natürlich verteilt.");
+    }
+
+       private static float GetNearestTreeDistSq(List<Vector2> trees, Vector2 p)
+       {
+           float best = float.MaxValue;
+           for (int i = 0; i < trees.Count; i++)
+           {
+               float d = Vector2.SqrMagnitude(trees[i] - p);
+               if (d < best) best = d;
+           }
+           return best;
+       }
+
+       private static int EnsureTreePrototype(TerrainData data, GameObject prefab)
+       {
+           TreePrototype[] existing = data.treePrototypes;
+           for (int i = 0; i < existing.Length; i++)
+           {
+               if (existing[i].prefab == prefab) return i;
+           }
+           List<TreePrototype> list = new List<TreePrototype>(existing)
+           {
+               new TreePrototype { prefab = prefab, bendFactor = 0.25f }
+           };
+           data.treePrototypes = list.ToArray();
+           return list.Count - 1;
+       }
+
+       private static int EnsureDetailPrototype(TerrainData data, GameObject prefab)
+       {
+           DetailPrototype[] existing = data.detailPrototypes;
+           for (int i = 0; i < existing.Length; i++)
+           {
+               if (existing[i].prototype == prefab) return i;
+           }
+           // LOD0-Mesh des Wiesen-Prefabs für GPU-Instanced Detail-Rendering registrieren
+           Transform lod0 = prefab.transform.Find("Meadow_LOD0");
+           GameObject targetObj = lod0 != null ? lod0.gameObject : prefab;
+
+           DetailPrototype dp = new DetailPrototype
+           {
+               prototype = targetObj,
+               usePrototypeMesh = true,
+               useInstancing = true,
+               renderMode = DetailRenderMode.VertexLit,
+               minWidth = 0.85f,
+               maxWidth = 1.35f,
+               minHeight = 0.80f,
+
+<PARSED TEXT FOR PAGE: 6 / 6>
+
+           maxHeight = 1.25f,
+           noiseSpread = 0.15f,
+           healthyColor = Color.white,
+           dryColor = new Color(0.88f, 0.84f, 0.68f)
+        };
+        List<DetailPrototype> list = new List<DetailPrototype>(existing) { dp };
+        data.detailPrototypes = list.ToArray();
+        return list.Count - 1;
+    }
+}
