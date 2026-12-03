@@ -1,0 +1,559 @@
+Quelle: unity_terrain_and_brush.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 7>
+
+Unity Nature Suite: Prozedurales Terrain & Scene-View Pinsel
+
+  Dieses C#-Editor-Tool (Assets/Editor/ProceduralTerrainAndBrushTool.cs) kombiniert beide
+  Werkzeuge in einem gemeinsamen Fenster für Unity 2022.3 LTS / Unity 6: Es generiert zuerst ein realistisches
+  fBm-Hügelrelief mit Bachlauf und 4 prozeduralen PBR-Bodenlayern und bietet anschließend einen interaktiven
+  Scene-View-Pinsel (Brush Tool) für Feinkorrekturen an Höhe, Bodentextur sowie Baum- und Wiesen-Prefabs.
+
+
+Funktionsübersicht (2-in-1 Editor-Fenster)
+
+ Werkzeug / Modus                Technische Umsetzung in Unity
+
+ Tab 1: Prozedurales Relief &    4-Oktaven-Perlin-fBm-Höhenkarte (513×513) inklusive glatt geschwungenem Bachbett
+ Bachlauf                        entlang der Z-Achse (GenerateTerrainAndSplatmaps).
+
+ Tab 1: 4 PBR-TerrainLayer &     Erzeugt automatisch Diffuse- und Normal-Maps (TextureImporterType.NormalMap)
+ Splatmap                        für Wiesengras, Waldboden, Hangfels und Bachbett inklusive Hangneigungs-Blending.
+
+ Tab 2: Scene-View Height- &     Interaktiver Drahtgitter-Pinsel direkt im 3D-Viewport (SceneView.duringSceneGui) mit
+ Texture-Brush                   weichem Falloff, Linksklick zum Auftragen und Shift+Klick zum Absenken.
+
+ Tab 2: Foliage-Scatter &        Platziert deine Eichen- und Wildblumenwiesen-Prefabs mit zufälliger Rotation/Skalierung
+ Radierer-Brush                  und vollständiger Undo-Unterstützung oder entfernt sie gezielt im Pinselradius.
+
+
+Vollständiger C#-Quellcode (Assets/Editor/ProceduralTerrainAndBrushTool.cs)
+
+ using System.Collections.Generic;
+ using UnityEditor;
+ using UnityEngine;
+
+ namespace NatureGeneration
+ {
+     public class ProceduralTerrainAndBrushTool : EditorWindow
+     {
+         public enum ToolTab { ProceduralTerrain, SceneBrush }
+         public enum BrushAction { PaintGrassAndFlowers, PaintForestFloor, RaiseLowerHeight, ScatterFoliage,
+ EraseFoliage }
+
+          private ToolTab activeTab = ToolTab.ProceduralTerrain;
+
+          // --- TAB 1: PROZEDURALES TERRAIN & BIOM-TEXTUREN ---
+          private Terrain targetTerrain;
+          private int terrainSeed = 2026;
+          private float terrainWidth = 250f;
+          private float terrainLength = 250f;
+          private float maxHeight = 28f;
+          private float hillScale = 0.008f;
+          private bool carveStreamBed = true;
+          private float streamDepth = 3.2f;
+          private float streamWidth = 10f;
+
+          // --- TAB 2: SCENE-VIEW PINSEL (BRUSH TOOL) ---
+          private bool brushActive = false;
+          private BrushAction currentBrush = BrushAction.PaintGrassAndFlowers;
+          private float brushRadius = 6.0f;
+          private float brushStrength = 0.45f;
+          private float brushFalloff = 0.65f;
+          private GameObject brushPrefab;
+          private int scatterDensity = 8;
+
+          private const string ASSET_DIR = "Assets/GeneratedNature/Terrain";
+
+          [MenuItem("Tools/Nature/Procedural Terrain & Scene Brush")]
+          public static void ShowWindow()
+          {
+              var win = GetWindow<ProceduralTerrainAndBrushTool>("Terrain & Scene Brush");
+
+
+
+                                                                          Unity Nature Suite – Terrain & Brush | Seite 1 von 7
+
+<PARSED TEXT FOR PAGE: 2 / 7>
+
+            win.minSize = new Vector2(430, 520);
+        }
+
+        private void OnEnable()
+        {
+            SceneView.duringSceneGui += OnSceneGUI;
+            if (targetTerrain == null)
+                targetTerrain = Terrain.activeTerrain;
+        }
+
+        private void OnDisable()
+        {
+            SceneView.duringSceneGui -= OnSceneGUI;
+        }
+
+        private void OnGUI()
+        {
+            GUILayout.Space(8);
+            EditorGUILayout.LabelField("Unity Nature Suite – Terrain Relief, Splatmaps & Scene Brush",
+EditorStyles.boldLabel);
+            targetTerrain = (Terrain)EditorGUILayout.ObjectField("Ziel-Terrain", targetTerrain,
+typeof(Terrain), true);
+
+            GUILayout.Space(6);
+            activeTab = (ToolTab)GUILayout.Toolbar((int)activeTab, new[] { "1. Prozedurales Terrain & Boden",
+"2. Scene-View Pinsel (Brush)" });
+            GUILayout.Space(10);
+
+            if (activeTab == ToolTab.ProceduralTerrain)
+                 DrawProceduralTerrainGUI();
+            else
+                 DrawSceneBrushGUI();
+        }
+
+        private void DrawProceduralTerrainGUI()
+        {
+            EditorGUILayout.HelpBox(
+                "Erzeugt sanfte Hügel (fBm-Noise), einen geschlängelten Bachlauf und 4 prozedurale PBR-
+Bodenlayer " +
+                "(Wiesengras, Waldboden/Laub, Fels/Hang und feuchtes Bachbett).",
+                MessageType.Info);
+
+            terrainSeed = EditorGUILayout.IntField("Seed", terrainSeed);
+            terrainWidth = EditorGUILayout.Slider("Breite (m)", terrainWidth, 64f, 1000f);
+            terrainLength = EditorGUILayout.Slider("Länge (m)", terrainLength, 64f, 1000f);
+            maxHeight = EditorGUILayout.Slider("Max. Hügelhöhe (m)", maxHeight, 5f, 120f);
+            hillScale = EditorGUILayout.Slider("Hügel-Frequenz", hillScale, 0.002f, 0.03f);
+
+            GUILayout.Space(6);
+            carveStreamBed = EditorGUILayout.Toggle("Bachlauf einarbeiten", carveStreamBed);
+            if (carveStreamBed)
+            {
+                streamDepth = EditorGUILayout.Slider("Bachtiefe (m)", streamDepth, 0.5f, 10f);
+                streamWidth = EditorGUILayout.Slider("Bachbreite (m)", streamWidth, 3f, 30f);
+            }
+
+            GUILayout.Space(14);
+            GUI.backgroundColor = new Color(0.32f, 0.72f, 0.42f);
+            if (GUILayout.Button("Terrain Relief & Biom-Texturen generieren", GUILayout.Height(38)))
+            {
+                GenerateTerrainAndSplatmaps();
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        private void DrawSceneBrushGUI()
+        {
+            EditorGUILayout.HelpBox(
+                "Aktiviere den Pinsel und male direkt in der Scene-View (Linksklick = Auftragen, Shift+Klick
+= Absenken/Löschen).",
+                MessageType.Info);
+
+            brushActive = EditorGUILayout.ToggleLeft("Scene-View Pinsel aktivieren", brushActive,
+EditorStyles.boldLabel);
+            GUILayout.Space(6);
+
+
+
+
+                                                                  Unity Nature Suite – Terrain & Brush | Seite 2 von 7
+
+<PARSED TEXT FOR PAGE: 3 / 7>
+
+            currentBrush = (BrushAction)EditorGUILayout.EnumPopup("Pinsel-Modus", currentBrush);
+            brushRadius = EditorGUILayout.Slider("Pinsel-Radius (m)", brushRadius, 0.5f, 30f);
+            brushStrength = EditorGUILayout.Slider("Stärke / Deckkraft", brushStrength, 0.05f, 1.0f);
+            brushFalloff = EditorGUILayout.Slider("Weicher Rand (Falloff)", brushFalloff, 0.05f, 1.0f);
+
+            if (currentBrush == BrushAction.ScatterFoliage)
+            {
+                brushPrefab = (GameObject)EditorGUILayout.ObjectField("Foliage / Baum Prefab", brushPrefab,
+typeof(GameObject), false);
+                scatterDensity = EditorGUILayout.IntSlider("Instanzen pro Pinselstrich", scatterDensity, 1,
+25);
+            }
+        }
+
+        // =========================================================================
+        // 1. PROZEDURALES RELIEF, BACHLAUF & SPLATMAP-TEXTURIERUNG
+        // =========================================================================
+        private void GenerateTerrainAndSplatmaps()
+        {
+            EnsureFolder(ASSET_DIR);
+
+            if (targetTerrain == null)
+            {
+                TerrainData td = new TerrainData();
+                td.heightmapResolution = 513;
+                td.alphamapResolution = 512;
+                td.size = new Vector3(terrainWidth, maxHeight, terrainLength);
+                AssetDatabase.CreateAsset(td, $"{ASSET_DIR}/ProceduralTerrainData.asset");
+                GameObject go = Terrain.CreateTerrainGameObject(td);
+                go.name = "ProceduralNatureTerrain";
+                targetTerrain = go.GetComponent<Terrain>();
+            }
+
+            TerrainData data = targetTerrain.terrainData;
+            data.heightmapResolution = 513;
+            data.alphamapResolution = 512;
+            data.size = new Vector3(terrainWidth, maxHeight, terrainLength);
+
+            int res = data.heightmapResolution;
+            float[,] heights = new float[res, res];
+            float[,] streamMask = new float[res, res];
+
+            Random.InitState(terrainSeed);
+            float ox = Random.Range(0f, 5000f);
+            float oz = Random.Range(0f, 5000f);
+
+            for (int z = 0; z < res; z++)
+            {
+                float nz = (float)z / (res - 1);
+                float worldZ = nz * terrainLength;
+
+                // Geschlängelte Bachmitte entlang Z
+                float streamCenterX = terrainWidth * 0.5f + Mathf.Sin(nz * Mathf.PI * 3.0f + ox * 0.01f) *
+(terrainWidth * 0.16f);
+
+                for (int x = 0; x < res; x++)
+                {
+                    float nx = (float)x / (res - 1);
+                    float worldX = nx * terrainWidth;
+
+                    // 4-Oktaven fBm-Hügellandschaft
+                    float h = 0f;
+                    float amp = 1.0f;
+                    float freq = hillScale;
+                    float norm = 0f;
+                    for (int o = 0; o < 4; o++)
+                    {
+                        h += Mathf.PerlinNoise(ox + worldX * freq, oz + worldZ * freq) * amp;
+                        norm += amp;
+                        amp *= 0.48f;
+                        freq *= 2.1f;
+                    }
+                    h = Mathf.Pow(h / norm, 1.35f) * 0.78f + 0.14f;
+
+                    if (carveStreamBed)
+                    {
+
+
+
+
+                                                                  Unity Nature Suite – Terrain & Brush | Seite 3 von 7
+
+<PARSED TEXT FOR PAGE: 4 / 7>
+
+                        float dist = Mathf.Abs(worldX - streamCenterX);
+                        float t = Mathf.Clamp01(1f - dist / streamWidth);
+                        float carve = t * t * (3f - 2f * t);
+                        streamMask[z, x] = carve;
+                        h = Mathf.Max(0.01f, h - carve * (streamDepth / maxHeight));
+                    }
+
+                    heights[z, x] = Mathf.Clamp01(h);
+                }
+            }
+
+            data.SetHeights(0, 0, heights);
+            TerrainLayer[] layers = CreateOrLoadTerrainLayers();
+            data.terrainLayers = layers;
+
+            // Splatmap-Gewichtung (0: Wiese, 1: Waldboden, 2: Fels/Hang, 3: Bachbett/Kies)
+            int alphaRes = data.alphamapResolution;
+            float[,,] splats = new float[alphaRes, alphaRes, 4];
+
+            for (int az = 0; az < alphaRes; az++)
+            {
+                float nz = (float)az / (alphaRes - 1);
+                int hz = Mathf.Clamp(Mathf.RoundToInt(nz * (res - 1)), 0, res - 1);
+
+                for (int ax = 0; ax < alphaRes; ax++)
+                {
+                    float nx = (float)ax / (alphaRes - 1);
+                    int hx = Mathf.Clamp(Mathf.RoundToInt(nx * (res - 1)), 0, res - 1);
+
+                    float steepness = data.GetSteepness(nx, nz);
+                    float stream = streamMask[hz, hx];
+                    float forestPatch = Mathf.PerlinNoise(ox + 900f + nx * 5.5f, oz + 900f + nz * 5.5f);
+
+                    float wRock = Mathf.InverseLerp(22f, 42f, steepness);
+                    float wStream = Mathf.Clamp01(stream * 1.4f);
+                    float wForest = Mathf.Clamp01((forestPatch - 0.48f) * 3.2f) * (1f - wRock) * (1f -
+wStream);
+                    float wGrass = Mathf.Max(0.05f, 1f - Mathf.Clamp01(wRock + wStream + wForest));
+
+                    float sum = wGrass + wForest + wRock + wStream;
+                    splats[az, ax, 0] = wGrass / sum;
+                    splats[az, ax, 1] = wForest / sum;
+                    splats[az, ax, 2] = wRock / sum;
+                    splats[az, ax, 3] = wStream / sum;
+                }
+            }
+
+            data.SetAlphamaps(0, 0, splats);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[NatureSuite] Prozedurales Terrain + 4-Layer Biom-Splatmap erfolgreich erstellt.");
+        }
+
+        private TerrainLayer[] CreateOrLoadTerrainLayers()
+        {
+            return new[]
+            {
+                BuildProceduralLayer("Layer_MeadowGrass", new Color(0.24f, 0.42f, 0.16f), new Color(0.34f,
+0.52f, 0.20f), 8f, 0.15f),
+                BuildProceduralLayer("Layer_ForestFloor", new Color(0.22f, 0.16f, 0.10f), new Color(0.30f,
+0.24f, 0.13f), 6f, 0.22f),
+                BuildProceduralLayer("Layer_SlopeRock",    new Color(0.36f, 0.36f, 0.35f), new Color(0.48f,
+0.47f, 0.45f), 12f, 0.30f),
+                BuildProceduralLayer("Layer_StreamBed",    new Color(0.28f, 0.26f, 0.23f), new Color(0.42f,
+0.39f, 0.34f), 5f, 0.65f)
+            };
+        }
+
+        private TerrainLayer BuildProceduralLayer(string name, Color colA, Color colB, float tileSize, float
+smoothness)
+        {
+            string layerPath = $"{ASSET_DIR}/{name}.terrainlayer";
+            TerrainLayer existing = AssetDatabase.LoadAssetAtPath<TerrainLayer>(layerPath);
+            if (existing != null) return existing;
+
+            int texSize = 256;
+            Texture2D diff = new Texture2D(texSize, texSize, TextureFormat.RGBA32, true);
+
+
+
+
+                                                                   Unity Nature Suite – Terrain & Brush | Seite 4 von 7
+
+<PARSED TEXT FOR PAGE: 5 / 7>
+
+              Texture2D norm = new Texture2D(texSize, texSize, TextureFormat.RGBA32, true, true);
+              float[,] hField = new float[texSize, texSize];
+
+            for (int y = 0; y < texSize; y++)
+            {
+                for (int x = 0; x < texSize; x++)
+                {
+                    float u = (float)x / texSize * 8f;
+                    float v = (float)y / texSize * 8f;
+                    float n = Mathf.PerlinNoise(u, v) * 0.65f + Mathf.PerlinNoise(u * 3.1f + 17f, v * 3.1f +
+29f) * 0.35f;
+                    hField[y, x] = n;
+                    Color c = Color.Lerp(colA, colB, n);
+                    c.a = smoothness;
+                    diff.SetPixel(x, y, c);
+                }
+            }
+            diff.Apply();
+
+              for (int y = 0; y < texSize; y++)
+              {
+                  for (int x = 0; x < texSize; x++)
+                  {
+                      float hL = hField[y, (x - 1 + texSize) % texSize];
+                      float hR = hField[y, (x + 1) % texSize];
+                      float hD = hField[(y - 1 + texSize) % texSize, x];
+                      float hU = hField[(y + 1) % texSize, x];
+                      Vector3 nVec = new Vector3((hL - hR) * 2.5f, (hD - hU) * 2.5f, 1f).normalized;
+                      norm.SetPixel(x, y, new Color(nVec.x * 0.5f + 0.5f, nVec.y * 0.5f + 0.5f, nVec.z * 0.5f +
+0.5f, 1f));
+                  }
+              }
+              norm.Apply();
+
+              System.IO.File.WriteAllBytes($"{ASSET_DIR}/{name}_Diff.png", diff.EncodeToPNG());
+              System.IO.File.WriteAllBytes($"{ASSET_DIR}/{name}_Norm.png", norm.EncodeToPNG());
+              AssetDatabase.Refresh();
+
+              TextureImporter ni = (TextureImporter)AssetImporter.GetAtPath($"{ASSET_DIR}/{name}_Norm.png");
+              if (ni != null) { ni.textureType = TextureImporterType.NormalMap; ni.SaveAndReimport(); }
+
+              TerrainLayer layer = new TerrainLayer
+              {
+                  diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ASSET_DIR}/{name}_Diff.png"),
+                  normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ASSET_DIR}/{name}_Norm.png"),
+                  tileSize = new Vector2(tileSize, tileSize),
+                  smoothness = smoothness
+              };
+              AssetDatabase.CreateAsset(layer, layerPath);
+              return layer;
+          }
+
+          // =========================================================================
+          // 2. SCENE-VIEW PINSEL (BRUSH TOOL FÜR FEINKORREKTUREN)
+          // =========================================================================
+          private void OnSceneGUI(SceneView sceneView)
+          {
+              if (!brushActive || targetTerrain == null) return;
+
+              Event e = Event.current;
+              Ray ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
+              if (!Physics.Raycast(ray, out RaycastHit hit, 2000f)) return;
+              if (hit.collider.gameObject != targetTerrain.gameObject) return;
+
+              Handles.color = e.shift ? new Color(0.95f, 0.35f, 0.25f, 0.85f) : new Color(0.25f, 0.90f, 0.45f,
+0.85f);
+              Handles.DrawWireDisc(hit.point, hit.normal, brushRadius);
+              Handles.DrawWireDisc(hit.point, hit.normal, brushRadius * (1f - brushFalloff));
+
+              int controlID = GUIUtility.GetControlID(FocusType.Passive);
+              if ((e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && e.button == 0 && !e.alt)
+              {
+                  GUIUtility.hotControl = controlID;
+                  ApplyBrushStroke(hit.point, e.shift);
+                  e.Use();
+              }
+
+
+
+
+                                                                    Unity Nature Suite – Terrain & Brush | Seite 5 von 7
+
+<PARSED TEXT FOR PAGE: 6 / 7>
+
+              sceneView.Repaint();
+          }
+
+          private void ApplyBrushStroke(Vector3 worldPos, bool invert)
+          {
+              TerrainData data = targetTerrain.terrainData;
+              Vector3 localPos = worldPos - targetTerrain.transform.position;
+              float nx = localPos.x / data.size.x;
+              float nz = localPos.z / data.size.z;
+
+              if (currentBrush == BrushAction.RaiseLowerHeight)
+              {
+                  int res = data.heightmapResolution;
+                  int cx = Mathf.RoundToInt(nx * (res - 1));
+                  int cz = Mathf.RoundToInt(nz * (res - 1));
+                  int radPx = Mathf.Max(1, Mathf.RoundToInt((brushRadius / data.size.x) * res));
+
+                  int x0 = Mathf.Clamp(cx - radPx, 0, res - 1);
+                  int z0 = Mathf.Clamp(cz - radPx, 0, res - 1);
+                  int w = Mathf.Clamp(cx + radPx, 0, res - 1) - x0 + 1;
+                  int h = Mathf.Clamp(cz + radPx, 0, res - 1) - z0 + 1;
+
+                  float[,] patch = data.GetHeights(x0, z0, w, h);
+                  float dir = invert ? -1f : 1f;
+                  for (int dz = 0; dz < h; dz++)
+                  {
+                      for (int dx = 0; dx < w; dx++)
+                      {
+                          float dist = Vector2.Distance(new Vector2(x0 + dx, z0 + dz), new Vector2(cx, cz)) /
+radPx;
+                          if (dist > 1f) continue;
+                          float fall = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(1f - brushFalloff, 1f,
+dist));
+                          patch[dz, dx] = Mathf.Clamp01(patch[dz, dx] + dir * brushStrength * 0.004f * fall);
+                      }
+                  }
+                  data.SetHeights(x0, z0, patch);
+            }
+            else if (currentBrush == BrushAction.PaintGrassAndFlowers || currentBrush ==
+BrushAction.PaintForestFloor)
+            {
+                int res = data.alphamapResolution;
+                int cx = Mathf.RoundToInt(nx * (res - 1));
+                int cz = Mathf.RoundToInt(nz * (res - 1));
+                int radPx = Mathf.Max(1, Mathf.RoundToInt((brushRadius / data.size.x) * res));
+
+                  int x0 = Mathf.Clamp(cx - radPx, 0, res - 1);
+                  int z0 = Mathf.Clamp(cz - radPx, 0, res - 1);
+                  int w = Mathf.Clamp(cx + radPx, 0, res - 1) - x0 + 1;
+                  int h = Mathf.Clamp(cz + radPx, 0, res - 1) - z0 + 1;
+
+                  float[,,] splat = data.GetAlphamaps(x0, z0, w, h);
+                  int targetLayer = (currentBrush == BrushAction.PaintForestFloor) ? 1 : 0;
+
+                  for (int dz = 0; dz < h; dz++)
+                  {
+                      for (int dx = 0; dx < w; dx++)
+                      {
+                          float dist = Vector2.Distance(new Vector2(x0 + dx, z0 + dz), new Vector2(cx, cz)) /
+radPx;
+                          if (dist > 1f) continue;
+                          float fall = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(1f - brushFalloff, 1f, dist))
+* brushStrength * 0.35f;
+
+                          splat[dz, dx, targetLayer] = Mathf.Clamp01(splat[dz, dx, targetLayer] + fall);
+                          float sum = 0f;
+                          for (int l = 0; l < data.alphamapLayers; l++) sum += splat[dz, dx, l];
+                          for (int l = 0; l < data.alphamapLayers; l++) splat[dz, dx, l] /= sum;
+                      }
+                  }
+                  data.SetAlphamaps(x0, z0, splat);
+              }
+              else if (currentBrush == BrushAction.ScatterFoliage && brushPrefab != null)
+              {
+                  Transform holder = targetTerrain.transform.Find("BrushPaintedFoliage");
+                  if (holder == null)
+
+
+
+
+                                                                    Unity Nature Suite – Terrain & Brush | Seite 6 von 7
+
+<PARSED TEXT FOR PAGE: 7 / 7>
+
+                {
+                    var go = new GameObject("BrushPaintedFoliage");
+                    go.transform.SetParent(targetTerrain.transform, false);
+                    holder = go.transform;
+                }
+                for (int i = 0; i < scatterDensity; i++)
+                {
+                    Vector2 rnd = Random.insideUnitCircle * brushRadius;
+                    Vector3 pos = worldPos + new Vector3(rnd.x, 0f, rnd.y);
+                    pos.y = targetTerrain.SampleHeight(pos) + targetTerrain.transform.position.y;
+                    GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(brushPrefab, holder);
+                    inst.transform.position = pos;
+                    inst.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                    float s = Random.Range(0.85f, 1.25f);
+                    inst.transform.localScale = new Vector3(s, s, s);
+                    Undo.RegisterCreatedObjectUndo(inst, "Brush Scatter Foliage");
+                }
+            }
+            else if (currentBrush == BrushAction.EraseFoliage)
+            {
+                Transform holder = targetTerrain.transform.Find("BrushPaintedFoliage");
+                if (holder == null) return;
+                List<GameObject> toDestroy = new List<GameObject>();
+                foreach (Transform child in holder)
+                {
+                    if (Vector3.Distance(child.position, worldPos) <= brushRadius)
+                        toDestroy.Add(child.gameObject);
+                }
+                foreach (var obj in toDestroy)
+                    Undo.DestroyObjectImmediate(obj);
+            }
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            string[] parts = path.Split('/');
+            string cur = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string next = cur + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(next))
+                    AssetDatabase.CreateFolder(cur, parts[i]);
+                cur = next;
+            }
+        }
+    }
+}
+
+
+
+Anwendung in Unity Hub / Unity Editor:
+1. Speichere den Code unter Assets/Editor/ProceduralTerrainAndBrushTool.cs.
+2. Öffne im Unity-Menü Tools → Nature → Procedural Terrain & Scene Brush.
+3. Klicke in Tab 1 auf Terrain Relief & Biom-Texturen generieren, verteile optional die Basis-Vegetation mit dem
+Realistic Terrain Scatterer und wechsle danach in Tab 2 (Scene-View Pinsel) für Feinkorrekturen direkt in der 3D-
+Ansicht.
+
+
+
+
+                                                                     Unity Nature Suite – Terrain & Brush | Seite 7 von 7
