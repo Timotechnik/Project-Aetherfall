@@ -1,0 +1,463 @@
+Quelle: unity_day_night_ambient_audio.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 6>
+
+Unity Natur-System: Tag-/Nacht-Zyklus & 3D-Ambient-Audio
+Komplettes C#-Runtime- & Editor-Skript ohne externe Audio-Assets (Unity 2022.3 LTS / Unity 6 URP)
+
+
+
+  Installation & Anwendung in Unity
+    • Speichere das Skript als Assets/Scripts/NatureDayNightAndAudioController.cs (funktioniert sowohl im
+      Editor als auch im Build).
+    • Klicke im Unity-Menü auf Tools → Nature → Setup Day-Night Cycle & Ambient Audio.
+    • Sonnen- & Mondbahn: Realistische geografische Sonnenbahn inklusive Farbtemperatur-Verlauf (Morgenrot,
+      Mittagssonne, Abenddämmerung), Mondlicht und Morgendunst.
+    • Prozedurale 44,1-kHz-Audio-Synthese: Erzeugt beim Start automatisch Wasserrauschen (abhängig von der
+      Höhe/Nähe zum Bachbett), Blätterrascheln im Wind (abhängig von der umliegenden Baumdichte),
+      Vogelgezwitscher am Tag sowie Grillen bei Nacht.
+
+
+Quellcode: Assets/Scripts/NatureDayNightAndAudioController.cs
+
+  using System;
+  using System.Collections.Generic;
+  using UnityEngine;
+  #if UNITY_EDITOR
+  using UnityEditor;
+  #endif
+
+  namespace NatureAtmosphere
+  {
+      /// <summary>
+      /// Steuert einen realistischen Tag-/Nacht-Zyklus (Sonnenbahn, Farbtemperatur, Nebel,
+      /// Sternen-/Nachtlicht) und dynamische 3D-Natur-Ambient-Audio-Layer (Waldvoegel,
+      /// Blaetterrascheln, Bachrauschen mit Abstands- und Hoehen-Daempfung sowie Grillen bei Nacht).
+      /// </summary>
+      [ExecuteAlways]
+      public class NatureDayNightAndAudioController : MonoBehaviour
+      {
+          [Header("Zeit & Sonnenbahn")]
+          [Range(0f, 24f)]
+          public float timeOfDay = 10.5f;
+          [Tooltip("Dauer eines vollen 24h-Tages in Echtzeit-Minuten (0 = Pause)")]
+          public float dayDurationMinutes = 24f;
+          [Range(-90f, 90f)]
+          public float latitude = 49.1f; // Mitteleuropa
+          [Range(0f, 360f)]
+          public float northDirection = 0f;
+
+          [Header("Licht-Referenzen")]
+          public Light sunLight;
+          public Light moonLight;
+          public Transform waterPlane;
+          public Terrain targetTerrain;
+
+          [Header("Sonnen- & Himmelsfarben (URP)")]
+          public Gradient sunColorOverDay;
+          public AnimationCurve sunIntensityOverDay;
+          public Gradient fogColorOverDay;
+          public AnimationCurve fogDensityOverDay;
+
+          [Header("Prozedurale Natur-Audio-Layer (ohne externe WAV-Dateien)")]
+          public bool enableProceduralAudio = true;
+          [Range(0f, 1f)] public float masterAmbientVolume = 0.75f;
+          [Range(0f, 1f)] public float streamMaxVolume = 0.85f;
+          [Range(0f, 1f)] public float windFoliageVolume = 0.55f;
+          [Range(0f, 1f)] public float birdSongVolume = 0.65f;
+          [Range(0f, 1f)] public float nightCricketsVolume = 0.50f;
+          public float streamHearingRadius = 35f;
+
+          private AudioSource _streamSource;
+          private AudioSource _windSource;
+          private AudioSource _birdsSource;
+
+<PARSED TEXT FOR PAGE: 2 / 6>
+
+private AudioSource _cricketsSource;
+private Transform _listenerTransform;
+private float _birdTimer;
+
+private void OnEnable()
+{
+    InitializeGradientsIfEmpty();
+    FindSceneReferences();
+    if (Application.isPlaying && enableProceduralAudio)
+    {
+        SetupProceduralAudioSources();
+    }
+}
+
+private void InitializeGradientsIfEmpty()
+{
+    if (sunColorOverDay == null || sunColorOverDay.colorKeys.Length <= 2)
+    {
+        sunColorOverDay = new Gradient();
+        sunColorOverDay.SetKeys(
+            new[]
+            {
+                new GradientColorKey(new Color(0.10f, 0.14f, 0.28f), 0.00f),
+                new GradientColorKey(new Color(0.95f, 0.48f, 0.22f), 0.25f), // Sonnenaufgang
+                new GradientColorKey(new Color(1.00f, 0.96f, 0.89f), 0.50f), // Mittag
+                new GradientColorKey(new Color(0.98f, 0.44f, 0.18f), 0.75f), // Sonnenuntergang
+                new GradientColorKey(new Color(0.10f, 0.14f, 0.28f), 1.00f)
+            },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) }
+        );
+    }
+
+    if (sunIntensityOverDay == null || sunIntensityOverDay.length == 0)
+    {
+        sunIntensityOverDay = new AnimationCurve(
+            new Keyframe(0.00f, 0.00f),
+            new Keyframe(0.22f, 0.00f),
+            new Keyframe(0.28f, 1.40f),
+            new Keyframe(0.50f, 2.25f),
+            new Keyframe(0.72f, 1.40f),
+            new Keyframe(0.78f, 0.00f),
+            new Keyframe(1.00f, 0.00f)
+        );
+    }
+
+    if (fogColorOverDay == null || fogColorOverDay.colorKeys.Length <= 2)
+    {
+        fogColorOverDay = new Gradient();
+        fogColorOverDay.SetKeys(
+            new[]
+            {
+                new GradientColorKey(new Color(0.05f, 0.08f, 0.15f), 0.00f),
+                new GradientColorKey(new Color(0.84f, 0.62f, 0.48f), 0.25f),
+                new GradientColorKey(new Color(0.72f, 0.83f, 0.92f), 0.50f),
+                new GradientColorKey(new Color(0.82f, 0.55f, 0.42f), 0.75f),
+                new GradientColorKey(new Color(0.05f, 0.08f, 0.15f), 1.00f)
+            },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) }
+        );
+    }
+
+    if (fogDensityOverDay == null || fogDensityOverDay.length == 0)
+    {
+        fogDensityOverDay = new AnimationCurve(
+            new Keyframe(0.00f, 0.0045f),
+            new Keyframe(0.24f, 0.0065f), // Morgendunst
+            new Keyframe(0.50f, 0.0022f),
+            new Keyframe(0.76f, 0.0055f),
+            new Keyframe(1.00f, 0.0045f)
+        );
+    }
+}
+
+private void FindSceneReferences()
+{
+    if (sunLight == null)
+    {
+
+<PARSED TEXT FOR PAGE: 3 / 6>
+
+        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+        {
+            if (l.type == LightType.Directional && l.gameObject.name != "NatureMoonLight")
+            {
+                sunLight = l;
+                break;
+            }
+        }
+    }
+
+    if (moonLight == null)
+    {
+        var existingMoon = GameObject.Find("NatureMoonLight");
+        if (existingMoon != null)
+        {
+             moonLight = existingMoon.GetComponent<Light>();
+        }
+        else
+        {
+             var moonGo = new GameObject("NatureMoonLight");
+             moonGo.transform.SetParent(transform);
+             moonLight = moonGo.AddComponent<Light>();
+             moonLight.type = LightType.Directional;
+             moonLight.color = new Color(0.45f, 0.60f, 0.90f);
+             moonLight.intensity = 0.25f;
+             moonLight.shadows = LightShadows.Soft;
+        }
+    }
+
+    if (targetTerrain == null)
+        targetTerrain = Terrain.activeTerrain;
+
+    if (waterPlane == null)
+    {
+        var waterObj = GameObject.Find("NatureStreamWater");
+        if (waterObj != null) waterPlane = waterObj.transform;
+    }
+}
+
+private void Update()
+{
+    if (Application.isPlaying && dayDurationMinutes > 0.001f)
+    {
+        float hoursPerSecond = 24f / (dayDurationMinutes * 60f);
+        timeOfDay = (timeOfDay + Time.deltaTime * hoursPerSecond) % 24f;
+    }
+
+    UpdateLightingAndAtmosphere();
+
+    if (Application.isPlaying && enableProceduralAudio)
+    {
+        UpdateSpatialAudio();
+    }
+}
+
+private void UpdateLightingAndAtmosphere()
+{
+    float normalizedTime = Mathf.Repeat(timeOfDay / 24f, 1f);
+    float sunAngle = (normalizedTime * 360f) - 90f;
+
+    if (sunLight != null)
+    {
+        sunLight.transform.rotation = Quaternion.Euler(0f, northDirection, 0f)
+                                    * Quaternion.Euler(latitude, 0f, 0f)
+                                    * Quaternion.Euler(sunAngle, 0f, 0f);
+        sunLight.color = sunColorOverDay.Evaluate(normalizedTime);
+        float intensity = sunIntensityOverDay.Evaluate(normalizedTime);
+        sunLight.intensity = intensity;
+        sunLight.enabled = intensity > 0.01f;
+    }
+
+    if (moonLight != null)
+    {
+        moonLight.transform.rotation = Quaternion.Euler(0f, northDirection + 180f, 0f)
+                                     * Quaternion.Euler(latitude, 0f, 0f)
+                                     * Quaternion.Euler(sunAngle + 180f, 0f, 0f);
+        float nightFactor = Mathf.Clamp01(1f - (sunIntensityOverDay.Evaluate(normalizedTime) /
+
+<PARSED TEXT FOR PAGE: 4 / 6>
+
+0.8f));
+                  moonLight.intensity = nightFactor * 0.28f;
+                  moonLight.enabled = moonLight.intensity > 0.01f;
+              }
+
+              RenderSettings.fog = true;
+              RenderSettings.fogMode = FogMode.ExponentialSquared;
+              RenderSettings.fogColor = fogColorOverDay.Evaluate(normalizedTime);
+              RenderSettings.fogDensity = fogDensityOverDay.Evaluate(normalizedTime);
+
+            float dayBrightness = Mathf.Clamp01(sunIntensityOverDay.Evaluate(normalizedTime) / 2.0f);
+            RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.06f, 0.09f, 0.16f), new Color(0.55f,
+0.68f, 0.82f), dayBrightness);
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.04f, 0.06f, 0.10f), new Color(0.42f,
+0.48f, 0.42f), dayBrightness);
+            RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.02f, 0.03f, 0.04f), new Color(0.24f,
+0.22f, 0.18f), dayBrightness);
+        }
+
+          private void SetupProceduralAudioSources()
+          {
+              var listener = FindFirstObjectByType<AudioListener>();
+              if (listener != null) _listenerTransform = listener.transform;
+              else if (Camera.main != null) _listenerTransform = Camera.main.transform;
+
+              _streamSource = CreateLoopSource("Audio_StreamWater", CreateStreamClip(), true);
+              _windSource = CreateLoopSource("Audio_WindFoliage", CreateWindClip(), true);
+              _birdsSource = CreateLoopSource("Audio_ForestBirds", CreateBirdChirpClip(), false);
+              _cricketsSource = CreateLoopSource("Audio_NightCrickets", CreateCricketClip(), true);
+          }
+
+          private AudioSource CreateLoopSource(string objName, AudioClip clip, bool loop)
+          {
+              var existing = transform.Find(objName);
+              GameObject go = existing != null ? existing.gameObject : new GameObject(objName);
+              go.transform.SetParent(transform);
+              var src = go.GetComponent<AudioSource>();
+              if (src == null) src = go.AddComponent<AudioSource>();
+              src.clip = clip;
+              src.loop = loop;
+              src.spatialBlend = 0f;
+              src.playOnAwake = false;
+              if (loop && !src.isPlaying) src.Play();
+              return src;
+          }
+
+          private void UpdateSpatialAudio()
+          {
+              if (_listenerTransform == null) return;
+              Vector3 listenerPos = _listenerTransform.position;
+
+              // 1. Bachrauschen: Entfernung zur Wasserflaeche & Hoehendifferenz zum Bachbett
+              float streamFactor = 0f;
+              if (waterPlane != null)
+              {
+                  float heightDiff = Mathf.Abs(listenerPos.y - waterPlane.position.y);
+                  float distFactor = Mathf.Clamp01(1f - (heightDiff / streamHearingRadius));
+                  streamFactor = distFactor * distFactor;
+              }
+              if (_streamSource != null)
+                  _streamSource.volume = streamFactor * streamMaxVolume * masterAmbientVolume;
+
+            // 2. Wind in Blaettern: staerker in Baumnaehe und auf Hoehenzuegen
+            float treeDensity = EstimateNearbyTreeFactor(listenerPos, 30f);
+            float windGust = 0.65f + 0.35f * Mathf.PerlinNoise(Time.time * 0.18f, 3.7f);
+            if (_windSource != null)
+                _windSource.volume = Mathf.Lerp(0.35f, 1.0f, treeDensity) * windGust * windFoliageVolume *
+masterAmbientVolume;
+
+              // 3. Vogelgezwitscher (Tagaktiv: 05:30 - 20:00, staerker im Wald)
+              bool isDaytime = timeOfDay >= 5.5f && timeOfDay <= 20.0f;
+              if (_birdsSource != null && isDaytime && treeDensity > 0.15f)
+              {
+                  _birdTimer -= Time.deltaTime;
+                  if (_birdTimer <= 0f)
+                  {
+                      _birdsSource.pitch = UnityEngine.Random.Range(0.88f, 1.24f);
+
+<PARSED TEXT FOR PAGE: 5 / 6>
+
+            _birdsSource.panStereo = UnityEngine.Random.Range(-0.75f, 0.75f);
+            _birdsSource.volume = treeDensity * birdSongVolume * masterAmbientVolume;
+            _birdsSource.Play();
+            _birdTimer = UnityEngine.Random.Range(2.5f, 8.5f);
+        }
+    }
+
+    // 4. Nacht-Grillen (20:30 - 05:00)
+    float nightFactor = (timeOfDay >= 20.5f || timeOfDay <= 5.0f) ? 1f : 0f;
+    if (_cricketsSource != null)
+        _cricketsSource.volume = nightFactor * nightCricketsVolume * masterAmbientVolume;
+}
+
+private float EstimateNearbyTreeFactor(Vector3 pos, float radius)
+{
+    if (targetTerrain == null || targetTerrain.terrainData == null) return 0.5f;
+    var trees = targetTerrain.terrainData.treeInstances;
+    if (trees == null || trees.Length == 0) return 0.4f;
+
+    Vector3 tPos = targetTerrain.transform.position;
+    Vector3 tSize = targetTerrain.terrainData.size;
+    int count = 0;
+    for (int i = 0; i < trees.Length; i++)
+    {
+        Vector3 worldTree = new Vector3(
+            tPos.x + trees[i].position.x * tSize.x,
+            tPos.y + trees[i].position.y * tSize.y,
+            tPos.z + trees[i].position.z * tSize.z
+        );
+        if ((worldTree - pos).sqrMagnitude <= radius * radius)
+        {
+            count++;
+            if (count >= 8) break;
+        }
+    }
+    return Mathf.Clamp01(count / 8f);
+}
+
+// --- Prozedurale AudioClip-Synthese (44.1 kHz, Mono) ---
+private AudioClip CreateStreamClip()
+{
+    int sr = 44100;
+    int samples = sr * 4;
+    float[] data = new float[samples];
+    var rng = new System.Random(101);
+    float lp1 = 0f, lp2 = 0f;
+    for (int i = 0; i < samples; i++)
+    {
+        float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+        lp1 = Mathf.Lerp(lp1, white, 0.08f);
+        lp2 = Mathf.Lerp(lp2, white, 0.35f);
+        float bubble = Mathf.Sin(i * 0.045f + Mathf.Sin(i * 0.0012f) * 4f) * 0.12f;
+        data[i] = Mathf.Clamp((lp1 * 0.65f + (lp2 - lp1) * 0.35f + bubble) * 0.45f, -1f, 1f);
+    }
+    var clip = AudioClip.Create("ProcStream", samples, 1, sr, false);
+    clip.SetData(data, 0);
+    return clip;
+}
+
+private AudioClip CreateWindClip()
+{
+    int sr = 44100;
+    int samples = sr * 5;
+    float[] data = new float[samples];
+    var rng = new System.Random(202);
+    float lp = 0f;
+    for (int i = 0; i < samples; i++)
+    {
+        float t = (float)i / sr;
+        float mod = 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 0.4f);
+        float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+        lp = Mathf.Lerp(lp, white, Mathf.Lerp(0.015f, 0.06f, mod));
+        data[i] = Mathf.Clamp(lp * (0.4f + 0.6f * mod) * 0.6f, -1f, 1f);
+    }
+    var clip = AudioClip.Create("ProcWind", samples, 1, sr, false);
+    clip.SetData(data, 0);
+    return clip;
+
+<PARSED TEXT FOR PAGE: 6 / 6>
+
+        }
+
+        private AudioClip CreateBirdChirpClip()
+        {
+            int sr = 44100;
+            int samples = (int)(sr * 0.65f);
+            float[] data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / samples;
+                float env = Mathf.Sin(t * Mathf.PI) * Mathf.Abs(Mathf.Sin(t * Mathf.PI * 3f));
+                float freq = Mathf.Lerp(2600f, 4400f, Mathf.PingPong(t * 4f, 1f));
+                data[i] = Mathf.Sin(2f * Mathf.PI * freq * ((float)i / sr)) * env * 0.25f;
+            }
+            var clip = AudioClip.Create("ProcBird", samples, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private AudioClip CreateCricketClip()
+        {
+            int sr = 44100;
+            int samples = sr * 2;
+            float[] data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / sr;
+                float pulse = Mathf.Max(0f, Mathf.Sin(t * Mathf.PI * 18f)) * Mathf.Max(0f, Mathf.Sin(t *
+Mathf.PI * 1.5f));
+                data[i] = Mathf.Sin(2f * Mathf.PI * 4250f * t) * pulse * 0.14f;
+            }
+            var clip = AudioClip.Create("ProcCricket", samples, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+    }
+
+#if UNITY_EDITOR
+    public static class NatureDayNightAudioSetupMenu
+    {
+        [MenuItem("Tools/Nature/Setup Day-Night Cycle & Ambient Audio")]
+        public static void SetupController()
+        {
+            var existing = UnityEngine.Object.FindFirstObjectByType<NatureDayNightAndAudioController>();
+            if (existing != null)
+            {
+                Selection.activeGameObject = existing.gameObject;
+                EditorUtility.DisplayDialog("Nature Atmosphere", "NatureDayNightAndAudioController ist
+bereits in der Szene aktiv.", "OK");
+                return;
+            }
+
+            var go = new GameObject("NatureDayNightAndAudioController");
+            Undo.RegisterCreatedObjectUndo(go, "Create Nature Day-Night & Audio Controller");
+            go.AddComponent<NatureDayNightAndAudioController>();
+            Selection.activeGameObject = go;
+            EditorUtility.DisplayDialog(
+                "Setup abgeschlossen",
+                "Tag-/Nacht-Zyklus und prozedurale Natur-Sound-Layer (Bach, Wind, Waldvoegel, Grillen) wurden
+eingerichtet.",
+                "OK"
+            );
+        }
+    }
+#endif
+}
