@@ -70,7 +70,12 @@ namespace Aetherfall.Player
             pitch = Mathf.Clamp(pitch - input.Look.y * sensitivity, -85f, 85f);
             playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             transform.Rotate(0f, input.Look.x * sensitivity, 0f);
-            if (IsInVehicle) return;
+            if (IsInVehicle)
+            {
+                verticalSpeed=0f;
+                playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest,1f-Mathf.Exp(-12f*Time.deltaTime));
+                return;
+            }
 
             if(input.Crouch)
             {
@@ -87,7 +92,7 @@ namespace Aetherfall.Player
             playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest-Vector3.up*(standingHeight-height),1f-Mathf.Exp(-12f*Time.deltaTime));
             bool sprinting = !crouched&&!input.Aim&&input.Boost && input.Move.sqrMagnitude > 0.01f && suitEnergy > 5f;
             suitEnergy = Mathf.Clamp(suitEnergy + (sprinting ? -18f : 12f) * Time.deltaTime, 0f, 100f);
-            Vector3 movement = transform.right * input.Move.x + transform.forward * input.Move.y;
+            Vector3 movement = Vector3.ClampMagnitude(transform.right * input.Move.x + transform.forward * input.Move.y,1f);
             float activeGravity = DynamicWeatherAndZones.GetZone(transform.position) == 1 ? gravity * 0.45f : gravity;
             if (Controller.isGrounded)
             {
@@ -95,7 +100,8 @@ namespace Aetherfall.Player
                 if (input.Jump&&!crouched) verticalSpeed = jumpForce;
             }
             verticalSpeed += activeGravity * Time.deltaTime;
-            Controller.Move((movement * (sprinting ? sprintSpeed : walkSpeed*(crouched?.48f:input.Aim?.65f:1f)) + Vector3.up * verticalSpeed) * Time.deltaTime);
+            var collisions=Controller.Move((movement * (sprinting ? sprintSpeed : walkSpeed*(crouched?.48f:input.Aim?.65f:1f)) + Vector3.up * verticalSpeed) * Time.deltaTime);
+            if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
             if (transform.position.y < -15f) TakeDamage(currentHealth);
         }
 
@@ -113,11 +119,14 @@ namespace Aetherfall.Player
 
         public void TakeDamage(float amount)
         {
-            if (currentHealth <= 0f || amount <= 0f) return;
+            if (currentHealth <= 0f || amount <= 0f || float.IsNaN(amount)) return;
             currentHealth = Mathf.Max(0f, currentHealth - amount);
             if (currentHealth <= 0f) GameManager.Instance.OnPlayerDeath();
         }
 
-        public void Heal(float amount) => currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+        public void Heal(float amount)
+        {
+            if(currentHealth>0f&&amount>0f&&!float.IsNaN(amount))currentHealth=Mathf.Min(maxHealth,currentHealth+amount);
+        }
     }
 }
