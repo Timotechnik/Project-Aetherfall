@@ -23,6 +23,11 @@ namespace Aetherfall.Player
 
         private float verticalSpeed;
         private float pitch;
+        private bool crouched;
+        private float standingHeight;
+        private Vector3 standingCenter;
+        private float normalFov;
+        private Vector3 cameraRest;
 
         private void Awake()
         {
@@ -42,6 +47,10 @@ namespace Aetherfall.Player
 
         private void Start()
         {
+            standingHeight=Controller.height;
+            standingCenter=Controller.center;
+            normalFov=playerCamera.fieldOfView;
+            cameraRest=playerCamera.transform.localPosition;
             var save = GameManager.Instance.CurrentSave;
             maxHealth = 100f + 25f * save.suitUpgrades;
             currentHealth = Mathf.Clamp(save.playerHealth, 1f, maxHealth);
@@ -56,22 +65,37 @@ namespace Aetherfall.Player
         {
             var input = GameInput.Current;
             if (!input || Time.timeScale == 0f || currentHealth <= 0f) return;
-            pitch = Mathf.Clamp(pitch - input.Look.y * mouseSensitivity, -85f, 85f);
+            float sensitivity=mouseSensitivity*(input.Aim&&!IsInVehicle?.48f:1f);
+            playerCamera.fieldOfView=Mathf.Lerp(playerCamera.fieldOfView,input.Aim&&!IsInVehicle?normalFov*.68f:normalFov,1f-Mathf.Exp(-12f*Time.deltaTime));
+            pitch = Mathf.Clamp(pitch - input.Look.y * sensitivity, -85f, 85f);
             playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-            transform.Rotate(0f, input.Look.x * mouseSensitivity, 0f);
+            transform.Rotate(0f, input.Look.x * sensitivity, 0f);
             if (IsInVehicle) return;
 
-            bool sprinting = input.Boost && input.Move.sqrMagnitude > 0.01f && suitEnergy > 5f;
+            if(input.Crouch)
+            {
+                if(!crouched)crouched=true;
+                else
+                {
+                    Vector3 top=transform.TransformPoint(standingCenter+Vector3.up*(standingHeight*.5f-Controller.radius));
+                    if(!Physics.CheckSphere(top,Controller.radius*.95f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))crouched=false;
+                }
+            }
+            float height=crouched?standingHeight*.65f:standingHeight;
+            Controller.height=height;
+            Controller.center=standingCenter-Vector3.up*((standingHeight-height)*.5f);
+            playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest-Vector3.up*(standingHeight-height),1f-Mathf.Exp(-12f*Time.deltaTime));
+            bool sprinting = !crouched&&!input.Aim&&input.Boost && input.Move.sqrMagnitude > 0.01f && suitEnergy > 5f;
             suitEnergy = Mathf.Clamp(suitEnergy + (sprinting ? -18f : 12f) * Time.deltaTime, 0f, 100f);
             Vector3 movement = transform.right * input.Move.x + transform.forward * input.Move.y;
             float activeGravity = DynamicWeatherAndZones.GetZone(transform.position) == 1 ? gravity * 0.45f : gravity;
             if (Controller.isGrounded)
             {
                 if (verticalSpeed < 0f) verticalSpeed = -2f;
-                if (input.Jump) verticalSpeed = jumpForce;
+                if (input.Jump&&!crouched) verticalSpeed = jumpForce;
             }
             verticalSpeed += activeGravity * Time.deltaTime;
-            Controller.Move((movement * (sprinting ? sprintSpeed : walkSpeed) + Vector3.up * verticalSpeed) * Time.deltaTime);
+            Controller.Move((movement * (sprinting ? sprintSpeed : walkSpeed*(crouched?.48f:input.Aim?.65f:1f)) + Vector3.up * verticalSpeed) * Time.deltaTime);
             if (transform.position.y < -15f) TakeDamage(currentHealth);
         }
 
