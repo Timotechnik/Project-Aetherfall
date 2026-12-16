@@ -441,22 +441,35 @@ namespace Aetherfall.Campaign
             return new ReliefTile { Mesh = mesh, Materials = materials.ToArray() };
         }
 
+        // Periodic noise avoids visible seams where the ground texture repeats.
+        private static float GroundNoise(float u,float v,float frequency,float seed)
+        {
+            float x=u*frequency,y=v*frequency;
+            float a=Mathf.Lerp(Mathf.PerlinNoise(seed+x,seed+y),Mathf.PerlinNoise(seed+x-frequency,seed+y),u);
+            float b=Mathf.Lerp(Mathf.PerlinNoise(seed+x,seed+y-frequency),Mathf.PerlinNoise(seed+x-frequency,seed+y-frequency),u);
+            return Mathf.Lerp(a,b,v);
+        }
+
         private static Texture2D GroundTexture(int region)
         {
-            const int size=128;
-            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Bodentextur Region "+(region+1),wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Bilinear};
+            int size=WorldRenderRange.LegacyMode?128:256;
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Bodentextur Region "+(region+1),wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=WorldRenderRange.LegacyMode?1:4};
             Color[] baseColors={new Color(.23f,.29f,.28f),new Color(.30f,.23f,.38f),new Color(.31f,.26f,.21f),new Color(.35f,.40f,.38f),new Color(.20f,.19f,.24f)};
             var data=new Color[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
-                float grain=Mathf.PerlinNoise(x*.17f+region*13,y*.17f+region*9);
-                float broad=Mathf.PerlinNoise(x*.043f+region*8,y*.043f+region*11);
-                Color c=baseColors[region]*(.75f+grain*.32f+broad*.25f);
-                if(region==0 && Mathf.Abs(Mathf.Sin(y*.21f+broad*4))<.13f)c=Color.Lerp(c,new Color(.42f,.43f,.35f),.27f); // salt / silt lines
-                if(region==1 && Mathf.Abs(Mathf.Sin(x*.16f+y*.13f+broad*4))<.09f)c=Color.Lerp(c,new Color(.66f,.45f,.82f),.37f); // mineral veins
-                if(region==2 && grain>.74f)c=Color.Lerp(c,new Color(.46f,.28f,.16f),.45f); // rust / slag
-                if(region==3 && broad>.61f)c=Color.Lerp(c,new Color(.25f,.39f,.27f),.35f); // moss in windbreaks
-                if(region==4 && Mathf.Abs(Mathf.Sin(x*.22f-y*.18f+grain))<.08f)c=Color.Lerp(c,new Color(.41f,.34f,.45f),.25f); // fractured dark aggregate
+                float u=(float)x/size,v=(float)y/size,seed=17f+region*31f;
+                float grain=GroundNoise(u,v,32f,seed);
+                float broad=GroundNoise(u,v,4f,seed+7f);
+                float detail=GroundNoise(u,v,76f,seed+19f);
+                float medium=GroundNoise(u,v,12f,seed+41f);
+                Color c=baseColors[region]*(.62f+grain*.25f+broad*.34f+detail*.18f+medium*.17f);
+                float tau=2f*Mathf.PI;
+                if(region==0 && Mathf.Abs(Mathf.Sin(tau*(v*5f+broad*.8f)))<.16f)c=Color.Lerp(c,new Color(.42f,.43f,.35f),.32f);
+                if(region==1 && Mathf.Abs(Mathf.Sin(tau*(u*3f+v*2f+broad*.8f)))<.12f)c=Color.Lerp(c,new Color(.66f,.45f,.82f),.42f);
+                if(region==2 && grain>.68f)c=Color.Lerp(c,new Color(.46f,.28f,.16f),.45f);
+                if(region==3 && broad>.56f)c=Color.Lerp(c,new Color(.25f,.39f,.27f),Mathf.Clamp01((broad-.56f)*3f));
+                if(region==4 && Mathf.Abs(Mathf.Sin(tau*(u*4f-v*3f+medium*.6f)))<.10f)c=Color.Lerp(c,new Color(.41f,.34f,.45f),.30f);
                 c.a=1;data[y*size+x]=c;
             }
             tex.SetPixels(data);tex.Apply(true,true);return tex;
