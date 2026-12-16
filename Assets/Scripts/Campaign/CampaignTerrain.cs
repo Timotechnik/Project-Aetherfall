@@ -52,8 +52,18 @@ namespace Aetherfall.Campaign
                 }
                 AddRegionalDetails(root.transform, site, color, profile.IsOutpost);
                 AddFunctionalDetails(root.transform, site, profile.Style, color, profile.IsOutpost);
+                AddNightMarker(root.transform,site,color);
                 WorldRenderRange.Instance?.Register(root.transform);
             }
+        }
+
+        private static void AddNightMarker(Transform parent,CampaignSite site,Color tint)
+        {
+            // Bright passive marker, no additional realtime light or shadow pass.
+            var marker=WorldGenerator.Primitive(PrimitiveType.Cube,"Leuchtmarke",
+                site.Position+new Vector3(-16f,2.55f,13f),new Vector3(.38f,.25f,.38f),tint*1.6f);
+            marker.transform.SetParent(parent,true);
+            marker.GetComponent<Collider>().enabled=false;
         }
 
         private static void AddRegionalDetails(Transform parent, CampaignSite site, Color tint, bool outpost)
