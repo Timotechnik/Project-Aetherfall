@@ -130,7 +130,7 @@ namespace Aetherfall.Campaign
                     for(float distance=12f;distance<d.magnitude-12f;distance+=24f)
                     {
                         Vector3 point=a+d.normalized*distance;
-                        point.y=.552f;
+                        point.y=road.transform.position.y+road.transform.localScale.y*.5f+.009f;
                         var marking=WorldGenerator.Primitive(PrimitiveType.Cube,"Fahrbahnmarkierung",point,
                             new Vector3(.16f,.012f,Mathf.Min(7f,distance)),new Color(.58f,.57f,.44f));
                         marking.transform.rotation=road.transform.rotation;
@@ -200,6 +200,8 @@ namespace Aetherfall.Campaign
                         var obj=WorldGenerator.Primitive(shape,name,hit.point+offset,scale,color);
                         obj.GetComponent<Collider>().enabled=false;
                         obj.transform.SetParent(root,true);
+                        if(name=="Grashalm"||name=="Bodengebüsch")
+                            obj.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                         WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),surface);
                     }
@@ -215,13 +217,13 @@ namespace Aetherfall.Campaign
                             float angle=branch*2.399963f+i;
                             float level=(float)branch/branches;
                             Vector3 direction=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                            float spread=size*(coastal?.65f:.85f)*(1f-level*.55f);
+                            float spread=size*(coastal ? .65f : .85f)*(1f-level*.55f);
                             Vector3 start=Vector3.up*size*(.85f+level*.85f);
                             Vector3 end=start+direction*spread+Vector3.up*size*.48f;
                             Vector3 axis=end-start;
                             Part(PrimitiveType.Cylinder,"Ast",(start+end)*.5f,new Vector3(.12f,axis.magnitude*.5f,.12f),bark,WorldVisuals.Surface.Wood);
                             root.GetChild(root.childCount-1).rotation=Quaternion.FromToRotation(Vector3.up,axis);
-                            Part(PrimitiveType.Sphere,"Laubgruppe",end,new Vector3(spread*1.35f,size*(coastal?.48f:.72f),spread*1.15f),foliage*(.85f+level*.15f),WorldVisuals.Surface.Soil);
+                            Part(PrimitiveType.Sphere,"Laubgruppe",end,new Vector3(spread*1.35f,size*(coastal ? .48f : .72f),spread*1.15f),foliage*(.85f+level*.15f),WorldVisuals.Surface.Soil);
                         }
                         Part(PrimitiveType.Sphere,"Gipfellaub",Vector3.up*size*2.1f,new Vector3(size*.85f,size*.75f,size*.8f),foliage,WorldVisuals.Surface.Soil);
                     }
@@ -312,7 +314,9 @@ namespace Aetherfall.Campaign
             foreach(var place in Places)
             {
                 float dx=x-place.Site.Position.x,dz=z-place.Site.Position.z;
-                float delta=Mathf.Sqrt(dx*dx+dz*dz)-distance;
+                float squared=dx*dx+dz*dz;
+                if(squared>=(distance+120f)*(distance+120f))continue;
+                float delta=Mathf.Sqrt(squared)-distance;
                 float weight=1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(delta/120f));
                 weightedHeight+=ReliefHeights[place.Site.Chapter-1]*weight;
                 totalWeight+=weight;
