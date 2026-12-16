@@ -37,6 +37,8 @@ namespace Aetherfall.Player
         private Vector3 magazineRest,barrelScale,guardScale;
         private int displayedWeapon=-1;
         private Light muzzleFlash;
+        private ParticleSystem muzzleParticles;
+        private float visualShotTime=float.NegativeInfinity;
         private Transform muzzle;
 
         private void Awake()
@@ -80,6 +82,19 @@ namespace Aetherfall.Player
                     muzzleFlash.range=2.2f;
                     muzzleFlash.shadows=LightShadows.None;
                     muzzleFlash.enabled=false;
+                    muzzleParticles=flash.AddComponent<ParticleSystem>();
+                    muzzleParticles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                    var main=muzzleParticles.main;
+                    main.loop=false;main.playOnAwake=false;main.startLifetime=.07f;main.startSpeed=1.5f;main.startSize=.065f;main.startColor=new Color(1f,.65f,.2f);main.maxParticles=24;
+                    var emission=muzzleParticles.emission;emission.enabled=false;
+                    var shape=muzzleParticles.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=18f;shape.radius=.015f;
+                    var shader=Shader.Find("Particles/Standard Unlit");
+                    if(shader)
+                    {
+                        var renderer=muzzleParticles.GetComponent<ParticleSystemRenderer>();
+                        renderer.sharedMaterial=new Material(shader);
+                        renderer.sharedMaterial.name="Muzzle particles";
+                    }
                 }
                 if(magazine)magazineRest=magazine.localPosition;
                 if(barrel)barrelScale=barrel.localScale;
@@ -166,6 +181,11 @@ namespace Aetherfall.Player
                     if(magazine)magazine.gameObject.SetActive(selected!=4);
                 }
                 float shotAge=Time.time-WeaponSystem.LastShotTime;
+                if(muzzleParticles&&WeaponSystem.LastShotTime!=visualShotTime&&shotAge>=0f&&shotAge<.1f)
+                {
+                    visualShotTime=WeaponSystem.LastShotTime;
+                    muzzleParticles.Emit(8);
+                }
                 if(muzzleFlash)
                 {
                     muzzleFlash.enabled=shotAge>=0f&&shotAge<.055f;
