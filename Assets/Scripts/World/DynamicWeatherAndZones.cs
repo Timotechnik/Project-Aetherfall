@@ -25,6 +25,8 @@ namespace Aetherfall.World
         private int currentZone = -1;
         private float nextZoneCheck;
         private float intensity=1f;
+        private float originalShadowStrength;
+        private LightShadows originalShadows;
         private const float DaySeconds=1440f;
         public static float WorldHour => GameManager.Instance ? Mathf.Repeat(8f+GameManager.Instance.CurrentSave.playTimeSeconds/DaySeconds*24f,24f):8f;
         public static string Clock => $"{Mathf.FloorToInt(WorldHour):00}:{Mathf.FloorToInt((WorldHour%1)*60):00}";
@@ -70,7 +72,7 @@ namespace Aetherfall.World
         private void Start()
         {
             sun = FindObjectsOfType<Light>().FirstOrDefault(light=>light.type==LightType.Directional);
-            if(sun)intensity=sun.intensity;
+            if(sun){intensity=sun.intensity;originalShadowStrength=sun.shadowStrength;originalShadows=sun.shadows;}
             RenderSettings.fog=true;
             CreateWeatherParticles();
             if (Camera.main) ProceduralAssetFactory.BuildViewmodelWeapon(Camera.main.transform);
@@ -114,11 +116,14 @@ namespace Aetherfall.World
                 Color color=Color.Lerp(Weather[currentZone].Fog,Color.white,.45f);
                 color.a=.65f;main.startColor=color;
                 var velocity=weatherParticles.velocityOverLifetime;
-                velocity.x=currentZone==3?4f:2f;
-                velocity.y=currentZone==0?-.8f:currentZone==2?.2f:-.15f;
+                float[] wind={3.5f,.8f,2.4f,5.5f,1.1f};
+                float[] vertical={-1.1f,.08f,.35f,-.5f,-.08f};
+                velocity.x=wind[currentZone];
+                velocity.y=vertical[currentZone];
+                main.startSize=currentZone==1||currentZone==4?new ParticleSystem.MinMaxCurve(.07f,.18f):new ParticleSystem.MinMaxCurve(.025f,.09f);
             }
             var emission=weatherParticles.emission;
-            emission.rateOverTime=Mathf.Clamp01((storm-.24f)/.76f)*28f;
+            emission.rateOverTime=Mathf.Clamp01((storm-.24f)/.76f)*(WorldRenderRange.LegacyMode?12f:28f);
         }
 
         private void OnDestroy()
@@ -155,7 +160,11 @@ namespace Aetherfall.World
             {
                 sun.color=Color.Lerp(sun.color,Color.Lerp(new Color(.42f,.53f,.78f),weather.Sun,daylight),speed);
                 sun.intensity=Mathf.Lerp(sun.intensity,intensity*(.16f+.84f*daylight)*(1-storm*.28f),speed);
-                sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(12f,62f,daylight),Mathf.Repeat(hour/24f*360f+35f,360f),0);
+                float solarElevation=Mathf.Sin((hour-6f)*Mathf.PI/12f);
+                sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(8f,68f,Mathf.Clamp01(solarElevation)),Mathf.Repeat(hour/24f*360f+35f,360f),0);
+                sun.shadowStrength=Mathf.Lerp(sun.shadowStrength,originalShadowStrength*(.35f+.65f*daylight)*(1f-storm*.55f),speed);
+                sun.shadows=originalShadows;
+                sun.color=Color.Lerp(sun.color,new Color(1f,.68f,.42f),dusk*daylight*.22f*speed);
             }
         }
     }
