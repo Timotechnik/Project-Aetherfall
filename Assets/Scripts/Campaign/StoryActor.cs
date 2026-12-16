@@ -43,6 +43,20 @@ namespace Aetherfall.Campaign
             var mouth=Add(root,PrimitiveType.Sphere,"Mund",new Vector3(0,1.13f,-.169f),new Vector3(.095f,.014f,.019f),new Color(.19f,.065f,.052f));
             if(name!="Imani"&&name!="Vex"&&name!="Yara")
                 Add(root,PrimitiveType.Sphere,"Haar",new Vector3(0,1.34f,.025f),new Vector3(.37f,.19f,.35f),Color.Lerp(new Color(.09f,.065f,.045f),new Color(.42f,.29f,.16f),(identity%17)/16f));
+            // Stable individual facial proportions and clothing details.
+            Color hair=Color.Lerp(new Color(.09f,.065f,.045f),new Color(.42f,.29f,.16f),(identity%17)/16f);
+            float noseWidth=.055f+(identity%9)*.004f;
+            Add(root,PrimitiveType.Sphere,"Nase",new Vector3(0,1.205f,-.176f),new Vector3(noseWidth,.075f,.065f),skin);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Add(root,PrimitiveType.Sphere,"Ohr",new Vector3(side*.174f,1.205f,.005f),new Vector3(.055f,.095f,.07f),skin);
+                var brow=Add(root,PrimitiveType.Cube,"Augenbraue",new Vector3(side*.073f,1.285f,-.157f),new Vector3(.067f,.012f,.018f),hair);
+                brow.localRotation=Quaternion.Euler(0,0,side*((int)(identity%13)-6));
+                Add(root,PrimitiveType.Cube,"Stiefelsohle",new Vector3(side*.19f,-.70f,-.025f),new Vector3(.20f,.065f,.27f),boots*.75f);
+                Add(root,PrimitiveType.Cube,"Gürteltasche",new Vector3(side*.29f,.17f,.035f),new Vector3(.13f,.19f,.22f),trim);
+            }
+            Add(root,PrimitiveType.Cylinder,"Kragen",new Vector3(0,.99f,0),new Vector3(.32f,.065f,.31f),trim);
+            Add(root,PrimitiveType.Cube,"Gurtschnalle",new Vector3(0,.2f,-.266f),new Vector3(.11f,.085f,.035f),new Color(.52f,.49f,.39f));
             var left=Arm(root,-1,clothing,skin);
             var right=Arm(root,1,clothing,skin);
             root.gameObject.AddComponent<StoryActorPerformance>().Initialize(mouth,left,right);
