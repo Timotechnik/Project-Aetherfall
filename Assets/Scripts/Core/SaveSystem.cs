@@ -77,7 +77,7 @@ namespace Aetherfall.Core
     public static class SaveSystem
     {
         private static string SavePath => Path.Combine(Application.persistentDataPath, "aetherfall_save.json");
-        public static bool HasSave => File.Exists(SavePath) || File.Exists(SavePath + ".bak");
+        public static bool HasSave => File.Exists(SavePath) || File.Exists(SavePath + ".bak") || File.Exists(SavePath + ".tmp");
 
         public static void Save(SaveData data)
         {
@@ -89,10 +89,10 @@ namespace Aetherfall.Core
                 File.WriteAllText(temp, JsonUtility.ToJson(data, true));
                 if (File.Exists(path))
                 {
-                    try { File.Replace(temp, path, path + ".bak"); }
+                    try { File.Replace(temp, path, Read(path)!=null ? path + ".bak" : null); }
                     catch (System.PlatformNotSupportedException)
                     {
-                        File.Copy(path, path + ".bak", true);
+                        if(Read(path)!=null)File.Copy(path, path + ".bak", true);
                         File.Delete(path);
                         File.Move(temp, path);
                     }
@@ -105,14 +105,16 @@ namespace Aetherfall.Core
             }
         }
 
-        public static SaveData Load() => Read(SavePath) ?? Read(SavePath + ".bak") ?? new SaveData();
+        public static SaveData Load() => Read(SavePath) ?? Read(SavePath + ".tmp") ?? Read(SavePath + ".bak") ?? new SaveData();
 
         private static SaveData Read(string path)
         {
             try
             {
                 if (!File.Exists(path)) return null;
-                var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+                string json=File.ReadAllText(path);
+                if(string.IsNullOrWhiteSpace(json)||!json.TrimStart().StartsWith("{")||!json.TrimEnd().EndsWith("}"))return null;
+                var data = JsonUtility.FromJson<SaveData>(json);
                 if (data == null) return null;
                 data.missionProgress ??= new List<MissionProgress>();
                 data.worldLifeEvents ??= new List<WorldLifeEventProgress>();
