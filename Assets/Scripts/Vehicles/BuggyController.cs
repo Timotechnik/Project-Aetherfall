@@ -24,6 +24,11 @@ namespace Aetherfall.Vehicles
         private Quaternion steeringRest;
         private float wheelSpin,visualSteer;
         private Light headlight;
+        private ParticleSystem dust;
+        private Material dustMaterial;
+        private readonly System.Collections.Generic.List<Renderer> brakeLamps=new System.Collections.Generic.List<Renderer>();
+        private MaterialPropertyBlock lampProperties;
+        private float dustBudget;
         private Vector3 seatOffset = new Vector3(0f, 0.75f, 0.25f);
 
         private void Awake()
@@ -66,6 +71,20 @@ namespace Aetherfall.Vehicles
                 }
                 wheelVisuals.Add(pivot);wheelRest.Add(pivot.localRotation);frontWheel.Add(child.localPosition.z>0f);
             }
+            foreach(var child in children)
+                if(child.name=="Rücklicht"&&child.GetComponent<Renderer>())brakeLamps.Add(child.GetComponent<Renderer>());
+            lampProperties=new MaterialPropertyBlock();
+            var dustShader=Shader.Find("Particles/Standard Unlit");
+            if(dustShader)
+            {
+                var obj=new GameObject("Wheel dust");obj.transform.SetParent(transform,false);
+                dust=obj.AddComponent<ParticleSystem>();dust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main=dust.main;main.loop=false;main.playOnAwake=false;main.simulationSpace=ParticleSystemSimulationSpace.World;
+                main.startLifetime=.65f;main.startSize=.32f;main.maxParticles=64;main.startColor=new Color(.55f,.48f,.37f,.55f);
+                var emission=dust.emission;emission.enabled=false;
+                var shape=dust.shape;shape.enabled=false;
+                dustMaterial=new Material(dustShader);dust.GetComponent<ParticleSystemRenderer>().sharedMaterial=dustMaterial;
+            }
             steeringWheel=transform.Find("Lenkrad");
             if(steeringWheel)steeringRest=steeringWheel.localRotation;
             var lamp=new GameObject("Driving headlight");lamp.transform.SetParent(transform,false);
@@ -99,6 +118,30 @@ namespace Aetherfall.Vehicles
                 wheelVisuals[i].localRotation=Quaternion.Euler(0,frontWheel[i]?visualSteer:0f,0)*wheelRest[i]*Quaternion.Euler(wheelSpin,0,0);
             if(steeringWheel)steeringWheel.localRotation=steeringRest*Quaternion.Euler(0,visualSteer*2f,0);
             if(headlight)headlight.enabled=driver&&driver.currentHealth>0f;
+            float throttle=driver&&input?(input.ControllerConnected?input.Accelerate-input.Brake:input.Move.y):0f;
+            bool braking=driver&&input&&(input.Handbrake||throttle*speed<-.5f);
+            foreach(var lamp in brakeLamps)
+            {
+                lamp.GetPropertyBlock(lampProperties);
+                lampProperties.SetColor("_Color",braking?new Color(1f,.28f,.12f):new Color(.75f,.08f,.06f));
+                lamp.SetPropertyBlock(lampProperties);
+            }
+            if(dust&&driver&&Mathf.Abs(speed)>2f&&Time.deltaTime>0f)
+            {
+                dustBudget+=Time.deltaTime*Mathf.Min(20f,Mathf.Abs(speed)*1.5f);
+                if(dustBudget>=1f)
+                {
+                    int count=Mathf.Min(4,Mathf.FloorToInt(dustBudget));dustBudget-=count;
+                    for(int i=0;i<count;i++)
+                    {
+                        Vector3 origin=transform.TransformPoint(new Vector3(i%2==0?-1.2f:1.2f,.1f,-1.4f));
+                        if(!Physics.Raycast(origin,Vector3.down,out var ground,1.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||ground.rigidbody==body)continue;
+                        var p=new ParticleSystem.EmitParams();p.position=ground.point+Vector3.up*.08f;
+                        p.velocity=-transform.forward*Mathf.Sign(speed)*1.2f+Vector3.up*.7f;dust.Emit(p,1);
+                    }
+                }
+            }
+            else dustBudget=0f;
             if (!driver) return;
             float yaw=transform.eulerAngles.y;
             driver.transform.Rotate(0,Mathf.DeltaAngle(lastVehicleYaw,yaw),0,Space.World);
@@ -175,6 +218,11 @@ namespace Aetherfall.Vehicles
             driver.IsInVehicle = false;
             driver = null;
             GameManager.Instance.SaveProgress();
+        }
+
+        private void OnDestroy()
+        {
+            if(dustMaterial)Destroy(dustMaterial);
         }
 
         private void UseMagnetWinch()
