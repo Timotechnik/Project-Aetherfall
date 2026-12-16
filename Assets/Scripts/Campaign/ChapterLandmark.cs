@@ -44,6 +44,7 @@ namespace Aetherfall.Campaign
         private bool wantsWaterLow;
         private bool passedGate;
         private bool transporting;
+        private bool recalling;
         private bool hazard;
         private float hazardStart;
         private float lastDamage;
@@ -96,6 +97,7 @@ namespace Aetherfall.Campaign
             wantsWaterLow = finished;
             passedGate = finished;
             transporting = false;
+            recalling = false;
             hazard = false;
             lastDamage = float.NegativeInfinity;
             if (gate) gate.transform.position = gateClosed + Vector3.up * (finished ? 7f : 0f);
@@ -146,7 +148,18 @@ namespace Aetherfall.Campaign
                     done = !transporting && !player.IsInVehicle &&
                         Vector3.Distance(position, deckEnd + Vector3.up) < 6f;
                     if (!transporting && !done)
-                        Prompt = $"{index + 1}/{route.Count} · Zielplattform zu Fuß erreichen.";
+                    {
+                        bool atDeparture = !player.IsInVehicle &&
+                            Vector3.Distance(position, deckStart + Vector3.up) < 4f;
+                        Prompt = atDeparture
+                            ? $"{index + 1}/{route.Count} · Aktion: Plattform zurückrufen."
+                            : $"{index + 1}/{route.Count} · Ziel erreichen oder zur Abfahrt zurückkehren.";
+                        if (atDeparture && input.Interact)
+                        {
+                            recalling = true;
+                            transporting = true;
+                        }
+                    }
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -168,9 +181,15 @@ namespace Aetherfall.Campaign
 
             Vector3 previous = deck.transform.position;
             bool rider = !player.IsInVehicle && OnDeck(player.transform.position);
-            deck.transform.position = Vector3.MoveTowards(previous, deckEnd, Time.deltaTime * (deckEnd.y > deckStart.y ? 1.65f : 7f));
+            Vector3 destination = recalling ? deckStart : deckEnd;
+            deck.transform.position = Vector3.MoveTowards(previous, destination, Time.deltaTime * (deckEnd.y > deckStart.y ? 1.65f : 7f));
             if (rider) player.transform.position += deck.transform.position - previous;
-            transporting = deck.transform.position != deckEnd;
+            transporting = deck.transform.position != destination;
+            if (recalling && !transporting)
+            {
+                recalling = false;
+                index--; // Return to the preceding Board step.
+            }
         }
 
         private bool OnDeck(Vector3 position)
