@@ -17,6 +17,8 @@ namespace Aetherfall.World
         internal static WorldRenderRange Instance { get; private set; }
         private readonly List<Group> groups = new List<Group>();
         private float nextCheck;
+        internal static bool LegacyMode => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-aetherfall-legacy")>=0;
+        internal static float DetailRadius => LegacyMode?280f:400f;
         internal int RegisteredGroups => groups.Count;
         internal int VisibleGroups { get; private set; }
 
@@ -42,7 +44,7 @@ namespace Aetherfall.World
             if (!player || !player.playerCamera || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + 0.24f;
             Vector3 eye = player.playerCamera.transform.position;
-            float radius = Application.isMobilePlatform ? 670f : 1050f;
+            float radius = LegacyMode ? 420f : Application.isMobilePlatform ? 670f : 1050f;
             VisibleGroups = 0;
             foreach (Group group in groups)
             {
