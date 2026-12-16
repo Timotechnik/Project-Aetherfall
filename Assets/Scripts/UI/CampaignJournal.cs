@@ -1,6 +1,7 @@
 using System.Linq;
 using Aetherfall.Campaign;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -12,6 +13,28 @@ namespace Aetherfall.UI
         private string selectedId;
         private Vector2 listScroll;
         private Vector2 detailScroll;
+
+        internal void ReadController(Gamepad pad)
+        {
+            var campaign=CampaignDirector.Instance;
+            if(!campaign)return;
+            if(!initialized){chapter=campaign.TrackedMission?.Chapter??5;selectedId=campaign.TrackedMission?.Id;showSide=campaign.TrackedMission!=null&&!campaign.TrackedMission.IsMain;initialized=true;}
+            int next=chapter;
+            if(pad.dpad.left.wasPressedThisFrame)next=(chapter+3)%5+1;
+            if(pad.dpad.right.wasPressedThisFrame)next=chapter%5+1;
+            if(next!=chapter){chapter=next;ResetSelection();}
+            if(pad.buttonWest.wasPressedThisFrame){showSide=!showSide;ResetSelection();}
+            var missions=campaign.Catalog.Missions.Where(m=>m.Chapter==chapter&&m.IsMain!=showSide).ToArray();
+            if(missions.Length==0)return;
+            int index=System.Array.FindIndex(missions,m=>m.Id==selectedId);
+            if(index<0)index=0;
+            else if(pad.dpad.down.wasPressedThisFrame)index=(index+1)%missions.Length;
+            else if(pad.dpad.up.wasPressedThisFrame)index=(index+missions.Length-1)%missions.Length;
+            if(selectedId!=missions[index].Id){selectedId=missions[index].Id;detailScroll=Vector2.zero;listScroll.y=Mathf.Max(0,index*32-96);}
+            detailScroll.y=Mathf.Max(0,detailScroll.y-pad.rightStick.ReadValue().y*220f*Time.unscaledDeltaTime);
+            if(pad.buttonSouth.wasPressedThisFrame&&campaign.IsAvailable(missions[index]))campaign.Select(missions[index]);
+            if(pad.buttonNorth.wasPressedThisFrame){var main=campaign.CurrentMain();if(main!=null)campaign.Select(main);}
+        }
 
         internal void Draw(float x, float y)
         {
