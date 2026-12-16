@@ -12,6 +12,7 @@ namespace Aetherfall.World
             internal Bounds Bounds;
             internal MeshRenderer[] Renderers;
             internal bool Visible;
+            internal float Radius;
         }
 
         internal static WorldRenderRange Instance { get; private set; }
@@ -29,13 +30,13 @@ namespace Aetherfall.World
             if (Instance == this) Instance = null;
         }
 
-        internal void Register(Transform root)
+        internal void Register(Transform root, float radius = 0f)
         {
             MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>();
             if (renderers.Length == 0) return;
             Bounds bounds = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-            groups.Add(new Group { Root = root, Bounds = bounds, Renderers = renderers, Visible = true });
+            groups.Add(new Group { Root = root, Bounds = bounds, Renderers = renderers, Visible = true, Radius = radius });
         }
 
         private void LateUpdate()
@@ -49,7 +50,8 @@ namespace Aetherfall.World
             foreach (Group group in groups)
             {
                 if (!group.Root) continue;
-                float limit = group.Visible ? radius + 65f : radius;
+                float groupRadius=group.Radius>0f?Mathf.Min(radius,group.Radius):radius;
+                float limit = group.Visible ? groupRadius + 65f : groupRadius;
                 bool visible = group.Bounds.SqrDistance(eye) <= limit * limit;
                 if (visible != group.Visible)
                 {
