@@ -30,7 +30,9 @@ namespace Aetherfall.Core
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance != this) return;
+            SceneManager.sceneLoaded -= OnWorldReloaded;
+            Instance = null;
             Time.timeScale = 1f;
         }
 
@@ -81,7 +83,7 @@ namespace Aetherfall.Core
 
         public void RegisterVaultOpened(int id)
         {
-            if (CurrentSave.openedVaultIds.Contains(id)) return;
+            if (id<0||id>=3||CurrentSave.openedVaultIds.Contains(id)) return;
             CurrentSave.openedVaultIds.Add(id);
             CurrentSave.vaultsOpened = CurrentSave.openedVaultIds.Count;
             CurrentSave.weaponUpgradeLevel++;
@@ -93,7 +95,7 @@ namespace Aetherfall.Core
 
         public void OnPlayerDeath()
         {
-            if (reloadInProgress) return;
+            if (reloadInProgress||!HasStarted) return;
             CurrentSave.deathsCount++;
             CurrentSave.playerHealth = 100f + 25f * CurrentSave.suitUpgrades;
             SaveSystem.Save(CurrentSave);
@@ -113,10 +115,12 @@ namespace Aetherfall.Core
         {
             SceneManager.sceneLoaded -= OnWorldReloaded;
             reloadInProgress = false;
+            nextAutosave=Time.unscaledTime+60f;
         }
 
         public void SaveProgress()
         {
+            if(!HasStarted||reloadInProgress)return;
             var player = PlayerController.Instance;
             if (player && player.currentHealth > 0f)
             {
@@ -139,6 +143,11 @@ namespace Aetherfall.Core
             if(p.y<.5f||p.x<WorldAtlas.MinX||p.x>WorldAtlas.MaxX||p.z<WorldAtlas.MinZ||p.z>WorldAtlas.MaxZ)return false;
             if(!Physics.Raycast(p+Vector3.up*.2f,Vector3.down,out var hit,2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
             return hit.normal.y>=.7f && hit.rigidbody==null;
+        }
+
+        private void OnApplicationQuit()
+        {
+            if(HasStarted&&!reloadInProgress)SaveProgress();
         }
 
         private void OnApplicationPause(bool paused)
