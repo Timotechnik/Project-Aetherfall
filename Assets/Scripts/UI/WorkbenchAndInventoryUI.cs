@@ -112,10 +112,26 @@ namespace Aetherfall.UI
             GUI.enabled = enabled && state.upgradeCores > 0;
             if (GUI.Button(new Rect(x + 25, y + 236, 450, 41), $"Kinetik-Kondensator · +35 % Wurfkraft · Stufe {state.gloveUpgrades}")) BuyUpgrade(game,2);
             GUI.enabled = enabled;
+            InterfaceSurface.Panel(new Rect(x+490,y+134,205,143),"AUSRÜSTUNG");
+            var player=PlayerController.Instance;
+            var weapon=player?player.GetComponent<WeaponSystem>():null;
+            var style=InterfaceSurface.Text(14);
+            GUI.Label(new Rect(x+502,y+162,181,40),weapon?weapon.currentWeapon.ToString():"Keine Waffe aktiv",style);
+            if(weapon)
+            {
+                int index=(int)weapon.currentWeapon;
+                if(index>=0&&index<weapon.currentAmmo.Length&&index<weapon.reserveAmmo.Length)
+                    GUI.Label(new Rect(x+502,y+204,181,24),$"Munition {weapon.currentAmmo[index]}/{weapon.reserveAmmo[index]}",style);
+            }
+            GUI.Label(new Rect(x+502,y+234,181,24),$"Kerne: {state.upgradeCores}",style);
+            InterfaceSurface.Panel(new Rect(x+25,y+292,670,106),"RESSOURCEN UND BEDIENUNG");
+            GUI.Label(new Rect(x+37,y+320,646,24),$"Versorgungsmarken: {state.supplyTokens} · Anzugstufe: {state.suitUpgrades} · Kinetikstufe: {state.gloveUpgrades}",style);
+            GUI.Label(new Rect(x+37,y+350,646,40),Gamepad.current!=null?"Steuerkreuz: Upgrade wählen · Kreuz: kaufen · L1/R1: Register":"Upgrade auswählen, um einen verfügbaren Kern einzusetzen.",style);
         }
 
         private static void BuyUpgrade(GameManager game,int choice)
         {
+            if(!game)return;
             var state=game.CurrentSave;
             if(state.upgradeCores<=0)return;
             if(choice==0)state.plasmaUpgrades++;
