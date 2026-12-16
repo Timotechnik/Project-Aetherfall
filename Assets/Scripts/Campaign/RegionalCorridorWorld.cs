@@ -78,6 +78,7 @@ namespace Aetherfall.Campaign
                 if(!Physics.Raycast(new Vector3(p.x,70,p.z),Vector3.down,out RaycastHit hit,75,~0,QueryTriggerInteraction.Ignore))return;
                 p.y=hit.point.y+y;
                 var item=WorldGenerator.Primitive(shape,name,p,new Vector3(w,h,depth),color);
+                if(name=="Resonanzader")item.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                 item.transform.rotation=root.transform.rotation*Quaternion.Euler(0,0,roll);
                 item.transform.SetParent(root.transform,true);
                 item.GetComponent<Collider>().enabled=false;
