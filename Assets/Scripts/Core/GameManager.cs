@@ -120,7 +120,7 @@ namespace Aetherfall.Core
             var player = PlayerController.Instance;
             if (player && player.currentHealth > 0f)
             {
-                if (!player.IsInVehicle && player.transform.position.y >= 0.5f)
+                if (IsSafeCheckpoint(player))
                     CurrentSave.playerPosition = player.transform.position;
                 CurrentSave.playerHealth = player.currentHealth;
             }
@@ -132,9 +132,18 @@ namespace Aetherfall.Core
             SaveSystem.Save(CurrentSave);
         }
 
+        private static bool IsSafeCheckpoint(PlayerController player)
+        {
+            if(!player||player.IsInVehicle||!player.Controller.enabled||!player.Controller.isGrounded)return false;
+            Vector3 p=player.transform.position;
+            if(p.y<.5f||p.x<WorldAtlas.MinX||p.x>WorldAtlas.MaxX||p.z<WorldAtlas.MinZ||p.z>WorldAtlas.MaxZ)return false;
+            if(!Physics.Raycast(p+Vector3.up*.2f,Vector3.down,out var hit,2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
+            return hit.normal.y>=.7f && hit.rigidbody==null;
+        }
+
         private void OnApplicationPause(bool paused)
         {
-            if(paused&&HasStarted&&!reloadInProgress&&Time.timeScale>0f)SaveProgress();
+            if(paused&&HasStarted&&!reloadInProgress)SaveProgress();
         }
     }
 }
