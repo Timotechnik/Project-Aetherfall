@@ -56,7 +56,7 @@ namespace Aetherfall.AI
                 for(int i=0;i<damageRenderers.Length;i++)
                 {
                     damageRenderers[i].GetPropertyBlock(visualProperties);
-                    restingColors[i]=visualProperties.HasColor("_Color")?visualProperties.GetColor("_Color"):Color.white;
+                    restingColors[i]=visualProperties.HasColor(Shader.PropertyToID("_Color"))?visualProperties.GetColor("_Color"):Color.white;
                 }
                 previousPosition = transform.position;
             }
@@ -230,13 +230,40 @@ namespace Aetherfall.AI
             if (amount <= 0f || health <= 0f) return;
             lastDamage=Time.time;
             health -= amount;
-            if (health <= 0f) Destroy(gameObject);
+            if (health <= 0f)
+            {
+                foreach(var collider in GetComponentsInChildren<Collider>())collider.enabled=false;
+                // Keep the defeated visual separate from gameplay; no corpse collider or AI.
+                var corpse=new GameObject("Defeated enemy visual");
+                corpse.transform.SetPositionAndRotation(transform.position,transform.rotation);
+                corpse.transform.localScale=transform.lossyScale;
+                var parts=new System.Collections.Generic.List<Transform>();
+                foreach(Transform child in transform)parts.Add(child);
+                foreach(var part in parts)part.SetParent(corpse.transform,true);
+                corpse.AddComponent<EnemyDefeatVisual>();
+                Destroy(gameObject);
+            }
         }
 
         private void OnCollisionEnter(Collision collision)
         {
             if (collision.rigidbody && collision.relativeVelocity.magnitude > 12f)
                 TakeDamage(collision.relativeVelocity.magnitude * 3.5f);
+        }
+    }
+    internal sealed class EnemyDefeatVisual : MonoBehaviour
+    {
+        private float age;
+        private Vector3 origin;
+        private Quaternion initial;
+        private void Awake(){origin=transform.position;initial=transform.rotation;}
+        private void Update()
+        {
+            age+=Time.deltaTime;
+            float t=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(age/.55f));
+            transform.rotation=initial*Quaternion.Euler(82f*t,0,0);
+            transform.position=origin-Vector3.up*(.65f*t+Mathf.Clamp01((age-2f)/.8f)*.7f);
+            if(age>=2.8f)Destroy(gameObject);
         }
     }
 }
