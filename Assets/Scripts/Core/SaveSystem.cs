@@ -42,6 +42,7 @@ namespace Aetherfall.Core
     [System.Serializable]
     public class SaveData
     {
+        public int saveFormatVersion = 1;
         public int supplyTokens;
         public List<WorldLifeEventProgress> worldLifeEvents=new List<WorldLifeEventProgress>();
         public List<string> worldLifeCorePurchases=new List<string>();
@@ -77,10 +78,12 @@ namespace Aetherfall.Core
     public static class SaveSystem
     {
         private static string SavePath => Path.Combine(Application.persistentDataPath, "aetherfall_save.json");
-        public static bool HasSave => File.Exists(SavePath) || File.Exists(SavePath + ".bak") || File.Exists(SavePath + ".tmp");
+        public static bool HasSave => Read(SavePath)!=null || Read(SavePath + ".tmp")!=null || Read(SavePath + ".bak")!=null;
 
         public static void Save(SaveData data)
         {
+            if(data==null)return;
+            data.saveFormatVersion=1;
             string path = SavePath;
             string temp = path + ".tmp";
             try
@@ -114,8 +117,10 @@ namespace Aetherfall.Core
                 if (!File.Exists(path)) return null;
                 string json=File.ReadAllText(path);
                 if(string.IsNullOrWhiteSpace(json)||!json.TrimStart().StartsWith("{")||!json.TrimEnd().EndsWith("}"))return null;
+                // Older saves have no version marker but always contain these fields.
+                if(!json.Contains("\"playerPosition\"")||!json.Contains("\"playerHealth\"")||!json.Contains("\"missionProgress\""))return null;
                 var data = JsonUtility.FromJson<SaveData>(json);
-                if (data == null) return null;
+                if (data == null || data.saveFormatVersion>1) return null;
                 data.missionProgress ??= new List<MissionProgress>();
                 data.worldLifeEvents ??= new List<WorldLifeEventProgress>();
                 data.worldLifeEvents.RemoveAll(e=>e==null||string.IsNullOrEmpty(e.id));
@@ -135,10 +140,15 @@ namespace Aetherfall.Core
                 data.fieldworkProgress=new List<FieldworkProgress>(fieldRecords.Values);
                 foreach(var entry in data.fieldworkProgress)entry.stage=Mathf.Clamp(entry.stage,0,4);
                 data.settlementVisits ??= new List<string>();
+                data.settlementVisits.RemoveAll(string.IsNullOrWhiteSpace);
+                data.settlementVisits=new List<string>(new HashSet<string>(data.settlementVisits));
                 data.fieldArchiveIds ??= new List<string>();
                 data.environmentStoryIds ??= new List<string>();
                 data.environmentStoryIds.RemoveAll(string.IsNullOrWhiteSpace);
                 data.fieldArchiveIds.RemoveAll(string.IsNullOrWhiteSpace);
+                data.fieldArchiveIds=new List<string>(new HashSet<string>(data.fieldArchiveIds));
+                data.environmentStoryIds=new List<string>(new HashSet<string>(data.environmentStoryIds));
+                data.worldLifeCorePurchases=new List<string>(new HashSet<string>(data.worldLifeCorePurchases));
                 data.storyDecisions ??= new List<StoryDecision>();
                 data.investigationProgress ??= new List<InvestigationProgress>();
                 data.investigationProgress.RemoveAll(entry => entry == null || string.IsNullOrEmpty(entry.id));
