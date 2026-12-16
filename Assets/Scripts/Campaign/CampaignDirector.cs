@@ -67,7 +67,7 @@ namespace Aetherfall.Campaign
             CampaignMission saved = null;
             if (!string.IsNullOrEmpty(Save.trackedMissionId))
                 Catalog.ById.TryGetValue(Save.trackedMissionId, out saved);
-            Select(saved ?? CurrentMain(), false);
+            Select(saved ?? CurrentMain() ?? Catalog.Missions.FirstOrDefault(IsAvailable), false);
             if (GameManager.Instance.HasStarted && string.IsNullOrEmpty(GameManager.Instance.ActiveBannerText))
                 ShowTrackedBriefing();
         }
@@ -100,7 +100,7 @@ namespace Aetherfall.Campaign
 
         internal void Select(CampaignMission mission, bool save = true)
         {
-            if (mission != null && !IsAvailable(mission)) mission = CurrentMain();
+            if (mission != null && !IsAvailable(mission)) mission = CurrentMain() ?? Catalog.Missions.FirstOrDefault(IsAvailable);
             if (SceneObjective) SceneObjective.Retire();
             SceneObjective = null;
             TrackedMission = mission;
@@ -130,8 +130,10 @@ namespace Aetherfall.Campaign
 
         internal int EvidenceMask(InvestigationCase file)
         {
-            var entry = Save.investigationProgress.Find(item => item.id == file.Key);
-            return (entry?.mask ?? 0) & file.FullMask;
+            int mask=0;
+            foreach(var entry in Save.investigationProgress)
+                if(entry!=null&&entry.id==file.Key)mask|=entry.mask;
+            return mask & file.FullMask;
         }
 
         internal int CollectEvidence(InvestigationCase file, int index)
@@ -143,7 +145,8 @@ namespace Aetherfall.Campaign
                 entry = new InvestigationProgress { id = file.Key };
                 Save.investigationProgress.Add(entry);
             }
-            entry.mask = (entry.mask | (1 << index)) & file.FullMask;
+            entry.mask = (EvidenceMask(file) | (1 << index)) & file.FullMask;
+            Save.investigationProgress.RemoveAll(other=>other!=entry&&other!=null&&other.id==file.Key);
             GameManager.Instance.SaveProgress();
             return entry.mask;
         }
@@ -205,7 +208,7 @@ namespace Aetherfall.Campaign
                 else game.ShowStoryBanner(mission.Outcome, 13f);
                 // Preserve the main campaign after side quests, but do not replace
                 // the final epilogue banner with another mission briefing.
-                Select(CurrentMain(), false);
+                Select(CurrentMain() ?? Catalog.Missions.FirstOrDefault(IsAvailable), false);
             }
             else
             {
