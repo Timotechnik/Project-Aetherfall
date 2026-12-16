@@ -17,7 +17,7 @@ namespace Aetherfall.World
         internal static WorldRenderRange Instance { get; private set; }
         private readonly List<Group> groups = new List<Group>();
         private float nextCheck;
-        internal static bool LegacyMode => System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-aetherfall-legacy")>=0;
+        internal static bool LegacyMode { get; } = System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-aetherfall-legacy")>=0;
         internal static float DetailRadius => LegacyMode?280f:400f;
         internal int RegisteredGroups => groups.Count;
         internal int VisibleGroups { get; private set; }
