@@ -20,6 +20,10 @@ namespace Aetherfall.AI
         private float nextThink;
         private Vector3 home;
         private Vector3 destination;
+        private Vector3 lastSeen;
+        private float rememberUntil, attackAt, nextSight;
+        private bool sees, windingUp;
+        private float turnBias=1f;
 
         private Transform[] limbs;
         private Quaternion[] restingRotations;
@@ -54,7 +58,7 @@ namespace Aetherfall.AI
                 float side = limb.localPosition.x < 0f ? -1f : 1f;
                 float phase = limb.name == "Arm" ? -side : side;
                 Quaternion target = restingRotations[i] *
-                    Quaternion.Euler(Mathf.Sin(gaitPhase) * amplitude * phase, 0f, 0f);
+                    Quaternion.Euler(windingUp&&limb.name=="Arm"?-55f:Mathf.Sin(gaitPhase) * amplitude * phase, 0f, 0f);
                 limb.localRotation = Quaternion.Slerp(limb.localRotation, target,
                     1f - Mathf.Exp(-14f * Time.deltaTime));
             }
@@ -77,7 +81,21 @@ namespace Aetherfall.AI
 
             Vector3 target = player.transform.position;
             float distance = Vector3.Distance(target, transform.position);
-            bool sees = distance <= detectionRange && HasLineOfSight(target);
+            if(distance>180f){sees=false;windingUp=false;return;}
+            if(Time.time>=nextSight)
+            {
+                nextSight=Time.time+.12f;
+                sees=distance<=detectionRange&&HasLineOfSight(target);
+            }
+            if(sees){lastSeen=target;rememberUntil=Time.time+5f;}
+            if(windingUp)
+            {
+                if(Time.time<attackAt)return;
+                windingUp=false;
+                if(distance<=attackRange&&HasLineOfSight(target))player.TakeDamage(attackDamage);
+                nextAttack=Time.time+attackCooldown;
+                return;
+            }
             if (sees)
             {
                 var advance = target - transform.position;
@@ -90,13 +108,17 @@ namespace Aetherfall.AI
                         MoveTowards(transform.position + transform.right * Mathf.Sin(Time.time + home.x) * 3f);
                     if (Time.time >= nextAttack)
                     {
-                        nextAttack = Time.time + attackCooldown;
-                        player.TakeDamage(attackDamage);
+                        windingUp=true;
+                        attackAt=Time.time+(archetype==EnemyArchetype.ResonanzMutant?.38f:.24f);
                     }
                 }
                 return;
             }
 
+            if(Time.time<rememberUntil&&(lastSeen-transform.position).sqrMagnitude>2f)
+            {
+                MoveTowards(lastSeen);return;
+            }
             if (archetype == EnemyArchetype.ResonanzMutant &&
                 Time.time - WeaponSystem.LastShotTime < 3f &&
                 (WeaponSystem.LastShotPosition - transform.position).sqrMagnitude <= detectionRange * detectionRange)
@@ -119,7 +141,9 @@ namespace Aetherfall.AI
             Vector3 origin = transform.position + Vector3.up * 0.45f;
             Vector3 eye = target + Vector3.up * 0.4f;
             Vector3 direction = (eye - origin).normalized;
-            return !Physics.Linecast(origin + direction * 0.55f, eye, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if(!Physics.Linecast(origin + direction * 0.55f, eye,out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))return true;
+            var player=PlayerController.Instance;
+            return player&&(hit.transform==player.transform||hit.transform.IsChildOf(player.transform));
         }
 
         private void MoveTowards(Vector3 target)
@@ -133,7 +157,15 @@ namespace Aetherfall.AI
             Vector3 origin = transform.position + direction * 0.52f;
             if (!Physics.SphereCast(origin, 0.24f, direction, out _, 0.24f + delta.magnitude,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                transform.position = next;
+            {transform.position=next;return;}
+            for(int i=0;i<2;i++)
+            {
+                Vector3 side=Quaternion.Euler(0,turnBias*(i==0?55f:-55f),0)*direction;
+                Vector3 alternative=transform.position+side*delta.magnitude;
+                if(CampaignTerrain.IsInside(alternative)&&!Physics.SphereCast(transform.position+side*.52f,.24f,side,out _,.24f+delta.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                {transform.position=alternative;return;}
+            }
+            turnBias=-turnBias;
         }
 
         public void TakeDamage(float amount)
