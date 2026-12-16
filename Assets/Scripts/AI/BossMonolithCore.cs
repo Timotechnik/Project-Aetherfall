@@ -108,7 +108,15 @@ namespace Aetherfall.AI
                 var generator = WorldGenerator.Primitive(PrimitiveType.Cube, "Schildgenerator", position,
                     new Vector3(1.5f, 2f, 1.5f), new Color(0.1f, 0.75f, 0.95f));
                 generator.transform.SetParent(transform.parent, true);
-                generator.AddComponent<BossShieldGenerator>().boss = this;
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var rail=WorldGenerator.Primitive(PrimitiveType.Cube,"Generator armor",position+new Vector3(side*.85f,0,0),new Vector3(.22f,2.4f,1.3f),new Color(.22f,.28f,.33f));
+                    rail.transform.SetParent(generator.transform,true);rail.GetComponent<Collider>().enabled=false;
+                }
+                var crystal=WorldGenerator.Primitive(PrimitiveType.Cube,"Generator resonance crystal",position+Vector3.up*1.65f,new Vector3(.65f,1.15f,.65f),new Color(.1f,.85f,1f));
+                crystal.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                crystal.transform.SetParent(generator.transform,true);crystal.GetComponent<Collider>().enabled=false;
+                var shield=generator.AddComponent<BossShieldGenerator>();shield.boss=this;shield.visualCrystal=crystal.transform;
                 encounterObjects.Add(generator);
             }
             GameManager.Instance.ShowStoryBanner("Der Archon ist abgeschirmt. Zerstöre die drei Schildgeneratoren.", 8f);
@@ -216,11 +224,23 @@ namespace Aetherfall.AI
     {
         public BossMonolithCore boss;
         private float health = 100f;
+        internal Transform visualCrystal;
+        private void Update()
+        {
+            if(!visualCrystal)return;
+            visualCrystal.Rotate(Vector3.up,90f*Time.deltaTime,Space.World);
+            visualCrystal.localPosition=new Vector3(0,.825f+Mathf.Sin(Time.time*3f)*.07f,0);
+        }
 
         public void TakeDamage(float amount)
         {
-            if (health <= 0f) return;
+            if (health <= 0f || amount<=0f || float.IsNaN(amount)) return;
             health -= amount;
+            if(visualCrystal)
+            {
+                var renderer=visualCrystal.GetComponent<Renderer>();
+                WorldVisuals.SetColor(renderer,Color.Lerp(new Color(1f,.22f,.08f),new Color(.1f,.85f,1f),Mathf.Clamp01(health/100f)));
+            }
             if (health > 0f) return;
             if (boss) boss.RemoveShield();
             Destroy(gameObject);
