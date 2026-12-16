@@ -135,10 +135,26 @@ namespace Aetherfall.Core
                 data.plasmaUpgrades=Mathf.Clamp(data.plasmaUpgrades,0,1000);
                 data.suitUpgrades=Mathf.Clamp(data.suitUpgrades,0,1000);
                 data.gloveUpgrades=Mathf.Clamp(data.gloveUpgrades,0,1000);
-                data.weaponUpgradeLevel = Mathf.Max(1, data.weaponUpgradeLevel);
+                data.weaponUpgradeLevel = Mathf.Clamp(data.weaponUpgradeLevel,1,1000);
+                if(float.IsNaN(data.playerHealth)||float.IsInfinity(data.playerHealth)||data.playerHealth<=0)
+                    data.playerHealth=100f+25f*data.suitUpgrades;
+                data.playerHealth=Mathf.Min(data.playerHealth,100f+25f*data.suitUpgrades);
+                Vector3 p=data.playerPosition;
+                if(float.IsNaN(p.x)||float.IsNaN(p.y)||float.IsNaN(p.z)||
+                   p.x< -1150f||p.x>1250f||p.z< -850f||p.z>950f||p.y<.5f||p.y>90f)
+                    data.playerPosition=new Vector3(0,2.2f,-15f);
+                data.missionProgress.RemoveAll(e=>e==null||string.IsNullOrWhiteSpace(e.id));
                 data.collectedLogIds ??= new List<int>();
                 data.openedVaultIds ??= new List<int>();
                 data.activeRelayIds ??= new List<int>();
+                data.collectedLogIds.RemoveAll(id=>id<0||id>=StoryData.LoreEntries.Length);
+                data.collectedLogIds=new List<int>(new HashSet<int>(data.collectedLogIds));
+                data.openedVaultIds.RemoveAll(id=>id<0||id>=3);
+                data.openedVaultIds=new List<int>(new HashSet<int>(data.openedVaultIds));
+                data.activeRelayIds.RemoveAll(id=>id<0||id>=6);
+                data.activeRelayIds=new List<int>(new HashSet<int>(data.activeRelayIds));
+                data.loreCollected=data.collectedLogIds.Count;
+                data.vaultsOpened=data.openedVaultIds.Count;
                 return data;
             }
             catch (System.Exception exception) when (exception is IOException || exception is System.UnauthorizedAccessException || exception is System.ArgumentException)
