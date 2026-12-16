@@ -151,26 +151,37 @@ namespace Aetherfall.AI
 
         private void MoveTowards(Vector3 target)
         {
-            target.y = transform.position.y;
-            Vector3 next = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
-            if (!CampaignTerrain.IsInside(next)||!Grounded(ref next)) return;
-            Vector3 delta = next - transform.position;
-            if (delta.sqrMagnitude < 0.0001f) return;
-            delta.y=0f;
-            if(delta.sqrMagnitude<.0001f)return;
-            Vector3 direction = delta.normalized;
-            Vector3 origin = transform.position + direction * 0.52f;
-            if (!Physics.SphereCast(origin, 0.24f, direction, out _, 0.24f + delta.magnitude,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            {transform.position=next;return;}
-            for(int i=0;i<2;i++)
+            Vector3 offset = target - transform.position;
+            offset.y = 0f;
+            float distance = offset.magnitude;
+            if (distance < 0.01f) return;
+
+            float step = Mathf.Min(distance, moveSpeed * Time.deltaTime);
+            Vector3 forward = offset / distance;
+            if (TryMove(forward, step)) return;
+
+            // Probe both sides for solid ground as well as obstacle clearance.
+            for (int i = 0; i < 2; i++)
             {
-                Vector3 side=Quaternion.Euler(0,turnBias*(i==0?55f:-55f),0)*direction;
-                Vector3 alternative=transform.position+side*delta.magnitude;
-                if(CampaignTerrain.IsInside(alternative)&&Grounded(ref alternative)&&!Physics.SphereCast(transform.position+side*.52f,.24f,side,out _,.24f+delta.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                {transform.position=alternative;return;}
+                float side = i == 0 ? turnBias : -turnBias;
+                Vector3 alternative = Quaternion.AngleAxis(side * 55f, Vector3.up) * forward;
+                if (!TryMove(alternative, step)) continue;
+                turnBias = side;
+                return;
             }
-            turnBias=-turnBias;
+        }
+
+        private bool TryMove(Vector3 direction, float step)
+        {
+            Vector3 next = transform.position + direction * step;
+            if (!CampaignTerrain.IsInside(next) || !Grounded(ref next)) return false;
+
+            Vector3 origin = transform.position + direction * 0.52f;
+            if (Physics.SphereCast(origin, 0.24f, direction, out _, 0.24f + step,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+
+            transform.position = next;
+            return true;
         }
 
         private bool Grounded(ref Vector3 next)
