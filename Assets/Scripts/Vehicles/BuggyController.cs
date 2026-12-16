@@ -10,6 +10,8 @@ namespace Aetherfall.Vehicles
         public float motorForce = 28f;
         public float steerSpeed = 75f;
         public float boostMultiplier = 1.65f;
+        public float maxForwardSpeed=27f;
+        public float maxReverseSpeed=9f;
         public float enterDistance = 4.5f;
 
         private Rigidbody body;
@@ -53,10 +55,18 @@ namespace Aetherfall.Vehicles
             var input = GameInput.Current;
             if (!driver || !input) return;
 
-            float throttle = input.Move.y;
+            float throttle = input.ControllerConnected ? input.Accelerate-input.Brake : input.Move.y;
             float steer = input.Move.x;
             float boost = input.Boost ? boostMultiplier : 1f;
-            body.AddForce(transform.forward * (throttle * motorForce * boost), ForceMode.Acceleration);
+            float speed=Vector3.Dot(body.velocity,transform.forward);
+            bool braking=throttle*speed<0f&&Mathf.Abs(speed)>1f;
+            float limit=throttle>=0?maxForwardSpeed*boost:maxReverseSpeed;
+            if(braking||Mathf.Abs(speed)<limit)
+                body.AddForce(transform.forward*(throttle*motorForce*(braking?1.6f:boost)),ForceMode.Acceleration);
+            Vector3 lateral=transform.right*Vector3.Dot(body.velocity,transform.right);
+            body.AddForce(-lateral*(input.Handbrake?2f:5f),ForceMode.Acceleration);
+            if(input.Handbrake)
+                body.AddForce(-Vector3.ProjectOnPlane(body.velocity,Vector3.up)*5f,ForceMode.Acceleration);
             if (body.velocity.sqrMagnitude > 0.64f)
             {
                 float direction = Vector3.Dot(body.velocity, transform.forward) < 0f ? -1f : 1f;
@@ -71,7 +81,7 @@ namespace Aetherfall.Vehicles
             player.IsInVehicle = true;
             player.Controller.enabled = false;
             player.transform.rotation = transform.rotation;
-            GameManager.Instance.ShowStoryBanner("Buggy: Bewegen zum Fahren, Sprint für Boost, Handschuh für die Winde, Aktion zum Aussteigen.", 6f);
+            GameManager.Instance.ShowStoryBanner(GameInput.Current.ControllerConnected?"Buggy: R2 Gas · L2 Bremse/Rückwärts · X Handbremse · L3 Boost · R1 Winde · Dreieck Aussteigen":"Buggy: Bewegen zum Fahren, Sprint für Boost, Handschuh für die Winde, Aktion zum Aussteigen.", 6f);
         }
 
         private void ExitBuggy()
