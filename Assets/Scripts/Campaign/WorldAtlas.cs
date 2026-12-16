@@ -228,6 +228,24 @@ namespace Aetherfall.Campaign
                             piece.rotation=Quaternion.Euler(12f+rock*9f,angle*Mathf.Rad2Deg,rock*13f);
                         }
                     }
+                    // Low vegetation shares the existing cluster visibility budget.
+                    if(region==0||region==3)
+                    {
+                        int blades=WorldRenderRange.LegacyMode?3:7;
+                        for(int blade=0;blade<blades;blade++)
+                        {
+                            float angle=blade*2.399963f+i;
+                            float radius=.3f+blade*.12f;
+                            Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
+                            float height=.25f+.45f*(float)random.NextDouble();
+                            Part(PrimitiveType.Cube,"Grashalm",offset+Vector3.up*height*.5f,new Vector3(.055f,height,.12f),region==0?new Color(.39f,.43f,.24f):new Color(.23f,.39f,.19f),WorldVisuals.Surface.Soil);
+                            root.GetChild(root.childCount-1).rotation=Quaternion.Euler(18f,angle*Mathf.Rad2Deg,12f);
+                        }
+                        if(!WorldRenderRange.LegacyMode)
+                        {
+                            Part(PrimitiveType.Sphere,"Bodengebüsch",new Vector3(.9f,.32f,.6f),new Vector3(.95f,.65f,.85f),new Color(.24f,.34f,.18f),WorldVisuals.Surface.Soil);
+                        }
+                    }
                 }
                 if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
                 else WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
