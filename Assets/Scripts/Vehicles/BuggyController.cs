@@ -16,6 +16,7 @@ namespace Aetherfall.Vehicles
 
         private Rigidbody body;
         private PlayerController driver;
+        private float lastVehicleYaw;
         private Vector3 seatOffset = new Vector3(0f, 0.75f, 0.25f);
 
         private void Awake()
@@ -36,9 +37,9 @@ namespace Aetherfall.Vehicles
 
             if (input.Interact)
             {
-                if (driver) ExitBuggy();
-                else if (Vector3.Distance(player.transform.position, transform.position) <= enterDistance)
-                    EnterBuggy(player);
+                if (driver) {input.ConsumeInteraction();ExitBuggy();}
+                else if (!player.IsInVehicle && Vector3.Distance(player.transform.position, transform.position) <= enterDistance)
+                {input.ConsumeInteraction();EnterBuggy(player);}
             }
             if (driver && input.Glove) UseMagnetWinch();
         }
@@ -46,6 +47,9 @@ namespace Aetherfall.Vehicles
         private void LateUpdate()
         {
             if (!driver) return;
+            float yaw=transform.eulerAngles.y;
+            driver.transform.Rotate(0,Mathf.DeltaAngle(lastVehicleYaw,yaw),0,Space.World);
+            lastVehicleYaw=yaw;
             driver.transform.position = transform.TransformPoint(seatOffset);
             if (transform.position.y < -15f) driver.TakeDamage(driver.currentHealth);
         }
@@ -81,11 +85,14 @@ namespace Aetherfall.Vehicles
             player.IsInVehicle = true;
             player.Controller.enabled = false;
             player.transform.rotation = transform.rotation;
+            lastVehicleYaw=transform.eulerAngles.y;
             GameManager.Instance.ShowStoryBanner(GameInput.Current.ControllerConnected?"Buggy: R2 Gas · L2 Bremse/Rückwärts · X Handbremse · L3 Boost · R1 Winde · Dreieck Aussteigen":"Buggy: Bewegen zum Fahren, Sprint für Boost, Handschuh für die Winde, Aktion zum Aussteigen.", 6f);
         }
 
         private void ExitBuggy()
         {
+            if(Vector3.ProjectOnPlane(body.velocity,Vector3.up).magnitude>3f)
+            {GameManager.Instance.ShowStoryBanner("Zum Aussteigen zuerst bremsen.",2f);return;}
             Vector3 exit = transform.position - transform.right * 2.5f + Vector3.up * 1.2f;
             if (Physics.CheckCapsule(exit - Vector3.up * 0.4f, exit + Vector3.up * 0.4f, 0.4f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
