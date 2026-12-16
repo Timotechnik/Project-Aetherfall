@@ -29,6 +29,7 @@ namespace Aetherfall.Player
         public bool Melee { get; private set; }
         public bool Crouch { get; private set; }
         public bool ControllerConnected => Gamepad.current != null;
+        private readonly System.Collections.Generic.Dictionary<int,int> touchRoles=new System.Collections.Generic.Dictionary<int,int>();
         private Rect movementArea;
         private Rect[] buttons;
         private static readonly string[] Labels = { "Feuer", "Handschuh", "Aktion", "Waffe", "Laden", "Sprint", "Sprung", "Datapad", "Pause", "Zielen", "Ducken", "Nahkampf" };
@@ -52,6 +53,7 @@ namespace Aetherfall.Player
             if(WorldLifeServices.ConsumesInput)return;
             if(Gamepad.current != null)
             {
+                touchRoles.Clear();
                 ReadController(Gamepad.current);
                 return;
             }
@@ -77,21 +79,24 @@ namespace Aetherfall.Player
             }
 
             LayoutTouchControls();
-            if (Time.timeScale == 0f) return;
+            if (Time.timeScale == 0f) {touchRoles.Clear();return;}
+            if(Input.touchCount==0)touchRoles.Clear();
             for (int i = 0; i < Input.touchCount; i++)
             {
-                Touch touch = Input.GetTouch(i);
-                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) continue;
+                UnityEngine.Touch touch = Input.GetTouch(i);
+                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) {touchRoles.Remove(touch.fingerId);continue;}
                 bool pressed = touch.phase == TouchPhase.Began;
                 var point = new Vector2(touch.position.x, Screen.height - touch.position.y);
-                if (movementArea.Contains(point))
+                if(pressed)touchRoles[touch.fingerId]=movementArea.Contains(point)?-2:System.Array.FindIndex(buttons,area=>area.Contains(point));
+                if(!touchRoles.TryGetValue(touch.fingerId,out int role))continue;
+                if (role==-2)
                 {
                     Vector2 offset = (point - movementArea.center) / (movementArea.width * 0.35f);
                     Move = Vector2.ClampMagnitude(new Vector2(offset.x, -offset.y), 1f);
                     continue;
                 }
 
-                int button = System.Array.FindIndex(buttons, area => area.Contains(point));
+                int button = role;
                 switch (button)
                 {
                     case 0: Fire = true; FirePressed |= pressed; break;
@@ -100,7 +105,7 @@ namespace Aetherfall.Player
                     case 3: SwitchWeapon |= pressed; break;
                     case 4: Reload |= pressed; break;
                     case 5: Boost = true; break;
-                    case 6: Jump |= pressed; break;
+                    case 6: Jump |= pressed; Handbrake=true; break;
                     case 7: Datapad |= pressed; break;
                     case 8: Pause |= pressed; break;
                     case 9: Aim = true; break;
