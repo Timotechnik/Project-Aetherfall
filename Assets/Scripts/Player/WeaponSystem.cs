@@ -36,6 +36,12 @@ namespace Aetherfall.Player
             cam = GetComponentInChildren<Camera>();
             glove = GetComponent<KineticGlove>();
             player = GetComponent<PlayerController>();
+            var save=GameManager.Instance.CurrentSave;
+            if(save.weaponAmmo!=null&&save.weaponAmmo.Length==currentAmmo.Length)
+                for(int i=0;i<currentAmmo.Length;i++)currentAmmo[i]=Mathf.Clamp(save.weaponAmmo[i],0,maxClipSize[i]);
+            if(save.weaponReserve!=null&&save.weaponReserve.Length==reserveAmmo.Length)
+                for(int i=0;i<reserveAmmo.Length;i++)reserveAmmo[i]=Mathf.Max(0,save.weaponReserve[i]);
+            currentWeapon=(WeaponType)Mathf.Clamp(save.selectedWeapon,0,currentAmmo.Length-1);
             LastShotTime = float.NegativeInfinity;
         }
 
