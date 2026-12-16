@@ -13,6 +13,8 @@ namespace Aetherfall.World
             internal MeshRenderer[] Renderers;
             internal bool Visible;
             internal float Radius;
+            internal UnityEngine.Rendering.ShadowCastingMode[] ShadowModes;
+            internal bool ShadowsVisible = true;
         }
 
         internal static WorldRenderRange Instance { get; private set; }
@@ -36,7 +38,9 @@ namespace Aetherfall.World
             if (renderers.Length == 0) return;
             Bounds bounds = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-            groups.Add(new Group { Root = root, Bounds = bounds, Renderers = renderers, Visible = true, Radius = radius });
+            var modes = new UnityEngine.Rendering.ShadowCastingMode[renderers.Length];
+            for(int i=0;i<renderers.Length;i++) modes[i]=renderers[i].shadowCastingMode;
+            groups.Add(new Group { Root = root, Bounds = bounds, Renderers = renderers, Visible = true, Radius = radius, ShadowModes=modes });
         }
 
         private void LateUpdate()
@@ -47,9 +51,10 @@ namespace Aetherfall.World
             Vector3 eye = player.playerCamera.transform.position;
             float radius = LegacyMode ? 420f : 1050f;
             VisibleGroups = 0;
-            foreach (Group group in groups)
+            for(int index=groups.Count-1;index>=0;index--)
             {
-                if (!group.Root) continue;
+                Group group=groups[index];
+                if (!group.Root) { groups.RemoveAt(index); continue; }
                 float groupRadius=group.Radius>0f?Mathf.Min(radius,group.Radius):radius;
                 float limit = group.Visible ? groupRadius + 65f : groupRadius;
                 bool visible = group.Bounds.SqrDistance(eye) <= limit * limit;
@@ -58,6 +63,15 @@ namespace Aetherfall.World
                     group.Visible = visible;
                     foreach (MeshRenderer renderer in group.Renderers)
                         if (renderer) renderer.forceRenderingOff = !visible;
+                }
+                float shadowRadius=LegacyMode?75f:160f;
+                if(group.ShadowsVisible)shadowRadius+=20f;
+                bool shadows=visible && group.Bounds.SqrDistance(eye)<=shadowRadius*shadowRadius;
+                if(shadows!=group.ShadowsVisible)
+                {
+                    group.ShadowsVisible=shadows;
+                    for(int i=0;i<group.Renderers.Length;i++)
+                        if(group.Renderers[i])group.Renderers[i].shadowCastingMode=shadows?group.ShadowModes[i]:UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 if (visible) VisibleGroups++;
             }
