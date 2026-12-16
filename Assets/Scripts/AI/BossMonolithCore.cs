@@ -26,6 +26,31 @@ namespace Aetherfall.AI
         private Material ringMaterial;
         private Light phaseLight;
 
+        private Transform[] armorSegments;
+        private void Start()
+        {
+            // Derive the decorative shell from the existing collider bounds.
+            var hitbox=GetComponent<Collider>();
+            if(!hitbox)return;
+            float radius=Mathf.Max(hitbox.bounds.extents.x,hitbox.bounds.extents.z);
+            if(radius<.1f)return;
+            var shell=new GameObject("Archon segmented shell").transform;
+            shell.SetParent(transform,false);
+            armorSegments=new Transform[6];
+            for(int i=0;i<armorSegments.Length;i++)
+            {
+                float angle=i*Mathf.PI/3f;
+                Vector3 radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                var part=WorldGenerator.Primitive(PrimitiveType.Cube,"Archon armor segment",transform.position+radial*radius*1.08f,
+                    new Vector3(radius*.18f,radius*.85f,radius*.35f),new Color(.19f,.23f,.29f));
+                part.transform.rotation=Quaternion.LookRotation(radial);
+                part.transform.SetParent(shell,true);
+                part.GetComponent<Collider>().enabled=false;
+                WorldVisuals.ApplySurface(part.GetComponent<Renderer>(),WorldVisuals.Surface.Metal);
+                armorSegments[i]=part.transform;
+            }
+        }
+
         private LineRenderer CreateRing(string label)
         {
             var obj=new GameObject(label);obj.transform.SetParent(transform,false);
@@ -47,6 +72,7 @@ namespace Aetherfall.AI
                 phaseLight=obj.AddComponent<Light>();phaseLight.type=LightType.Point;phaseLight.range=12f;phaseLight.shadows=LightShadows.None;
             }
             Color phase=currentPhase==1?new Color(.15f,.8f,1f):currentPhase==2?new Color(1f,.45f,.12f):new Color(.85f,.12f,1f);
+            if(armorSegments!=null)foreach(var segment in armorSegments)if(segment)WorldVisuals.SetColor(segment.GetComponent<Renderer>(),Color.Lerp(new Color(.19f,.23f,.29f),phase,warning?.55f:.18f));
             phaseLight.enabled=true;phaseLight.color=phase;phaseLight.intensity=warning?2.5f:1f;
             if(!ringMaterial)
             {
