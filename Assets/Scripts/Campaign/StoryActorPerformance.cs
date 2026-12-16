@@ -12,9 +12,16 @@ namespace Aetherfall.Campaign
         private Transform eyeA,eyeB;
         private Vector3 eyeScaleA,eyeScaleB;
         private float lastPerformance=-100f;
+        private Transform bootA,bootB;
+        private Vector3 bootPositionA,bootPositionB,previousPosition;
+        private float gait,walkBlend;
         internal void Initialize(Transform lip,Transform a,Transform b)
         {
             mouth=lip;left=a;right=b;phase=transform.position.x*.031f+transform.position.z*.017f;
+            previousPosition=transform.position;
+            bootA=transform.Find("Linker Stiefel");bootB=transform.Find("Rechter Stiefel");
+            if(bootA)bootPositionA=bootA.localPosition;
+            if(bootB)bootPositionB=bootB.localPosition;
             eyeA=transform.Find("Linkes Auge");eyeB=transform.Find("Rechtes Auge");
             if(eyeA)eyeScaleA=eyeA.localScale;
             if(eyeB)eyeScaleB=eyeB.localScale;
@@ -34,6 +41,15 @@ namespace Aetherfall.Campaign
         private void LateUpdate()
         {
             float now=Time.unscaledTime;
+            float dt=Time.deltaTime;
+            Vector3 movement=transform.position-previousPosition;previousPosition=transform.position;movement.y=0;
+            float distance=movement.magnitude;
+            float target=dt>0f&&distance<2f?Mathf.Clamp01(distance/Mathf.Max(.001f,dt)/1.35f):0f;
+            walkBlend=Mathf.MoveTowards(walkBlend,target,Time.unscaledDeltaTime*5f);
+            if(distance<2f&&dt>0f)gait=Mathf.Repeat(gait+distance*7f,Mathf.PI*2f);
+            float stride=Mathf.Sin(gait)*walkBlend;
+            if(bootA)bootA.localPosition=bootPositionA+new Vector3(0,Mathf.Max(0,stride)*.09f,stride*.12f);
+            if(bootB)bootB.localPosition=bootPositionB+new Vector3(0,Mathf.Max(0,-stride)*.09f,-stride*.12f);
             float cycle=Mathf.Repeat(now+phase,4.7f);
             float blink=cycle<.16f?1f-Mathf.Sin(cycle/.16f*Mathf.PI)*.92f:1f;
             if(eyeA)eyeA.localScale=new Vector3(eyeScaleA.x,eyeScaleA.y*blink,eyeScaleA.z);
@@ -42,6 +58,8 @@ namespace Aetherfall.Campaign
             {
                 Perform(0f,false,Time.unscaledDeltaTime);
                 lastPerformance=-100f;
+                if(left)left.localRotation*=Quaternion.Euler(stride*18f,0,0);
+                if(right)right.localRotation*=Quaternion.Euler(-stride*18f,0,0);
             }
         }
         internal void ResetPose()
