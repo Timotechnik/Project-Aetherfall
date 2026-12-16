@@ -20,8 +20,9 @@ namespace Aetherfall.Campaign
             gesture=Mathf.MoveTowards(gesture,speaking?1f:0f,dt*3f);
             mouth.localScale=new Vector3(.095f,.014f+.055f*openness,.019f);
             float beat=Mathf.Sin(Time.unscaledTime*3.1f+phase)*gesture;
-            left.localRotation=Quaternion.Euler(-gesture*(9f+12f*openness),0,-5f-gesture*4f);
-            right.localRotation=Quaternion.Euler(-gesture*(11f+15f*openness+5f*beat),0,5f+gesture*7f);
+            float idle=Mathf.Sin(Time.unscaledTime*1.6f+phase)*(1f-gesture)*2f;
+            if(left)left.localRotation=Quaternion.Euler(idle-gesture*(9f+12f*openness),0,-5f-gesture*4f);
+            if(right)right.localRotation=Quaternion.Euler(-idle-gesture*(11f+15f*openness+5f*beat),0,5f+gesture*7f);
         }
         internal void ResetPose()
         {
