@@ -2,6 +2,7 @@ using Aetherfall.Campaign;
 using Aetherfall.Core;
 using Aetherfall.Player;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -14,13 +15,35 @@ namespace Aetherfall.UI
         public bool IsOpen { get; private set; }
         private int selectedTab;
         private bool fieldLore;
+        private int upgradeChoice;
         private Vector2 scrollPosition;
 
         private void Update()
         {
             var input = GameInput.Current;
             if (!input || CampaignConversation.ConsumesInput || GetComponent<MainMenuAndPauseUI>().IsMenuOpen) return;
-            if (input.Datapad || IsOpen && input.Pause) Toggle();
+            var pad=Gamepad.current;
+            if (input.Datapad || IsOpen && (input.Pause || (pad!=null&&pad.buttonEast.wasPressedThisFrame))) {Toggle();return;}
+            if(!IsOpen||pad==null)return;
+            if(pad.leftShoulder.wasPressedThisFrame)selectedTab=(selectedTab+3)%4;
+            if(pad.rightShoulder.wasPressedThisFrame)selectedTab=(selectedTab+1)%4;
+            if(selectedTab==0)
+            {
+                if(pad.dpad.up.wasPressedThisFrame)upgradeChoice=(upgradeChoice+2)%3;
+                if(pad.dpad.down.wasPressedThisFrame)upgradeChoice=(upgradeChoice+1)%3;
+                if(pad.buttonSouth.wasPressedThisFrame)BuyUpgrade(GameManager.Instance,upgradeChoice);
+            }
+            if(selectedTab==1)
+            {
+                if(pad.dpad.left.wasPressedThisFrame||pad.dpad.right.wasPressedThisFrame){fieldLore=!fieldLore;scrollPosition=Vector2.zero;}
+                scrollPosition.y=Mathf.Max(0,scrollPosition.y-pad.rightStick.ReadValue().y*260f*Time.unscaledDeltaTime);
+            }
+            if(selectedTab==2)
+            {
+                if(pad.leftTrigger.wasPressedThisFrame)sectorPage=(sectorPage+2)%3;
+                if(pad.rightTrigger.wasPressedThisFrame)sectorPage=(sectorPage+1)%3;
+                if(sectorPage==0)worldMap.ReadController(pad);
+            }
         }
 
         private void Toggle()
@@ -40,7 +63,7 @@ namespace Aetherfall.UI
             Rect panel = surface.Centered(720f, 425f);
             float x = panel.x;
             float y = panel.y;
-            InterfaceSurface.Panel(panel, "DATAPAD");
+            InterfaceSurface.Panel(panel, Gamepad.current!=null?"DATAPAD · L1/R1 Register · Kreis Schließen":"DATAPAD");
             if (GUI.Button(new Rect(x + 551, y + 34, 144, 37), "Schließen"))
             {
                 Toggle();
@@ -73,11 +96,12 @@ namespace Aetherfall.UI
             else GetComponent<CampaignJournal>().Draw(x, y);
         }
 
-        private static void DrawWorkshop(float x, float y, GameManager game)
+        private void DrawWorkshop(float x, float y, GameManager game)
         {
             var state = game.CurrentSave;
             float damage = 1f + (state.weaponUpgradeLevel - 1 + state.plasmaUpgrades) * 0.25f;
             GUI.Label(new Rect(x + 25, y + 87, 670, 30), $"Upgrade-Kerne {state.upgradeCores} · Waffenstärke ×{damage:F2}");
+            if(Gamepad.current!=null)InterfaceSurface.Fill(new Rect(x+16,y+134+51*upgradeChoice,4,41),InterfaceSurface.Accent);
             bool enabled = GUI.enabled;
             GUI.enabled = state.upgradeCores > 0;
             if (GUI.Button(new Rect(x + 25, y + 134, 450, 41), $"Plasma-Lauf · +25 % Schaden · Stufe {state.plasmaUpgrades}"))
@@ -105,6 +129,23 @@ namespace Aetherfall.UI
                 game.SaveProgress();
             }
             GUI.enabled = enabled;
+        }
+
+        private static void BuyUpgrade(GameManager game,int choice)
+        {
+            var state=game.CurrentSave;
+            if(state.upgradeCores<=0)return;
+            if(choice==0)state.plasmaUpgrades++;
+            else if(choice==1)
+            {
+                state.suitUpgrades++;
+                var player=PlayerController.Instance;
+                if(player){player.maxHealth=100f+25f*state.suitUpgrades;player.Heal(25f);}
+            }
+            else if(choice==2)state.gloveUpgrades++;
+            else return;
+            state.upgradeCores--;
+            game.SaveProgress();
         }
 
         private void DrawLore(float x, float y, SaveData state)
