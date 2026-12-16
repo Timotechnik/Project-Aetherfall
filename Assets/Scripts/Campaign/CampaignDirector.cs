@@ -167,6 +167,7 @@ namespace Aetherfall.Campaign
             }
 
             progress.completedSteps = TrackedStep + 1;
+
             var game = GameManager.Instance;
             if (IsComplete(mission))
             {
@@ -189,6 +190,8 @@ namespace Aetherfall.Campaign
                         DialogueVoice.Instance.Narrate(voices.Length==0?new[]{mission.Outcome}:voices);
                 }
                 else game.ShowStoryBanner(mission.Outcome, 13f);
+                // Preserve the main campaign after side quests, but do not replace
+                // the final epilogue banner with another mission briefing.
                 Select(CurrentMain(), false);
             }
             else
@@ -211,7 +214,8 @@ namespace Aetherfall.Campaign
         internal IEnumerable<string> Epilogue()
         {
             foreach (var voice in SideEpilogueTexts)
-                if (IsComplete(Catalog.ById[voice.Key])) yield return voice.Value;
+                if (Catalog.ById.TryGetValue(voice.Key, out CampaignMission sideMission) && IsComplete(sideMission))
+                    yield return voice.Value;
             foreach (string ending in Dialogues.Epilogue(ReadDecision)) yield return ending;
         }
 
