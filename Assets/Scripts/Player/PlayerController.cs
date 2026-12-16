@@ -30,6 +30,9 @@ namespace Aetherfall.Player
         private Vector3 cameraRest;
         private Transform viewmodel;
         private float viewmodelPhase;
+        private WeaponSystem weapons;
+        private Transform rifle;
+        private Vector3 rifleRest;
 
         private void Awake()
         {
@@ -54,6 +57,9 @@ namespace Aetherfall.Player
             normalFov=playerCamera.fieldOfView;
             cameraRest=playerCamera.transform.localPosition;
             viewmodel=Aetherfall.Graphics.ProceduralAssetFactory.BuildViewmodelWeapon(playerCamera.transform).transform;
+            weapons=GetComponent<WeaponSystem>();
+            rifle=viewmodel.Find("ModularRifleMesh");
+            if(rifle)rifleRest=rifle.localPosition;
             var save = GameManager.Instance.CurrentSave;
             maxHealth = 100f + 25f * save.suitUpgrades;
             currentHealth = Mathf.Clamp(save.playerHealth, 1f, maxHealth);
@@ -122,6 +128,19 @@ namespace Aetherfall.Player
             float amplitude=input.Aim?.003f:.012f;
             Vector3 offset=new Vector3(Mathf.Sin(viewmodelPhase)*motion*amplitude,Mathf.Cos(viewmodelPhase*2f)*motion*amplitude,0);
             if(input.Aim)offset+=new Vector3(-.12f,.025f,.045f);
+            if(rifle&&weapons)
+            {
+                float shotAge=Time.time-WeaponSystem.LastShotTime;
+                float kick=shotAge>=0f&&shotAge<.22f?Mathf.Exp(-shotAge*19f):0f;
+                float reload=0f;
+                if(weapons.ReloadWeapon==(int)weapons.currentWeapon&&weapons.ReloadDuration>0f)
+                {
+                    float t=(Time.time-weapons.ReloadStarted)/weapons.ReloadDuration;
+                    if(t>=0f&&t<1f)reload=Mathf.Sin(t*Mathf.PI);
+                }
+                rifle.localPosition=rifleRest+new Vector3(0,-reload*.19f,-kick*.065f);
+                rifle.localRotation=Quaternion.Euler(-kick*8f+reload*32f,0,reload*18f);
+            }
             float blend=1f-Mathf.Exp(-12f*Time.deltaTime);
             viewmodel.localPosition=Vector3.Lerp(viewmodel.localPosition,offset,blend);
             viewmodel.localRotation=Quaternion.Slerp(viewmodel.localRotation,Quaternion.Euler(-input.Look.y*.35f,input.Look.x*.35f,0),blend);
