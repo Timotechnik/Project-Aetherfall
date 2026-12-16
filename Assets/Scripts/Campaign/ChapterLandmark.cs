@@ -327,12 +327,25 @@ namespace Aetherfall.Campaign
             deckStart = start;
             deckEnd = end;
             deck = Prop(PrimitiveType.Cube, "Transportplattform", start - center, scale, Steel);
+            for (int side = -1; side <= 1; side += 2)
+                Detail(deck.transform, "Plattformkante", new Vector3(side*scale.x*.46f,scale.y*.5f+.025f,0),
+                    new Vector3(.12f,.05f,scale.z*.9f), Amber);
         }
 
         private void CreateGate(float x, float y, float z, float width, float height)
         {
             gate = Box("Schott", x, y, z, width, height, 1.1f, Dark);
+            for (int i = -2; i <= 2; i++)
+                Detail(gate.transform, "Schottverstärkung", new Vector3(i*width*.17f,0,.57f),
+                    new Vector3(.18f,height*.9f,.12f), Steel);
             gateClosed = gate.transform.position;
+        }
+
+        private static void Detail(Transform parent, string name, Vector3 offset, Vector3 size, Color color)
+        {
+            var part = WorldGenerator.Primitive(PrimitiveType.Cube, name, parent.position + offset, size, color);
+            part.transform.SetParent(parent,true);
+            part.GetComponent<Collider>().enabled = false;
         }
 
         private void Pad(Vector3 position, string name)
@@ -344,6 +357,11 @@ namespace Aetherfall.Campaign
         private void AddConsole(string name, float x, float y, float z, string hint, Action effect = null)
         {
             var console = Box(name, x, y, z, 0.95f, 1.2f, 0.85f, Amber).GetComponent<Renderer>();
+            // The original console remains the interaction target and status indicator.
+            Detail(console.transform, "Bedienfeld", new Vector3(0,.35f,.44f), new Vector3(.76f,.32f,.08f), Dark);
+            for (int i = -1; i <= 1; i++)
+                Detail(console.transform, "Taste", new Vector3(i*.19f,.32f,.5f), new Vector3(.11f,.12f,.05f), Blue);
+            Detail(console.transform, "Sockel", new Vector3(0,-.55f,0), new Vector3(1.05f,.12f,.95f), Steel);
             consoles.Add(console);
             Add(ActionKind.Use, At(x, y, z), hint, () =>
             {
