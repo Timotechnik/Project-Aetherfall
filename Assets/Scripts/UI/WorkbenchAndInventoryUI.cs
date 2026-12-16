@@ -105,31 +105,12 @@ namespace Aetherfall.UI
             GUI.Label(new Rect(x + 25, y + 87, 670, 30), $"Upgrade-Kerne {state.upgradeCores} · Waffenstärke ×{damage:F2}");
             if(Gamepad.current!=null)InterfaceSurface.Fill(new Rect(x+16,y+134+51*upgradeChoice,4,41),InterfaceSurface.Accent);
             bool enabled = GUI.enabled;
-            GUI.enabled = state.upgradeCores > 0;
-            if (GUI.Button(new Rect(x + 25, y + 134, 450, 41), $"Plasma-Lauf · +25 % Schaden · Stufe {state.plasmaUpgrades}"))
-            {
-                state.plasmaUpgrades++;
-                state.upgradeCores--;
-                game.SaveProgress();
-            }
-            if (GUI.Button(new Rect(x + 25, y + 185, 450, 41), $"Anzug-Reaktor · +25 maximales Leben · Stufe {state.suitUpgrades}"))
-            {
-                state.suitUpgrades++;
-                state.upgradeCores--;
-                var player = PlayerController.Instance;
-                if (player)
-                {
-                    player.maxHealth = 100f + state.suitUpgrades * 25f;
-                    player.Heal(25f);
-                }
-                game.SaveProgress();
-            }
-            if (GUI.Button(new Rect(x + 25, y + 236, 450, 41), $"Kinetik-Kondensator · +35 % Wurfkraft · Stufe {state.gloveUpgrades}"))
-            {
-                state.gloveUpgrades++;
-                state.upgradeCores--;
-                game.SaveProgress();
-            }
+            GUI.enabled = enabled && state.upgradeCores > 0;
+            if (GUI.Button(new Rect(x + 25, y + 134, 450, 41), $"Plasma-Lauf · +25 % Schaden · Stufe {state.plasmaUpgrades}")) BuyUpgrade(game,0);
+            GUI.enabled = enabled && state.upgradeCores > 0;
+            if (GUI.Button(new Rect(x + 25, y + 185, 450, 41), $"Anzug-Reaktor · +25 maximales Leben · Stufe {state.suitUpgrades}")) BuyUpgrade(game,1);
+            GUI.enabled = enabled && state.upgradeCores > 0;
+            if (GUI.Button(new Rect(x + 25, y + 236, 450, 41), $"Kinetik-Kondensator · +35 % Wurfkraft · Stufe {state.gloveUpgrades}")) BuyUpgrade(game,2);
             GUI.enabled = enabled;
         }
 
