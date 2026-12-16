@@ -62,11 +62,14 @@ namespace Aetherfall.Campaign
         {
             // Small accessible annex beside the rear structures, outside the central task apron.
             Vector3 p=site.Position+new Vector3(23f,0,-12f);
+            float width=style=="Factory"||style=="Rail"?1.25f:style=="Tower"||style=="Gate"?.85f:1f;
+            float depth=style=="Lab"||style=="Bunker"?1.25f:1f;
+            float height=style=="Factory"||style=="Tower"?1.25f:1f;
             Color wall=Color.Lerp(tint,new Color(.28f,.30f,.32f),.65f);
             Color floor=new Color(.26f,.28f,.29f);
             void Box(string name,float x,float y,float z,float w,float h,float d,Color c,bool solid=true)
             {
-                var obj=WorldGenerator.Primitive(PrimitiveType.Cube,name,p+new Vector3(x,y,z),new Vector3(w,h,d),c);
+                var obj=WorldGenerator.Primitive(PrimitiveType.Cube,name,p+new Vector3(x*width,.49f+(y-.49f)*height,z*depth),new Vector3(w*width,h*height,d*depth),c);
                 obj.transform.SetParent(parent,true);
                 obj.GetComponent<Collider>().enabled=solid;
                 WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Boden"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
@@ -96,6 +99,31 @@ namespace Aetherfall.Campaign
                 Box("Kennzeichnung",-1.7f+i*1.7f,1.78f,-2.45f,.45f,.12f,.03f,tint*1.5f,false);
             }
             Box("Eingangsrampe",0,.52f,4.35f,2.6f,.06f,1.1f,floor);
+            switch(style)
+            {
+                case "Lab": case "Crystal": case "Core":
+                    Box("Probenregal",-3.15f,1.6f,-.5f,.65f,2,3.2f,wall);
+                    for(int i=0;i<3;i++)Box("Probenkassette",-2.78f,1.4f+i*.35f,-.5f,.12f,.22f,2.6f,tint,false);
+                    break;
+                case "Factory": case "Pump": case "Rail":
+                    Box("Ersatzteilregal",3.1f,1.6f,-.6f,.8f,2,3.2f,wall);
+                    for(int i=0;i<3;i++)Box("Werkzeugablage",2.65f,1.1f+i*.5f,-.6f,.16f,.12f,2.8f,tint,false);
+                    Box("Dachentlüftung",2.4f,4.1f,-2f,1.2f,.5f,1.2f,wall);
+                    break;
+                case "Market": case "Garden":
+                    Box("Vorratsbank",-3.05f,.95f,0,1.1f,.7f,3.2f,wall);
+                    for(int i=0;i<3;i++)Box("Vorratsbehälter",-3.05f,1.5f,-1+i,.65f,.4f,.7f,tint,false);
+                    break;
+                case "Tower": case "Gate":
+                    Box("Funkkonsole",3.1f,1.5f,-.5f,.9f,1.8f,2.4f,wall);
+                    Box("Funkanzeige",2.59f,1.9f,-.5f,.08f,.5f,1.7f,tint*1.6f,false);
+                    Box("Dachantenne",0,4.8f,-2f,.14f,2,.14f,wall);
+                    break;
+                default:
+                    Box("Materialschrank",-3.1f,1.55f,-.5f,.9f,1.9f,2.8f,wall);
+                    for(int i=0;i<2;i++)Box("Schrankgriff",-2.59f,1.55f,-1+i,.08f,.25f,.08f,tint,false);
+                    break;
+            }
         }
 
         private static void AddNightMarker(Transform parent,CampaignSite site,Color tint)
