@@ -138,6 +138,7 @@ namespace Aetherfall.AI
                 defeated = true;
                 if (player) player.gravity = initialGravity;
                 ClearEncounterObjects();
+                BossDestructionVisual.Spawn(transform.position,5f,new Color(.85f,.25f,1f));
                 CampaignDirector.Instance.ReportBossDefeated();
                 Destroy(gameObject);
                 return;
@@ -244,6 +245,7 @@ namespace Aetherfall.AI
                 WorldVisuals.SetColor(renderer,Color.Lerp(new Color(1f,.22f,.08f),new Color(.1f,.85f,1f),Mathf.Clamp01(health/100f)));
             }
             if (health > 0f) return;
+            BossDestructionVisual.Spawn(transform.position,1.8f,new Color(.15f,.85f,1f));
             if (boss) boss.RemoveShield();
             Destroy(gameObject);
         }
@@ -276,5 +278,29 @@ namespace Aetherfall.AI
             if (player) player.TakeDamage(20f);
             Destroy(gameObject);
         }
+    }
+    internal sealed class BossDestructionVisual : MonoBehaviour
+    {
+        private Material material;
+        internal static void Spawn(Vector3 position,float radius,Color tint)
+        {
+            var shader=Shader.Find("Particles/Standard Unlit");if(!shader)return;
+            var obj=new GameObject("Resonance destruction burst");obj.transform.position=position;
+            var cleanup=obj.AddComponent<BossDestructionVisual>();cleanup.material=new Material(shader);
+            var particles=obj.AddComponent<ParticleSystem>();
+            particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=particles.main;main.loop=false;main.playOnAwake=false;main.duration=.2f;
+            main.startLifetime=new ParticleSystem.MinMaxCurve(.35f,.85f);
+            main.startSpeed=new ParticleSystem.MinMaxCurve(radius, radius*2f);
+            main.startSize=new ParticleSystem.MinMaxCurve(.12f,.35f);
+            main.startColor=tint;main.maxParticles=48;main.simulationSpace=ParticleSystemSimulationSpace.World;
+            var shape=particles.shape;shape.shapeType=ParticleSystemShapeType.Sphere;shape.radius=radius*.15f;
+            var emission=particles.emission;emission.enabled=false;
+            var renderer=particles.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=cleanup.material;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
+            particles.Play();particles.Emit(radius>3f?48:20);
+            Destroy(obj,1.2f);
+        }
+        private void OnDestroy(){if(material)Destroy(material);}
     }
 }
