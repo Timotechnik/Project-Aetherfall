@@ -87,7 +87,16 @@ namespace Aetherfall.Core
             {
                 Directory.CreateDirectory(Application.persistentDataPath);
                 File.WriteAllText(temp, JsonUtility.ToJson(data, true));
-                if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
+                if (File.Exists(path))
+                {
+                    try { File.Replace(temp, path, path + ".bak"); }
+                    catch (System.PlatformNotSupportedException)
+                    {
+                        File.Copy(path, path + ".bak", true);
+                        File.Delete(path);
+                        File.Move(temp, path);
+                    }
+                }
                 else File.Move(temp, path);
             }
             catch (System.Exception exception) when (exception is IOException || exception is System.UnauthorizedAccessException)
@@ -107,15 +116,21 @@ namespace Aetherfall.Core
                 if (data == null) return null;
                 data.missionProgress ??= new List<MissionProgress>();
                 data.worldLifeEvents ??= new List<WorldLifeEventProgress>();
-                var lifeIds=new HashSet<string>();
-                data.worldLifeEvents.RemoveAll(e=>e==null||string.IsNullOrEmpty(e.id)||!lifeIds.Add(e.id));
+                data.worldLifeEvents.RemoveAll(e=>e==null||string.IsNullOrEmpty(e.id));
+                var lifeRecords=new Dictionary<string,WorldLifeEventProgress>();
+                foreach(var e in data.worldLifeEvents)
+                    if(!lifeRecords.TryGetValue(e.id,out var old)||old.stage<e.stage)lifeRecords[e.id]=e;
+                data.worldLifeEvents=new List<WorldLifeEventProgress>(lifeRecords.Values);
                 foreach(var e in data.worldLifeEvents)e.stage=Mathf.Clamp(e.stage,0,2);
                 data.worldLifeCorePurchases ??= new List<string>();
                 data.worldLifeCorePurchases.RemoveAll(string.IsNullOrWhiteSpace);
                 data.supplyTokens=Mathf.Clamp(data.supplyTokens,0,20);
                 data.fieldworkProgress ??= new List<FieldworkProgress>();
-                var fieldIds=new HashSet<string>();
-                data.fieldworkProgress.RemoveAll(entry=>entry==null||string.IsNullOrEmpty(entry.id)||!fieldIds.Add(entry.id));
+                data.fieldworkProgress.RemoveAll(entry=>entry==null||string.IsNullOrEmpty(entry.id));
+                var fieldRecords=new Dictionary<string,FieldworkProgress>();
+                foreach(var entry in data.fieldworkProgress)
+                    if(!fieldRecords.TryGetValue(entry.id,out var old)||old.stage<entry.stage)fieldRecords[entry.id]=entry;
+                data.fieldworkProgress=new List<FieldworkProgress>(fieldRecords.Values);
                 foreach(var entry in data.fieldworkProgress)entry.stage=Mathf.Clamp(entry.stage,0,4);
                 data.settlementVisits ??= new List<string>();
                 data.fieldArchiveIds ??= new List<string>();
@@ -131,6 +146,8 @@ namespace Aetherfall.Core
                 {
                     data.campaignCompleted = false;
                 }
+                data.deathsCount=Mathf.Max(0,data.deathsCount);
+                if(float.IsNaN(data.playTimeSeconds)||float.IsInfinity(data.playTimeSeconds)||data.playTimeSeconds<0)data.playTimeSeconds=0;
                 data.upgradeCores=Mathf.Max(0,data.upgradeCores);
                 data.plasmaUpgrades=Mathf.Clamp(data.plasmaUpgrades,0,1000);
                 data.suitUpgrades=Mathf.Clamp(data.suitUpgrades,0,1000);
