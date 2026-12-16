@@ -36,6 +36,9 @@ namespace Aetherfall.AI
         private float lastDamage=float.NegativeInfinity;
         private float lastAttackVisual=float.NegativeInfinity;
         private float previousFlash;
+        private LineRenderer attackTrace;
+        private Material attackMaterial;
+        private float traceUntil;
 
         private void LateUpdate()
         {
@@ -61,6 +64,7 @@ namespace Aetherfall.AI
                 previousPosition = transform.position;
             }
             var player=PlayerController.Instance;
+            if(attackTrace&&Time.time>=traceUntil)attackTrace.enabled=false;
             if(!player||(player.transform.position-transform.position).sqrMagnitude>180f*180f)
             {previousPosition=transform.position;return;}
             if (Time.deltaTime <= 0f) return;
@@ -71,6 +75,7 @@ namespace Aetherfall.AI
             gaitPhase = Mathf.Repeat(gaitPhase + displacement.magnitude * 5f, Mathf.PI * 2f);
             float amplitude = Mathf.Clamp01(speed / 2f) * 22f;
             UpdateDamageVisual();
+            if(attackTrace&&Time.time>=traceUntil)attackTrace.enabled=false;
             for (int i = 0; i < limbs.Length; i++)
             {
                 var limb = limbs[i];
@@ -132,6 +137,8 @@ namespace Aetherfall.AI
                 if(Time.time<attackAt)return;
                 windingUp=false;
                 lastAttackVisual=Time.time;
+                if(archetype==EnemyArchetype.SynthetischerWaechter&&distance<=attackRange&&HasLineOfSight(target))
+                    ShowAttackTrace(target+Vector3.up*.4f);
                 if(distance<=attackRange&&HasLineOfSight(target))player.TakeDamage(attackDamage);
                 nextAttack=Time.time+attackCooldown;
                 return;
@@ -174,6 +181,28 @@ namespace Aetherfall.AI
                 destination = home + new Vector3(patrol.x, 0f, patrol.y);
             }
             MoveTowards(destination);
+        }
+
+        private void ShowAttackTrace(Vector3 target)
+        {
+            if(!attackTrace)
+            {
+                var shader=Shader.Find("Sprites/Default");if(!shader)return;
+                var obj=new GameObject("Guardian attack trace");obj.transform.SetParent(transform,false);
+                attackTrace=obj.AddComponent<LineRenderer>();attackMaterial=new Material(shader);
+                attackTrace.sharedMaterial=attackMaterial;attackTrace.useWorldSpace=true;attackTrace.positionCount=2;
+                attackTrace.startWidth=.045f;attackTrace.endWidth=.015f;
+                attackTrace.startColor=new Color(1f,.35f,.08f);attackTrace.endColor=new Color(1f,.65f,.2f,.4f);
+                attackTrace.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;attackTrace.receiveShadows=false;
+            }
+            attackTrace.SetPosition(0,transform.TransformPoint(new Vector3(0,.45f,.35f)));
+            attackTrace.SetPosition(1,target);attackTrace.enabled=true;traceUntil=Time.time+.09f;
+        }
+
+        private void OnDestroy()
+        {
+            if(attackTrace)Destroy(attackTrace.gameObject);
+            if(attackMaterial)Destroy(attackMaterial);
         }
 
         private bool HasLineOfSight(Vector3 target)
