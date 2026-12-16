@@ -267,6 +267,25 @@ namespace Aetherfall.World
                 EnemyDetail(enemy.transform, PrimitiveType.Capsule, "Bein", new Vector3(side*.17f,-.53f,0), new Vector3(.24f,.39f,.26f), armor);
                 EnemyDetail(enemy.transform, PrimitiveType.Cube, "Fuß", new Vector3(side*.17f,-.91f,.08f), new Vector3(.25f,.15f,.34f), armor);
             }
+            EnemyDetail(enemy.transform,PrimitiveType.Capsule,"Hals",new Vector3(0,.48f,0),new Vector3(.21f,.14f,.22f),armor);
+            EnemyDetail(enemy.transform,PrimitiveType.Cube,"Rückenmodul",new Vector3(0,.16f,-.23f),new Vector3(.39f,.48f,.19f),armor*.8f);
+            EnemyDetail(enemy.transform,PrimitiveType.Cube,"Gürtel",new Vector3(0,-.19f,0),new Vector3(.52f,.11f,.39f),armor*.65f);
+            for(int side=-1;side<=1;side+=2)
+            {
+                EnemyDetail(enemy.transform,PrimitiveType.Sphere,"Kniegelenk",new Vector3(side*.17f,-.57f,.10f),new Vector3(.23f,.22f,.19f),armor*.7f);
+                EnemyDetail(enemy.transform,PrimitiveType.Cube,"Schienbeinpanzer",new Vector3(side*.17f,-.73f,.12f),new Vector3(.19f,.28f,.10f),armor);
+                EnemyDetail(enemy.transform,PrimitiveType.Sphere,"Hand",new Vector3(side*.36f,-.32f,.03f),new Vector3(.17f,.19f,.18f),armor*.65f);
+                EnemyDetail(enemy.transform,PrimitiveType.Cube,"Seitensensor",new Vector3(side*.19f,.69f,0),new Vector3(.065f,.12f,.15f),accent);
+                EnemyDetail(enemy.transform,PrimitiveType.Cube,"Gürteltasche",new Vector3(side*.23f,-.22f,.16f),new Vector3(.15f,.18f,.12f),armor*.7f);
+                if(mutant)
+                {
+                    var crystal=Primitive(PrimitiveType.Cube,"Resonanzwuchs",enemy.transform.TransformPoint(new Vector3(side*.24f,.39f,-.18f)),new Vector3(.14f,.32f,.14f),accent);
+                    crystal.GetComponent<MeshFilter>().sharedMesh=CrystalMesh();
+                    crystal.transform.rotation=Quaternion.Euler(-25,0,side*-28);
+                    crystal.transform.SetParent(enemy.transform,true);
+                    crystal.GetComponent<Collider>().enabled=false;
+                }
+            }
             var ai = enemy.AddComponent<EnemyAI>();
             ai.archetype = mutant ? EnemyAI.EnemyArchetype.ResonanzMutant : EnemyAI.EnemyArchetype.SynthetischerWaechter;
             return ai;
