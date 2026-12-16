@@ -52,6 +52,7 @@ namespace Aetherfall.World
                 {
                     Vector3 pos = center + new Vector3(-42 + j * 18, 2.5f, -42 + (j % 2) * 9);
                     var structure = Primitive(PrimitiveType.Cube, "Sektorstruktur", pos, new Vector3(7, 4, 5), zones[i].Item2 * 1.4f);
+                    WorldVisuals.ApplySurface(structure.GetComponent<Renderer>(),WorldVisuals.Surface.Concrete);
                     // Facade details stay within the existing building footprint.
                     Color trim = zones[i].Item2 * .65f;
                     Color panel = Color.Lerp(zones[i].Item2, Color.white, .28f);
@@ -103,6 +104,7 @@ namespace Aetherfall.World
                 rock.transform.rotation = Quaternion.Euler(i*13f,i*37f,i*19f);
                 // Replace only the visual mesh; retain the existing box collider.
                 rock.GetComponent<MeshFilter>().sharedMesh = CrystalMesh();
+                WorldVisuals.ApplySurface(rock.GetComponent<Renderer>(),WorldVisuals.Surface.Crystal);
             }
         }
 
@@ -143,6 +145,8 @@ namespace Aetherfall.World
         private static void StructureDetail(Transform parent, string name, Vector3 position, Vector3 scale, Color color)
         {
             var detail = Primitive(PrimitiveType.Cube, name, position, scale, color);
+            if(!name.Contains("Fenster")&&!name.Contains("Anzeige")&&!name.Contains("Status")&&!name.Contains("Signal"))
+                WorldVisuals.ApplySurface(detail.GetComponent<Renderer>(),WorldVisuals.Surface.Metal);
             detail.transform.SetParent(parent, true);
             detail.GetComponent<Collider>().enabled = false;
         }
