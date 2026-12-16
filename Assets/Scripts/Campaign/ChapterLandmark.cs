@@ -141,7 +141,12 @@ namespace Aetherfall.Campaign
                     if (done) transporting = true;
                     break;
                 case ActionKind.Arrive:
-                    done = !transporting;
+                    // Arrival requires the player to reach the destination, not just
+                    // the unattended platform. The maintenance route remains valid.
+                    done = !transporting && !player.IsInVehicle &&
+                        Vector3.Distance(position, deckEnd + Vector3.up) < 6f;
+                    if (!transporting && !done)
+                        Prompt = $"{index + 1}/{route.Count} · Zielplattform zu Fuß erreichen.";
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
