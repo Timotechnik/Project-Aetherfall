@@ -192,12 +192,26 @@ namespace Aetherfall.Campaign
                     if(tree)
                     {
                         Part(PrimitiveType.Cylinder,"Stamm",Vector3.up*size,new Vector3(.35f,size,.35f),new Color(.25f,.19f,.13f),WorldVisuals.Surface.Wood);
-                        Part(PrimitiveType.Sphere,"Krone",Vector3.up*size*2f,new Vector3(size*1.5f,size*1.8f,size*1.5f),new Color(.24f,.37f,.23f),WorldVisuals.Surface.Soil);
+                        Color foliage=Color.Lerp(new Color(.19f,.30f,.17f),new Color(.36f,.45f,.24f),(float)random.NextDouble());
+                        Part(PrimitiveType.Sphere,"Krone",Vector3.up*size*2f,new Vector3(size*1.5f,size*1.8f,size*1.5f),foliage,WorldVisuals.Surface.Soil);
+                        if(!WorldRenderRange.LegacyMode)
+                        {
+                            for(int branch=0;branch<3;branch++)
+                            {
+                                float angle=branch*2.0944f+i;
+                                Vector3 offset=new Vector3(Mathf.Cos(angle)*size*.48f,size*1.8f,Mathf.Sin(angle)*size*.48f);
+                                Part(PrimitiveType.Sphere,"Seitenkrone",offset,new Vector3(size,size*1.1f,size),foliage*.92f,WorldVisuals.Surface.Soil);
+                            }
+                        }
                     }
                     else if(region==1)
                         Part(PrimitiveType.Cube,"Mineralsplitter",Vector3.up*size*.65f,new Vector3(size*.6f,size*1.6f,size*.6f),Palette[region],WorldVisuals.Surface.Crystal);
                     else
+                    {
                         Part(PrimitiveType.Sphere,"Verwitterter Fels",Vector3.up*size*.3f,new Vector3(size*1.6f,size*.8f,size),Palette[region]*.55f,WorldVisuals.Surface.Soil);
+                        if(!WorldRenderRange.LegacyMode)
+                            Part(PrimitiveType.Sphere,"Geröll",new Vector3(size*.65f,size*.12f,0),new Vector3(size*.55f,size*.32f,size*.48f),Palette[region]*.45f,WorldVisuals.Surface.Soil);
+                    }
                 }
                 if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
                 else WorldRenderRange.Instance?.Register(root);
