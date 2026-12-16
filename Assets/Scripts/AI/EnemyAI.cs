@@ -44,6 +44,9 @@ namespace Aetherfall.AI
                     restingRotations[i] = limbs[i].localRotation;
                 previousPosition = transform.position;
             }
+            var player=PlayerController.Instance;
+            if(!player||(player.transform.position-transform.position).sqrMagnitude>180f*180f)
+            {previousPosition=transform.position;return;}
             if (Time.deltaTime <= 0f) return;
             Vector3 displacement = transform.position - previousPosition;
             previousPosition = transform.position;
@@ -150,9 +153,11 @@ namespace Aetherfall.AI
         {
             target.y = transform.position.y;
             Vector3 next = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
-            if (!CampaignTerrain.IsInside(next)) return;
+            if (!CampaignTerrain.IsInside(next)||!Grounded(ref next)) return;
             Vector3 delta = next - transform.position;
             if (delta.sqrMagnitude < 0.0001f) return;
+            delta.y=0f;
+            if(delta.sqrMagnitude<.0001f)return;
             Vector3 direction = delta.normalized;
             Vector3 origin = transform.position + direction * 0.52f;
             if (!Physics.SphereCast(origin, 0.24f, direction, out _, 0.24f + delta.magnitude,
@@ -162,10 +167,25 @@ namespace Aetherfall.AI
             {
                 Vector3 side=Quaternion.Euler(0,turnBias*(i==0?55f:-55f),0)*direction;
                 Vector3 alternative=transform.position+side*delta.magnitude;
-                if(CampaignTerrain.IsInside(alternative)&&!Physics.SphereCast(transform.position+side*.52f,.24f,side,out _,.24f+delta.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                if(CampaignTerrain.IsInside(alternative)&&Grounded(ref alternative)&&!Physics.SphereCast(transform.position+side*.52f,.24f,side,out _,.24f+delta.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 {transform.position=alternative;return;}
             }
             turnBias=-turnBias;
+        }
+
+        private bool Grounded(ref Vector3 next)
+        {
+            // Probe ahead from below the capsule centre to avoid hitting our own body.
+            Vector3 origin=new Vector3(next.x,transform.position.y-.45f,next.z);
+            if(!Physics.Raycast(origin,Vector3.down,out var hit,2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                return false;
+            if(Vector3.Angle(hit.normal,Vector3.up)>40f)return false;
+            var capsule=GetComponent<CapsuleCollider>();
+            float half=capsule?capsule.height*Mathf.Abs(transform.lossyScale.y)*.5f:1f;
+            float y=hit.point.y+half;
+            if(Mathf.Abs(y-transform.position.y)>.65f)return false;
+            next.y=y;
+            return true;
         }
 
         public void TakeDamage(float amount)
