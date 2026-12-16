@@ -6,17 +6,15 @@ namespace Aetherfall.World
     {
         private static readonly int ColorProperty = Shader.PropertyToID("_Color");
         private static readonly MaterialPropertyBlock Tint = new MaterialPropertyBlock();
-        private static Material source;
-        private static Material instanced;
+        private static readonly System.Collections.Generic.Dictionary<Material,Material> Instances = new System.Collections.Generic.Dictionary<Material,Material>();
 
         internal static Material SharedPrimitive(Material material)
         {
             if (!material) return null;
-            if (source == material && instanced) return instanced;
-            if (instanced) Object.Destroy(instanced);
-            source = material;
-            instanced = new Material(material) { name = material.name + " (world instances)", enableInstancing = true };
-            return instanced;
+            if (Instances.TryGetValue(material,out Material instance) && instance) return instance;
+            instance = new Material(material) { name = material.name + " (world instances)", enableInstancing = true };
+            Instances[material] = instance;
+            return instance;
         }
 
         internal static void SetColor(Renderer renderer, Color color)
@@ -30,9 +28,9 @@ namespace Aetherfall.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
-            if (instanced) Object.Destroy(instanced);
-            source = null;
-            instanced = null;
+            foreach(Material instance in Instances.Values)
+                if(instance) Object.Destroy(instance);
+            Instances.Clear();
             Tint.Clear();
         }
     }
