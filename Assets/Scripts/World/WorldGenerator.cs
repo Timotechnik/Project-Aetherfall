@@ -97,7 +97,26 @@ namespace Aetherfall.World
                 wheel.transform.rotation = Quaternion.Euler(0, 0, 90);
                 wheel.transform.SetParent(root.transform, true);
             }
+            // Visual fittings follow the existing chassis without altering its physics.
+            BuggyDetail(root.transform, "Motorabdeckung", new Vector3(0, .51f, -1.32f), new Vector3(1.7f, .22f, 1.15f), new Color(.22f,.25f,.27f));
+            BuggyDetail(root.transform, "Armaturenbrett", new Vector3(0, .65f, .65f), new Vector3(1.65f,.24f,.28f), new Color(.16f,.19f,.21f));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                BuggyDetail(root.transform, "Sitz", new Vector3(side*.48f,.49f,-.2f), new Vector3(.65f,.18f,.7f), new Color(.21f,.22f,.19f));
+                BuggyDetail(root.transform, "Rückenlehne", new Vector3(side*.48f,.83f,-.53f), new Vector3(.65f,.7f,.17f), new Color(.21f,.22f,.19f));
+                BuggyDetail(root.transform, "Überrollstütze", new Vector3(side*.96f,1.02f,-.65f), new Vector3(.12f,1.25f,.12f), new Color(.25f,.28f,.3f));
+                BuggyDetail(root.transform, "Scheinwerfer", new Vector3(side*.78f,.15f,2.13f), new Vector3(.44f,.24f,.12f), new Color(.95f,.89f,.65f));
+                BuggyDetail(root.transform, "Rücklicht", new Vector3(side*.78f,.15f,-2.13f), new Vector3(.32f,.18f,.12f), new Color(.75f,.08f,.06f));
+            }
+            BuggyDetail(root.transform, "Überrollquerträger", new Vector3(0,1.62f,-.65f), new Vector3(2.04f,.12f,.12f), new Color(.25f,.28f,.3f));
             root.AddComponent<BuggyController>();
+        }
+
+        private static void BuggyDetail(Transform root, string name, Vector3 offset, Vector3 scale, Color color)
+        {
+            var part = Primitive(PrimitiveType.Cube, name, root.TransformPoint(offset), scale, color);
+            part.transform.SetParent(root, true);
+            part.GetComponent<Collider>().enabled = false;
         }
 
         private static void CreatePhysicsProps()
