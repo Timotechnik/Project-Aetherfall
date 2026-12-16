@@ -258,13 +258,35 @@ namespace Aetherfall.World
                 new Vector3(20, 1.5f, 125), new Vector3(-25, 1.5f, 155), new Vector3(130, 1.5f, 160)
             };
             for (int i = 0; i < lore.Length; i++)
-                Trigger(PrimitiveType.Cylinder, "LoreTerminal_" + (i + 1), lore[i], new Vector3(1, 1, 1), Color.yellow)
-                    .AddComponent<LoreTerminal>().loreIndex = i;
+            {
+                var terminal = Trigger(PrimitiveType.Cylinder, "LoreTerminal_" + (i + 1), lore[i], Vector3.one, Color.yellow);
+                terminal.AddComponent<LoreTerminal>().loreIndex = i;
+                terminal.GetComponent<Renderer>().enabled = false;
+                Vector3 p = lore[i];
+                Color shell = new Color(.23f,.29f,.32f);
+                StructureDetail(terminal.transform, "Sockel", p + Vector3.down*.68f, new Vector3(.82f,.24f,.72f), shell);
+                StructureDetail(terminal.transform, "Terminalgehäuse", p, new Vector3(.68f,1.15f,.48f), shell);
+                StructureDetail(terminal.transform, "Displayrahmen", p + new Vector3(0,.37f,.26f), new Vector3(.58f,.38f,.12f), new Color(.12f,.15f,.17f));
+                StructureDetail(terminal.transform, "Anzeige", p + new Vector3(0,.37f,.33f), new Vector3(.46f,.27f,.025f), new Color(.24f,.72f,.66f));
+                for (int key = 0; key < 3; key++)
+                    StructureDetail(terminal.transform, "Bedientaste", p + new Vector3((key-1)*.15f,.08f,.27f), new Vector3(.09f,.07f,.06f), Color.gray);
+            }
 
             Vector3[] vaults = { new Vector3(35, 1.6f, -30), new Vector3(165, 1.6f, 35), new Vector3(-35, 1.6f, 165) };
             for (int i = 0; i < vaults.Length; i++)
-                Trigger(PrimitiveType.Cube, "UpgradeVault_" + (i + 1), vaults[i], Vector3.one * 2.2f, new Color(0.1f, 0.6f, 1f))
-                    .AddComponent<UpgradeVault>().vaultId = i;
+            {
+                var vault = Trigger(PrimitiveType.Cube, "UpgradeVault_" + (i + 1), vaults[i], Vector3.one * 2.2f, new Color(.24f,.32f,.39f));
+                vault.AddComponent<UpgradeVault>().vaultId = i;
+                Vector3 p = vaults[i];
+                Color frame = new Color(.12f,.17f,.21f);
+                StructureDetail(vault.transform, "Tresortür", p + new Vector3(0,0,1.12f), new Vector3(1.82f,1.85f,.12f), frame);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    StructureDetail(vault.transform, "Verriegelung", p + new Vector3(side*.72f,0,1.21f), new Vector3(.18f,1.45f,.13f), Color.gray);
+                    StructureDetail(vault.transform, "Schutzkante", p + new Vector3(0,side*1.03f,1.12f), new Vector3(2.1f,.12f,.16f), frame);
+                }
+                StructureDetail(vault.transform, "Statusfeld", p + new Vector3(0,.48f,1.22f), new Vector3(.42f,.18f,.06f), new Color(.1f,.6f,1f));
+            }
         }
 
         public static GameObject Primitive(PrimitiveType type, string name, Vector3 position, Vector3 scale, Color color)
