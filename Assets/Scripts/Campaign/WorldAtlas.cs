@@ -214,7 +214,7 @@ namespace Aetherfall.Campaign
                     }
                 }
                 if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
-                else WorldRenderRange.Instance?.Register(root);
+                else WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
             }
         }
 
