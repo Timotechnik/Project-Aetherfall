@@ -22,6 +22,9 @@ namespace Aetherfall.Player
         public bool Pause { get; private set; }
         public bool Datapad { get; private set; }
 
+        public float Accelerate { get; private set; }
+        public float Brake { get; private set; }
+        public bool Handbrake { get; private set; }
         public bool Aim { get; private set; }
         public bool Melee { get; private set; }
         public bool Crouch { get; private set; }
@@ -39,6 +42,8 @@ namespace Aetherfall.Player
 
         private void Update()
         {
+            Accelerate=Brake=0f;
+            Handbrake=false;
             Aim=Melee=Crouch=false;
             Move = Vector2.zero;
             Look = Vector2.zero;
@@ -110,6 +115,9 @@ namespace Aetherfall.Player
             if(Time.timeScale==0f)return;
             Move=Vector2.ClampMagnitude(pad.leftStick.ReadValue(),1f);
             Look=pad.rightStick.ReadValue()*90f*Time.unscaledDeltaTime;
+            Accelerate=pad.rightTrigger.ReadValue();
+            Brake=pad.leftTrigger.ReadValue();
+            Handbrake=pad.buttonSouth.isPressed;
             Aim=pad.leftTrigger.isPressed;
             Melee=pad.rightStickButton.wasPressedThisFrame;
             Crouch=pad.buttonEast.wasPressedThisFrame;
