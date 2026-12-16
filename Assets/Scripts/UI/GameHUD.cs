@@ -70,8 +70,14 @@ namespace Aetherfall.UI
             }
 
             Vector2 aimPoint = surface.FromViewport(new Vector3(.5f, .5f, 0f));
-            GUI.Label(new Rect(aimPoint.x - 10f, aimPoint.y - 10f, 20f, 20f), "+",
-                InterfaceSurface.Text(15, TextAnchor.MiddleCenter));
+            if(!player.IsInVehicle)
+            {
+                Color reticle=glove&&glove.IsHoldingObject?InterfaceSurface.Accent:new Color(1f,1f,1f,.85f);
+                InterfaceSurface.Fill(new Rect(aimPoint.x-10f,aimPoint.y-1f,6f,2f),reticle);
+                InterfaceSurface.Fill(new Rect(aimPoint.x+4f,aimPoint.y-1f,6f,2f),reticle);
+                InterfaceSurface.Fill(new Rect(aimPoint.x-1f,aimPoint.y-10f,2f,6f),reticle);
+                InterfaceSurface.Fill(new Rect(aimPoint.x-1f,aimPoint.y+4f,2f,6f),reticle);
+            }
             var objective = campaign.SceneObjective;
             if (objective && string.IsNullOrEmpty(localPrompt)) localPrompt = objective.Prompt ?? campaign.Objective?.Instruction;
             if (!string.IsNullOrEmpty(localPrompt))
@@ -150,7 +156,20 @@ namespace Aetherfall.UI
         {
             if (!player.playerCamera) return;
             Vector3 viewport = player.playerCamera.WorldToViewportPoint(target);
-            if (viewport.z < 3f || viewport.z > 300f) return;
+            if(viewport.z>300f)return;
+            if(viewport.z<3f||viewport.x<.19f||viewport.x>.81f||viewport.y<.17f||viewport.y>.83f)
+            {
+                Vector3 local=player.playerCamera.transform.InverseTransformPoint(target);
+                float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
+                float radians=angle*Mathf.Deg2Rad;
+                float x=surface.Width*.5f+Mathf.Sin(radians)*surface.Width*.27f;
+                float y=surface.Height*.5f-Mathf.Cos(radians)*surface.Height*.28f;
+                var arrow=InterfaceSurface.Text(18,TextAnchor.MiddleCenter);
+                arrow.normal.textColor=color;
+                string direction=Mathf.Abs(angle)>150f?"↓":angle>25f?"→":angle< -25f?"←":"↑";
+                GUI.Label(new Rect(x-22f,y-18f,44f,36f),direction+" "+marker,arrow);
+                return;
+            }
             Vector2 point = surface.FromViewport(viewport);
             if (point.x < surface.Width * .19f || point.x > surface.Width * .81f ||
                 point.y < surface.Height * .17f || point.y > surface.Height * .83f) return;
