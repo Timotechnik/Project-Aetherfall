@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using Aetherfall.Campaign;
 
 namespace Aetherfall.Player
@@ -21,6 +22,7 @@ namespace Aetherfall.Player
         public bool Pause { get; private set; }
         public bool Datapad { get; private set; }
 
+        public bool ControllerConnected => Gamepad.current != null;
         private Rect movementArea;
         private Rect[] buttons;
         private static readonly string[] Labels = { "Feuer", "Handschuh", "Aktion", "Waffe", "Laden", "Sprint", "Sprung", "Datapad", "Pause" };
@@ -39,6 +41,11 @@ namespace Aetherfall.Player
             Fire = FirePressed = Glove = Reload = Interact = Boost = Jump = SwitchWeapon = Pause = Datapad = false;
 
             if(WorldLifeServices.ConsumesInput)return;
+            if(Gamepad.current != null)
+            {
+                ReadController(Gamepad.current);
+                return;
+            }
             if (!Application.isMobilePlatform)
             {
                 Move = Vector2.ClampMagnitude(new Vector2(
@@ -89,6 +96,23 @@ namespace Aetherfall.Player
             }
         }
 
+        private void ReadController(Gamepad pad)
+        {
+            Pause=pad.startButton.wasPressedThisFrame;
+            Datapad=pad.selectButton.wasPressedThisFrame;
+            if(Time.timeScale==0f)return;
+            Move=Vector2.ClampMagnitude(pad.leftStick.ReadValue(),1f);
+            Look=pad.rightStick.ReadValue()*90f*Time.unscaledDeltaTime;
+            Fire=pad.rightTrigger.isPressed;
+            FirePressed=pad.rightTrigger.wasPressedThisFrame;
+            Glove=pad.rightShoulder.wasPressedThisFrame;
+            Reload=pad.buttonWest.wasPressedThisFrame;
+            Interact=pad.buttonNorth.wasPressedThisFrame;
+            Boost=pad.leftStickButton.isPressed;
+            Jump=pad.buttonSouth.wasPressedThisFrame;
+            SwitchWeapon=pad.leftShoulder.wasPressedThisFrame;
+        }
+
         private static float Axis(KeyCode positive, KeyCode negative, KeyCode positiveArrow, KeyCode negativeArrow)
         {
             return (Input.GetKey(positive) || Input.GetKey(positiveArrow) ? 1f : 0f)
@@ -112,7 +136,7 @@ namespace Aetherfall.Player
 
         private void OnGUI()
         {
-            if (!Application.isMobilePlatform || buttons == null || Time.timeScale == 0f) return;
+            if (ControllerConnected || !Application.isMobilePlatform || buttons == null || Time.timeScale == 0f) return;
             var style = new GUIStyle(GUI.skin.box) { fontSize = Mathf.Clamp(Mathf.RoundToInt(buttons[0].width * 0.17f), 10, 32) };
             GUI.Box(movementArea, "Bewegen", style);
             for (int i = 0; i < buttons.Length; i++) GUI.Box(buttons[i], Labels[i], style);
