@@ -45,6 +45,8 @@ namespace Aetherfall.Campaign
         private Renderer inspectionLamp;
         private readonly List<Vector3> escortWaypoints=new List<Vector3>();
         private int escortWaypoint;
+        private float escortBlockedTime;
+        private int escortDetourSide=1;
         private bool securePost;
         private float uploadProgress;
         private const float UploadSeconds=8f;
@@ -443,10 +445,23 @@ namespace Aetherfall.Campaign
                 if(delta.sqrMagnitude>0.00001f)
                 {
                     Vector3 direction=delta.normalized;
-                    if(!Physics.SphereCast(escort.position+direction*.4f,.24f,direction,out _,delta.magnitude+.15f,~(1<<2),QueryTriggerInteraction.Ignore))
+                    if(TryEscortMove(direction,delta.magnitude))
+                        escortBlockedTime=0;
+                    else
                     {
-                        escort.position=next;
-                        escort.rotation=Quaternion.RotateTowards(escort.rotation,Quaternion.LookRotation(direction),180f*Time.deltaTime);
+                        escortBlockedTime+=Time.deltaTime;
+                        for(int attempt=0;attempt<6;attempt++)
+                        {
+                            float angle=(attempt/2+1)*35f*(attempt%2==0?escortDetourSide:-escortDetourSide);
+                            Vector3 detour=Quaternion.Euler(0,angle,0)*direction;
+                            if(TryEscortMove(detour,delta.magnitude)){escortBlockedTime=0;break;}
+                        }
+                        if(escortBlockedTime>2f)
+                        {
+                            escortDetourSide=-escortDetourSide;
+                            escortBlockedTime=0;
+                            GameManager.Instance.ShowStoryBanner("Begleitperson blockiert. Führe sie über einen freien Weg.",3f);
+                        }
                     }
                 }
             }
@@ -459,6 +474,19 @@ namespace Aetherfall.Campaign
                 }
                 else Finish();
             }
+        }
+
+        private bool TryEscortMove(Vector3 direction,float distance)
+        {
+            if(Physics.SphereCast(escort.position+direction*.4f,.24f,direction,out _,distance+.15f,~(1<<2),QueryTriggerInteraction.Ignore))return false;
+            Vector3 next=escort.position+direction*distance;
+            if(!Physics.Raycast(next+Vector3.up*.5f,Vector3.down,out var ground,2.5f,~(1<<2),QueryTriggerInteraction.Ignore)||ground.normal.y<.8f)return false;
+            float y=ground.point.y+1f;
+            if(Mathf.Abs(y-escort.position.y)>.65f)return false;
+            next.y=y;
+            escort.position=next;
+            escort.rotation=Quaternion.RotateTowards(escort.rotation,Quaternion.LookRotation(direction),180f*Time.deltaTime);
+            return true;
         }
 
         private void Finish()
