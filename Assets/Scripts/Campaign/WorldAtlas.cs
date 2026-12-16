@@ -101,7 +101,9 @@ namespace Aetherfall.Campaign
                 bool inter = route.A.Site.Chapter != route.B.Site.Chapter;
                 var road = WorldGenerator.Primitive(PrimitiveType.Cube, "Trasse " + route.A.Site.Name + " – " + route.B.Site.Name,
                     mid, new Vector3(inter ? 9f : 6f,.028f,d.magnitude), new Color(.15f,.19f,.20f));
+                d.y=0f;
                 road.transform.rotation = Quaternion.LookRotation(d);
+                WorldVisuals.ApplySurface(road.GetComponent<Renderer>(),WorldVisuals.Surface.Concrete);
                 road.GetComponent<Collider>().enabled = false;
                 Vector2Int sector = new Vector2Int(Mathf.FloorToInt(mid.x / 240f), Mathf.FloorToInt(mid.z / 240f));
                 if (!roadSectors.TryGetValue(sector, out Transform sectorRoot))
@@ -111,6 +113,29 @@ namespace Aetherfall.Campaign
                     roadSectors.Add(sector, sectorRoot);
                 }
                 road.transform.SetParent(sectorRoot,true);
+                Vector3 side=Vector3.Cross(Vector3.up,d.normalized);
+                float half=inter?4.5f:3f;
+                // Continuous edge strips share one material and stay within the cleared travel lane.
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    var edge=WorldGenerator.Primitive(PrimitiveType.Cube,"Trassenrand",mid+side*(half-.18f)*sign+Vector3.up*.025f,
+                        new Vector3(.14f,.015f,d.magnitude),Palette[route.A.Site.Chapter-1]*.65f);
+                    edge.transform.rotation=road.transform.rotation;
+                    edge.GetComponent<Collider>().enabled=false;
+                    edge.transform.SetParent(sectorRoot,true);
+                }
+                if(inter)
+                {
+                    for(float distance=45f;distance<d.magnitude-45f;distance+=45f)
+                    {
+                        Vector3 point=a+d.normalized*distance+side*5.5f;
+                        if(Current.Places.Any(p=>Vector2.Distance(new Vector2(point.x,point.z),new Vector2(p.Site.Position.x,p.Site.Position.z))<40f))continue;
+                        if(Current.Settlements.Any(t=>Vector2.Distance(new Vector2(point.x,point.z),new Vector2(t.Center.x,t.Center.z))<42f))continue;
+                        point.y=1.05f;
+                        var post=WorldGenerator.Primitive(PrimitiveType.Cube,"Fernwegmarkierung",point,new Vector3(.22f,1.1f,.22f),Palette[route.B.Site.Chapter-1]);
+                        post.GetComponent<Collider>().enabled=false;post.transform.SetParent(sectorRoot,true);
+                    }
+                }
             }
             foreach (Transform sector in roadSectors.Values) WorldRenderRange.Instance?.Register(sector);
             foreach (var town in Current.Settlements)
@@ -383,6 +408,9 @@ namespace Aetherfall.Campaign
             {
                 var obj=WorldGenerator.Primitive(shape,name,center+new Vector3(x,y,z),new Vector3(w,h,depth),tint*shade);
                 obj.transform.rotation=Quaternion.Euler(0,0,roll);
+                if(name=="Resonanzsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Resonanzsplitter"?WorldVisuals.Surface.Crystal:
+                    name=="Pflanzenkrone"?WorldVisuals.Surface.Soil:WorldVisuals.Surface.Metal);
                 obj.GetComponent<Collider>().enabled=false;
                 obj.transform.SetParent(root,true);
             }
