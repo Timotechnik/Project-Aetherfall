@@ -52,27 +52,47 @@ namespace Aetherfall.World
             renderer.sharedMaterial=material;
         }
 
+        private static float TileNoise(float u,float v,float scale,float seed)
+        {
+            float x=u*scale,y=v*scale;
+            return Mathf.Lerp(
+                Mathf.Lerp(Mathf.PerlinNoise(x+seed,y+seed),Mathf.PerlinNoise(x-scale+seed,y+seed),u),
+                Mathf.Lerp(Mathf.PerlinNoise(x+seed,y-scale+seed),Mathf.PerlinNoise(x-scale+seed,y-scale+seed),u),v);
+        }
+
+        // Albedo and normal maps derive from the same periodic relief.
+        private static float SurfaceHeight(Surface surface,float u,float v)
+        {
+            float seed=19f+(int)surface*37f;
+            float broad=TileNoise(u,v,5f,seed);
+            float fine=TileNoise(u,v,48f,seed+11f);
+            float tau=2f*Mathf.PI;
+            switch(surface)
+            {
+                case Surface.Concrete:
+                    return .55f+broad*.18f+fine*.12f-.22f*Mathf.Pow(Mathf.Max(Mathf.Abs(Mathf.Cos(tau*u)),Mathf.Abs(Mathf.Cos(tau*v))),80f);
+                case Surface.Metal:
+                    return .65f+fine*.035f-.18f*Mathf.Pow(Mathf.Abs(Mathf.Cos(tau*v*2f)),90f);
+                case Surface.Soil:
+                    return .28f+broad*.35f+fine*.27f;
+                case Surface.Crystal:
+                    return .55f+.22f*Mathf.Sin(tau*(u*2f+v*3f+broad*.25f))+fine*.06f;
+                default:
+                    return .52f+.18f*Mathf.Sin(tau*(u*8f+broad*.45f))+fine*.08f;
+            }
+        }
+
         private static Texture2D SurfaceTexture(Surface surface)
         {
             if(Textures.TryGetValue(surface,out Texture2D existing)&&existing)return existing;
-            const int size=128;
-            var texture=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Procedural "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear};
+            int size=WorldRenderRange.LegacyMode?128:256;
+            var texture=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Procedural "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=WorldRenderRange.LegacyMode?1:4};
             var pixels=new Color32[size*size];
-            var random=new System.Random(179+(int)surface*37);
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
-                float noise=(float)random.NextDouble();
-                float value=.8f+noise*.2f;
-                switch(surface)
-                {
-                    case Surface.Concrete: value=.72f+noise*.25f;if(x%64==0||y%64==0)value*=.75f;break;
-                    case Surface.Metal: value=.83f+noise*.12f;if(y%32==0)value*=.65f;break;
-                    case Surface.Soil: value=.62f+noise*.36f;break;
-                    case Surface.Crystal: value=.8f+.17f*Mathf.Sin((x+y*2)*Mathf.PI/32f)+noise*.03f;break;
-                    case Surface.Wood: value=.74f+.18f*Mathf.Sin(x*Mathf.PI/8f)+noise*.08f;if(x%32==0)value*=.7f;break;
-                }
-                byte v=(byte)Mathf.RoundToInt(Mathf.Clamp01(value)*255f);
-                pixels[y*size+x]=new Color32(v,v,v,255);
+                float h=SurfaceHeight(surface,(float)x/size,(float)y/size);
+                byte value=(byte)Mathf.RoundToInt(Mathf.Clamp01(.48f+h*.62f)*255f);
+                pixels[y*size+x]=new Color32(value,value,value,255);
             }
             texture.SetPixels32(pixels);texture.Apply(true,true);
             Textures[surface]=texture;
@@ -82,27 +102,20 @@ namespace Aetherfall.World
         private static Texture2D SurfaceNormal(Surface surface)
         {
             if(Normals.TryGetValue(surface,out var existing)&&existing)return existing;
-            const int size=128;
+            const int size=256;
             var height=new float[size*size];
-            var random=new System.Random(179+(int)surface*37);
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
-            {
-                float n=(float)random.NextDouble();
-                height[y*size+x]=surface==Surface.Metal?(y%32==0?-.3f:n*.025f):
-                    surface==Surface.Concrete?(x%64==0||y%64==0?-.2f:n*.12f):
-                    surface==Surface.Wood?Mathf.Sin(x*Mathf.PI/8f)*.1f+n*.04f:
-                    surface==Surface.Crystal?Mathf.Sin((x+y*2)*Mathf.PI/32f)*.18f:n*.24f;
-            }
+                height[y*size+x]=SurfaceHeight(surface,(float)x/size,(float)y/size);
             var pixels=new Color32[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
             {
                 float dx=height[y*size+(x+1)%size]-height[y*size+(x+size-1)%size];
                 float dy=height[((y+1)%size)*size+x]-height[((y+size-1)%size)*size+x];
-                Vector3 n=new Vector3(-dx,-dy,1f).normalized;
+                Vector3 n=new Vector3(-dx*2f,-dy*2f,1f).normalized;
                 pixels[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,n.x*.5f+.5f);
             }
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
-                {name="Normal "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear};
+                {name="Normal "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
             texture.SetPixels32(pixels);texture.Apply(true,true);Normals[surface]=texture;
             return texture;
         }
