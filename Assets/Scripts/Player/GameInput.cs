@@ -22,6 +22,9 @@ namespace Aetherfall.Player
         public bool Pause { get; private set; }
         public bool Datapad { get; private set; }
 
+        public bool Aim { get; private set; }
+        public bool Melee { get; private set; }
+        public bool Crouch { get; private set; }
         public bool ControllerConnected => Gamepad.current != null;
         private Rect movementArea;
         private Rect[] buttons;
@@ -36,6 +39,7 @@ namespace Aetherfall.Player
 
         private void Update()
         {
+            Aim=Melee=Crouch=false;
             Move = Vector2.zero;
             Look = Vector2.zero;
             Fire = FirePressed = Glove = Reload = Interact = Boost = Jump = SwitchWeapon = Pause = Datapad = false;
@@ -55,6 +59,9 @@ namespace Aetherfall.Player
                 Fire = Input.GetMouseButton(0);
                 FirePressed = Input.GetMouseButtonDown(0);
                 Glove = Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.G);
+                Aim=Input.GetKey(KeyCode.LeftAlt);
+                Melee=Input.GetKeyDown(KeyCode.V);
+                Crouch=Input.GetKeyDown(KeyCode.C);
                 Reload = Input.GetKeyDown(KeyCode.R);
                 Interact = Input.GetKeyDown(KeyCode.E);
                 Boost = Input.GetKey(KeyCode.LeftShift);
@@ -103,6 +110,9 @@ namespace Aetherfall.Player
             if(Time.timeScale==0f)return;
             Move=Vector2.ClampMagnitude(pad.leftStick.ReadValue(),1f);
             Look=pad.rightStick.ReadValue()*90f*Time.unscaledDeltaTime;
+            Aim=pad.leftTrigger.isPressed;
+            Melee=pad.rightStickButton.wasPressedThisFrame;
+            Crouch=pad.buttonEast.wasPressedThisFrame;
             Fire=pad.rightTrigger.isPressed;
             FirePressed=pad.rightTrigger.wasPressedThisFrame;
             Glove=pad.rightShoulder.wasPressedThisFrame;
