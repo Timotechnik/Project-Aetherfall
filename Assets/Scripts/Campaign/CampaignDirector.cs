@@ -41,6 +41,17 @@ namespace Aetherfall.Campaign
                 !Catalog.ById.ContainsKey(entry.id));
             foreach (MissionProgress entry in progress)
                 entry.completedSteps = Mathf.Clamp(entry.completedSteps, 0, Catalog.ById[entry.id].Objectives.Count);
+            // Merge duplicate save records without discarding the furthest recorded progress.
+            var merged=progress.GroupBy(entry=>entry.id).Select(group=>new MissionProgress
+                {id=group.Key,completedSteps=group.Max(entry=>entry.completedSteps)}).ToList();
+            progress.Clear();
+            progress.AddRange(merged);
+            Save.storyDecisions.RemoveAll(entry=>entry==null||string.IsNullOrEmpty(entry.id)||
+                !Dialogues.RecognizesDecision(entry.id,entry.value));
+            var decisions=Save.storyDecisions.GroupBy(entry=>entry.id).Select(group=>group.First()).ToList();
+            Save.storyDecisions.Clear();
+            Save.storyDecisions.AddRange(decisions);
+            Save.campaignCompleted=Catalog.Missions.Where(m=>m.IsMain).All(IsComplete);
             foreach (CampaignMission mission in catalog.Missions)
             {
                 for (int step = 0; step < mission.Objectives.Count; step++)
@@ -125,6 +136,7 @@ namespace Aetherfall.Campaign
 
         internal int CollectEvidence(InvestigationCase file, int index)
         {
+            if(index<0||index>=31||((1<<index)&file.FullMask)==0)return EvidenceMask(file);
             var entry = Save.investigationProgress.Find(item => item.id == file.Key);
             if (entry == null)
             {
@@ -155,6 +167,7 @@ namespace Aetherfall.Campaign
         internal void FinishObjective(CampaignObjectiveRuntime source, DialogueChoice answer = null)
         {
             if (source != SceneObjective || TrackedMission == null || !GameManager.Instance.HasStarted) return;
+            if(answer!=null&&!Dialogues.RecognizesDecision(answer.Flag,answer.Value))return;
             if (answer != null && ReadDecision(answer.Flag) == null)
                 Save.storyDecisions.Add(new StoryDecision { id = answer.Flag, value = answer.Value });
             CampaignMission mission = TrackedMission;
@@ -180,7 +193,7 @@ namespace Aetherfall.Campaign
                         Save.playerHealth = PlayerController.Instance.maxHealth;
                         PlayerController.Instance.Heal(PlayerController.Instance.maxHealth);
                     }
-                    if (next == null) Save.campaignCompleted = true;
+                    Save.campaignCompleted=Catalog.Missions.Where(m=>m.IsMain).All(IsComplete);
                 }
                 if (mission.Id == "H30")
                 {
