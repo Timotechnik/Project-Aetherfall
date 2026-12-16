@@ -60,7 +60,12 @@ namespace Aetherfall.Campaign
         {
             var player=PlayerController.Instance;
             foreach(var s in scenes)
-                if(s.Root)s.Root.SetActive(!player||(s.Position-player.transform.position).sqrMagnitude<520f*520f);
+                if(s.Root)
+                {
+                    float radius=(WorldRenderRange.LegacyMode?320f:520f)+(s.Root.activeSelf?30f:0f);
+                    bool visible=!player||(s.Position-player.transform.position).sqrMagnitude<radius*radius;
+                    if(s.Root.activeSelf!=visible)s.Root.SetActive(visible);
+                }
             refreshAt=Time.unscaledTime+.6f;
         }
         private void Build(Scene scene)
