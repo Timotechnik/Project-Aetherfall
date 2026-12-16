@@ -80,10 +80,12 @@ namespace Aetherfall.Campaign
             {
                 bool restored=IsResolved(s);
                 s.Restored=restored;
-                s.BeforeMarker.SetActive(!restored);
-                s.AfterMarker.SetActive(restored);
+                if(s.BeforeMarker.activeSelf==restored)s.BeforeMarker.SetActive(!restored);
+                if(s.AfterMarker.activeSelf!=restored)s.AfterMarker.SetActive(restored);
                 var player=PlayerController.Instance;
-                s.Root.SetActive(!player||(s.Position-player.transform.position).sqrMagnitude<400f*400f);
+                float radius=WorldRenderRange.DetailRadius+(s.Root.activeSelf?25f:0f);
+                bool visible=!player||(s.Position-player.transform.position).sqrMagnitude<radius*radius;
+                if(s.Root.activeSelf!=visible)s.Root.SetActive(visible);
             }
             refreshAt=Time.unscaledTime+1f;
         }
@@ -119,6 +121,15 @@ namespace Aetherfall.Campaign
             GameObject Part(Transform parent,PrimitiveType shape,string name,Vector3 at,Vector3 size,Color color,float roll=0)
             {
                 var obj=WorldGenerator.Primitive(shape,name,root.transform.TransformPoint(at),size,color);
+                if(name=="Unruhige Glasader")
+                {
+                    obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                    WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),WorldVisuals.Surface.Crystal);
+                }
+                else if(name=="Ortsplatte"||name=="Ankunftsbeet")
+                    WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Ortsplatte"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Soil);
+                else if(name.Contains("Träger")||name.Contains("Schienen")||name.Contains("Gehäuse")||name.Contains("Stütze"))
+                    WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),WorldVisuals.Surface.Metal);
                 obj.transform.rotation=root.transform.rotation*Quaternion.Euler(0,0,roll);
                 obj.transform.SetParent(parent,true);
                 obj.GetComponent<Collider>().enabled=false; // scenery must never block active objectives
