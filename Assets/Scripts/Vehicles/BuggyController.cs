@@ -17,6 +17,13 @@ namespace Aetherfall.Vehicles
         private Rigidbody body;
         private PlayerController driver;
         private float lastVehicleYaw;
+        private readonly System.Collections.Generic.List<Transform> wheelVisuals=new System.Collections.Generic.List<Transform>();
+        private readonly System.Collections.Generic.List<Quaternion> wheelRest=new System.Collections.Generic.List<Quaternion>();
+        private readonly System.Collections.Generic.List<bool> frontWheel=new System.Collections.Generic.List<bool>();
+        private Transform steeringWheel;
+        private Quaternion steeringRest;
+        private float wheelSpin,visualSteer;
+        private Light headlight;
         private Vector3 seatOffset = new Vector3(0f, 0.75f, 0.25f);
 
         private void Awake()
@@ -27,6 +34,44 @@ namespace Aetherfall.Vehicles
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             body.centerOfMass = new Vector3(0f, -0.4f, 0f);
+        }
+
+        private void Start()
+        {
+            // Rotate visual-only copies; the original wheel colliders remain stationary.
+            var children=new System.Collections.Generic.List<Transform>();
+            foreach(Transform child in transform)children.Add(child);
+            foreach(var child in children)
+            {
+                if(child.name!="Rad")continue;
+                var pivot=new GameObject("Wheel visual pivot").transform;
+                pivot.SetParent(transform,false);pivot.localPosition=child.localPosition;
+                foreach(var part in children)
+                {
+                    if(part.name!="Rad"&&part.name!="Radnabe"&&part.name!="Radbolzen")continue;
+                    if(Vector3.Distance(part.localPosition,child.localPosition)>.48f)continue;
+                    var source=part.GetComponent<MeshRenderer>();
+                    var mesh=part.GetComponent<MeshFilter>();
+                    if(!source||!mesh)continue;
+                    var copy=new GameObject(part.name+" visual");
+                    copy.transform.SetParent(pivot,false);
+                    copy.transform.localPosition=part.localPosition-child.localPosition;
+                    copy.transform.localRotation=part.localRotation;
+                    copy.transform.localScale=part.localScale;
+                    copy.AddComponent<MeshFilter>().sharedMesh=mesh.sharedMesh;
+                    var renderer=copy.AddComponent<MeshRenderer>();
+                    renderer.sharedMaterials=source.sharedMaterials;
+                    var properties=new MaterialPropertyBlock();source.GetPropertyBlock(properties);renderer.SetPropertyBlock(properties);
+                    source.enabled=false;
+                }
+                wheelVisuals.Add(pivot);wheelRest.Add(pivot.localRotation);frontWheel.Add(child.localPosition.z>0f);
+            }
+            steeringWheel=transform.Find("Lenkrad");
+            if(steeringWheel)steeringRest=steeringWheel.localRotation;
+            var lamp=new GameObject("Driving headlight");lamp.transform.SetParent(transform,false);
+            lamp.transform.localPosition=new Vector3(0,.35f,2.25f);lamp.transform.localRotation=Quaternion.Euler(8,0,0);
+            headlight=lamp.AddComponent<Light>();headlight.type=LightType.Spot;headlight.range=24f;headlight.spotAngle=65f;
+            headlight.color=new Color(1f,.92f,.72f);headlight.intensity=2f;headlight.shadows=LightShadows.None;headlight.enabled=false;
         }
 
         private void Update()
@@ -46,6 +91,14 @@ namespace Aetherfall.Vehicles
 
         private void LateUpdate()
         {
+            float speed=Vector3.Dot(body.velocity,transform.forward);
+            wheelSpin=Mathf.Repeat(wheelSpin+speed/.525f*Mathf.Rad2Deg*Time.deltaTime,360f);
+            var input=GameInput.Current;
+            visualSteer=Mathf.MoveTowards(visualSteer,driver&&input?input.Move.x*25f:0f,Time.deltaTime*120f);
+            for(int i=0;i<wheelVisuals.Count;i++)
+                wheelVisuals[i].localRotation=Quaternion.Euler(0,frontWheel[i]?visualSteer:0f,0)*wheelRest[i]*Quaternion.Euler(wheelSpin,0,0);
+            if(steeringWheel)steeringWheel.localRotation=steeringRest*Quaternion.Euler(0,visualSteer*2f,0);
+            if(headlight)headlight.enabled=driver&&driver.currentHealth>0f;
             if (!driver) return;
             float yaw=transform.eulerAngles.y;
             driver.transform.Rotate(0,Mathf.DeltaAngle(lastVehicleYaw,yaw),0,Space.World);
