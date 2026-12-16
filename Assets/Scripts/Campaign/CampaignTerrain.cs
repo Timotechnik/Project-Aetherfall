@@ -44,6 +44,12 @@ namespace Aetherfall.Campaign
 
                 AddStructure(root.transform, PrimitiveType.Cylinder, "Weglicht", center + new Vector3(-16f, 1f, 13f),
                     new Vector3(0.6f, 1.4f, 0.6f), color * 1.6f);
+                foreach(Renderer renderer in root.GetComponentsInChildren<Renderer>())
+                {
+                    var surface=renderer.name.Contains("kristall")||renderer.name=="Glasader"?WorldVisuals.Surface.Crystal:
+                        renderer.name=="Vorplatz"||renderer.name=="Rückwand"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal;
+                    WorldVisuals.ApplySurface(renderer,surface);
+                }
                 AddRegionalDetails(root.transform, site, color, profile.IsOutpost);
                 AddFunctionalDetails(root.transform, site, profile.Style, color, profile.IsOutpost);
                 WorldRenderRange.Instance?.Register(root.transform);
