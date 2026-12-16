@@ -29,6 +29,13 @@ namespace Aetherfall.AI
         private Quaternion[] restingRotations;
         private Vector3 previousPosition;
         private float gaitPhase;
+        private Vector3[] restingPositions;
+        private Renderer[] damageRenderers;
+        private Color[] restingColors;
+        private MaterialPropertyBlock visualProperties;
+        private float lastDamage=float.NegativeInfinity;
+        private float lastAttackVisual=float.NegativeInfinity;
+        private float previousFlash;
 
         private void LateUpdate()
         {
@@ -36,12 +43,21 @@ namespace Aetherfall.AI
             {
                 var parts = new System.Collections.Generic.List<Transform>();
                 foreach (Transform child in transform)
-                    if (child.name == "Arm" || child.name == "Bein" || child.name == "Fuß")
+                    if (child.name == "Arm" || child.name == "Bein" || child.name == "Fuß" || child.name=="Hand" || child.name=="Kniegelenk" || child.name=="Schienbeinpanzer")
                         parts.Add(child);
                 limbs = parts.ToArray();
                 restingRotations = new Quaternion[limbs.Length];
                 for (int i = 0; i < limbs.Length; i++)
                     restingRotations[i] = limbs[i].localRotation;
+                restingPositions=new Vector3[limbs.Length];
+                for(int i=0;i<limbs.Length;i++)restingPositions[i]=limbs[i].localPosition;
+                damageRenderers=GetComponentsInChildren<Renderer>();restingColors=new Color[damageRenderers.Length];
+                visualProperties=new MaterialPropertyBlock();
+                for(int i=0;i<damageRenderers.Length;i++)
+                {
+                    damageRenderers[i].GetPropertyBlock(visualProperties);
+                    restingColors[i]=visualProperties.HasColor("_Color")?visualProperties.GetColor("_Color"):Color.white;
+                }
                 previousPosition = transform.position;
             }
             var player=PlayerController.Instance;
@@ -54,16 +70,36 @@ namespace Aetherfall.AI
             float speed = displacement.magnitude / Time.deltaTime;
             gaitPhase = Mathf.Repeat(gaitPhase + displacement.magnitude * 5f, Mathf.PI * 2f);
             float amplitude = Mathf.Clamp01(speed / 2f) * 22f;
+            UpdateDamageVisual();
             for (int i = 0; i < limbs.Length; i++)
             {
                 var limb = limbs[i];
                 if (!limb) continue;
                 float side = limb.localPosition.x < 0f ? -1f : 1f;
-                float phase = limb.name == "Arm" ? -side : side;
+                bool arm=limb.name=="Arm"||limb.name=="Hand";
+                float phase=arm?-side:side;
+                float strike=Mathf.Clamp01(1f-(Time.time-lastAttackVisual)/.24f);
+                float swing=Mathf.Sin(gaitPhase)*amplitude*phase;
                 Quaternion target = restingRotations[i] *
-                    Quaternion.Euler(windingUp&&limb.name=="Arm"?-55f:Mathf.Sin(gaitPhase) * amplitude * phase, 0f, 0f);
+                    Quaternion.Euler(arm?(windingUp?-55f:strike*65f+swing):swing,0f,0f);
+                limb.localPosition=restingPositions[i]+Vector3.forward*(Mathf.Sin(gaitPhase)*phase*amplitude*.002f);
                 limb.localRotation = Quaternion.Slerp(limb.localRotation, target,
                     1f - Mathf.Exp(-14f * Time.deltaTime));
+            }
+        }
+
+        private void UpdateDamageVisual()
+        {
+            if(damageRenderers==null)return;
+            float flash=Mathf.Clamp01(1f-(Time.time-lastDamage)/.18f);
+            if(flash==0f&&previousFlash==0f)return;
+            previousFlash=flash;
+            for(int i=0;i<damageRenderers.Length;i++)
+            {
+                var renderer=damageRenderers[i];if(!renderer||!renderer.enabled)continue;
+                renderer.GetPropertyBlock(visualProperties);
+                visualProperties.SetColor("_Color",Color.Lerp(restingColors[i],new Color(1f,.32f,.22f),flash*.75f));
+                renderer.SetPropertyBlock(visualProperties);
             }
         }
 
@@ -95,6 +131,7 @@ namespace Aetherfall.AI
             {
                 if(Time.time<attackAt)return;
                 windingUp=false;
+                lastAttackVisual=Time.time;
                 if(distance<=attackRange&&HasLineOfSight(target))player.TakeDamage(attackDamage);
                 nextAttack=Time.time+attackCooldown;
                 return;
@@ -191,6 +228,7 @@ namespace Aetherfall.AI
         public void TakeDamage(float amount)
         {
             if (amount <= 0f || health <= 0f) return;
+            lastDamage=Time.time;
             health -= amount;
             if (health <= 0f) Destroy(gameObject);
         }
