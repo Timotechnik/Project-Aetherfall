@@ -51,7 +51,22 @@ namespace Aetherfall.World
                 for (int j = 0; j < 5; j++)
                 {
                     Vector3 pos = center + new Vector3(-42 + j * 18, 2.5f, -42 + (j % 2) * 9);
-                    Primitive(PrimitiveType.Cube, "Sektorstruktur", pos, new Vector3(7, 4, 5), zones[i].Item2 * 1.4f);
+                    var structure = Primitive(PrimitiveType.Cube, "Sektorstruktur", pos, new Vector3(7, 4, 5), zones[i].Item2 * 1.4f);
+                    // Facade details stay within the existing building footprint.
+                    Color trim = zones[i].Item2 * .65f;
+                    Color panel = Color.Lerp(zones[i].Item2, Color.white, .28f);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        for (int bay = -1; bay <= 1; bay++)
+                        {
+                            StructureDetail(structure.transform, "Fassadenfeld", pos + new Vector3(bay * 2f, .65f, side * 2.51f),
+                                new Vector3(1.45f, 1.05f, .08f), trim);
+                            StructureDetail(structure.transform, "Fensterband", pos + new Vector3(bay * 2f, .65f, side * 2.56f),
+                                new Vector3(1.18f, .74f, .04f), panel);
+                        }
+                        StructureDetail(structure.transform, "Dachabschluss", pos + new Vector3(0, 1.92f, side * 2.48f),
+                            new Vector3(7f, .16f, .16f), trim);
+                    }
                 }
             }
 
@@ -66,6 +81,13 @@ namespace Aetherfall.World
                     new Vector3(2f, 4f, 2f), new Color(0.6f, 0.2f, 0.9f));
                 rock.transform.rotation = Quaternion.Euler(i*13f,i*37f,i*19f);
             }
+        }
+
+        private static void StructureDetail(Transform parent, string name, Vector3 position, Vector3 scale, Color color)
+        {
+            var detail = Primitive(PrimitiveType.Cube, name, position, scale, color);
+            detail.transform.SetParent(parent, true);
+            detail.GetComponent<Collider>().enabled = false;
         }
 
         private static void CreatePlayer()
