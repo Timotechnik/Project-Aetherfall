@@ -15,6 +15,9 @@ namespace Aetherfall.AI
 
         private int remainingShields;
         private float attackTimer;
+        private float warningTimer;
+        private bool warning;
+        private readonly System.Collections.Generic.List<GameObject> encounterObjects=new System.Collections.Generic.List<GameObject>();
         private bool encountered;
         private bool defeated;
         private float initialGravity;
@@ -23,15 +26,25 @@ namespace Aetherfall.AI
         private void Update()
         {
             player = PlayerController.Instance;
-            if (defeated || !player || Time.timeScale == 0f || !CampaignDirector.Instance || !CampaignDirector.Instance.BossActive) return;
-            if ((player.transform.position - transform.position).sqrMagnitude > 55f * 55f) return;
+            if(defeated||!player||Time.timeScale==0f)return;
+            if(!CampaignDirector.Instance||!CampaignDirector.Instance.BossActive)
+            {if(encountered)ResetEncounter();return;}
+            if(player.currentHealth<=0f)return;
+            if ((player.transform.position - transform.position).sqrMagnitude > 55f * 55f) {if(encountered)ResetEncounter();return;}
             if (!encountered) BeginEncounter();
 
             transform.Rotate(Vector3.up, 25f * currentPhase * Time.deltaTime);
+            if(warning)
+            {
+                warningTimer-=Time.deltaTime;
+                if(warningTimer<=0f){warning=false;FireGravityShockwave();}
+                return;
+            }
             attackTimer += Time.deltaTime;
             if (attackTimer < Mathf.Max(1.2f, 3.5f - currentPhase * 0.7f)) return;
             attackTimer = 0f;
-            FireGravityShockwave();
+            warning=true;
+            warningTimer=.65f;
         }
 
         private void BeginEncounter()
@@ -49,24 +62,27 @@ namespace Aetherfall.AI
                     new Vector3(1.5f, 2f, 1.5f), new Color(0.1f, 0.75f, 0.95f));
                 generator.transform.SetParent(transform.parent, true);
                 generator.AddComponent<BossShieldGenerator>().boss = this;
+                encounterObjects.Add(generator);
             }
             GameManager.Instance.ShowStoryBanner("Der Archon ist abgeschirmt. Zerstöre die drei Schildgeneratoren.", 8f);
         }
 
         internal void RemoveShield()
         {
+            if(!encountered||defeated||remainingShields<=0)return;
             remainingShields--;
             if (remainingShields == 0) GameManager.Instance.ShowStoryBanner("Schild deaktiviert. Archon-Kern verwundbar.", 5f);
         }
 
         public void TakeDamage(float amount)
         {
-            if (!encountered || defeated || remainingShields > 0 || amount <= 0f) return;
+            if (!encountered || defeated || remainingShields > 0 || amount <= 0f || float.IsNaN(amount) || !CampaignDirector.Instance || !CampaignDirector.Instance.BossActive) return;
             currentHealth = Mathf.Max(0f, currentHealth - amount);
             if (currentHealth <= 0f)
             {
                 defeated = true;
                 if (player) player.gravity = initialGravity;
+                ClearEncounterObjects();
                 CampaignDirector.Instance.ReportBossDefeated();
                 Destroy(gameObject);
                 return;
@@ -98,6 +114,8 @@ namespace Aetherfall.AI
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.velocity = direction * (22f + currentPhase * 6f);
             orb.AddComponent<BossProjectile>();
+            encounterObjects.RemoveAll(item=>!item);
+            encounterObjects.Add(orb);
             Destroy(orb, 5f);
         }
 
@@ -108,8 +126,28 @@ namespace Aetherfall.AI
                 float angle = 2f * Mathf.PI * i / count;
                 Vector3 position = transform.position + new Vector3(Mathf.Cos(angle) * 12f, 0f, Mathf.Sin(angle) * 12f);
                 position.y = 1.5f;
-                WorldGenerator.CreateEnemy(position, false).transform.SetParent(transform.parent, true);
+                var drone=WorldGenerator.CreateEnemy(position,false);
+                drone.transform.SetParent(transform.parent,true);
+                encounterObjects.Add(drone.gameObject);
             }
+        }
+
+        private void ClearEncounterObjects()
+        {
+            foreach(var item in encounterObjects)if(item){item.SetActive(false);Destroy(item);}
+            encounterObjects.Clear();
+        }
+
+        private void ResetEncounter()
+        {
+            if(player)player.gravity=initialGravity;
+            ClearEncounterObjects();
+            encountered=false;
+            warning=false;
+            attackTimer=0f;
+            remainingShields=0;
+            currentHealth=maxHealth;
+            currentPhase=1;
         }
 
         private void OnDisable()
@@ -123,7 +161,7 @@ namespace Aetherfall.AI
                 (player.transform.position - transform.position).sqrMagnitude > 55f * 55f) return;
             float width = Mathf.Min(Screen.width - 30f, 460f);
             string health = remainingShields > 0 ? $"Schildgeneratoren {remainingShields}/3" : $"{currentHealth:0} / {maxHealth:0} HP";
-            GUI.Box(new Rect((Screen.width - width) / 2f, 18f, width, 34f), $"Archon-Kern · Phase {currentPhase}/3 · {health}");
+            GUI.Box(new Rect((Screen.width - width) / 2f, 18f, width, 34f), $"Archon-Kern · Phase {currentPhase}/3 · {health}"+(warning?" · Angriff!":""));
         }
     }
 
