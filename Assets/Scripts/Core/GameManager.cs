@@ -14,6 +14,7 @@ namespace Aetherfall.Core
         public bool HasStarted { get; private set; }
         private float bannerTimer;
         private bool reloadInProgress;
+        private float nextAutosave;
 
         private void Awake()
         {
@@ -43,6 +44,8 @@ namespace Aetherfall.Core
                 if (bannerTimer <= 0f) ActiveBannerText = "";
             }
             if (Input.GetKeyDown(KeyCode.F5)) SaveProgress();
+            if(Time.unscaledTime>=nextAutosave&&PlayerController.Instance&&!PlayerController.Instance.IsInVehicle)
+            {nextAutosave=Time.unscaledTime+60f;SaveProgress();}
         }
 
         public void ContinueCampaign()
@@ -121,7 +124,17 @@ namespace Aetherfall.Core
                     CurrentSave.playerPosition = player.transform.position;
                 CurrentSave.playerHealth = player.currentHealth;
             }
+            if(player&&player.currentHealth>0f)
+            {
+                var weapons=player.GetComponent<WeaponSystem>();
+                if(weapons){CurrentSave.weaponAmmo=(int[])weapons.currentAmmo.Clone();CurrentSave.weaponReserve=(int[])weapons.reserveAmmo.Clone();CurrentSave.selectedWeapon=(int)weapons.currentWeapon;}
+            }
             SaveSystem.Save(CurrentSave);
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if(paused&&HasStarted&&!reloadInProgress&&Time.timeScale>0f)SaveProgress();
         }
     }
 }
