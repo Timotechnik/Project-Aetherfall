@@ -45,7 +45,7 @@ namespace Aetherfall.World
             if (!player || !player.playerCamera || Time.unscaledTime < nextCheck) return;
             nextCheck = Time.unscaledTime + 0.24f;
             Vector3 eye = player.playerCamera.transform.position;
-            float radius = LegacyMode ? 420f : Application.isMobilePlatform ? 670f : 1050f;
+            float radius = LegacyMode ? 420f : 1050f;
             VisibleGroups = 0;
             foreach (Group group in groups)
             {
