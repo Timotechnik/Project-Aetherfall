@@ -28,6 +28,8 @@ namespace Aetherfall.Player
         private Vector3 standingCenter;
         private float normalFov;
         private Vector3 cameraRest;
+        private Transform viewmodel;
+        private float viewmodelPhase;
 
         private void Awake()
         {
@@ -51,6 +53,7 @@ namespace Aetherfall.Player
             standingCenter=Controller.center;
             normalFov=playerCamera.fieldOfView;
             cameraRest=playerCamera.transform.localPosition;
+            viewmodel=Aetherfall.Graphics.ProceduralAssetFactory.BuildViewmodelWeapon(playerCamera.transform).transform;
             var save = GameManager.Instance.CurrentSave;
             maxHealth = 100f + 25f * save.suitUpgrades;
             currentHealth = Mathf.Clamp(save.playerHealth, 1f, maxHealth);
@@ -103,6 +106,25 @@ namespace Aetherfall.Player
             var collisions=Controller.Move((movement * (sprinting ? sprintSpeed : walkSpeed*(crouched?.48f:input.Aim?.65f:1f)) + Vector3.up * verticalSpeed) * Time.deltaTime);
             if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
             if (transform.position.y < -15f) TakeDamage(currentHealth);
+        }
+
+        private void LateUpdate()
+        {
+            if(!viewmodel)return;
+            bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.Campaign.CampaignConversation.ConsumesInput;
+            if(viewmodel.gameObject.activeSelf!=visible)viewmodel.gameObject.SetActive(visible);
+            if(!visible||Time.deltaTime<=0f)return;
+            var input=GameInput.Current;
+            if(!input)return;
+            float speed=Controller.velocity.magnitude;
+            float motion=Controller.isGrounded?Mathf.Clamp01(speed/6.5f):0f;
+            viewmodelPhase=Mathf.Repeat(viewmodelPhase+Time.deltaTime*(4f+motion*6f),Mathf.PI*2f);
+            float amplitude=input.Aim?.003f:.012f;
+            Vector3 offset=new Vector3(Mathf.Sin(viewmodelPhase)*motion*amplitude,Mathf.Cos(viewmodelPhase*2f)*motion*amplitude,0);
+            if(input.Aim)offset+=new Vector3(-.12f,.025f,.045f);
+            float blend=1f-Mathf.Exp(-12f*Time.deltaTime);
+            viewmodel.localPosition=Vector3.Lerp(viewmodel.localPosition,offset,blend);
+            viewmodel.localRotation=Quaternion.Slerp(viewmodel.localRotation,Quaternion.Euler(-input.Look.y*.35f,input.Look.x*.35f,0),blend);
         }
 
         internal void FocusConversation(Vector3 target,float dt)
