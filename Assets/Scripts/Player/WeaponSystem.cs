@@ -28,6 +28,8 @@ namespace Aetherfall.Player
         private Camera cam;
         private KineticGlove glove;
         private PlayerController player;
+        private ParticleSystem impactParticles;
+        private Material impactMaterial;
         public static float LastShotTime { get; private set; } = float.NegativeInfinity;
         public static Vector3 LastShotPosition { get; private set; }
         internal float ReloadStarted { get; private set; } = float.NegativeInfinity;
@@ -104,6 +106,7 @@ namespace Aetherfall.Player
                 Ray ray = new Ray(cam.transform.position, cam.transform.forward + cam.transform.TransformDirection(spread)*(GameInput.Current!=null&&GameInput.Current.Aim?.65f:1f));
                 if (Physics.Raycast(ray, out RaycastHit hit, 120f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
+                    ShowImpact(hit);
                     if(currentWeapon==WeaponType.Raketenwerfer)
                     {
                         Explode(hit.point,damage);
@@ -124,6 +127,45 @@ namespace Aetherfall.Player
                     }
                 }
             }
+        }
+
+        private void ShowImpact(RaycastHit hit)
+        {
+            if(!impactParticles)
+            {
+                var shader=Shader.Find("Particles/Standard Unlit");
+                if(!shader)return;
+                var obj=new GameObject("Reusable impact particles");
+                obj.transform.SetParent(transform,false);
+                impactParticles=obj.AddComponent<ParticleSystem>();
+                impactParticles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main=impactParticles.main;
+                main.loop=false;main.playOnAwake=false;main.simulationSpace=ParticleSystemSimulationSpace.World;
+                main.startLifetime=.25f;main.startSize=.035f;main.maxParticles=96;main.gravityModifier=.6f;
+                var emission=impactParticles.emission;emission.enabled=false;
+                var shape=impactParticles.shape;shape.enabled=false;
+                impactMaterial=new Material(shader);
+                impactParticles.GetComponent<ParticleSystemRenderer>().sharedMaterial=impactMaterial;
+            }
+            bool metal=hit.rigidbody||hit.collider.GetComponentInParent<EnemyAI>();
+            Color tint=metal?new Color(1f,.65f,.2f):new Color(.65f,.58f,.48f);
+            for(int i=0;i<5;i++)
+            {
+                // Visual randomness must not alter gameplay's global random sequence.
+                float angle=i*2.399963f;
+                Vector3 tangent=Vector3.Cross(hit.normal,Mathf.Abs(hit.normal.y)>.9f?Vector3.right:Vector3.up).normalized;
+                Vector3 bitangent=Vector3.Cross(hit.normal,tangent);
+                var p=new ParticleSystem.EmitParams();
+                p.position=hit.point+hit.normal*.025f;
+                p.velocity=hit.normal*(metal?3f:1.2f)+(tangent*Mathf.Cos(angle)+bitangent*Mathf.Sin(angle))*1.4f;
+                p.startColor=tint;
+                impactParticles.Emit(p,1);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if(impactMaterial)Destroy(impactMaterial);
         }
 
         private void Explode(Vector3 point,float damage)
