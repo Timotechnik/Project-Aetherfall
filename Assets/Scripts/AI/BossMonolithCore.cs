@@ -168,7 +168,9 @@ namespace Aetherfall.AI
             body.useGravity = false;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.velocity = direction * (22f + currentPhase * 6f);
-            orb.AddComponent<BossProjectile>();
+            var projectile=orb.AddComponent<BossProjectile>();
+            projectile.phase=currentPhase;
+            projectile.InitializeVisual();
             encounterObjects.RemoveAll(item=>!item);
             encounterObjects.Add(orb);
             Destroy(orb, 5f);
@@ -249,6 +251,25 @@ namespace Aetherfall.AI
 
     public class BossProjectile : MonoBehaviour
     {
+        internal int phase;
+        private Material trailMaterial;
+        internal void InitializeVisual()
+        {
+            Color tint=phase==1?new Color(.2f,.8f,1f):phase==2?new Color(1f,.45f,.12f):new Color(.85f,.12f,1f);
+            WorldVisuals.SetColor(GetComponent<Renderer>(),tint);
+            var shader=Shader.Find("Sprites/Default");
+            if(shader)
+            {
+                trailMaterial=new Material(shader);
+                var trail=gameObject.AddComponent<TrailRenderer>();
+                trail.sharedMaterial=trailMaterial;trail.time=.22f;trail.minVertexDistance=.3f;
+                trail.startWidth=.65f;trail.endWidth=.025f;
+                trail.startColor=tint;trail.endColor=new Color(tint.r,tint.g,tint.b,0f);
+                trail.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;trail.receiveShadows=false;
+            }
+        }
+        private void OnDestroy(){if(trailMaterial)Destroy(trailMaterial);}
+
         private void OnCollisionEnter(Collision collision)
         {
             var player = collision.collider.GetComponentInParent<PlayerController>();
