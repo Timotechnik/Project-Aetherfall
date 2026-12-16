@@ -57,14 +57,17 @@ namespace Aetherfall.Vehicles
         private void FixedUpdate()
         {
             var input = GameInput.Current;
-            if (!driver || !input) return;
+            if (!driver || !input || driver.currentHealth<=0f) return;
 
             float throttle = input.ControllerConnected ? input.Accelerate-input.Brake : input.Move.y;
+            if(input.Handbrake)throttle=0f;
             float steer = input.Move.x;
             float boost = input.Boost ? boostMultiplier : 1f;
             float speed=Vector3.Dot(body.velocity,transform.forward);
             bool braking=throttle*speed<0f&&Mathf.Abs(speed)>1f;
             float limit=throttle>=0?maxForwardSpeed*boost:maxReverseSpeed;
+            bool grounded=Physics.Raycast(body.position+Vector3.up*.2f,Vector3.down,1.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            if(!grounded)return;
             if(braking||Mathf.Abs(speed)<limit)
                 body.AddForce(transform.forward*(throttle*motorForce*(braking?1.6f:boost)),ForceMode.Acceleration);
             Vector3 lateral=transform.right*Vector3.Dot(body.velocity,transform.right);
@@ -118,6 +121,7 @@ namespace Aetherfall.Vehicles
             driver.Controller.enabled = true;
             driver.IsInVehicle = false;
             driver = null;
+            GameManager.Instance.SaveProgress();
         }
 
         private void UseMagnetWinch()
