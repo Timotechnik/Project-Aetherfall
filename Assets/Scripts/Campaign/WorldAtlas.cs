@@ -275,7 +275,19 @@ namespace Aetherfall.Campaign
             }
             float n = Mathf.PerlinNoise((x+1200f)*.017f,(z+1200f)*.017f);
             float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
-            return clearance*ReliefHeights[c]*(.18f+.65f*n+.17f*ridge);
+            // Blend elevation amplitudes across regional boundaries without moving mission sites.
+            float weightedHeight=0f,totalWeight=0f;
+            foreach(var place in Places)
+            {
+                float dx=x-place.Site.Position.x,dz=z-place.Site.Position.z;
+                float delta=Mathf.Sqrt(dx*dx+dz*dz)-distance;
+                float weight=1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(delta/120f));
+                weightedHeight+=ReliefHeights[place.Site.Chapter-1]*weight;
+                totalWeight+=weight;
+            }
+            float amplitude=totalWeight>0f?weightedHeight/totalWeight:ReliefHeights[c];
+            float detail=Mathf.PerlinNoise((x+830f)*.061f,(z+910f)*.061f);
+            return Mathf.SmoothStep(0f,1f,clearance)*amplitude*(.14f+.60f*n+.18f*ridge+.08f*detail);
         }
         private sealed class ReliefTile
         {
