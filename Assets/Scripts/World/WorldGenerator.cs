@@ -147,9 +147,31 @@ namespace Aetherfall.World
         {
             var enemy = Primitive(PrimitiveType.Capsule, mutant ? "Resonanz-Mutant" : "Synthetischer Wächter",
                 position, Vector3.one, mutant ? new Color(0.5f, 0.9f, 0.2f) : Color.red);
+            // Keep the original capsule as the sole hit collider.
+            enemy.GetComponent<Renderer>().enabled = false;
+            Color armor = mutant ? new Color(.32f,.42f,.24f) : new Color(.27f,.31f,.35f);
+            Color accent = mutant ? new Color(.65f,.85f,.28f) : new Color(.85f,.19f,.12f);
+            EnemyDetail(enemy.transform, PrimitiveType.Capsule, "Torso", new Vector3(0,.15f,0), new Vector3(.65f,.48f,.42f), armor);
+            EnemyDetail(enemy.transform, PrimitiveType.Sphere, "Kopf", new Vector3(0,.69f,0), new Vector3(.39f,.39f,.38f), armor);
+            EnemyDetail(enemy.transform, PrimitiveType.Cube, "Sensor", new Vector3(0,.7f,.17f), new Vector3(.27f,.09f,.07f), accent);
+            EnemyDetail(enemy.transform, PrimitiveType.Cube, "Brustplatte", new Vector3(0,.24f,.2f), new Vector3(.42f,.3f,.09f), accent);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                EnemyDetail(enemy.transform, PrimitiveType.Capsule, "Arm", new Vector3(side*.36f,.04f,0), new Vector3(.2f,.34f,.22f), armor);
+                EnemyDetail(enemy.transform, PrimitiveType.Sphere, "Schulter", new Vector3(side*.33f,.34f,0), new Vector3(.28f,.24f,.29f), accent);
+                EnemyDetail(enemy.transform, PrimitiveType.Capsule, "Bein", new Vector3(side*.17f,-.53f,0), new Vector3(.24f,.39f,.26f), armor);
+                EnemyDetail(enemy.transform, PrimitiveType.Cube, "Fuß", new Vector3(side*.17f,-.91f,.08f), new Vector3(.25f,.15f,.34f), armor);
+            }
             var ai = enemy.AddComponent<EnemyAI>();
             ai.archetype = mutant ? EnemyAI.EnemyArchetype.ResonanzMutant : EnemyAI.EnemyArchetype.SynthetischerWaechter;
             return ai;
+        }
+
+        private static void EnemyDetail(Transform root, PrimitiveType type, string name, Vector3 offset, Vector3 scale, Color color)
+        {
+            var part = Primitive(type, name, root.TransformPoint(offset), scale, color);
+            part.transform.SetParent(root, true);
+            part.GetComponent<Collider>().enabled = false;
         }
 
         private static void CreateLoreAndVaults()
