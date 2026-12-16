@@ -30,6 +30,9 @@ namespace Aetherfall.Player
         private PlayerController player;
         public static float LastShotTime { get; private set; } = float.NegativeInfinity;
         public static Vector3 LastShotPosition { get; private set; }
+        internal float ReloadStarted { get; private set; } = float.NegativeInfinity;
+        internal float ReloadDuration { get; private set; }
+        internal int ReloadWeapon { get; private set; } = -1;
 
         private void Start()
         {
@@ -169,7 +172,10 @@ namespace Aetherfall.Player
 
             // The starter weapon remains usable even after every finite reserve is exhausted.
             int load = idx==0 ? needed : Mathf.Min(needed, reserveAmmo[idx]);
-            nextFireTime=Mathf.Max(nextFireTime,Time.time+(idx==0?.65f:idx==4?1.5f:1f));
+            ReloadStarted=Time.time;
+            ReloadDuration=idx==0?.65f:idx==4?1.5f:1f;
+            ReloadWeapon=idx;
+            nextFireTime=Mathf.Max(nextFireTime,Time.time+ReloadDuration);
             currentAmmo[idx] += load;
             if(idx!=0)reserveAmmo[idx] -= load;
         }
