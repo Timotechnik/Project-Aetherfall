@@ -124,6 +124,20 @@ namespace Aetherfall.Campaign
                     edge.GetComponent<Collider>().enabled=false;
                     edge.transform.SetParent(sectorRoot,true);
                 }
+                // Broken centre markings identify major routes without adding colliders.
+                if(inter && !WorldRenderRange.LegacyMode)
+                {
+                    for(float distance=12f;distance<d.magnitude-12f;distance+=24f)
+                    {
+                        Vector3 point=a+d.normalized*distance;
+                        point.y=.552f;
+                        var marking=WorldGenerator.Primitive(PrimitiveType.Cube,"Fahrbahnmarkierung",point,
+                            new Vector3(.16f,.012f,Mathf.Min(7f,distance)),new Color(.58f,.57f,.44f));
+                        marking.transform.rotation=road.transform.rotation;
+                        marking.GetComponent<Collider>().enabled=false;
+                        marking.transform.SetParent(sectorRoot,true);
+                    }
+                }
                 if(inter)
                 {
                     for(float distance=45f;distance<d.magnitude-45f;distance+=45f)
