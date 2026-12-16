@@ -45,6 +45,8 @@ namespace Aetherfall.Player
         private Vector3 gloveRest,coreRest;
         private Light gloveLight;
         private float gloveBlend;
+        private LineRenderer gloveBeam;
+        private Material gloveBeamMaterial;
 
         private void Awake()
         {
@@ -82,6 +84,19 @@ namespace Aetherfall.Player
                     gloveLight=gloveCore.gameObject.AddComponent<Light>();
                     gloveLight.type=LightType.Point;gloveLight.color=new Color(.1f,.8f,1f);
                     gloveLight.range=1.5f;gloveLight.shadows=LightShadows.None;gloveLight.enabled=false;
+                    var shader=Shader.Find("Sprites/Default");
+                    if(shader)
+                    {
+                        gloveBeamMaterial=new Material(shader);
+                        gloveBeam=gloveCore.gameObject.AddComponent<LineRenderer>();
+                        gloveBeam.sharedMaterial=gloveBeamMaterial;
+                        gloveBeam.useWorldSpace=true;gloveBeam.positionCount=7;
+                        gloveBeam.startWidth=.025f;gloveBeam.endWidth=.008f;
+                        gloveBeam.startColor=new Color(.2f,.9f,1f,.85f);
+                        gloveBeam.endColor=new Color(.1f,.6f,1f,.35f);
+                        gloveBeam.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                        gloveBeam.receiveShadows=false;gloveBeam.enabled=false;
+                    }
                 }
             }
             rifle=viewmodel.Find("ModularRifleMesh");
@@ -127,6 +142,7 @@ namespace Aetherfall.Player
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            if(gloveBeamMaterial)Destroy(gloveBeamMaterial);
         }
 
         private void Update()
@@ -178,7 +194,7 @@ namespace Aetherfall.Player
             if(!viewmodel)return;
             bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.Campaign.CampaignConversation.ConsumesInput;
             if(viewmodel.gameObject.activeSelf!=visible)viewmodel.gameObject.SetActive(visible);
-            if(!visible||Time.deltaTime<=0f){if(muzzleFlash)muzzleFlash.enabled=false;return;}
+            if(!visible||Time.deltaTime<=0f){if(muzzleFlash)muzzleFlash.enabled=false;if(gloveBeam)gloveBeam.enabled=false;return;}
             var input=GameInput.Current;
             if(!input)return;
             float speed=Controller.velocity.magnitude;
@@ -195,6 +211,21 @@ namespace Aetherfall.Player
                 gloveModel.localPosition=gloveRest+new Vector3(.045f,.09f,.12f)*gloveBlend-Vector3.forward*pulse*.045f;
                 gloveModel.localRotation=Quaternion.Euler(-22f*gloveBlend,8f*gloveBlend,12f*gloveBlend);
                 if(gloveCore)gloveCore.localScale=coreRest*(1f+gloveBlend*(.2f+.1f*Mathf.Sin(Time.time*12f)));
+                if(gloveBeam)
+                {
+                    var body=kineticGlove.HeldBody;
+                    gloveBeam.enabled=holding&&body;
+                    if(gloveBeam.enabled)
+                    {
+                        Vector3 start=gloveCore.position,end=body.worldCenterOfMass;
+                        for(int i=0;i<7;i++)
+                        {
+                            float t=i/6f;
+                            float wave=Mathf.Sin(t*Mathf.PI)*Mathf.Sin(Time.time*14f+t*12f)*.035f;
+                            gloveBeam.SetPosition(i,Vector3.Lerp(start,end,t)+playerCamera.transform.right*wave);
+                        }
+                    }
+                }
                 if(gloveLight){gloveLight.enabled=gloveBlend>.01f||pulse>0f;gloveLight.intensity=gloveBlend*1.3f+pulse*2f;}
             }
             if(rifle&&weapons)
