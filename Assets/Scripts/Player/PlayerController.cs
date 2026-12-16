@@ -36,6 +36,8 @@ namespace Aetherfall.Player
         private Transform magazine,barrel,handguard;
         private Vector3 magazineRest,barrelScale,guardScale;
         private int displayedWeapon=-1;
+        private Light muzzleFlash;
+        private Transform muzzle;
 
         private void Awake()
         {
@@ -66,6 +68,19 @@ namespace Aetherfall.Player
             {
                 rifleRest=rifle.localPosition;
                 magazine=rifle.Find("Magazine");barrel=rifle.Find("Barrel");handguard=rifle.Find("Handguard");
+                muzzle=rifle.Find("Muzzle");
+                if(muzzle)
+                {
+                    var flash=new GameObject("Shot flash");
+                    flash.transform.SetParent(rifle,false);
+                    flash.transform.localPosition=muzzle.localPosition+Vector3.forward*.04f;
+                    muzzleFlash=flash.AddComponent<Light>();
+                    muzzleFlash.type=LightType.Point;
+                    muzzleFlash.color=new Color(1f,.68f,.27f);
+                    muzzleFlash.range=2.2f;
+                    muzzleFlash.shadows=LightShadows.None;
+                    muzzleFlash.enabled=false;
+                }
                 if(magazine)magazineRest=magazine.localPosition;
                 if(barrel)barrelScale=barrel.localScale;
                 if(handguard)guardScale=handguard.localScale;
@@ -129,7 +144,7 @@ namespace Aetherfall.Player
             if(!viewmodel)return;
             bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.Campaign.CampaignConversation.ConsumesInput;
             if(viewmodel.gameObject.activeSelf!=visible)viewmodel.gameObject.SetActive(visible);
-            if(!visible||Time.deltaTime<=0f)return;
+            if(!visible||Time.deltaTime<=0f){if(muzzleFlash)muzzleFlash.enabled=false;return;}
             var input=GameInput.Current;
             if(!input)return;
             float speed=Controller.velocity.magnitude;
@@ -151,6 +166,11 @@ namespace Aetherfall.Player
                     if(magazine)magazine.gameObject.SetActive(selected!=4);
                 }
                 float shotAge=Time.time-WeaponSystem.LastShotTime;
+                if(muzzleFlash)
+                {
+                    muzzleFlash.enabled=shotAge>=0f&&shotAge<.055f;
+                    if(muzzleFlash.enabled)muzzleFlash.intensity=2.5f*(1f-shotAge/.055f);
+                }
                 float kick=shotAge>=0f&&shotAge<.22f?Mathf.Exp(-shotAge*19f):0f;
                 float reload=0f;
                 if(weapons.ReloadWeapon==(int)weapons.currentWeapon&&weapons.ReloadDuration>0f)
