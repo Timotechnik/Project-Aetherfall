@@ -13,7 +13,17 @@ namespace Aetherfall.Campaign
             root.SetParent(parent, true);
             Add(root, PrimitiveType.Capsule, "Jacke", new Vector3(0, 0.39f, 0),
                 new Vector3(0.7f, 0.72f, 0.55f), clothing, solid);
-            var skin = new Color(0.54f, 0.35f, 0.25f);
+            uint identity=2166136261u;
+            foreach(char c in name)identity=unchecked((identity^c)*16777619u);
+            var skin=Color.Lerp(new Color(.29f,.17f,.12f),new Color(.78f,.56f,.40f),(identity%101)/100f);
+            var trim=Color.Lerp(clothing,new Color(.12f,.15f,.17f),.65f);
+            Add(root,PrimitiveType.Cube,"Jackenverschluss",new Vector3(0,.52f,-.27f),new Vector3(.035f,.57f,.035f),trim);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Add(root,PrimitiveType.Cube,"Brusttasche",new Vector3(side*.19f,.53f,-.26f),new Vector3(.16f,.19f,.07f),trim);
+                Add(root,PrimitiveType.Capsule,"Hosenbein",new Vector3(side*.19f,-.12f,0),new Vector3(.22f,.28f,.23f),trim);
+            }
+            Add(root,PrimitiveType.Cube,"Rückentasche",new Vector3(0,.48f,.29f),new Vector3(.42f,.43f,.16f),trim);
             Add(root, PrimitiveType.Sphere, "Kopf", new Vector3(0, 1.20f, 0),
                 new Vector3(0.36f, 0.42f, 0.35f), skin);
             Add(root, PrimitiveType.Cube, "Funkabzeichen", new Vector3(-0.15f, 0.82f, -0.25f),
@@ -31,6 +41,8 @@ namespace Aetherfall.Campaign
             Add(root, PrimitiveType.Sphere, "Linkes Auge", new Vector3(-.073f,1.25f,-.163f), new Vector3(.048f,.035f,.023f), boots);
             Add(root, PrimitiveType.Sphere, "Rechtes Auge", new Vector3(.073f,1.25f,-.163f), new Vector3(.048f,.035f,.023f), boots);
             var mouth=Add(root,PrimitiveType.Sphere,"Mund",new Vector3(0,1.13f,-.169f),new Vector3(.095f,.014f,.019f),new Color(.19f,.065f,.052f));
+            if(name!="Imani"&&name!="Vex"&&name!="Yara")
+                Add(root,PrimitiveType.Sphere,"Haar",new Vector3(0,1.34f,.025f),new Vector3(.37f,.19f,.35f),Color.Lerp(new Color(.09f,.065f,.045f),new Color(.42f,.29f,.16f),(identity%17)/16f));
             var left=Arm(root,-1,clothing,skin);
             var right=Arm(root,1,clothing,skin);
             root.gameObject.AddComponent<StoryActorPerformance>().Initialize(mouth,left,right);
@@ -68,7 +80,10 @@ namespace Aetherfall.Campaign
                 case "Imani": return new Color(0.62f, 0.72f, 0.62f);
                 case "Mara": return new Color(0.27f, 0.44f, 0.75f);
                 case "Vex": return new Color(0.38f, 0.23f, 0.30f);
-                default: return new Color(0.42f, 0.47f, 0.48f);
+                default:
+                    uint hash=2166136261u;
+                    foreach(char c in name)hash=unchecked((hash^c)*16777619u);
+                    return Color.HSVToRGB((hash%360)/360f,.25f+(hash%17)/100f,.48f+(hash%19)/100f);
             }
         }
     }
