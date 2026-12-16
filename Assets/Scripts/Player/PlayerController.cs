@@ -47,6 +47,10 @@ namespace Aetherfall.Player
         private float gloveBlend;
         private LineRenderer gloveBeam;
         private Material gloveBeamMaterial;
+        private Material muzzleMaterial;
+        private Transform[] gloveFingers;
+        private Quaternion[] fingerRest;
+        private float launchVisual;
 
         private void Awake()
         {
@@ -77,6 +81,10 @@ namespace Aetherfall.Player
             if(gloveModel)
             {
                 gloveRest=gloveModel.localPosition;
+                var fingers=new System.Collections.Generic.List<Transform>();
+                foreach(Transform child in gloveModel)if(child.name=="Finger armor")fingers.Add(child);
+                gloveFingers=fingers.ToArray();fingerRest=new Quaternion[gloveFingers.Length];
+                for(int i=0;i<gloveFingers.Length;i++)fingerRest[i]=gloveFingers[i].localRotation;
                 gloveCore=gloveModel.Find("Emitter core");
                 if(gloveCore)
                 {
@@ -88,7 +96,9 @@ namespace Aetherfall.Player
                     if(shader)
                     {
                         gloveBeamMaterial=new Material(shader);
-                        gloveBeam=gloveCore.gameObject.AddComponent<LineRenderer>();
+                        var beamObject=new GameObject("Kinetic energy tether");
+                        beamObject.transform.SetParent(gloveCore,false);
+                        gloveBeam=beamObject.AddComponent<LineRenderer>();
                         gloveBeam.sharedMaterial=gloveBeamMaterial;
                         gloveBeam.useWorldSpace=true;gloveBeam.positionCount=7;
                         gloveBeam.startWidth=.025f;gloveBeam.endWidth=.008f;
@@ -126,8 +136,9 @@ namespace Aetherfall.Player
                     if(shader)
                     {
                         var renderer=muzzleParticles.GetComponent<ParticleSystemRenderer>();
-                        renderer.sharedMaterial=new Material(shader);
-                        renderer.sharedMaterial.name="Muzzle particles";
+                        muzzleMaterial=new Material(shader);
+                        muzzleMaterial.name="Muzzle particles";
+                        renderer.sharedMaterial=muzzleMaterial;
                     }
                 }
                 if(magazine)magazineRest=magazine.localPosition;
@@ -143,6 +154,7 @@ namespace Aetherfall.Player
         {
             if (Instance == this) Instance = null;
             if(gloveBeamMaterial)Destroy(gloveBeamMaterial);
+            if(muzzleMaterial)Destroy(muzzleMaterial);
         }
 
         private void Update()
@@ -207,7 +219,11 @@ namespace Aetherfall.Player
             {
                 bool holding=kineticGlove.IsHoldingObject;
                 gloveBlend=Mathf.MoveTowards(gloveBlend,holding?1f:0f,Time.deltaTime*6f);
-                float pulse=kineticGlove.ConsumedFireFrame==Time.frameCount?1f:0f;
+                if(kineticGlove.ConsumedFireFrame==Time.frameCount)launchVisual=1f;
+                else launchVisual=Mathf.MoveTowards(launchVisual,0f,Time.deltaTime*5f);
+                float pulse=launchVisual;
+                if(gloveFingers!=null)for(int i=0;i<gloveFingers.Length;i++)
+                    gloveFingers[i].localRotation=fingerRest[i]*Quaternion.Euler(0,0,gloveBlend*25f-pulse*15f);
                 gloveModel.localPosition=gloveRest+new Vector3(.045f,.09f,.12f)*gloveBlend-Vector3.forward*pulse*.045f;
                 gloveModel.localRotation=Quaternion.Euler(-22f*gloveBlend,8f*gloveBlend,12f*gloveBlend);
                 if(gloveCore)gloveCore.localScale=coreRest*(1f+gloveBlend*(.2f+.1f*Mathf.Sin(Time.time*12f)));
