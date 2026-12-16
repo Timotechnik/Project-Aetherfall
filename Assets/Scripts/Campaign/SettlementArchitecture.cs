@@ -187,6 +187,17 @@ namespace Aetherfall.Campaign
             }
             Trim("Dachabschluss",0,4.35f,-5.22f,10.6f,.32f,.18f,roof);
             Trim("Dachabschluss hinten",0,4.35f,5.22f,10.6f,.32f,.18f,roof);
+            // Shallow interior wall fittings leave floor space and quest interactions intact.
+            for(int side=-1;side<=1;side+=2)
+            {
+                Trim("Innenwandrahmen",side*4.68f,2.1f,-1.1f,.12f,1.35f,2.1f,roof);
+                Trim("Bedienfeld",side*4.59f,2.1f,-1.1f,.08f,1.08f,1.8f,Steel);
+                for(int button=0;button<3;button++)
+                    Trim("Kontrollanzeige",side*4.53f,2.3f,-1.65f+button*.55f,.06f,.18f,.28f,button==0?Green:Pale);
+                Trim("Lüftungsgitter",side*4.65f,3.05f,2.9f,.12f,.45f,1.45f,Steel);
+                for(int slat=0;slat<4;slat++)
+                    Trim("Lüftungslamelle",side*4.57f,2.9f+slat*.1f,2.9f,.06f,.035f,1.35f,roof);
+            }
             if (opensAfter != null)
             {
                 var door = Box(name + " Sperrtür", x, 1.99f, z - 4.9f, 3.58f, 2.78f, 0.32f, Brass);
