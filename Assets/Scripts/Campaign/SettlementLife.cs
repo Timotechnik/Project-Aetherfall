@@ -28,6 +28,9 @@ namespace Aetherfall.Campaign
             internal float NextWalkingProbe;
             internal Vector3 WalkingProbe;
             internal bool WalkingAllowed;
+            internal float BlockedSince;
+            internal Vector3 Detour;
+            internal bool HasDetour;
         }
         internal static SettlementLife Instance {get;private set;}
         internal IReadOnlyList<Resident> Residents {get;private set;}
@@ -221,6 +224,8 @@ namespace Aetherfall.Campaign
                     {
                         r.Target = target;
                         r.NextWalkingProbe = 0f;
+                        r.HasDetour=false;
+                        r.BlockedSince=0f;
                     }
                     r.Activity=rest?"Kurze Ruhepause":day?r.DayTask:r.NightTask;
                     r.NextPlan=Time.time+2f;
@@ -250,7 +255,9 @@ namespace Aetherfall.Campaign
         private static void MoveResident(Resident resident)
         {
             Vector3 position = resident.Actor.position;
-            Vector3 delta = resident.Target - position;
+            if(resident.HasDetour&&(resident.Detour-position).sqrMagnitude<.16f)
+            {resident.HasDetour=false;resident.NextWalkingProbe=0f;}
+            Vector3 delta = (resident.HasDetour?resident.Detour:resident.Target) - position;
             delta.y = 0f;
             if (delta.sqrMagnitude < .16f)
             {
@@ -267,6 +274,24 @@ namespace Aetherfall.Campaign
                 Vector3 next = position + Vector3.ClampMagnitude(delta, .40f);
                 resident.WalkingAllowed = Ground(next, out resident.WalkingProbe) && Clear(position, resident.WalkingProbe);
                 resident.NextWalkingProbe = Time.time + .18f;
+                if(resident.WalkingAllowed)resident.BlockedSince=0f;
+                else
+                {
+                    if(resident.BlockedSince==0f)resident.BlockedSince=Time.time;
+                    if(Time.time-resident.BlockedSince>1.2f)
+                    {
+                        Vector3 side=Vector3.Cross(Vector3.up,delta.normalized);
+                        foreach(float sign in new[]{1f,-1f})
+                        {
+                            Vector3 candidate=position+side*sign*1.5f+delta.normalized*.6f;
+                            Vector3 local=candidate-resident.Town.Center;
+                            if(Mathf.Abs(local.x)>17f||local.z< -15f||local.z> -3f)continue;
+                            if(!Ground(candidate,out var detour)||!Clear(position,detour))continue;
+                            resident.Detour=detour;resident.HasDetour=true;break;
+                        }
+                        resident.BlockedSince=Time.time;
+                    }
+                }
             }
             if (!resident.WalkingAllowed) return;
             resident.Actor.position = Vector3.MoveTowards(position, resident.WalkingProbe, 1.25f * Time.deltaTime);
