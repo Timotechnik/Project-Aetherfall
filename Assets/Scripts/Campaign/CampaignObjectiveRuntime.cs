@@ -307,7 +307,7 @@ namespace Aetherfall.Campaign
         {
             if (!cargo) return;
             bool held = glove && glove.HeldBody == cargo;
-            if (!held && (cargo.position.y < 0f || FlatDistance(cargo.position, destination) > 32f))
+            if (!held && (cargo.position.y < 0f || cargo.position.y > 20f || FlatDistance(cargo.position, destination) > 32f))
             {
                 cargo.position = equipmentStart + Vector3.up;
                 cargo.velocity = Vector3.zero;
@@ -379,16 +379,19 @@ namespace Aetherfall.Campaign
                 Vector3 position = station + new Vector3(Mathf.Cos(angle) * 14f, 0f, Mathf.Sin(angle) * 14f);
                 position.y = 1.65f;
                 Physics.SyncTransforms();
-                for(int attempt=0;attempt<16;attempt++)
+                bool found=false;
+                for(int attempt=0;attempt<48;attempt++)
                 {
-                    float a=angle+attempt*.392699f;
-                    Vector3 candidate=station+new Vector3(Mathf.Cos(a)*14f,0,Mathf.Sin(a)*14f);
+                    float a=angle+(attempt%16)*.392699f;
+                    float radius=14f+(attempt/16)*5f;
+                    Vector3 candidate=station+new Vector3(Mathf.Cos(a)*radius,0,Mathf.Sin(a)*radius);
                     if(!Physics.Raycast(new Vector3(candidate.x,70f,candidate.z),Vector3.down,out var ground,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     if(ground.normal.y<.8f)continue;
                     candidate.y=ground.point.y+1.05f;
                     if(Physics.CheckCapsule(candidate-Vector3.up*.45f,candidate+Vector3.up*.45f,.45f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                    position=candidate;break;
+                    position=candidate;found=true;break;
                 }
+                if(!found)continue; // Never create an unreachable enemy inside solid geometry.
                 var enemy = WorldGenerator.CreateEnemy(position, i % 2 != 0);
                 enemy.transform.SetParent(transform, true);
                 enemies.Add(enemy);
