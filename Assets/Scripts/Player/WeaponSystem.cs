@@ -125,6 +125,10 @@ namespace Aetherfall.Player
             if(!Physics.SphereCast(cam.transform.position,.22f,cam.transform.forward,out var hit,2.1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return;
             var enemy=hit.collider.GetComponentInParent<EnemyAI>();
             if(enemy)enemy.TakeDamage(35f);
+            var boss=hit.collider.GetComponentInParent<BossMonolithCore>();
+            if(boss)boss.TakeDamage(35f);
+            var shield=hit.collider.GetComponentInParent<BossShieldGenerator>();
+            if(shield)shield.TakeDamage(35f);
             if(hit.rigidbody)hit.rigidbody.AddForceAtPosition(cam.transform.forward*7f,hit.point,ForceMode.Impulse);
         }
 
@@ -132,11 +136,12 @@ namespace Aetherfall.Player
         {
             int idx = (int)currentWeapon;
             int needed = maxClipSize[idx] - currentAmmo[idx];
-            if (needed <= 0 || reserveAmmo[idx] <= 0) return;
+            if (needed <= 0 || (idx!=0 && reserveAmmo[idx] <= 0)) return;
 
-            int load = Mathf.Min(needed, reserveAmmo[idx]);
+            // The starter weapon remains usable even after every finite reserve is exhausted.
+            int load = idx==0 ? needed : Mathf.Min(needed, reserveAmmo[idx]);
             currentAmmo[idx] += load;
-            reserveAmmo[idx] -= load;
+            if(idx!=0)reserveAmmo[idx] -= load;
         }
     }
 }
