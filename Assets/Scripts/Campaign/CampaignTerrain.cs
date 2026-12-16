@@ -53,8 +53,49 @@ namespace Aetherfall.Campaign
                 AddRegionalDetails(root.transform, site, color, profile.IsOutpost);
                 AddFunctionalDetails(root.transform, site, profile.Style, color, profile.IsOutpost);
                 AddNightMarker(root.transform,site,color);
+                AddServiceRoom(root.transform,site,profile.Style,color);
                 WorldRenderRange.Instance?.Register(root.transform);
             }
+        }
+
+        private static void AddServiceRoom(Transform parent,CampaignSite site,string style,Color tint)
+        {
+            // Small accessible annex beside the rear structures, outside the central task apron.
+            Vector3 p=site.Position+new Vector3(23f,0,-12f);
+            Color wall=Color.Lerp(tint,new Color(.28f,.30f,.32f),.65f);
+            Color floor=new Color(.26f,.28f,.29f);
+            void Box(string name,float x,float y,float z,float w,float h,float d,Color c,bool solid=true)
+            {
+                var obj=WorldGenerator.Primitive(PrimitiveType.Cube,name,p+new Vector3(x,y,z),new Vector3(w,h,d),c);
+                obj.transform.SetParent(parent,true);
+                obj.GetComponent<Collider>().enabled=solid;
+                WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Boden"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
+            }
+            // Ground plane is at .49; floor top .60, open entrance faces the apron.
+            Box("Boden",0,.54f,0,8,.12f,8,floor);
+            Box("Rückwand",0,2.1f,-3.85f,8,3,.3f,wall);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Box("Seitenwand",side*3.85f,2.1f,0,.3f,3,8,wall);
+                Box("Eingangswand",side*2.7f,2.1f,3.85f,2.6f,3,.3f,wall);
+                Box("Türrahmen",side*1.35f,1.9f,3.85f,.14f,2.6f,.42f,tint);
+                Box("Sockelleiste",side*3.64f,.72f,0,.08f,.18f,7.4f,floor,false);
+            }
+            Box("Sturz",0,3.25f,3.85f,2.8f,.7f,.3f,wall);
+            Box("Dach",0,3.75f,0,8.4f,.3f,8.4f,wall);
+            Box("Deckenleuchte",0,3.52f,0,1.4f,.1f,.28f,tint*1.6f,false);
+            Box("Werkbank",0,1.45f,-2.8f,5,.18f,1.1f,floor);
+            for(int side=-1;side<=1;side+=2)Box("Bankstütze",side*2,1.02f,-2.8f,.16f,.84f,.85f,wall);
+            string equipment=style=="Lab"||style=="Crystal"||style=="Core"?"Messstation":
+                style=="Pump"||style=="Factory"?"Ventilprüfstand":
+                style=="Market"||style=="Garden"?"Versorgungskiste":
+                style=="Tower"||style=="Gate"?"Funkgerät":"Wartungskoffer";
+            for(int i=0;i<3;i++)
+            {
+                Box(equipment,-1.7f+i*1.7f,1.72f,-2.8f,.7f,.36f,.65f,tint,false);
+                Box("Kennzeichnung",-1.7f+i*1.7f,1.78f,-2.45f,.45f,.12f,.03f,tint*1.5f,false);
+            }
+            Box("Eingangsrampe",0,.52f,4.35f,2.6f,.06f,1.1f,floor);
         }
 
         private static void AddNightMarker(Transform parent,CampaignSite site,Color tint)
