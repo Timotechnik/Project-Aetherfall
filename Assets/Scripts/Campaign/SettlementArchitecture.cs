@@ -147,6 +147,17 @@ namespace Aetherfall.Campaign
             }
             Box(name + " Dach", x, 4.1f, z, 10.45f, 0.53f, 10.6f, roof);
             Box(name + " Türsturz", x, 3.74f, z - 5f, 3.4f, 0.45f, 0.54f, roof);
+            // Wall-mounted fittings leave the entrance and central walking lane clear.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Box(name + " Sockelleiste", x + side * 4.65f, 0.83f, z, 0.12f, 0.23f, 9.3f, roof);
+                Box(name + " Kabelkanal", x + side * 4.65f, 3.38f, z, 0.18f, 0.16f, 9.3f, Steel);
+                Box(name + " Deckenleuchte", x + side * 2.8f, 3.78f, z - 1.8f, 1.8f, 0.12f, 0.32f, Pale);
+                Box(name + " Deckenleuchte hinten", x + side * 2.8f, 3.78f, z + 2.1f, 1.8f, 0.12f, 0.32f, Pale);
+                Box(name + " Türrahmen", x + side * 1.85f, 2.13f, z - 5.13f, 0.14f, 2.9f, 0.14f, roof);
+            }
+            Box(name + " Rückwand-Kabelkanal", x, 3.38f, z + 4.65f, 9.3f, 0.16f, 0.18f, Steel);
+            Box(name + " Türschildträger", x, 3.55f, z - 5.31f, 2.2f, 0.22f, 0.12f, roof);
             if (opensAfter != null)
             {
                 var door = Box(name + " Sperrtür", x, 1.99f, z - 4.9f, 3.58f, 2.78f, 0.32f, Brass);
