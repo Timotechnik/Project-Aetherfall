@@ -168,6 +168,25 @@ namespace Aetherfall.Campaign
             }
             Box(name + " Rückwand-Kabelkanal", x, 3.38f, z + 4.65f, 9.3f, 0.16f, 0.18f, Steel);
             Box(name + " Türschildträger", x, 3.55f, z - 5.31f, 2.2f, 0.22f, 0.12f, roof);
+            // Decorative facade details remain outside the physical room envelope.
+            void Trim(string label,float dx,float y,float dz,float w,float h,float l,Color color)
+            {
+                Box(name+" "+label,x+dx,y,z+dz,w,h,l,color).GetComponent<Collider>().enabled=false;
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Trim("Fassadensockel",side*5.04f,.88f,0,.14f,.38f,10.2f,roof);
+                Trim("Dachkante",side*5.18f,4.35f,0,.18f,.32f,10.7f,roof);
+                for(int bay=-1;bay<=1;bay++)
+                {
+                    Trim("Fassadenstrebe",side*5.08f,2.4f,bay*3.1f,.19f,2.9f,.24f,roof);
+                    Trim("Wartungspaneel",side*5.08f,2.2f,bay*3.1f+1.1f,.13f,.85f,1.35f,Steel);
+                }
+                Trim("Eingangsblende",side*3.4f,2.55f,-5.13f,2.5f,.85f,.12f,roof);
+                Trim("Eingangsleuchte",side*2.15f,3.35f,-5.22f,.28f,.45f,.22f,Pale);
+            }
+            Trim("Dachabschluss",0,4.35f,-5.22f,10.6f,.32f,.18f,roof);
+            Trim("Dachabschluss hinten",0,4.35f,5.22f,10.6f,.32f,.18f,roof);
             if (opensAfter != null)
             {
                 var door = Box(name + " Sperrtür", x, 1.99f, z - 4.9f, 3.58f, 2.78f, 0.32f, Brass);
