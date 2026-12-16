@@ -63,8 +63,18 @@ def collect():
                     raise ValueError(f"{path}:{lineno}: incomplete dialogue") from e
     director = (ROOT / "Assets/Scripts/Campaign/CampaignDirector.cs").read_text(encoding="utf-8")
     outro = OUTRO_RE.findall(director)
-    if len(outro) != 6:
-        raise ValueError("Expected six side-mission epilogue voice lines")
+    side_ids = set()
+    for path in sorted((RESOURCES / "Campaign").glob("*.txt")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            fields = line.strip().split("|")
+            if fields[0] == "N":
+                side_ids.add(fields[1])
+    entries = re.findall(r'\{\s*"(N\d+)"\s*,\s*"([^"]+)"\s*\}', director)
+    ids = [identity for identity, _ in entries]
+    if not ids or len(ids) != len(set(ids)) or not set(ids) <= side_ids:
+        raise ValueError("Invalid or duplicate side-mission epilogue IDs")
+    if len(entries) != len(outro):
+        raise ValueError("Side-mission epilogue extraction mismatch")
     lines.update(("Erzähler", t) for t in outro)
     # Include the final mission outcome as fallback if no epilogue choices exist.
     for path in sorted((RESOURCES / "Campaign").glob("*.txt")):
