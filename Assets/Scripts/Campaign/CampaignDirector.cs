@@ -184,7 +184,7 @@ namespace Aetherfall.Campaign
                 }
                 if (mission.Id == "H30")
                 {
-                    var voices = Epilogue().ToArray();
+                    var voices = new[] { mission.Outcome }.Concat(Epilogue()).Distinct().ToArray();
                     game.ShowStoryBanner(voices.Length==0?mission.Outcome:voices[0],20f);
                     if(DialogueVoice.Instance)
                         DialogueVoice.Instance.Narrate(voices.Length==0?new[]{mission.Outcome}:voices);
@@ -263,10 +263,10 @@ namespace Aetherfall.Campaign
             };
         internal IEnumerable<string> Epilogue()
         {
-            foreach (var voice in SideEpilogueTexts)
+            foreach (string ending in Dialogues.Epilogue(ReadDecision)) yield return ending;
+            foreach (var voice in SideEpilogueTexts.OrderBy(pair => pair.Key, System.StringComparer.Ordinal))
                 if (Catalog.ById.TryGetValue(voice.Key, out CampaignMission sideMission) && IsComplete(sideMission))
                     yield return voice.Value;
-            foreach (string ending in Dialogues.Epilogue(ReadDecision)) yield return ending;
         }
 
         internal ChapterLandmark GetLandmark(CampaignSite site) => landmarks[site];
