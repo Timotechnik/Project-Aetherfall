@@ -15,11 +15,17 @@ namespace Aetherfall.Campaign
         private Transform bootA,bootB;
         private Vector3 bootPositionA,bootPositionB,previousPosition;
         private float gait,walkBlend;
+        private Transform legA,legB,soleA,soleB;
+        private Vector3 legRestA,legRestB,soleRestA,soleRestB;
         internal void Initialize(Transform lip,Transform a,Transform b)
         {
             mouth=lip;left=a;right=b;phase=transform.position.x*.031f+transform.position.z*.017f;
             previousPosition=transform.position;
             bootA=transform.Find("Linker Stiefel");bootB=transform.Find("Rechter Stiefel");
+            legA=transform.Find("Linkes Hosenbein");legB=transform.Find("Rechtes Hosenbein");
+            soleA=transform.Find("Linke Stiefelsohle");soleB=transform.Find("Rechte Stiefelsohle");
+            if(legA)legRestA=legA.localPosition;if(legB)legRestB=legB.localPosition;
+            if(soleA)soleRestA=soleA.localPosition;if(soleB)soleRestB=soleB.localPosition;
             if(bootA)bootPositionA=bootA.localPosition;
             if(bootB)bootPositionB=bootB.localPosition;
             eyeA=transform.Find("Linkes Auge");eyeB=transform.Find("Rechtes Auge");
@@ -48,8 +54,14 @@ namespace Aetherfall.Campaign
             walkBlend=Mathf.MoveTowards(walkBlend,target,Time.unscaledDeltaTime*5f);
             if(distance<2f&&dt>0f)gait=Mathf.Repeat(gait+distance*7f,Mathf.PI*2f);
             float stride=Mathf.Sin(gait)*walkBlend;
-            if(bootA)bootA.localPosition=bootPositionA+new Vector3(0,Mathf.Max(0,stride)*.09f,stride*.12f);
-            if(bootB)bootB.localPosition=bootPositionB+new Vector3(0,Mathf.Max(0,-stride)*.09f,-stride*.12f);
+            Vector3 stepA=new Vector3(0,Mathf.Max(0,stride)*.09f,stride*.12f);
+            Vector3 stepB=new Vector3(0,Mathf.Max(0,-stride)*.09f,-stride*.12f);
+            if(bootA)bootA.localPosition=bootPositionA+stepA;
+            if(bootB)bootB.localPosition=bootPositionB+stepB;
+            if(soleA)soleA.localPosition=soleRestA+stepA;
+            if(soleB)soleB.localPosition=soleRestB+stepB;
+            if(legA){legA.localPosition=legRestA+stepA*.45f;legA.localRotation=Quaternion.Euler(stride*12f,0,0);}
+            if(legB){legB.localPosition=legRestB+stepB*.45f;legB.localRotation=Quaternion.Euler(-stride*12f,0,0);}
             float cycle=Mathf.Repeat(now+phase,4.7f);
             float blink=cycle<.16f?1f-Mathf.Sin(cycle/.16f*Mathf.PI)*.92f:1f;
             if(eyeA)eyeA.localScale=new Vector3(eyeScaleA.x,eyeScaleA.y*blink,eyeScaleA.z);
@@ -64,7 +76,11 @@ namespace Aetherfall.Campaign
         }
         internal void ResetPose()
         {
-            openness=gesture=0;
+            openness=gesture=walkBlend=0;
+            if(bootA)bootA.localPosition=bootPositionA;if(bootB)bootB.localPosition=bootPositionB;
+            if(soleA)soleA.localPosition=soleRestA;if(soleB)soleB.localPosition=soleRestB;
+            if(legA){legA.localPosition=legRestA;legA.localRotation=Quaternion.identity;}
+            if(legB){legB.localPosition=legRestB;legB.localRotation=Quaternion.identity;}
             if(mouth)mouth.localScale=new Vector3(.095f,.014f,.019f);
             if(left)left.localRotation=Quaternion.identity;
             if(right)right.localRotation=Quaternion.identity;
