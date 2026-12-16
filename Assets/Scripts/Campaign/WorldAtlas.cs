@@ -152,7 +152,58 @@ namespace Aetherfall.Campaign
                 road.transform.SetParent(parent,true);
             }
             foreach (var place in Current.Places) Current.BuildSilhouette(parent, place);
+            Physics.SyncTransforms();
+            Current.BuildWildLandscape(parent);
         }
+        private void BuildWildLandscape(Transform parent)
+        {
+            // Deterministic clusters outside mission, settlement and road clearance areas.
+            var random=new System.Random(90217);
+            for(float z=MinZ+45f;z<MaxZ-45f;z+=90f)
+            for(float x=MinX+45f;x<MaxX-45f;x+=90f)
+            {
+                float px=x+(float)(random.NextDouble()-.5)*35f;
+                float pz=z+(float)(random.NextDouble()-.5)*35f;
+                var q=new Vector2(px,pz);
+                if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
+                   Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
+                   Routes.Any(r=>DistanceToRoute(q,r)<45f))continue;
+                if(px> -100f&&px<235f&&pz> -100f&&pz<235f)continue;
+                float h=Relief(px,pz,out _,out int region);
+                if(h<2f)continue;
+                var root=new GameObject("Wildlandschaft "+region).transform;
+                root.SetParent(parent,false);
+                for(int i=0;i<4;i++)
+                {
+                    float sx=px+(float)(random.NextDouble()-.5)*12f;
+                    float sz=pz+(float)(random.NextDouble()-.5)*12f;
+                    // Sample the actual terrain mesh rather than the continuous height function.
+                    if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    float size=1f+(float)random.NextDouble()*2f;
+                    bool tree=region==0||region==3;
+                    void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
+                    {
+                        var obj=WorldGenerator.Primitive(shape,name,hit.point+offset,scale,color);
+                        obj.GetComponent<Collider>().enabled=false;
+                        obj.transform.SetParent(root,true);
+                        if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                        WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),surface);
+                    }
+                    if(tree)
+                    {
+                        Part(PrimitiveType.Cylinder,"Stamm",Vector3.up*size,new Vector3(.35f,size,.35f),new Color(.25f,.19f,.13f),WorldVisuals.Surface.Wood);
+                        Part(PrimitiveType.Sphere,"Krone",Vector3.up*size*2f,new Vector3(size*1.5f,size*1.8f,size*1.5f),new Color(.24f,.37f,.23f),WorldVisuals.Surface.Soil);
+                    }
+                    else if(region==1)
+                        Part(PrimitiveType.Cube,"Mineralsplitter",Vector3.up*size*.65f,new Vector3(size*.6f,size*1.6f,size*.6f),Palette[region],WorldVisuals.Surface.Crystal);
+                    else
+                        Part(PrimitiveType.Sphere,"Verwitterter Fels",Vector3.up*size*.3f,new Vector3(size*1.6f,size*.8f,size),Palette[region]*.55f,WorldVisuals.Surface.Soil);
+                }
+                if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
+                else WorldRenderRange.Instance?.Register(root);
+            }
+        }
+
         private float DistanceToRoute(Vector2 q, Route route)
         {
             Vector2 offset = q - route.Start;
