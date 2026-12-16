@@ -19,7 +19,8 @@ namespace Aetherfall.Player
         private Camera cam;
         private Rigidbody heldObject;
         private bool originalGravity;
-        private bool originalRotationLock;
+        private RigidbodyConstraints originalConstraints;
+        private CollisionDetectionMode originalCollisionMode;
 
         private void Start()
         {
@@ -47,7 +48,11 @@ namespace Aetherfall.Player
         private void FixedUpdate()
         {
             if (!heldObject || !cam) return;
-            Vector3 target = cam.transform.position + cam.transform.forward * holdDistance;
+            if(!player||player.IsInVehicle||player.currentHealth<=0f||Vector3.Distance(cam.transform.position,heldObject.position)>grabRange*1.5f){ReleaseObject(false);return;}
+            float distance=holdDistance;
+            if(Physics.Raycast(cam.transform.position,cam.transform.forward,out var obstacle,holdDistance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&obstacle.rigidbody!=heldObject)
+                distance=Mathf.Max(.3f,obstacle.distance-.6f);
+            Vector3 target = cam.transform.position + cam.transform.forward * distance;
             heldObject.velocity = Vector3.ClampMagnitude((target - heldObject.position) * pullSpeed, 26f);
         }
 
@@ -60,20 +65,25 @@ namespace Aetherfall.Player
 
             heldObject = candidate;
             originalGravity = candidate.useGravity;
-            originalRotationLock = candidate.freezeRotation;
+            originalConstraints = candidate.constraints;
+            originalCollisionMode = candidate.collisionDetectionMode;
+            candidate.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
             candidate.useGravity = false;
             candidate.freezeRotation = true;
             ProceduralAudioManager.Instance?.PlayKineticPulse(false);
         }
 
+        private void OnDisable() => ReleaseObject(false);
+
         public void ReleaseObject(bool launch)
         {
             if (!heldObject) return;
             heldObject.useGravity = originalGravity;
-            heldObject.freezeRotation = originalRotationLock;
+            heldObject.constraints = originalConstraints;
+            heldObject.collisionDetectionMode=originalCollisionMode;
             if (launch && cam)
             {
-                float multiplier = Mathf.Pow(1.35f, GameManager.Instance.CurrentSave.gloveUpgrades);
+                float multiplier = Mathf.Pow(1.35f, Mathf.Clamp(GameManager.Instance.CurrentSave.gloveUpgrades,0,8));
                 heldObject.velocity = cam.transform.forward * launchForce * multiplier;
                 ProceduralAudioManager.Instance?.PlayKineticPulse(true);
             }
