@@ -45,6 +45,8 @@ namespace Aetherfall.Campaign
         {
             Room("Verteilerhaus", -10, 5, Sea, Pale);
             Room("Fensterhaus", 10, 5, Steel, Sea, "N11");
+            WallRack("Verteilerhaus Ersatzventile", -10, 5, Sea, Brass);
+            WallRack("Fensterhaus Rettungsausrüstung", 10, 5, Steel, Pale);
             Box("Kanalbecken", 0, 0.63f, 12, 6, 0.15f, 9, Sea);
             for (int i = -1; i <= 1; i += 2)
             {
@@ -69,6 +71,8 @@ namespace Aetherfall.Campaign
         {
             Room("Lesefenster", -10, 5, Violet, Steel, "N17");
             Room("Ladehalle", 10, 5, Steel, Violet);
+            WallRack("Lesefenster Probenregister", -10, 5, Violet, Pale);
+            WallRack("Ladehalle Lastwerkzeug", 10, 5, Steel, Brass);
             Table("Offene Lesefassung", -9.5f, 6.4f, Pale);
             for (int i = 0; i < 4; i++)
                 Cylinder("Probenständer", -13f + i * 2f, 1.13f, 8.6f, 0.42f, 0.48f, 0.42f, i % 2 == 0 ? Sea : Violet);
@@ -84,6 +88,8 @@ namespace Aetherfall.Campaign
         {
             Room("Wärmeraum", -10, 5, Clay, Brass, "N30");
             Room("Leitstand der Schicht", 10, 5, Steel, Clay);
+            WallRack("Wärmeraum Filterreserve", -10, 5, Clay, Pale);
+            WallRack("Leitstand Messgeräte", 10, 5, Steel, Brass);
             Box("Heizbank West", -13, 0.9f, 6.8f, 0.7f, 0.64f, 4f, Clay);
             Box("Heizbank Ost", -7.2f, 0.9f, 6.8f, 0.7f, 0.64f, 4f, Clay);
             Table("Leitungsplan", 11.6f, 7f, Brass);
@@ -99,6 +105,8 @@ namespace Aetherfall.Campaign
         {
             Room("Anhörung am Fenster", -10, 5, Pale, Sea, "H23");
             Room("Wohnstromwarte", 10, 5, Sea, Pale);
+            WallRack("Anhörung Aktenfächer", -10, 5, Pale, Clay);
+            WallRack("Wohnstromwarte Sicherungen", 10, 5, Sea, Brass);
             for (int i = 0; i < 4; i++)
                 Box("Gartenlaube", -6f + i * 4f, 4.1f, -7.5f, 0.45f, 0.5f, 5.3f, Pale);
             var benchA = Box("Bank für die Delegation", -12.4f, 0.94f, 6.9f, 0.56f, 0.71f, 3.3f, Brass);
@@ -120,6 +128,8 @@ namespace Aetherfall.Campaign
         {
             Room("Lesebank", -10, 5, Steel, Green, "H30");
             Room("Saatgutlager", 10, 5, Clay, Pale, "N55");
+            WallRack("Lesebank Archivfächer", -10, 5, Steel, Pale);
+            WallRack("Saatgutlager Pflanzbehälter", 10, 5, Clay, Green);
             for (int i = -1; i <= 1; i += 2)
             {
                 Box("Gemeinschaftsbeet", i * 3.7f, 0.78f, 11.1f, 2.1f, 0.43f, 8f, Clay);
@@ -162,6 +172,26 @@ namespace Aetherfall.Campaign
             {
                 var door = Box(name + " Sperrtür", x, 1.99f, z - 4.9f, 3.58f, 2.78f, 0.32f, Brass);
                 changes.Add(campaign => door.SetActive(!campaign.IsMissionComplete(opensAfter)));
+            }
+        }
+
+        // Shallow decorative racks at the rear wall; no new collision or mission gates.
+        private void WallRack(string name, float x, float z, Color frame, Color contents)
+        {
+            void Detail(string label, float dx, float y, float dz, float w, float h, float l, Color color)
+            {
+                var item = Box(name + " " + label, x + dx, y, z + dz, w, h, l, color);
+                item.GetComponent<Collider>().enabled = false;
+            }
+            for (int side = -1; side <= 1; side += 2)
+                Detail("Stütze", side * 1.45f, 2.45f, 4.55f, 0.12f, 1.4f, 0.25f, frame);
+            for (int row = 0; row < 2; row++)
+            {
+                float y = 2.02f + row * 0.65f;
+                Detail("Fachboden", 0, y, 4.55f, 3f, 0.09f, 0.35f, frame);
+                for (int slot = 0; slot < 4; slot++)
+                    Detail("Behälter", -1.05f + slot * 0.7f, y + 0.21f, 4.55f,
+                        0.48f, 0.32f, 0.25f, slot % 2 == 0 ? contents : frame);
             }
         }
 
