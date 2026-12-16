@@ -214,6 +214,21 @@ namespace Aetherfall.World
             BuggyDetail(root.transform,"Heckstoßfänger",new Vector3(0,-.12f,-2.22f),new Vector3(2.35f,.22f,.22f),new Color(.18f,.21f,.23f));
             for(int slat=0;slat<7;slat++)
                 BuggyDetail(root.transform,"Kühlergrill",new Vector3((slat-3)*.17f,.16f,2.12f),new Vector3(.075f,.28f,.09f),new Color(.14f,.16f,.18f));
+            for(int side=-1;side<=1;side+=2)
+            {
+                BuggyDetail(root.transform,"Seitliche Schutzplatte",new Vector3(side*1.21f,.18f,0),new Vector3(.08f,.42f,1.35f),new Color(.38f,.40f,.42f));
+                BuggyDetail(root.transform,"Sicherheitsgurt",new Vector3(side*.48f,.86f,-.43f),new Vector3(.09f,.56f,.035f),new Color(.12f,.13f,.14f));
+                BuggyDetail(root.transform,"Leuchtengehäuse",new Vector3(side*.78f,.15f,2.08f),new Vector3(.51f,.31f,.10f),new Color(.12f,.14f,.16f));
+                for(int vent=0;vent<5;vent++)
+                    BuggyDetail(root.transform,"Motorlüftung",new Vector3(side*.48f,.635f,-1.7f+vent*.16f),new Vector3(.55f,.025f,.055f),new Color(.09f,.10f,.11f));
+            }
+            BuggyDetail(root.transform,"Instrumentenanzeige",new Vector3(-.43f,.79f,.58f),new Vector3(.42f,.035f,.19f),new Color(.12f,.58f,.66f));
+            BuggyDetail(root.transform,"Lenksäule",new Vector3(-.48f,.69f,.40f),new Vector3(.09f,.09f,.32f),new Color(.22f,.24f,.26f));
+            var steering=Primitive(PrimitiveType.Cylinder,"Lenkrad",root.transform.TransformPoint(new Vector3(-.48f,.78f,.24f)),new Vector3(.38f,.045f,.38f),new Color(.12f,.13f,.14f));
+            steering.transform.SetParent(root.transform,true);
+            steering.transform.localRotation=Quaternion.Euler(65,0,0);
+            steering.GetComponent<Collider>().enabled=false;
+            WorldVisuals.ApplySurface(body.GetComponent<Renderer>(),WorldVisuals.Surface.Metal);
             root.AddComponent<BuggyController>();
         }
 
