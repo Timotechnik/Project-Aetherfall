@@ -2,6 +2,7 @@ using System.Linq;
 using Aetherfall.Campaign;
 using Aetherfall.Player;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -11,6 +12,30 @@ namespace Aetherfall.UI
         private WorldAtlas.Place selected;
         private Vector2 detailScroll,placeScroll;
         private static readonly string[] Regions={"Alle","Hafen","Brüche","Industrie","Oberstadt","Monolith"};
+        internal void ReadController(Gamepad pad)
+        {
+            var atlas=WorldAtlas.Current;
+            var director=CampaignDirector.Instance;
+            if(atlas==null||!director)return;
+            int next=chapter;
+            if(pad.dpad.left.wasPressedThisFrame)next=(chapter+5)%6;
+            if(pad.dpad.right.wasPressedThisFrame)next=(chapter+1)%6;
+            if(next!=chapter){chapter=next;selected=null;detailScroll=placeScroll=Vector2.zero;}
+            var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
+            if(visible.Length==0)return;
+            int index=System.Array.IndexOf(visible,selected);
+            if(pad.dpad.down.wasPressedThisFrame||pad.dpad.up.wasPressedThisFrame)
+            {
+                index=index<0?0:(index+(pad.dpad.down.wasPressedThisFrame?1:visible.Length-1))%visible.Length;
+                selected=visible[index];detailScroll=Vector2.zero;placeScroll.y=Mathf.Max(0,index*27-27);
+            }
+            detailScroll.y=Mathf.Max(0,detailScroll.y-pad.rightStick.ReadValue().y*180f*Time.unscaledDeltaTime);
+            if(selected!=null&&pad.buttonSouth.wasPressedThisFrame)
+            {
+                var mission=director.Catalog.Missions.FirstOrDefault(m=>director.IsAvailable(m)&&m.Objectives[director.CompletedSteps(m)].Site==selected.Site);
+                if(mission!=null)director.Select(mission);
+            }
+        }
         internal void Draw(float x,float y)
         {
             var atlas=WorldAtlas.Current;
