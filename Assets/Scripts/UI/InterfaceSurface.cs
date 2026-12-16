@@ -46,6 +46,9 @@ namespace Aetherfall.UI
         internal static void Panel(Rect area, string title)
         {
             Fill(area, Surface);
+            Fill(new Rect(area.x,area.yMax-1f,area.width,1f),new Color(.25f,.46f,.53f,.7f));
+            Fill(new Rect(area.x,area.y,1f,area.height),new Color(.25f,.46f,.53f,.7f));
+            Fill(new Rect(area.xMax-1f,area.y,1f,area.height),new Color(.25f,.46f,.53f,.7f));
             Fill(new Rect(area.x, area.y, area.width, 2f), Accent);
             var style = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 14 };
             style.normal.textColor = Accent;
@@ -61,8 +64,12 @@ namespace Aetherfall.UI
 
         internal static bool Tab(Rect area, string label, bool active)
         {
-            bool clicked = GUI.Button(area, label);
-            if (active) Fill(new Rect(area.x + 5f, area.yMax - 4f, area.width - 10f, 2f), Accent);
+            var style=new GUIStyle(GUI.skin.button){fontSize=15,fontStyle=active?FontStyle.Bold:FontStyle.Normal,wordWrap=true};
+            style.normal.textColor=active?Accent:Readable;
+            style.hover.textColor=Accent;
+            style.focused.textColor=Accent;
+            bool clicked=GUI.Button(area,label,style);
+            if(active)Fill(new Rect(area.x+5f,area.yMax-4f,Mathf.Max(0f,area.width-10f),3f),Accent);
             return clicked;
         }
 
