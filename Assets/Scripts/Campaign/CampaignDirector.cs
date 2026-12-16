@@ -51,6 +51,15 @@ namespace Aetherfall.Campaign
             var decisions=Save.storyDecisions.GroupBy(entry=>entry.id).Select(group=>group.First()).ToList();
             Save.storyDecisions.Clear();
             Save.storyDecisions.AddRange(decisions);
+            // Invalid prerequisite chains must not unlock later story stages.
+            bool repaired;
+            do
+            {
+                repaired=false;
+                foreach(var entry in progress)
+                    if(entry.completedSteps>0&&!Catalog.ById[entry.id].Prerequisites.All(id=>IsComplete(Catalog.ById[id])))
+                    {entry.completedSteps=0;repaired=true;}
+            }while(repaired);
             Save.campaignCompleted=Catalog.Missions.Where(m=>m.IsMain).All(IsComplete);
             foreach (CampaignMission mission in catalog.Missions)
             {
@@ -101,6 +110,7 @@ namespace Aetherfall.Campaign
         internal void Select(CampaignMission mission, bool save = true)
         {
             if (mission != null && !IsAvailable(mission)) mission = CurrentMain() ?? Catalog.Missions.FirstOrDefault(IsAvailable);
+            if (mission==TrackedMission&&SceneObjective&&TrackedStep==CompletedSteps(mission))return;
             if (SceneObjective) SceneObjective.Retire();
             SceneObjective = null;
             TrackedMission = mission;
@@ -169,7 +179,7 @@ namespace Aetherfall.Campaign
 
         internal void FinishObjective(CampaignObjectiveRuntime source, DialogueChoice answer = null)
         {
-            if (source != SceneObjective || TrackedMission == null || !GameManager.Instance.HasStarted) return;
+            if (!source || source != SceneObjective || TrackedMission == null || !GameManager.Instance.HasStarted || !PlayerController.Instance || PlayerController.Instance.currentHealth<=0f) return;
             if(answer!=null&&!Dialogues.RecognizesDecision(answer.Flag,answer.Value))return;
             if (answer != null && ReadDecision(answer.Flag) == null)
                 Save.storyDecisions.Add(new StoryDecision { id = answer.Flag, value = answer.Value });
