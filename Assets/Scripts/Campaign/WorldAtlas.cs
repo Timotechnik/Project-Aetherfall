@@ -264,7 +264,14 @@ namespace Aetherfall.Campaign
                     }
                 }
                 if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
-                else WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
+                else
+                {
+                    // Static batching preserves individual property blocks and culling bounds.
+                    // Keep the legacy profile unbatched to avoid extra mesh memory.
+                    if(!WorldRenderRange.LegacyMode)
+                        StaticBatchingUtility.Combine(root.gameObject);
+                    WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
+                }
             }
         }
 
