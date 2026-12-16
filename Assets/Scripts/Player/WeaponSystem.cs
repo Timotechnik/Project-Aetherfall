@@ -23,6 +23,7 @@ namespace Aetherfall.Player
         public float[] baseDamage = { 24f, 19f, 75f, 95f, 180f };
         public float[] fireRates = { 0.25f, 0.11f, 0.85f, 0.7f, 1.4f };
 
+        private float nextMeleeTime;
         private float nextFireTime = 0f;
         private Camera cam;
         private KineticGlove glove;
@@ -46,6 +47,7 @@ namespace Aetherfall.Player
             if (input.SwitchWeapon) currentWeapon = (WeaponType)(((int)currentWeapon + 1) % currentAmmo.Length);
             if (glove.IsHoldingObject || glove.ConsumedFireFrame == Time.frameCount) return;
 
+            if(input.Melee){Melee();return;}
             if (currentWeapon == WeaponType.Sturmgewehr ? input.Fire : input.FirePressed) Fire();
             if (input.Reload) Reload();
         }
@@ -90,7 +92,7 @@ namespace Aetherfall.Player
                     ? new Vector3(Random.Range(-0.06f, 0.06f), Random.Range(-0.06f, 0.06f), 0f)
                     : Vector3.zero;
 
-                Ray ray = new Ray(cam.transform.position, cam.transform.forward + spread);
+                Ray ray = new Ray(cam.transform.position, cam.transform.forward + cam.transform.TransformDirection(spread)*(GameInput.Current!=null&&GameInput.Current.Aim?.65f:1f));
                 if (Physics.Raycast(ray, out RaycastHit hit, 120f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     EnemyAI enemy = hit.collider.GetComponentInParent<EnemyAI>();
@@ -108,6 +110,16 @@ namespace Aetherfall.Player
                     }
                 }
             }
+        }
+
+        private void Melee()
+        {
+            if(!cam||Time.time<nextMeleeTime)return;
+            nextMeleeTime=Time.time+.65f;
+            if(!Physics.SphereCast(cam.transform.position,.22f,cam.transform.forward,out var hit,2.1f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return;
+            var enemy=hit.collider.GetComponentInParent<EnemyAI>();
+            if(enemy)enemy.TakeDamage(35f);
+            if(hit.rigidbody)hit.rigidbody.AddForceAtPosition(cam.transform.forward*7f,hit.point,ForceMode.Impulse);
         }
 
         public void Reload()
