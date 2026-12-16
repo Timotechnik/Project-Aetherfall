@@ -44,7 +44,52 @@ namespace Aetherfall.Campaign
 
                 AddStructure(root.transform, PrimitiveType.Cylinder, "Weglicht", center + new Vector3(-16f, 1f, 13f),
                     new Vector3(0.6f, 1.4f, 0.6f), color * 1.6f);
+                AddRegionalDetails(root.transform, site, color, profile.IsOutpost);
                 WorldRenderRange.Instance?.Register(root.transform);
+            }
+        }
+
+        private static void AddRegionalDetails(Transform parent, CampaignSite site, Color tint, bool outpost)
+        {
+            Vector3 p = site.Position;
+            Color dark = Color.Lerp(tint, new Color(.16f,.19f,.21f), .7f);
+            float rear = outpost ? -22.4f : -16f;
+            void Detail(string name, float x, float y, float z, float w, float h, float d, Color c)
+            {
+                var item = WorldGenerator.Primitive(PrimitiveType.Cube, name,
+                    p + new Vector3(x,y,z), new Vector3(w,h,d), c);
+                item.transform.SetParent(parent,true);
+                item.GetComponent<Collider>().enabled = false;
+            }
+            // Keep the central mission apron and road access free.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = side*15f;
+                Detail("Orientierungsmarke", x,.12f,-9f,.24f,.04f,5f,tint*1.35f);
+                Detail("Wartungsmarke", x,.12f,-5f,.8f,.04f,.3f,tint*1.35f);
+                switch (site.Chapter)
+                {
+                    case 1:
+                        Detail("Kai-Rettungskasten", x,1.3f,rear,.8f,.65f,.4f,new Color(.72f,.32f,.12f));
+                        Detail("Wasserstandsmarke", x,2.1f,rear+.25f,.2f,2f,.08f,tint);
+                        break;
+                    case 2:
+                        Detail("Resonanz-Messgehäuse", x,1.6f,rear,.65f,1.1f,.45f,dark);
+                        Detail("Messanzeige", x,1.8f,rear+.25f,.4f,.3f,.08f,tint*1.4f);
+                        break;
+                    case 3:
+                        Detail("Leitungskasten", x,1.4f,rear,.85f,.9f,.4f,dark);
+                        Detail("Absperrkennzeichnung", x,1.6f,rear+.23f,.55f,.15f,.08f,new Color(.8f,.56f,.17f));
+                        break;
+                    case 4:
+                        Detail("Windmessgehäuse", x,2.1f,rear,.55f,.7f,.45f,dark);
+                        Detail("Ziviles Kennfeld", x,1.4f,rear+.25f,.75f,.3f,.08f,tint*1.4f);
+                        break;
+                    case 5:
+                        Detail("Isolatorgehäuse", x,1.6f,rear,.75f,1.2f,.45f,dark);
+                        Detail("Resonanzstreifen", x,1.6f,rear+.25f,.14f,.85f,.08f,tint*1.5f);
+                        break;
+                }
             }
         }
 
