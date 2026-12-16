@@ -61,6 +61,9 @@ namespace Aetherfall.Core
         public int weaponUpgradeLevel = 1;
         public Vector3 playerPosition = new Vector3(0, 2.2f, -15f);
         public float playerHealth = 100f;
+        public int[] weaponAmmo;
+        public int[] weaponReserve;
+        public int selectedWeapon;
         public int upgradeCores;
         public int plasmaUpgrades;
         public int suitUpgrades;
@@ -128,6 +131,10 @@ namespace Aetherfall.Core
                 {
                     data.campaignCompleted = false;
                 }
+                data.upgradeCores=Mathf.Max(0,data.upgradeCores);
+                data.plasmaUpgrades=Mathf.Clamp(data.plasmaUpgrades,0,1000);
+                data.suitUpgrades=Mathf.Clamp(data.suitUpgrades,0,1000);
+                data.gloveUpgrades=Mathf.Clamp(data.gloveUpgrades,0,1000);
                 data.weaponUpgradeLevel = Mathf.Max(1, data.weaponUpgradeLevel);
                 data.collectedLogIds ??= new List<int>();
                 data.openedVaultIds ??= new List<int>();
