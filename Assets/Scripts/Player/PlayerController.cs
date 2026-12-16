@@ -33,6 +33,9 @@ namespace Aetherfall.Player
         private WeaponSystem weapons;
         private Transform rifle;
         private Vector3 rifleRest;
+        private Transform magazine,barrel,handguard;
+        private Vector3 magazineRest,barrelScale,guardScale;
+        private int displayedWeapon=-1;
 
         private void Awake()
         {
@@ -59,7 +62,14 @@ namespace Aetherfall.Player
             viewmodel=Aetherfall.Graphics.ProceduralAssetFactory.BuildViewmodelWeapon(playerCamera.transform).transform;
             weapons=GetComponent<WeaponSystem>();
             rifle=viewmodel.Find("ModularRifleMesh");
-            if(rifle)rifleRest=rifle.localPosition;
+            if(rifle)
+            {
+                rifleRest=rifle.localPosition;
+                magazine=rifle.Find("Magazine");barrel=rifle.Find("Barrel");handguard=rifle.Find("Handguard");
+                if(magazine)magazineRest=magazine.localPosition;
+                if(barrel)barrelScale=barrel.localScale;
+                if(handguard)guardScale=handguard.localScale;
+            }
             var save = GameManager.Instance.CurrentSave;
             maxHealth = 100f + 25f * save.suitUpgrades;
             currentHealth = Mathf.Clamp(save.playerHealth, 1f, maxHealth);
@@ -130,6 +140,16 @@ namespace Aetherfall.Player
             if(input.Aim)offset+=new Vector3(-.12f,.025f,.045f);
             if(rifle&&weapons)
             {
+                int selected=(int)weapons.currentWeapon;
+                if(displayedWeapon!=selected)
+                {
+                    displayedWeapon=selected;
+                    float[] lengths={.65f,1f,1.15f,1.25f,1.35f};
+                    float[] widths={.85f,1f,1.25f,.9f,1.8f};
+                    if(barrel)barrel.localScale=Vector3.Scale(barrelScale,new Vector3(widths[selected],lengths[selected],widths[selected]));
+                    if(handguard)handguard.localScale=Vector3.Scale(guardScale,new Vector3(widths[selected],widths[selected],lengths[selected]));
+                    if(magazine)magazine.gameObject.SetActive(selected!=4);
+                }
                 float shotAge=Time.time-WeaponSystem.LastShotTime;
                 float kick=shotAge>=0f&&shotAge<.22f?Mathf.Exp(-shotAge*19f):0f;
                 float reload=0f;
@@ -138,6 +158,7 @@ namespace Aetherfall.Player
                     float t=(Time.time-weapons.ReloadStarted)/weapons.ReloadDuration;
                     if(t>=0f&&t<1f)reload=Mathf.Sin(t*Mathf.PI);
                 }
+                if(magazine)magazine.localPosition=magazineRest+Vector3.down*(reload*.15f);
                 rifle.localPosition=rifleRest+new Vector3(0,-reload*.19f,-kick*.065f);
                 rifle.localRotation=Quaternion.Euler(-kick*8f+reload*32f,0,reload*18f);
             }
