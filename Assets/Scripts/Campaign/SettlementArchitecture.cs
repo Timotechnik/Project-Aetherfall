@@ -216,6 +216,13 @@ namespace Aetherfall.Campaign
         private GameObject Prop(PrimitiveType type, string name, float x, float y, float z, float w, float h, float l, Color color)
         {
             var item = WorldGenerator.Primitive(type, name, center + new Vector3(x, y, z), new Vector3(w, h, l), color);
+            if(!name.Contains("Setzling")&&!name.Contains("Anzeige")&&!name.Contains("Leuchte"))
+            {
+                var surface=name.EndsWith("wand")||name.EndsWith("Boden")||name.EndsWith("Eingangspfeiler")?
+                    WorldVisuals.Surface.Concrete:name.Contains("Bank")||name.Contains("Tisch")?
+                    WorldVisuals.Surface.Wood:name.Contains("Beet")?WorldVisuals.Surface.Soil:WorldVisuals.Surface.Metal;
+                WorldVisuals.ApplySurface(item.GetComponent<Renderer>(),surface);
+            }
             item.transform.SetParent(root, true);
             return item;
         }
