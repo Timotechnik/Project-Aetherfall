@@ -53,15 +53,37 @@ namespace Aetherfall.Campaign
                 AddRegionalDetails(root.transform, site, color, profile.IsOutpost);
                 AddFunctionalDetails(root.transform, site, profile.Style, color, profile.IsOutpost);
                 AddNightMarker(root.transform,site,color);
-                AddServiceRoom(root.transform,site,profile.Style,color);
+                // Choose an annex location only if it does not occupy another site's or settlement's space.
+                Vector3 annex=site.Position+new Vector3(23f,0,-12f);
+                if(CanPlaceAnnex(site,annex))AddServiceRoom(root.transform,site,profile.Style,color,annex);
+                else
+                {
+                    annex=site.Position+new Vector3(-23f,0,-12f);
+                    if(CanPlaceAnnex(site,annex))AddServiceRoom(root.transform,site,profile.Style,color,annex);
+                }
                 WorldRenderRange.Instance?.Register(root.transform);
             }
         }
 
-        private static void AddServiceRoom(Transform parent,CampaignSite site,string style,Color tint)
+        private static bool CanPlaceAnnex(CampaignSite site,Vector3 p)
         {
-            // Small accessible annex beside the rear structures, outside the central task apron.
-            Vector3 p=site.Position+new Vector3(23f,0,-12f);
+            if(p.x<WorldAtlas.MinX+8||p.x>WorldAtlas.MaxX-8||p.z<WorldAtlas.MinZ+8||p.z>WorldAtlas.MaxZ-8)return false;
+            var q=new Vector2(p.x,p.z);
+            foreach(var place in WorldAtlas.Current.Places)
+                if(place.Site!=site&&Vector2.Distance(q,new Vector2(place.Site.Position.x,place.Site.Position.z))<40f)return false;
+            foreach(var town in WorldAtlas.Current.Settlements)
+                if(Vector2.Distance(q,new Vector2(town.Center.x,town.Center.z))<34f)return false;
+            foreach(var route in WorldAtlas.Current.Routes)
+            {
+                Vector2 offset=q-route.Start;
+                float t=Mathf.Clamp01(Vector2.Dot(offset,route.Delta)*route.InverseSquaredLength);
+                if((offset-route.Delta*t).sqrMagnitude<12f*12f)return false;
+            }
+            return true;
+        }
+
+        private static void AddServiceRoom(Transform parent,CampaignSite site,string style,Color tint,Vector3 p)
+        {
             float width=style=="Factory"||style=="Rail"?1.25f:style=="Tower"||style=="Gate"?.85f:1f;
             float depth=style=="Lab"||style=="Bunker"?1.25f:1f;
             float height=style=="Factory"||style=="Tower"?1.25f:1f;
