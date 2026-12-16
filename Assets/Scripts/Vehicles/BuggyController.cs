@@ -29,6 +29,9 @@ namespace Aetherfall.Vehicles
         private readonly System.Collections.Generic.List<Renderer> brakeLamps=new System.Collections.Generic.List<Renderer>();
         private MaterialPropertyBlock lampProperties;
         private float dustBudget;
+        private TextMesh speedDisplay;
+        private Light boostGlow;
+        private int displayedSpeed=-1;
         private Vector3 seatOffset = new Vector3(0f, 0.75f, 0.25f);
 
         private void Awake()
@@ -85,6 +88,21 @@ namespace Aetherfall.Vehicles
                 var shape=dust.shape;shape.enabled=false;
                 dustMaterial=new Material(dustShader);dust.GetComponent<ParticleSystemRenderer>().sharedMaterial=dustMaterial;
             }
+            var instrument=transform.Find("Instrumentenanzeige");
+            if(instrument)
+            {
+                var digits=new GameObject("Speed display");digits.transform.SetParent(transform,false);
+                digits.transform.localPosition=instrument.localPosition+Vector3.up*.025f;
+                digits.transform.localRotation=Quaternion.Euler(90,0,0);
+                speedDisplay=digits.AddComponent<TextMesh>();
+                speedDisplay.anchor=TextAnchor.MiddleCenter;speedDisplay.alignment=TextAlignment.Center;
+                speedDisplay.fontSize=48;speedDisplay.characterSize=.045f;speedDisplay.color=Color.white;
+                speedDisplay.text="0 km/h";
+            }
+            var boostLamp=new GameObject("Boost exhaust glow");boostLamp.transform.SetParent(transform,false);
+            boostLamp.transform.localPosition=new Vector3(0,.1f,-2.35f);
+            boostGlow=boostLamp.AddComponent<Light>();boostGlow.type=LightType.Point;boostGlow.color=new Color(.2f,.65f,1f);
+            boostGlow.range=2.5f;boostGlow.shadows=LightShadows.None;boostGlow.enabled=false;
             steeringWheel=transform.Find("Lenkrad");
             if(steeringWheel)steeringRest=steeringWheel.localRotation;
             var lamp=new GameObject("Driving headlight");lamp.transform.SetParent(transform,false);
@@ -119,6 +137,14 @@ namespace Aetherfall.Vehicles
             if(steeringWheel)steeringWheel.localRotation=steeringRest*Quaternion.Euler(0,visualSteer*2f,0);
             if(headlight)headlight.enabled=driver&&driver.currentHealth>0f;
             float throttle=driver&&input?(input.ControllerConnected?input.Accelerate-input.Brake:input.Move.y):0f;
+            int kmh=Mathf.RoundToInt(Vector3.ProjectOnPlane(body.velocity,Vector3.up).magnitude*3.6f);
+            if(speedDisplay&&kmh!=displayedSpeed){displayedSpeed=kmh;speedDisplay.text=kmh+" km/h";}
+            if(boostGlow)
+            {
+                bool active=driver&&input&&input.Boost&&throttle>.1f&&!input.Handbrake&&driver.currentHealth>0f;
+                boostGlow.intensity=Mathf.MoveTowards(boostGlow.intensity,active?2.2f:0f,Time.deltaTime*12f);
+                boostGlow.enabled=boostGlow.intensity>.01f;
+            }
             bool braking=driver&&input&&(input.Handbrake||throttle*speed<-.5f);
             foreach(var lamp in brakeLamps)
             {
