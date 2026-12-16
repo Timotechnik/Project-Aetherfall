@@ -7,6 +7,7 @@ using Aetherfall.Player;
 using Aetherfall.UI;
 using Aetherfall.World;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.Campaign
 {
@@ -41,6 +42,7 @@ namespace Aetherfall.Campaign
         internal int CompletedCount => Save.worldLifeEvents.Count(e=>e.stage==2);
         private Catalog content;
         private Trader openTrader;
+        private int traderChoice;
         private int closedFrame=-1;
         private float refreshAt;
         private SaveData Save => GameManager.Instance.CurrentSave;
@@ -187,6 +189,19 @@ namespace Aetherfall.Campaign
             if(openTrader!=null)
             {
                 if(!player||!game||!game.HasStarted||player.currentHealth<=0||Input.GetKeyDown(KeyCode.Escape))CloseTrader();
+                if(openTrader!=null&&Gamepad.current!=null)
+                {
+                    var pad=Gamepad.current;
+                    if(pad.buttonEast.wasPressedThisFrame||pad.startButton.wasPressedThisFrame){CloseTrader();return;}
+                    if(pad.dpad.up.wasPressedThisFrame)traderChoice=(traderChoice+2)%3;
+                    if(pad.dpad.down.wasPressedThisFrame)traderChoice=(traderChoice+1)%3;
+                    if(pad.buttonSouth.wasPressedThisFrame)
+                    {
+                        if(traderChoice==0)BuyMedical(player);
+                        else if(traderChoice==1)BuyCore(openTrader);
+                        else CloseTrader();
+                    }
+                }
                 return;
             }
             if(!player||!game||!input||!game.HasStarted||Time.timeScale==0||CampaignConversation.ConsumesInput||player.currentHealth<=0||player.IsInVehicle)return;
@@ -221,7 +236,7 @@ namespace Aetherfall.Campaign
             if(bestTrader!=null)
             {
                 NearbyPrompt="Aktion · "+bestTrader.Title+" · "+Save.supplyTokens+" Marken";
-                if(input.Interact){input.ConsumeInteraction();openTrader=bestTrader;MainMenuAndPauseUI.SetOverlayState(true);}
+                if(input.Interact){input.ConsumeInteraction();openTrader=bestTrader;traderChoice=0;MainMenuAndPauseUI.SetOverlayState(true);}
             }
             else if(bestIncident!=null)
             {
@@ -256,6 +271,11 @@ namespace Aetherfall.Campaign
             GUI.Box(new Rect(x,y,540,365),openTrader.Title);
             GUI.Label(new Rect(x+24,y+39,492,30),"Versorgungsmarken: "+Save.supplyTokens+" · Hilfeereignisse: "+CompletedCount+"/10");
             GUI.Label(new Rect(x+24,y+83,492,26),"Leben: "+Mathf.RoundToInt(player.currentHealth)+"/"+Mathf.RoundToInt(player.maxHealth));
+            if(Gamepad.current!=null)
+            {
+                float focusY=traderChoice==0?118:traderChoice==1?178:302;
+                InterfaceSurface.Fill(new Rect(x+14,y+focusY,4,38),InterfaceSurface.Accent);
+            }
             bool enabled=GUI.enabled;
             GUI.enabled=enabled&&Save.supplyTokens>=1&&player.currentHealth<player.maxHealth-.01f;
             if(GUI.Button(new Rect(x+24,y+118,492,45),openTrader.Medical+" · +35 Leben · 1 Marke"))BuyMedical(player);
