@@ -440,16 +440,16 @@ namespace Aetherfall.Campaign
             Vector3 target=new Vector3(position.x,escort.position.y,position.z);
             if(escortWaypoints.Count>0&&FlatDistance(position,goal)<4f)
                 target=new Vector3(goal.x,escort.position.y,goal.z);
-            if(!player.IsInVehicle&&player.Controller.isGrounded&&FlatDistance(position,escortTrail[escortTrail.Count-1])>2f)
+            if(!player.IsInVehicle&&player.Controller.isGrounded&&FlatDistance(position,escortTrail[escortTrail.Count-1])>2f&&FlatDistance(position,escort.position)<16f)
             {
                 escortTrail.Add(position);
                 if(escortTrail.Count>64)escortTrail.RemoveAt(0);
             }
             while(escortTrail.Count>1&&FlatDistance(escort.position,escortTrail[0])<2f)escortTrail.RemoveAt(0);
-            if(escortTrail.Count>1&&FlatDistance(position,goal)>=4f)
+            if(escortTrail.Count>1)
                 target=new Vector3(escortTrail[0].x,escort.position.y,escortTrail[0].z);
             float separation=FlatDistance(position,escort.position);
-            if(!player.IsInVehicle&&separation<16f&&FlatDistance(target,escort.position)>1.75f)
+            if(!player.IsInVehicle&&separation<24f&&FlatDistance(target,escort.position)>1.75f)
             {
                 Vector3 next=Vector3.MoveTowards(escort.position,target,4.7f*Time.deltaTime);
                 Vector3 delta=next-escort.position;
@@ -476,7 +476,7 @@ namespace Aetherfall.Campaign
                     }
                 }
             }
-            if(FlatDistance(escort.position,goal)<3.5f&&FlatDistance(position,goal)<4f)
+            if(!player.IsInVehicle&&FlatDistance(escort.position,goal)<3.5f&&FlatDistance(position,goal)<4f)
             {
                 if(escortWaypoint<escortWaypoints.Count)
                 {
