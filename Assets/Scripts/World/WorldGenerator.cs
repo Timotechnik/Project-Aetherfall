@@ -301,6 +301,33 @@ namespace Aetherfall.World
                     crystal.GetComponent<Collider>().enabled=false;
                 }
             }
+            // Distinct silhouettes without changing the gameplay capsule.
+            foreach(Transform part in enemy.transform)
+            {
+                if(mutant)
+                {
+                    if(part.name=="Torso"){part.localScale=Vector3.Scale(part.localScale,new Vector3(1.16f,1f,1.15f));part.localRotation=Quaternion.Euler(12,0,0);}
+                    if(part.name=="Arm"||part.name=="Hand"){part.localScale*=1.18f;part.localPosition+=Vector3.down*.045f;}
+                    if(part.name=="Kopf"){part.localPosition+=new Vector3(0,-.045f,.055f);}
+                }
+                else if(part.name=="Schulter")part.localScale=Vector3.Scale(part.localScale,new Vector3(1.2f,.85f,1.15f));
+            }
+            if(mutant)
+            {
+                for(int i=0;i<3;i++)
+                {
+                    var spine=Primitive(PrimitiveType.Cube,"Rückenkristall",enemy.transform.TransformPoint(new Vector3(0,.12f+i*.19f,-.34f)),new Vector3(.13f,.24f,.16f),accent);
+                    spine.GetComponent<MeshFilter>().sharedMesh=CrystalMesh();
+                    spine.transform.SetParent(enemy.transform,true);spine.transform.localRotation=Quaternion.Euler(-35,0,0);
+                    spine.GetComponent<Collider>().enabled=false;
+                }
+            }
+            else
+            {
+                EnemyDetail(enemy.transform,PrimitiveType.Cube,"Helmvisier",new Vector3(0,.76f,.19f),new Vector3(.32f,.055f,.09f),armor*.55f);
+                EnemyDetail(enemy.transform,PrimitiveType.Cube,"Unterarmwaffe",new Vector3(.36f,-.13f,.15f),new Vector3(.16f,.24f,.26f),armor*.6f);
+                EnemyDetail(enemy.transform,PrimitiveType.Cube,"Energiezelle",new Vector3(0,.18f,-.36f),new Vector3(.18f,.28f,.08f),accent);
+            }
             var ai = enemy.AddComponent<EnemyAI>();
             ai.archetype = mutant ? EnemyAI.EnemyArchetype.ResonanzMutant : EnemyAI.EnemyArchetype.SynthetischerWaechter;
             return ai;
