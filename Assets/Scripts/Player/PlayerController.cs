@@ -40,6 +40,11 @@ namespace Aetherfall.Player
         private ParticleSystem muzzleParticles;
         private float visualShotTime=float.NegativeInfinity;
         private Transform muzzle;
+        private KineticGlove kineticGlove;
+        private Transform gloveModel,gloveCore;
+        private Vector3 gloveRest,coreRest;
+        private Light gloveLight;
+        private float gloveBlend;
 
         private void Awake()
         {
@@ -65,6 +70,20 @@ namespace Aetherfall.Player
             cameraRest=playerCamera.transform.localPosition;
             viewmodel=Aetherfall.Graphics.ProceduralAssetFactory.BuildViewmodelWeapon(playerCamera.transform).transform;
             weapons=GetComponent<WeaponSystem>();
+            kineticGlove=GetComponent<KineticGlove>();
+            gloveModel=viewmodel.Find("KineticGloveEmitter");
+            if(gloveModel)
+            {
+                gloveRest=gloveModel.localPosition;
+                gloveCore=gloveModel.Find("Emitter core");
+                if(gloveCore)
+                {
+                    coreRest=gloveCore.localScale;
+                    gloveLight=gloveCore.gameObject.AddComponent<Light>();
+                    gloveLight.type=LightType.Point;gloveLight.color=new Color(.1f,.8f,1f);
+                    gloveLight.range=1.5f;gloveLight.shadows=LightShadows.None;gloveLight.enabled=false;
+                }
+            }
             rifle=viewmodel.Find("ModularRifleMesh");
             if(rifle)
             {
@@ -168,6 +187,16 @@ namespace Aetherfall.Player
             float amplitude=input.Aim?.003f:.012f;
             Vector3 offset=new Vector3(Mathf.Sin(viewmodelPhase)*motion*amplitude,Mathf.Cos(viewmodelPhase*2f)*motion*amplitude,0);
             if(input.Aim)offset+=new Vector3(-.12f,.025f,.045f);
+            if(gloveModel&&kineticGlove)
+            {
+                bool holding=kineticGlove.IsHoldingObject;
+                gloveBlend=Mathf.MoveTowards(gloveBlend,holding?1f:0f,Time.deltaTime*6f);
+                float pulse=kineticGlove.ConsumedFireFrame==Time.frameCount?1f:0f;
+                gloveModel.localPosition=gloveRest+new Vector3(.045f,.09f,.12f)*gloveBlend-Vector3.forward*pulse*.045f;
+                gloveModel.localRotation=Quaternion.Euler(-22f*gloveBlend,8f*gloveBlend,12f*gloveBlend);
+                if(gloveCore)gloveCore.localScale=coreRest*(1f+gloveBlend*(.2f+.1f*Mathf.Sin(Time.time*12f)));
+                if(gloveLight){gloveLight.enabled=gloveBlend>.01f||pulse>0f;gloveLight.intensity=gloveBlend*1.3f+pulse*2f;}
+            }
             if(rifle&&weapons)
             {
                 int selected=(int)weapons.currentWeapon;
