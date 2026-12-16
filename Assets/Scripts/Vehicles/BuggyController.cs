@@ -23,6 +23,9 @@ namespace Aetherfall.Vehicles
         private Transform steeringWheel;
         private Quaternion steeringRest;
         private float wheelSpin,visualSteer;
+        private readonly System.Collections.Generic.List<Vector3> wheelCenters=new System.Collections.Generic.List<Vector3>();
+        private readonly System.Collections.Generic.List<float> suspensionOffsets=new System.Collections.Generic.List<float>();
+        private readonly RaycastHit[] suspensionHits=new RaycastHit[12];
         private Light headlight;
         private ParticleSystem dust;
         private Material dustMaterial;
@@ -73,6 +76,7 @@ namespace Aetherfall.Vehicles
                     source.enabled=false;
                 }
                 wheelVisuals.Add(pivot);wheelRest.Add(pivot.localRotation);frontWheel.Add(child.localPosition.z>0f);
+                wheelCenters.Add(child.localPosition);suspensionOffsets.Add(0f);
             }
             foreach(var child in children)
                 if(child.name=="Rücklicht"&&child.GetComponent<Renderer>())brakeLamps.Add(child.GetComponent<Renderer>());
@@ -133,7 +137,17 @@ namespace Aetherfall.Vehicles
             var input=GameInput.Current;
             visualSteer=Mathf.MoveTowards(visualSteer,driver&&input?input.Move.x*25f:0f,Time.deltaTime*120f);
             for(int i=0;i<wheelVisuals.Count;i++)
+            {
                 wheelVisuals[i].localRotation=Quaternion.Euler(0,frontWheel[i]?visualSteer:0f,0)*wheelRest[i]*Quaternion.Euler(wheelSpin,0,0);
+                Vector3 origin=transform.TransformPoint(wheelCenters[i]+Vector3.up*.4f);
+                int hits=Physics.RaycastNonAlloc(origin,-transform.up,suspensionHits,1.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                float nearest=float.PositiveInfinity;
+                for(int h=0;h<hits;h++)
+                    if(suspensionHits[h].collider&&suspensionHits[h].rigidbody!=body)nearest=Mathf.Min(nearest,suspensionHits[h].distance);
+                float target=float.IsInfinity(nearest)?-.12f:Mathf.Clamp(.925f-nearest,-.12f,.12f);
+                suspensionOffsets[i]=Mathf.Lerp(suspensionOffsets[i],target,1f-Mathf.Exp(-14f*Time.deltaTime));
+                wheelVisuals[i].localPosition=wheelCenters[i]+Vector3.up*suspensionOffsets[i];
+            }
             if(steeringWheel)steeringWheel.localRotation=steeringRest*Quaternion.Euler(0,visualSteer*2f,0);
             if(headlight)headlight.enabled=driver&&driver.currentHealth>0f;
             float throttle=driver&&input?(input.ControllerConnected?input.Accelerate-input.Brake:input.Move.y):0f;
