@@ -32,10 +32,16 @@ namespace Aetherfall.UI
         private void Update()
         {
             var input = GameInput.Current;
+            if(IsMenuOpen&&Gamepad.current!=null&&Gamepad.current.buttonEast.wasPressedThisFrame)
+            {
+                if(confirmNew){confirmNew=false;selected=0;}
+                else if(GameManager.Instance.HasStarted)OpenMenu(false);
+                return;
+            }
             if (!CampaignConversation.ConsumesInput && input && input.Pause && (GameManager.Instance.HasStarted || confirmNew) &&
                 !GetComponent<WorkbenchAndInventoryUI>().IsOpen)
             {
-                if (confirmNew) confirmNew = false;
+                if (confirmNew) {confirmNew = false;selected=0;}
                 else OpenMenu(!IsMenuOpen);
             }
         }
@@ -86,7 +92,7 @@ namespace Aetherfall.UI
             {
                 GUI.Label(new Rect(x + 45, y + 68, 400, 50), "Den vorhandenen Spielstand durch eine neue Kampagne ersetzen?", InterfaceSurface.Text(18));
                 if (MenuButton(new Rect(x + 45, y + 126, 180, 38), "Neue Kampagne beginnen")) game.NewCampaign();
-                if (MenuButton(new Rect(x + 240, y + 126, 180, 38), "Abbrechen")) confirmNew = false;
+                if (MenuButton(new Rect(x + 240, y + 126, 180, 38), "Abbrechen")) {confirmNew = false;selected=0;}
                 FinishNavigation();
                 return;
             }
@@ -104,7 +110,7 @@ namespace Aetherfall.UI
 
             if (MenuButton(new Rect(left, y + 83, inner, 35), "Neue Kampagne"))
             {
-                if (SaveSystem.HasSave || game.HasStarted) confirmNew = true;
+                if (SaveSystem.HasSave || game.HasStarted) {confirmNew = true;selected=1;previousCount=2;handledFrame=Time.frameCount;}
                 else game.NewCampaign();
             }
 
@@ -146,6 +152,7 @@ namespace Aetherfall.UI
             if (MenuButton(new Rect(left, y + 470, inner, 34), "Beenden"))
             {
                 PlayerPrefs.Save();
+                if(game.HasStarted)game.SaveProgress();
                 Application.Quit();
             }
             FinishNavigation();
