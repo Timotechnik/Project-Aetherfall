@@ -2,6 +2,7 @@ using Aetherfall.Audio;
 using Aetherfall.Core;
 using Aetherfall.Player;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -13,6 +14,10 @@ namespace Aetherfall.UI
         private float volume;
         private float speech,environment;
         private bool confirmNew;
+        private int selected;
+        private int handledFrame=-1;
+        private int controlIndex;
+        private int previousCount=1;
 
         private void Start()
         {
@@ -39,6 +44,7 @@ namespace Aetherfall.UI
         {
             IsMenuOpen = open;
             confirmNew = false;
+            selected=0;
             SetOverlayState(open);
         }
 
@@ -62,6 +68,13 @@ namespace Aetherfall.UI
             if (!IsMenuOpen) return;
 
             var game = GameManager.Instance;
+            controlIndex=0;
+            var pad=Gamepad.current;
+            if(pad!=null&&handledFrame!=Time.frameCount&&Event.current.type==EventType.Repaint)
+            {
+                if(pad.dpad.up.wasPressedThisFrame)selected=(selected+previousCount-1)%previousCount;
+                if(pad.dpad.down.wasPressedThisFrame)selected=(selected+1)%previousCount;
+            }
             InterfaceSurface.ShadeScreen();
             using var surface = new InterfaceSurface(610f, 555f);
             Rect panel = surface.Centered(490f, 515f);
@@ -72,8 +85,9 @@ namespace Aetherfall.UI
             if (confirmNew)
             {
                 GUI.Label(new Rect(x + 45, y + 68, 400, 50), "Den vorhandenen Spielstand durch eine neue Kampagne ersetzen?", InterfaceSurface.Text(18));
-                if (GUI.Button(new Rect(x + 45, y + 126, 180, 38), "Neue Kampagne beginnen")) game.NewCampaign();
-                if (GUI.Button(new Rect(x + 240, y + 126, 180, 38), "Abbrechen")) confirmNew = false;
+                if (MenuButton(new Rect(x + 45, y + 126, 180, 38), "Neue Kampagne beginnen")) game.NewCampaign();
+                if (MenuButton(new Rect(x + 240, y + 126, 180, 38), "Abbrechen")) confirmNew = false;
+                FinishNavigation();
                 return;
             }
 
@@ -81,34 +95,34 @@ namespace Aetherfall.UI
             float left = panel.center.x - inner / 2f;
             if (game.HasStarted || SaveSystem.HasSave)
             {
-                if (GUI.Button(new Rect(left, y + 40, inner, 35), game.HasStarted ? "Weiterspielen" : "Fortsetzen"))
+                if (MenuButton(new Rect(left, y + 40, inner, 35), game.HasStarted ? "Weiterspielen" : "Fortsetzen"))
                 {
                     game.ContinueCampaign();
                     OpenMenu(false);
                 }
             }
 
-            if (GUI.Button(new Rect(left, y + 83, inner, 35), "Neue Kampagne"))
+            if (MenuButton(new Rect(left, y + 83, inner, 35), "Neue Kampagne"))
             {
                 if (SaveSystem.HasSave || game.HasStarted) confirmNew = true;
                 else game.NewCampaign();
             }
 
-            if (game.HasStarted && GUI.Button(new Rect(left, y + 126, inner, 35), "Speichern"))
+            if (game.HasStarted && MenuButton(new Rect(left, y + 126, inner, 35), "Speichern"))
             {
                 game.SaveProgress();
                 OpenMenu(false);
             }
 
             GUI.Label(new Rect(left, y + 173, inner, 21), $"Blickempfindlichkeit {sensitivity:F1}");
-            float newSensitivity = GUI.HorizontalSlider(new Rect(left, y + 196, inner, 20), sensitivity, 0.5f, 6f);
+            float newSensitivity = MenuSlider(new Rect(left, y + 196, inner, 20), sensitivity, 0.5f, 6f);
             GUI.Label(new Rect(left, y + 228, inner, 21), $"Lautstärke {Mathf.RoundToInt(volume * 100f)} %");
-            float newVolume = GUI.HorizontalSlider(new Rect(left, y + 251, inner, 20), volume, 0f, 1f);
+            float newVolume = MenuSlider(new Rect(left, y + 251, inner, 20), volume, 0f, 1f);
 
             GUI.Label(new Rect(left,y+279,inner,21),$"Sprachausgabe {Mathf.RoundToInt(speech*100)} %");
-            float newSpeech=GUI.HorizontalSlider(new Rect(left,y+302,inner,20),speech,0,1);
+            float newSpeech=MenuSlider(new Rect(left,y+302,inner,20),speech,0,1);
             GUI.Label(new Rect(left,y+331,inner,21),$"Umgebung {Mathf.RoundToInt(environment*100)} %");
-            float newEnvironment=GUI.HorizontalSlider(new Rect(left,y+354,inner,20),environment,0,1);
+            float newEnvironment=MenuSlider(new Rect(left,y+354,inner,20),environment,0,1);
             if (!Mathf.Approximately(newSensitivity, sensitivity) || !Mathf.Approximately(newVolume, volume)
                 || !Mathf.Approximately(newSpeech,speech)||!Mathf.Approximately(newEnvironment,environment))
             {
@@ -125,21 +139,70 @@ namespace Aetherfall.UI
 
             DrawPreference(new Rect(left, y + 384, 160, 30), InterfaceSurface.CompactHudKey, "Kompaktes HUD");
             DrawPreference(new Rect(left + 170f, y + 384, 178, 30), InterfaceSurface.LargeSubtitlesKey, "Große Untertitel");
-            string controls = Application.isMobilePlatform ? "Touch: Aktion · Datapad · Pause" : "E  Aktion      Tab  Datapad      Esc  Pause";
+            string controls = Gamepad.current!=null ? "Steuerkreuz · X Bestätigen · Options Pause" : Application.isMobilePlatform ? "Touch: Aktion · Datapad · Pause" : "E  Aktion      Tab  Datapad      Esc  Pause";
             GUI.Label(new Rect(left, y + 421, inner, 24), controls, InterfaceSurface.Text());
             if (game.HasStarted)
                 GUI.Label(new Rect(left, y + 446, inner, 22), $"Tode · {game.CurrentSave.deathsCount}", InterfaceSurface.Text());
-            if (GUI.Button(new Rect(left, y + 470, inner, 34), "Beenden"))
+            if (MenuButton(new Rect(left, y + 470, inner, 34), "Beenden"))
             {
                 PlayerPrefs.Save();
                 Application.Quit();
             }
+            FinishNavigation();
         }
 
-        private static void DrawPreference(Rect area, string key, string label)
+        private bool Focus(Rect area)
+        {
+            bool focused=Gamepad.current!=null&&controlIndex==selected;
+            controlIndex++;
+            if(focused)InterfaceSurface.Fill(new Rect(area.x-7,area.y,4,area.height),InterfaceSurface.Accent);
+            return focused;
+        }
+
+        private bool Confirm(bool focused)
+        {
+            return focused&&Event.current.type==EventType.Repaint&&handledFrame!=Time.frameCount&&Gamepad.current.buttonSouth.wasPressedThisFrame;
+        }
+
+        private bool MenuButton(Rect area,string label)
+        {
+            bool focused=Focus(area);
+            return GUI.Button(area,label)||Confirm(focused);
+        }
+
+        private bool MenuToggle(Rect area,bool value,string label)
+        {
+            bool focused=Focus(area);
+            bool next=GUI.Toggle(area,value,label);
+            return Confirm(focused)?!value:next;
+        }
+
+        private float MenuSlider(Rect area,float value,float min,float max)
+        {
+            bool focused=Focus(area);
+            float next=GUI.HorizontalSlider(area,value,min,max);
+            if(focused&&Event.current.type==EventType.Repaint&&handledFrame!=Time.frameCount)
+            {
+                var pad=Gamepad.current;
+                float step=(max-min)/20f;
+                if(pad.dpad.left.wasPressedThisFrame)next-=step;
+                if(pad.dpad.right.wasPressedThisFrame)next+=step;
+            }
+            return Mathf.Clamp(next,min,max);
+        }
+
+        private void FinishNavigation()
+        {
+            if(Event.current.type!=EventType.Repaint)return;
+            previousCount=Mathf.Max(1,controlIndex);
+            selected=Mathf.Clamp(selected,0,previousCount-1);
+            handledFrame=Time.frameCount;
+        }
+
+        private void DrawPreference(Rect area, string key, string label)
         {
             bool enabled = PlayerPrefs.GetInt(key, 0) != 0;
-            if (GUI.Toggle(area, enabled, label) == enabled) return;
+            if (MenuToggle(area, enabled, label) == enabled) return;
             PlayerPrefs.SetInt(key, enabled ? 0 : 1);
             PlayerPrefs.Save();
         }
