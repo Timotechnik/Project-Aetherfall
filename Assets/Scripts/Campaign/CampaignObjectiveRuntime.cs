@@ -261,6 +261,7 @@ namespace Aetherfall.Campaign
                     Prompt = dialogue == null ? "Aktion · Gespräch" : $"Aktion · Mit {dialogue.PrimarySpeaker} sprechen";
                     if (input.Interact)
                     {
+                        input.ConsumeInteraction();
                         if (dialogue == null) Finish();
                         else director.BeginConversation(this, dialogue, dialogueActor);
                     }
@@ -269,6 +270,7 @@ namespace Aetherfall.Campaign
                     Prompt = $"Aktion · Spur lesen ({scanCount + 1}/{scanSamples})";
                     if (input.Interact)
                     {
+                        input.ConsumeInteraction();
                         scanCount++;
                         ProceduralAudioManager.Instance?.PlayLogPickup();
                         if (scanCount >= scanSamples) Finish();
@@ -281,6 +283,7 @@ namespace Aetherfall.Campaign
                         Prompt = $"Aktion · Einspeisung ({powerSetting + 1}/4). Relaismarke: {correctPower + 1}";
                         if (input.Interact)
                         {
+                            input.ConsumeInteraction();
                             powerSetting = (powerSetting + 1) % 4;
                             powered = powerSetting == correctPower;
                             if (powered) GameManager.Instance.ShowStoryBanner("Speisekreis aktiv. Hauptregler einstellen.", 6f);
@@ -291,6 +294,7 @@ namespace Aetherfall.Campaign
                         Prompt = $"Aktion · Kanal wechseln ({currentFrequency + 1}/6). Wartungsmarke: {correctFrequency + 1}";
                         if (input.Interact)
                         {
+                            input.ConsumeInteraction();
                             currentFrequency = (currentFrequency + 1) % 6;
                             if (currentFrequency == correctFrequency) Finish();
                         }
@@ -335,7 +339,7 @@ namespace Aetherfall.Campaign
             {
                 if (Vector3.Distance(position, station) > 4f || player.IsInVehicle) return;
                 Prompt = "Aktion · Posten sichern";
-                if (input.Interact) SpawnWave();
+                if (input.Interact) {input.ConsumeInteraction();SpawnWave();}
                 return;
             }
             enemies.RemoveAll(enemy => !enemy);
@@ -374,6 +378,17 @@ namespace Aetherfall.Campaign
                 float angle = (i + 1) * 2f * Mathf.PI / (count + 1) + wave * 0.78f;
                 Vector3 position = station + new Vector3(Mathf.Cos(angle) * 14f, 0f, Mathf.Sin(angle) * 14f);
                 position.y = 1.65f;
+                Physics.SyncTransforms();
+                for(int attempt=0;attempt<16;attempt++)
+                {
+                    float a=angle+attempt*.392699f;
+                    Vector3 candidate=station+new Vector3(Mathf.Cos(a)*14f,0,Mathf.Sin(a)*14f);
+                    if(!Physics.Raycast(new Vector3(candidate.x,70f,candidate.z),Vector3.down,out var ground,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(ground.normal.y<.8f)continue;
+                    candidate.y=ground.point.y+1.05f;
+                    if(Physics.CheckCapsule(candidate-Vector3.up*.45f,candidate+Vector3.up*.45f,.45f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    position=candidate;break;
+                }
                 var enemy = WorldGenerator.CreateEnemy(position, i % 2 != 0);
                 enemy.transform.SetParent(transform, true);
                 enemies.Add(enemy);
@@ -388,6 +403,7 @@ namespace Aetherfall.Campaign
                 if (Vector3.Distance(position, station) > 4f || player.IsInVehicle) return;
                 Prompt = "Aktion · Begleitung beginnen";
                 if (!input.Interact) return;
+                input.ConsumeInteraction();
                 escortMoving = true;
                 escortCollider.enabled = false;
                 return;
