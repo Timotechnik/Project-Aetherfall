@@ -93,13 +93,26 @@ namespace Aetherfall.Vehicles
         {
             if(Vector3.ProjectOnPlane(body.velocity,Vector3.up).magnitude>3f)
             {GameManager.Instance.ShowStoryBanner("Zum Aussteigen zuerst bremsen.",2f);return;}
-            Vector3 exit = transform.position - transform.right * 2.5f + Vector3.up * 1.2f;
-            if (Physics.CheckCapsule(exit - Vector3.up * 0.4f, exit + Vector3.up * 0.4f, 0.4f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            Vector3 exit=Vector3.zero;
+            bool found=false;
+            for(int i=0;i<16;i++)
             {
-                exit = transform.position + transform.right * 2.5f + Vector3.up * 1.2f;
-                if (Physics.CheckCapsule(exit - Vector3.up * 0.4f, exit + Vector3.up * 0.4f, 0.4f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
+                float angle=(i%8)*45f+90f;
+                Vector3 candidate=transform.position+Quaternion.Euler(0,angle,0)*transform.forward*(i<8?3f:4.5f);
+                if(!Physics.Raycast(candidate+Vector3.up*2f,Vector3.down,out var ground,5f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(ground.rigidbody||ground.normal.y<.75f)continue;
+                float radius=driver.Controller.radius;
+                float height=Mathf.Max(driver.Controller.height,2f*radius);
+                candidate.y=ground.point.y+height*.5f-driver.Controller.center.y+.08f;
+                Vector3 center=candidate+driver.Controller.center;
+                float half=height*.5f-radius;
+                if(Physics.CheckCapsule(center-Vector3.up*half,center+Vector3.up*half,radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                exit=candidate;found=true;break;
+            }
+            if(!found)
+            {
+                GameManager.Instance.ShowStoryBanner("Kein freier Ausstieg. Fahre ein Stück weiter.",3f);
+                return;
             }
             driver.transform.position = exit;
             driver.Controller.enabled = true;
