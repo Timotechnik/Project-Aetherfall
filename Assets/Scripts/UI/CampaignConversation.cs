@@ -4,6 +4,7 @@ using System.Linq;
 using Aetherfall.Campaign;
 using Aetherfall.Audio;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -24,6 +25,7 @@ namespace Aetherfall.UI
         private Vector2 subtitleScroll;
         private bool autoAdvance;
         private bool playingChoice;
+        private int controllerChoice;
         private ConversationCast cast;
         private DialogueLine CurrentLine => playingChoice ? new DialogueLine("Kaelen",answer.Label) : lineIndex < lines.Count ? lines[lineIndex] : answer?.Response;
 
@@ -40,6 +42,7 @@ namespace Aetherfall.UI
             MainMenuAndPauseUI.SetOverlayState(true);
             autoAdvance=PlayerPrefs.GetInt("dialogueAuto",1)!=0;
             playingChoice=false;
+            controllerChoice=0;
             cast=new ConversationCast(actor,lines.Select(l=>l.Speaker).Concat(scene.Choices.Select(choice=>choice.Response.Speaker)));
             SpeakCurrent();
         }
@@ -51,6 +54,19 @@ namespace Aetherfall.UI
             if(autoAdvance&&!AwaitingChoice&&Time.unscaledTime>=advanceAt&&(!DialogueVoice.Instance||!DialogueVoice.Instance.Speaking))
             {
                 Next();return;
+            }
+            var pad=Gamepad.current;
+            if(pad!=null)
+            {
+                if(pad.buttonEast.wasPressedThisFrame){Close(false);return;}
+                if(AwaitingChoice)
+                {
+                    if(pad.dpad.up.wasPressedThisFrame)controllerChoice=Mathf.Max(0,controllerChoice-1);
+                    if(pad.dpad.down.wasPressedThisFrame)controllerChoice=Mathf.Min(scene.Choices.Count-1,controllerChoice+1);
+                    if(pad.buttonSouth.wasPressedThisFrame)Choose(controllerChoice);
+                }
+                else if(pad.buttonSouth.wasPressedThisFrame)Next();
+                return;
             }
             if(Application.isMobilePlatform)return;
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -147,7 +163,7 @@ namespace Aetherfall.UI
             {
                 for (int i = 0; i < scene.Choices.Count; i++)
                     if (GUI.Button(new Rect(x + 24f, y + 44f + 69f * i, width - 48f, 60f),
-                        $"{i + 1}. {scene.Choices[i].Label}", new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = subtitleSize - 2 }))
+                        $"{(Gamepad.current!=null&&i==controllerChoice?"> ":"")}{i + 1}. {scene.Choices[i].Label}", new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = subtitleSize - 2 }))
                         Choose(i);
             }
             else
