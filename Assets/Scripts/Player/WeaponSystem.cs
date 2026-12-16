@@ -74,7 +74,7 @@ namespace Aetherfall.Player
 
         public void Fire()
         {
-            if (!cam || Time.time < nextFireTime) return;
+            if (!cam || !player || player.IsInVehicle || player.currentHealth<=0f || Time.timeScale==0f || Time.time < nextFireTime || (glove&&glove.IsHoldingObject)) return;
             int idx = (int)currentWeapon;
             if (currentAmmo[idx] <= 0)
             {
@@ -101,6 +101,11 @@ namespace Aetherfall.Player
                 Ray ray = new Ray(cam.transform.position, cam.transform.forward + cam.transform.TransformDirection(spread)*(GameInput.Current!=null&&GameInput.Current.Aim?.65f:1f));
                 if (Physics.Raycast(ray, out RaycastHit hit, 120f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
+                    if(currentWeapon==WeaponType.Raketenwerfer)
+                    {
+                        Explode(hit.point,damage);
+                        continue;
+                    }
                     EnemyAI enemy = hit.collider.GetComponentInParent<EnemyAI>();
                     if (enemy != null)
                     {
@@ -116,6 +121,29 @@ namespace Aetherfall.Player
                     }
                 }
             }
+        }
+
+        private void Explode(Vector3 point,float damage)
+        {
+            const float radius=5f;
+            var damaged=new System.Collections.Generic.HashSet<Component>();
+            foreach(var collider in Physics.OverlapSphere(point,radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            {
+                Vector3 target=collider.ClosestPoint(point);
+                Vector3 delta=target-point;
+                if(delta.sqrMagnitude>.04f&&Physics.Raycast(point+delta.normalized*.03f,delta.normalized,out var obstruction,delta.magnitude-.03f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&obstruction.collider!=collider)continue;
+                float amount=damage*Mathf.Lerp(1f,.2f,Mathf.Clamp01(delta.magnitude/radius));
+                var enemy=collider.GetComponentInParent<EnemyAI>();
+                if(enemy&&damaged.Add(enemy))enemy.TakeDamage(amount);
+                var boss=collider.GetComponentInParent<BossMonolithCore>();
+                if(boss&&damaged.Add(boss))boss.TakeDamage(amount);
+                var shield=collider.GetComponentInParent<BossShieldGenerator>();
+                if(shield&&damaged.Add(shield))shield.TakeDamage(amount);
+                var rb=collider.attachedRigidbody;
+                if(rb&&!rb.isKinematic&&damaged.Add(rb))rb.AddExplosionForce(22f,point,radius,0.3f,ForceMode.Impulse);
+            }
+            float selfDistance=Vector3.Distance(player.transform.position,point);
+            if(selfDistance<radius)player.TakeDamage(damage*.35f*(1f-selfDistance/radius));
         }
 
         private void Melee()
@@ -134,12 +162,14 @@ namespace Aetherfall.Player
 
         public void Reload()
         {
+            if(!player||player.IsInVehicle||player.currentHealth<=0f||Time.timeScale==0f)return;
             int idx = (int)currentWeapon;
             int needed = maxClipSize[idx] - currentAmmo[idx];
             if (needed <= 0 || (idx!=0 && reserveAmmo[idx] <= 0)) return;
 
             // The starter weapon remains usable even after every finite reserve is exhausted.
             int load = idx==0 ? needed : Mathf.Min(needed, reserveAmmo[idx]);
+            nextFireTime=Mathf.Max(nextFireTime,Time.time+(idx==0?.65f:idx==4?1.5f:1f));
             currentAmmo[idx] += load;
             if(idx!=0)reserveAmmo[idx] -= load;
         }
