@@ -38,11 +38,13 @@ namespace Aetherfall.UI
                 if(pad.dpad.left.wasPressedThisFrame||pad.dpad.right.wasPressedThisFrame){fieldLore=!fieldLore;scrollPosition=Vector2.zero;}
                 scrollPosition.y=Mathf.Max(0,scrollPosition.y-pad.rightStick.ReadValue().y*260f*Time.unscaledDeltaTime);
             }
+            if(selectedTab==3)GetComponent<CampaignJournal>().ReadController(pad);
             if(selectedTab==2)
             {
                 if(pad.leftTrigger.wasPressedThisFrame)sectorPage=(sectorPage+2)%3;
                 if(pad.rightTrigger.wasPressedThisFrame)sectorPage=(sectorPage+1)%3;
                 if(sectorPage==0)worldMap.ReadController(pad);
+                else if(sectorPage==1)settlements.ReadController(pad);
             }
         }
 
