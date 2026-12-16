@@ -72,6 +72,27 @@ namespace Aetherfall.World
 
             var monolith = Primitive(PrimitiveType.Cube, "Basis-Monolith", new Vector3(190f, 32f, 191f),
                 new Vector3(11f, 64f, 11f), new Color(0.08f, 0.08f, 0.12f));
+            // Landmark silhouette: decorative ribs and segmented bands, no new collision.
+            Vector3 landmark = monolith.transform.position;
+            Color rib = new Color(.19f,.21f,.27f);
+            Color signal = new Color(.48f,.32f,.68f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int corner = -1; corner <= 1; corner += 2)
+                    StructureDetail(monolith.transform, "Monolith Tragprofil",
+                        landmark + new Vector3(side*5.45f,0,corner*5.45f),
+                        new Vector3(.38f,63f,.38f), rib);
+                for (int level = 0; level < 7; level++)
+                {
+                    float y = -24f + level*8f;
+                    StructureDetail(monolith.transform, "Monolith Signalband",
+                        landmark + new Vector3(0,y,side*5.53f),
+                        new Vector3(8.5f,.28f,.12f), signal);
+                    StructureDetail(monolith.transform, "Monolith Signalband",
+                        landmark + new Vector3(side*5.53f,y,0),
+                        new Vector3(.12f,.28f,8.5f), signal);
+                }
+            }
             var material = monolith.GetComponent<Renderer>().material;
             material.mainTexture = ProceduralAssetFactory.CreateTechGridTexture(Color.white, new Color(0.6f, 0.4f, 0.85f));
 
@@ -80,7 +101,40 @@ namespace Aetherfall.World
                 var rock = Primitive(PrimitiveType.Cube, "Kristall", new Vector3(95f + i % 5 * 18f, 4f + i % 3 * 3f, -40f + i * 6f),
                     new Vector3(2f, 4f, 2f), new Color(0.6f, 0.2f, 0.9f));
                 rock.transform.rotation = Quaternion.Euler(i*13f,i*37f,i*19f);
+                // Replace only the visual mesh; retain the existing box collider.
+                rock.GetComponent<MeshFilter>().sharedMesh = CrystalMesh();
             }
+        }
+
+        private static Mesh crystalMesh;
+        private static Mesh CrystalMesh()
+        {
+            if (crystalMesh) return crystalMesh;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            // Flat-shaded six-sided crystal with pointed upper and lower caps.
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI / 3f, b = (i+1) * Mathf.PI / 3f;
+                Vector3 p = new Vector3(Mathf.Cos(a)*.5f,-.35f,Mathf.Sin(a)*.5f);
+                Vector3 q = new Vector3(Mathf.Cos(b)*.5f,-.35f,Mathf.Sin(b)*.5f);
+                Vector3 u = p + Vector3.up*.65f, v = q + Vector3.up*.65f;
+                void Face(Vector3 x, Vector3 y, Vector3 z)
+                {
+                    int n = vertices.Count;
+                    vertices.Add(x); vertices.Add(y); vertices.Add(z);
+                    triangles.Add(n); triangles.Add(n+1); triangles.Add(n+2);
+                }
+                Face(p,u,q); Face(q,u,v);
+                Face(u,Vector3.up*.5f,v);
+                Face(q,Vector3.down*.5f,p);
+            }
+            crystalMesh = new Mesh { name = "Shared faceted crystal" };
+            crystalMesh.SetVertices(vertices);
+            crystalMesh.SetTriangles(triangles,0);
+            crystalMesh.RecalculateNormals();
+            crystalMesh.RecalculateBounds();
+            return crystalMesh;
         }
 
         private static void StructureDetail(Transform parent, string name, Vector3 position, Vector3 scale, Color color)
