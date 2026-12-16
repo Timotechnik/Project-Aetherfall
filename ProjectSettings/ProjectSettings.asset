@@ -22,4 +22,4 @@ PlayerSettings:
   AndroidBuildApkPerCpuArchitecture: 0
   scriptingBackend:
     Android: 1
-  activeInputHandler: 0
+  activeInputHandler: 2
