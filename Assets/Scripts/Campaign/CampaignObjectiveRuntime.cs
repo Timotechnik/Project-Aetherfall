@@ -47,6 +47,7 @@ namespace Aetherfall.Campaign
         private int escortWaypoint;
         private float escortBlockedTime;
         private int escortDetourSide=1;
+        private readonly List<Vector3> escortTrail=new List<Vector3>();
         private bool securePost;
         private float uploadProgress;
         private const float UploadSeconds=8f;
@@ -410,6 +411,8 @@ namespace Aetherfall.Campaign
                 if (!input.Interact) return;
                 input.ConsumeInteraction();
                 escortMoving = true;
+                escortTrail.Clear();
+                escortTrail.Add(escort.position);
                 escortCollider.enabled = false;
                 return;
             }
@@ -437,6 +440,14 @@ namespace Aetherfall.Campaign
             Vector3 target=new Vector3(position.x,escort.position.y,position.z);
             if(escortWaypoints.Count>0&&FlatDistance(position,goal)<4f)
                 target=new Vector3(goal.x,escort.position.y,goal.z);
+            if(!player.IsInVehicle&&player.Controller.isGrounded&&FlatDistance(position,escortTrail[escortTrail.Count-1])>2f)
+            {
+                escortTrail.Add(position);
+                if(escortTrail.Count>64)escortTrail.RemoveAt(0);
+            }
+            while(escortTrail.Count>1&&FlatDistance(escort.position,escortTrail[0])<2f)escortTrail.RemoveAt(0);
+            if(escortTrail.Count>1&&FlatDistance(position,goal)>=4f)
+                target=new Vector3(escortTrail[0].x,escort.position.y,escortTrail[0].z);
             float separation=FlatDistance(position,escort.position);
             if(!player.IsInVehicle&&separation<16f&&FlatDistance(target,escort.position)>1.75f)
             {
@@ -470,6 +481,7 @@ namespace Aetherfall.Campaign
                 if(escortWaypoint<escortWaypoints.Count)
                 {
                     escortWaypoint++;
+                    escortTrail.Clear();escortTrail.Add(escort.position);
                     ProceduralAudioManager.Instance?.PlayLogPickup();
                 }
                 else Finish();
