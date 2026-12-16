@@ -19,6 +19,9 @@ namespace Aetherfall.World
         };
 
         private Light sun;
+        private ParticleSystem weatherParticles;
+        private Material weatherMaterial;
+        private int particleZone=-1;
         private int currentZone = -1;
         private float nextZoneCheck;
         private float intensity=1f;
@@ -69,7 +72,59 @@ namespace Aetherfall.World
             sun = FindObjectsOfType<Light>().FirstOrDefault(light=>light.type==LightType.Directional);
             if(sun)intensity=sun.intensity;
             RenderSettings.fog=true;
+            CreateWeatherParticles();
             if (Camera.main) ProceduralAssetFactory.BuildViewmodelWeapon(Camera.main.transform);
+        }
+
+        private void CreateWeatherParticles()
+        {
+            var shader=Shader.Find("Particles/Standard Unlit");
+            if(!shader)return;
+            weatherMaterial=new Material(shader){name="Regional weather particles"};
+            var emitter=new GameObject("Regionaler Wettereffekt");
+            emitter.transform.SetParent(transform,false);
+            weatherParticles=emitter.AddComponent<ParticleSystem>();
+            weatherParticles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=weatherParticles.main;
+            main.loop=true;main.playOnAwake=false;main.maxParticles=96;
+            main.startLifetime=3f;main.startSpeed=0f;main.startSize=new ParticleSystem.MinMaxCurve(.025f,.09f);
+            main.simulationSpace=ParticleSystemSimulationSpace.World;
+            var shape=weatherParticles.shape;
+            shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(22f,8f,22f);
+            var velocity=weatherParticles.velocityOverLifetime;
+            velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.World;
+            velocity.x=2f;velocity.y=-.3f;velocity.z=.7f;
+            var emission=weatherParticles.emission;emission.rateOverTime=0f;
+            var renderer=emitter.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial=weatherMaterial;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
+            weatherParticles.Play();
+        }
+
+        private void UpdateWeatherParticles(float storm)
+        {
+            if(!weatherParticles)return;
+            weatherParticles.transform.position=PlayerController.Instance.transform.position+Vector3.up*3f;
+            if(particleZone!=currentZone)
+            {
+                particleZone=currentZone;
+                weatherParticles.Clear();
+                var main=weatherParticles.main;
+                Color color=Color.Lerp(Weather[currentZone].Fog,Color.white,.45f);
+                color.a=.65f;main.startColor=color;
+                var velocity=weatherParticles.velocityOverLifetime;
+                velocity.x=currentZone==3?4f:2f;
+                velocity.y=currentZone==0?-.8f:currentZone==2?.2f:-.15f;
+            }
+            var emission=weatherParticles.emission;
+            emission.rateOverTime=Mathf.Clamp01((storm-.24f)/.76f)*28f;
+        }
+
+        private void OnDestroy()
+        {
+            if(weatherParticles)Destroy(weatherParticles.gameObject);
+            if(weatherMaterial)Destroy(weatherMaterial);
         }
 
         private void Update()
@@ -87,6 +142,7 @@ namespace Aetherfall.World
             float dusk=1-Mathf.Clamp01(Mathf.Abs(daylight-.45f)*3.2f);
             // Weather varies continuously, deterministically with saved play time and region.
             float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
+            UpdateWeatherParticles(storm);
             WeatherLabel=storm>.62f?StormNames[currentZone]:storm>.24f?"Bewölkt":"Ruhig";
             float speed=1-Mathf.Exp(-Time.unscaledDeltaTime*1.1f);
             Color night=new Color(.065f,.082f,.14f);
