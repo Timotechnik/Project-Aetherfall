@@ -45,6 +45,7 @@ namespace Aetherfall.Campaign
                 AddStructure(root.transform, PrimitiveType.Cylinder, "Weglicht", center + new Vector3(-16f, 1f, 13f),
                     new Vector3(0.6f, 1.4f, 0.6f), color * 1.6f);
                 AddRegionalDetails(root.transform, site, color, profile.IsOutpost);
+                AddFunctionalDetails(root.transform, site, profile.Style, color, profile.IsOutpost);
                 WorldRenderRange.Instance?.Register(root.transform);
             }
         }
@@ -90,6 +91,51 @@ namespace Aetherfall.Campaign
                         Detail("Resonanzstreifen", x,1.6f,rear+.25f,.14f,.85f,.08f,tint*1.5f);
                         break;
                 }
+            }
+        }
+
+        private static void AddFunctionalDetails(Transform parent, CampaignSite site, string style, Color tint, bool outpost)
+        {
+            Vector3 p=site.Position;
+            float rear=outpost?-30f:-25f;
+            Color steel=new Color(.24f,.27f,.29f);
+            Color mark=Color.Lerp(tint,new Color(.85f,.72f,.42f),.35f);
+            void Part(PrimitiveType shape,string name,float x,float y,float z,float w,float h,float d,Color c)
+            {
+                var item=WorldGenerator.Primitive(shape,name,p+new Vector3(x,y,z),new Vector3(w,h,d),c);
+                item.transform.SetParent(parent,true);
+                item.GetComponent<Collider>().enabled=false;
+            }
+            void Box(string n,float x,float y,float z,float w,float h,float d,Color c)=>Part(PrimitiveType.Cube,n,x,y,z,w,h,d,c);
+            void Cyl(string n,float x,float y,float z,float w,float h,Color c)=>Part(PrimitiveType.Cylinder,n,x,y,z,w,h,w,c);
+            // Rear service strips leave the central objective apron unchanged.
+            switch(style)
+            {
+                case "Dock": case "Wreck":
+                    for(int i=0;i<4;i++){float x=-12+i*8;Cyl("Mooring bollard",x,.65f,rear,.7f,.65f,steel);Box("Kai-Bohlen",x,.1f,rear+1,7.5f,.2f,1.6f,mark);}
+                    break;
+                case "Pump": case "Factory":
+                    for(int i=0;i<3;i++){float x=-10+i*10;Cyl("Ventilgehäuse",x,.8f,rear,1.4f,.8f,steel);Cyl("Ventilrad",x,1.7f,rear,1.1f,.12f,mark);}
+                    Box("Rücklaufleitung",0,.45f,rear,25,.5f,.5f,tint);break;
+                case "Bunker": case "Lab":
+                    for(int i=0;i<3;i++){float x=-10+i*10;Box("Archivschrank",x,1.1f,rear,2,2.2f,.8f,steel);Box("Kennfeld",x,1.7f,rear+.43f,1.3f,.25f,.08f,mark);Box("Sockel",x,.12f,rear,2.4f,.24f,1.2f,tint);}
+                    break;
+                case "Market": case "Garden":
+                    for(int i=0;i<3;i++){float x=-10+i*10;Box("Pflanzkasten",x,.35f,rear,3,.7f,1.6f,steel);for(int j=0;j<3;j++)Part(PrimitiveType.Sphere,"Bodendecker",x+j*.8f-.8f,.8f,rear,.75f,.8f,.75f,new Color(.29f,.43f,.27f));}
+                    break;
+                case "Tower":
+                    for(int i=-1;i<=1;i+=2){Box("Antennenstütze",i*9,2.4f,rear,.4f,4.8f,.4f,steel);Box("Signalpanel",i*9,4.5f,rear,2,.8f,.25f,mark);}
+                    Box("Kabelkanal",0,.2f,rear,20,.4f,.6f,steel);break;
+                case "Bridge": case "Gate":
+                    for(int i=-1;i<=1;i+=2){Box("Wartungspfosten",i*12,1.4f,rear,.4f,2.8f,.4f,steel);Box("Warnfeld",i*12,2.1f,rear+.23f,.65f,.4f,.08f,mark);}
+                    break;
+                case "Crystal": case "Core":
+                    for(int i=0;i<4;i++){float x=-12+i*8;Cyl("Messsockel",x,.35f,rear,1.2f,.35f,steel);Cyl("Resonanzsonde",x,1.3f,rear,.22f,1.3f,tint);Cyl("Sensorkopf",x,2.65f,rear,.55f,.15f,mark);}
+                    break;
+                case "Rail":
+                    for(int i=0;i<6;i++)Box("Gleisschwelle",-12+i*4,.12f,rear,.4f,.24f,3.2f,steel);
+                    for(int i=-1;i<=1;i+=2)Box("Abstellgleis",0,.28f,rear+i,25,.15f,.14f,mark);
+                    break;
             }
         }
 
