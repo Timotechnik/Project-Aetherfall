@@ -21,7 +21,7 @@ namespace Aetherfall.Campaign
             for(int side=-1;side<=1;side+=2)
             {
                 Add(root,PrimitiveType.Cube,"Brusttasche",new Vector3(side*.19f,.53f,-.26f),new Vector3(.16f,.19f,.07f),trim);
-                Add(root,PrimitiveType.Capsule,"Hosenbein",new Vector3(side*.19f,-.12f,0),new Vector3(.22f,.28f,.23f),trim);
+                Add(root,PrimitiveType.Capsule,side<0?"Linkes Hosenbein":"Rechtes Hosenbein",new Vector3(side*.19f,-.12f,0),new Vector3(.22f,.28f,.23f),trim);
             }
             Add(root,PrimitiveType.Cube,"Rückentasche",new Vector3(0,.48f,.29f),new Vector3(.42f,.43f,.16f),trim);
             Add(root, PrimitiveType.Sphere, "Kopf", new Vector3(0, 1.20f, 0),
@@ -52,7 +52,7 @@ namespace Aetherfall.Campaign
                 Add(root,PrimitiveType.Sphere,"Ohr",new Vector3(side*.174f,1.205f,.005f),new Vector3(.055f,.095f,.07f),skin);
                 var brow=Add(root,PrimitiveType.Cube,"Augenbraue",new Vector3(side*.073f,1.285f,-.157f),new Vector3(.067f,.012f,.018f),hair);
                 brow.localRotation=Quaternion.Euler(0,0,side*((int)(identity%13)-6));
-                Add(root,PrimitiveType.Cube,"Stiefelsohle",new Vector3(side*.19f,-.70f,-.025f),new Vector3(.20f,.065f,.27f),boots*.75f);
+                Add(root,PrimitiveType.Cube,side<0?"Linke Stiefelsohle":"Rechte Stiefelsohle",new Vector3(side*.19f,-.70f,-.025f),new Vector3(.20f,.065f,.27f),boots*.75f);
                 Add(root,PrimitiveType.Cube,"Gürteltasche",new Vector3(side*.29f,.17f,.035f),new Vector3(.13f,.19f,.22f),trim);
             }
             Add(root,PrimitiveType.Cylinder,"Kragen",new Vector3(0,.99f,0),new Vector3(.32f,.065f,.31f),trim);
