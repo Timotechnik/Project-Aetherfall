@@ -113,6 +113,7 @@ namespace Aetherfall.Campaign
             if (complete) return;
             Vector3 position = player.transform.position;
             Animate(player);
+            position = player.transform.position;
             UpdateHazard(player);
             // Once the player crosses the outlet gate, the pressure chamber
             // must no longer damage them even if they return to its boundary.
@@ -218,7 +219,8 @@ namespace Aetherfall.Campaign
             }
 
             var player = PlayerController.Instance;
-            if (player && player.GetComponent<KineticGlove>().HeldBody == payload) return false;
+            var glove = player ? player.GetComponent<KineticGlove>() : null;
+            if (glove && glove.HeldBody == payload) return false;
             if (payload.position.y < 0 || (payload.position - payloadHome).sqrMagnitude > 48f * 48f)
             {
                 payload.position = payloadHome;
@@ -227,7 +229,8 @@ namespace Aetherfall.Campaign
             }
             Vector3 offset = payload.position - target;
             return offset.x * offset.x + offset.z * offset.z < 1.5f * 1.5f &&
-                payload.position.y < target.y + 0.4f && payload.velocity.sqrMagnitude < 2f;
+                Mathf.Abs(payload.position.y - target.y) < 0.65f && payload.velocity.sqrMagnitude < 2f &&
+                payload.angularVelocity.sqrMagnitude < 4f;
         }
 
         private void RemovePayload()
