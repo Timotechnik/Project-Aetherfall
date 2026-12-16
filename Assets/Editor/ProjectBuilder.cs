@@ -44,18 +44,31 @@ namespace Aetherfall.Editor
             if (!File.Exists(ScenePath)) GenerateScene();
 
             BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
-            if (target != BuildTarget.StandaloneWindows64 && target != BuildTarget.Android)
-                throw new InvalidOperationException($"Nicht unterstütztes Build-Ziel: {target}");
+            string playerName;
+            switch (target)
+            {
+                case BuildTarget.StandaloneLinux64:
+                    playerName = "ProjectAetherfall.x86_64";
+                    break;
+                case BuildTarget.StandaloneWindows64:
+                    playerName = "ProjectAetherfall.exe";
+                    break;
+                case BuildTarget.Android:
+                    EditorUserBuildSettings.buildAppBundle = false;
+                    PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                    playerName = "ProjectAetherfall.apk";
+                    break;
+                default:
+                    throw new InvalidOperationException($"Nicht unterstütztes Build-Ziel: {target}");
+            }
 
             string output = Path.Combine("build", target.ToString());
             Directory.CreateDirectory(output);
-            bool android = target == BuildTarget.Android;
-            if (android) EditorUserBuildSettings.buildAppBundle = false;
 
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = Path.Combine(output, android ? "ProjectAetherfall.apk" : "ProjectAetherfall.exe"),
+                locationPathName = Path.Combine(output, playerName),
                 target = target,
                 options = BuildOptions.None
             };
