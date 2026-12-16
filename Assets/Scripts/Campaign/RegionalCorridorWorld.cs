@@ -79,6 +79,10 @@ namespace Aetherfall.Campaign
                 p.y=hit.point.y+y;
                 var item=WorldGenerator.Primitive(shape,name,p,new Vector3(w,h,depth),color);
                 if(name=="Resonanzader")item.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                if(name!="Wildgras"&&name!="Wildwuchs")
+                    WorldVisuals.ApplySurface(item.GetComponent<Renderer>(),name=="Resonanzader"?WorldVisuals.Surface.Crystal:
+                        name=="Verwittertes Gestein"||name=="Schlackebrocken"?WorldVisuals.Surface.Soil:
+                        name=="Kahnplanke"||name=="Schwelle"?WorldVisuals.Surface.Wood:WorldVisuals.Surface.Metal);
                 item.transform.rotation=root.transform.rotation*Quaternion.Euler(0,0,roll);
                 item.transform.SetParent(root.transform,true);
                 item.GetComponent<Collider>().enabled=false;
