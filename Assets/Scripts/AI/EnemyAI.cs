@@ -21,6 +21,45 @@ namespace Aetherfall.AI
         private Vector3 home;
         private Vector3 destination;
 
+        private Transform[] limbs;
+        private Quaternion[] restingRotations;
+        private Vector3 previousPosition;
+        private float gaitPhase;
+
+        private void LateUpdate()
+        {
+            if (limbs == null)
+            {
+                var parts = new System.Collections.Generic.List<Transform>();
+                foreach (Transform child in transform)
+                    if (child.name == "Arm" || child.name == "Bein" || child.name == "Fuß")
+                        parts.Add(child);
+                limbs = parts.ToArray();
+                restingRotations = new Quaternion[limbs.Length];
+                for (int i = 0; i < limbs.Length; i++)
+                    restingRotations[i] = limbs[i].localRotation;
+                previousPosition = transform.position;
+            }
+            if (Time.deltaTime <= 0f) return;
+            Vector3 displacement = transform.position - previousPosition;
+            previousPosition = transform.position;
+            displacement.y = 0f;
+            float speed = displacement.magnitude / Time.deltaTime;
+            gaitPhase = Mathf.Repeat(gaitPhase + displacement.magnitude * 5f, Mathf.PI * 2f);
+            float amplitude = Mathf.Clamp01(speed / 2f) * 22f;
+            for (int i = 0; i < limbs.Length; i++)
+            {
+                var limb = limbs[i];
+                if (!limb) continue;
+                float side = limb.localPosition.x < 0f ? -1f : 1f;
+                float phase = limb.name == "Arm" ? -side : side;
+                Quaternion target = restingRotations[i] *
+                    Quaternion.Euler(Mathf.Sin(gaitPhase) * amplitude * phase, 0f, 0f);
+                limb.localRotation = Quaternion.Slerp(limb.localRotation, target,
+                    1f - Mathf.Exp(-14f * Time.deltaTime));
+            }
+        }
+
         private void Start()
         {
             home = destination = transform.position;
