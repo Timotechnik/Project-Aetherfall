@@ -164,7 +164,7 @@ namespace Aetherfall.Campaign
                     for(int i=-1;i<=1;i+=2)Box("Tragstütze",i*13,6,-23,2,12,3,steel);
                     Box("Traverse",0,12,-23,28,1.3f,3,tint);break;
                 case "Crystal":
-                    for(int i=0;i<5;i++){var r=WorldGenerator.Primitive(PrimitiveType.Cube,"Glasader",p+new Vector3(-14+i*7,4+i%2,-25),new Vector3(2,8+i%2*4,2),tint*1.2f);r.transform.rotation=Quaternion.Euler(6*i,17*i,12*(i-2));r.transform.SetParent(parent,true);}
+                    for(int i=0;i<5;i++){var r=WorldGenerator.Primitive(PrimitiveType.Cube,"Glasader",p+new Vector3(-14+i*7,4+i%2,-25),new Vector3(2,8+i%2*4,2),tint*1.2f);r.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();r.transform.rotation=Quaternion.Euler(6*i,17*i,12*(i-2));r.transform.SetParent(parent,true);}
                     break;
                 case "Rail":
                     for(int i=0;i<3;i++)Box("Abgestellter Wagen",-12+i*12,2,-25,10,3.8f,5,tint);
@@ -196,6 +196,7 @@ namespace Aetherfall.Campaign
                         var rock = WorldGenerator.Primitive(PrimitiveType.Cube, "Bruchkristall",
                             center + new Vector3(-14f + i * 6f, 2f + i % 3, -17f), new Vector3(2f, 7f + i % 3, 2f),
                             color * (1.1f + i * 0.11f));
+                        rock.GetComponent<MeshFilter>().sharedMesh = WorldGenerator.CrystalMesh();
                         rock.transform.rotation = Quaternion.Euler(i * 12f, i * 32f, 18f - i * 7f);
                         rock.transform.SetParent(parent, true);
                     }
