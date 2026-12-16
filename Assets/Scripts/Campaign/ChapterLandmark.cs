@@ -114,6 +114,13 @@ namespace Aetherfall.Campaign
             Vector3 position = player.transform.position;
             Animate(player);
             UpdateHazard(player);
+            // Once the player crosses the outlet gate, the pressure chamber
+            // must no longer damage them even if they return to its boundary.
+            if (hazard && passedGate && position.z > gateClosed.z + 3f)
+            {
+                hazard = false;
+                if (alarm) WorldVisuals.SetColor(alarm.GetComponent<Renderer>(), Green);
+            }
             if (player.currentHealth <= 0f) return;
             LandmarkStep step = route[index];
             Prompt = $"{index + 1}/{route.Count} · {step.Prompt}";
@@ -128,7 +135,8 @@ namespace Aetherfall.Campaign
                     if (gate && wantsGateOpen)
                     {
                         Vector3 relative = position - gateClosed;
-                        if (Mathf.Abs(relative.z) < 2.4f && Mathf.Abs(relative.x) < gate.transform.localScale.x * 0.39f &&
+                        if (!player.IsInVehicle && Mathf.Abs(relative.z) < 2.4f &&
+                            Mathf.Abs(relative.x) < gate.transform.localScale.x * 0.39f &&
                             gate.transform.position.y - gateClosed.y > 2.7f)
                             passedGate = true;
                     }
