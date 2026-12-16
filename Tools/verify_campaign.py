@@ -383,7 +383,8 @@ def side_epilogues(quests):
     require(len(ids) == len(set(ids)), "Doppelte Nebenmissions-Epiloge")
     require(all(identity in quests and quests[identity]["kind"] == "N" for identity in ids),
             "Epilog ohne gültige Nebenmission")
-    require(len(ids) >= 28, "Bereits ausgearbeitete Nebenmissions-Epiloge fehlen")
+    require(set(ids) == {identity for identity, quest in quests.items() if quest["kind"] == "N"},
+            "Nebenmissions-Epiloge unvollständig")
     require(len({line for _, line in entries}) == len(entries), "Identische Nebenmissions-Epiloge")
     return len(ids)
 
