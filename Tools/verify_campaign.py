@@ -40,7 +40,11 @@ def campaign_content():
         elif kind == "L":
             key = chapter, fields[1]
             require(key not in sites, f"{name}:{line}: doppelter Ort")
-            sites[key] = (fields[2], float(fields[3]), float(fields[4]))
+            x, z = float(fields[3]), float(fields[4])
+            require(math.isfinite(x) and math.isfinite(z) and -1150 < x < 1250 and -850 < z < 950,
+                    f"{name}:{line}: Missionsort außerhalb der Welt")
+            require(bool(fields[2].strip()), f"{name}:{line}: leerer Ortsname")
+            sites[key] = (fields[2], x, z)
         elif kind in ("M", "N"):
             identity = fields[1]
             require(identity not in quests, f"{name}:{line}: doppelte Mission {identity}")
@@ -371,6 +375,19 @@ def world_life_services():
     return sum(traders.values()),sum(events.values())
 
 
+def side_epilogues(quests):
+    director = (ROOT / "Assets/Scripts/Campaign/CampaignDirector.cs").read_text(encoding="utf-8")
+    block = director.split("SideEpilogueTexts =", 1)[1].split("};", 1)[0]
+    entries = re.findall(r'\{\s*"(N\d{2})"\s*,\s*"([^"]+)"\s*\}', block)
+    ids = [identity for identity, _ in entries]
+    require(len(ids) == len(set(ids)), "Doppelte Nebenmissions-Epiloge")
+    require(all(identity in quests and quests[identity]["kind"] == "N" for identity in ids),
+            "Epilog ohne gültige Nebenmission")
+    require(len(ids) >= 28, "Bereits ausgearbeitete Nebenmissions-Epiloge fehlen")
+    require(len({line for _, line in entries}) == len(entries), "Identische Nebenmissions-Epiloge")
+    return len(ids)
+
+
 def manual_export_only():
     workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     trigger_block = workflow.partition("\non:\n")[2].split("\n\n", 1)[0]
@@ -381,6 +398,7 @@ def manual_export_only():
 def main():
     quests, sites, objectives = campaign_content()
     choices, conversations = dialogue_content(quests)
+    print(f'{side_epilogues(quests)} individuelle Nebenmissions-Epiloge')
     investigations = investigation_content(quests)
     settlements, visits = settlement_content(quests, sites, choices)
     places, routes = world_atlas(sites)
