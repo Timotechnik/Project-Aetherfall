@@ -215,9 +215,18 @@ namespace Aetherfall.Campaign
                         Part(PrimitiveType.Cube,"Mineralsplitter",Vector3.up*size*.65f,new Vector3(size*.6f,size*1.6f,size*.6f),Palette[region],WorldVisuals.Surface.Crystal);
                     else
                     {
-                        Part(PrimitiveType.Sphere,"Verwitterter Fels",Vector3.up*size*.3f,new Vector3(size*1.6f,size*.8f,size),Palette[region]*.55f,WorldVisuals.Surface.Soil);
-                        if(!WorldRenderRange.LegacyMode)
-                            Part(PrimitiveType.Sphere,"Geröll",new Vector3(size*.65f,size*.12f,0),new Vector3(size*.55f,size*.32f,size*.48f),Palette[region]*.45f,WorldVisuals.Surface.Soil);
+                        int pieces=WorldRenderRange.LegacyMode?2:4;
+                        for(int rock=0;rock<pieces;rock++)
+                        {
+                            float angle=rock*2.399963f+i;
+                            float factor=rock==0?1f:.28f+(float)random.NextDouble()*.35f;
+                            Vector3 offset=new Vector3(Mathf.Cos(angle)*size*.55f*rock,size*.23f*factor,Mathf.Sin(angle)*size*.55f*rock);
+                            Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)random.NextDouble());
+                            Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Soil);
+                            var piece=root.GetChild(root.childCount-1);
+                            piece.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                            piece.rotation=Quaternion.Euler(12f+rock*9f,angle*Mathf.Rad2Deg,rock*13f);
+                        }
                     }
                 }
                 if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
