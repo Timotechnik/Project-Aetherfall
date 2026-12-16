@@ -22,6 +22,53 @@ namespace Aetherfall.AI
         private bool defeated;
         private float initialGravity;
         private PlayerController player;
+        private LineRenderer shieldRing,warningRing;
+        private Material ringMaterial;
+        private Light phaseLight;
+
+        private LineRenderer CreateRing(string label)
+        {
+            var obj=new GameObject(label);obj.transform.SetParent(transform,false);
+            var line=obj.AddComponent<LineRenderer>();line.sharedMaterial=ringMaterial;
+            line.useWorldSpace=true;line.loop=true;line.positionCount=48;
+            line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;line.receiveShadows=false;line.enabled=false;
+            return line;
+        }
+
+        private void LateUpdate()
+        {
+            if(!encountered||defeated||!player||player.currentHealth<=0f)
+            {
+                if(shieldRing)shieldRing.enabled=false;if(warningRing)warningRing.enabled=false;if(phaseLight)phaseLight.enabled=false;return;
+            }
+            if(!phaseLight)
+            {
+                var obj=new GameObject("Archon phase light");obj.transform.SetParent(transform,false);
+                phaseLight=obj.AddComponent<Light>();phaseLight.type=LightType.Point;phaseLight.range=12f;phaseLight.shadows=LightShadows.None;
+            }
+            Color phase=currentPhase==1?new Color(.15f,.8f,1f):currentPhase==2?new Color(1f,.45f,.12f):new Color(.85f,.12f,1f);
+            phaseLight.enabled=true;phaseLight.color=phase;phaseLight.intensity=warning?2.5f:1f;
+            if(!ringMaterial)
+            {
+                var shader=Shader.Find("Sprites/Default");if(!shader)return;
+                ringMaterial=new Material(shader);shieldRing=CreateRing("Shield status ring");warningRing=CreateRing("Shockwave warning ring");
+            }
+            shieldRing.enabled=remainingShields>0;warningRing.enabled=warning;
+            if(shieldRing.enabled)DrawRing(shieldRing,5.4f,0f,new Color(.1f,.8f,1f,.8f),.08f);
+            if(warningRing.enabled)DrawRing(warningRing,Mathf.Lerp(6.5f,4.9f,1f-Mathf.Clamp01(warningTimer/.65f)),.6f,phase,.16f);
+        }
+
+        private void DrawRing(LineRenderer line,float radius,float height,Color color,float width)
+        {
+            line.startColor=line.endColor=color;line.startWidth=line.endWidth=width;
+            for(int i=0;i<48;i++)
+            {
+                float angle=i*Mathf.PI*2f/48f;
+                line.SetPosition(i,transform.position+new Vector3(Mathf.Cos(angle)*radius,height,Mathf.Sin(angle)*radius));
+            }
+        }
+
+        private void OnDestroy(){if(ringMaterial)Destroy(ringMaterial);}
 
         private void Update()
         {
@@ -29,7 +76,7 @@ namespace Aetherfall.AI
             if(defeated||!player||Time.timeScale==0f)return;
             if(!CampaignDirector.Instance||!CampaignDirector.Instance.BossActive)
             {if(encountered)ResetEncounter();return;}
-            if(player.currentHealth<=0f)return;
+            if(player.currentHealth<=0f){if(encountered)ResetEncounter();return;}
             if ((player.transform.position - transform.position).sqrMagnitude > 55f * 55f) {if(encountered)ResetEncounter();return;}
             if (!encountered) BeginEncounter();
 
