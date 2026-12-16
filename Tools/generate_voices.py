@@ -71,7 +71,7 @@ def collect():
                 side_ids.add(fields[1])
     entries = re.findall(r'\{\s*"(N\d+)"\s*,\s*"([^"]+)"\s*\}', director)
     ids = [identity for identity, _ in entries]
-    if not ids or len(ids) != len(set(ids)) or not set(ids) <= side_ids:
+    if not ids or len(ids) != len(set(ids)) or set(ids) != side_ids:
         raise ValueError("Invalid or duplicate side-mission epilogue IDs")
     if len(entries) != len(outro):
         raise ValueError("Side-mission epilogue extraction mismatch")
