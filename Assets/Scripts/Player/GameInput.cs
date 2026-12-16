@@ -31,7 +31,7 @@ namespace Aetherfall.Player
         public bool ControllerConnected => Gamepad.current != null;
         private Rect movementArea;
         private Rect[] buttons;
-        private static readonly string[] Labels = { "Feuer", "Handschuh", "Aktion", "Waffe", "Laden", "Sprint", "Sprung", "Datapad", "Pause" };
+        private static readonly string[] Labels = { "Feuer", "Handschuh", "Aktion", "Waffe", "Laden", "Sprint", "Sprung", "Datapad", "Pause", "Zielen", "Ducken", "Nahkampf" };
 
         internal void ConsumeInteraction()=>Interact=false;
         private void Awake() => Current = this;
@@ -103,6 +103,9 @@ namespace Aetherfall.Player
                     case 6: Jump |= pressed; break;
                     case 7: Datapad |= pressed; break;
                     case 8: Pause |= pressed; break;
+                    case 9: Aim = true; break;
+                    case 10: Crouch |= pressed; break;
+                    case 11: Melee |= pressed; break;
                     default: Look += touch.deltaPosition * 0.12f; break;
                 }
             }
@@ -140,15 +143,15 @@ namespace Aetherfall.Player
         private void LayoutTouchControls()
         {
             Rect safe = Screen.safeArea;
-            float size = Mathf.Min(safe.width / 7f, safe.height * 0.13f);
+            float size = Mathf.Min(safe.width / 9f, safe.height * 0.13f);
             float margin = size * 0.15f;
             float bottom = Screen.height - safe.yMin;
             movementArea = new Rect(safe.xMin + margin, bottom - 2.45f * size, size * 2.2f, size * 2.2f);
             buttons ??= new Rect[Labels.Length];
             for (int i = 0; i < buttons.Length; i++)
             {
-                buttons[i] = new Rect(safe.xMax - margin - (3 - i % 3) * (size + margin),
-                    bottom - margin - (3 - i / 3) * (size + margin), size, size);
+                buttons[i] = new Rect(safe.xMax - margin - (4 - i % 4) * (size + margin),
+                    bottom - margin - (3 - i / 4) * (size + margin), size, size);
             }
         }
 
