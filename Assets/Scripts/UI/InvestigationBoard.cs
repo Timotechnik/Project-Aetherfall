@@ -1,6 +1,7 @@
 using System;
 using Aetherfall.Campaign;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -14,6 +15,7 @@ namespace Aetherfall.UI
         private Action onComplete;
         private Vector2 notesScroll;
         private int openedFrame;
+        private int choice;
 
         internal void Open(InvestigationCase investigation, Action completed)
         {
@@ -24,12 +26,28 @@ namespace Aetherfall.UI
             selected = null;
             notesScroll = Vector2.zero;
             openedFrame = Time.frameCount;
+            choice=0;
             MainMenuAndPauseUI.SetOverlayState(true);
         }
 
         private void Update()
         {
-            if (file == null || openedFrame == Time.frameCount || Application.isMobilePlatform) return;
+            if (file == null || openedFrame == Time.frameCount) return;
+            var pad=Gamepad.current;
+            if(pad!=null)
+            {
+                if(pad.buttonEast.wasPressedThisFrame){Close(false);return;}
+                notesScroll.y=Mathf.Max(0,notesScroll.y-pad.rightStick.ReadValue().y*220f*Time.unscaledDeltaTime);
+                if(selected==null)
+                {
+                    if(pad.dpad.up.wasPressedThisFrame)choice=Mathf.Max(0,choice-1);
+                    if(pad.dpad.down.wasPressedThisFrame)choice=Mathf.Min(file.Conclusions.Count-1,choice+1);
+                    if(pad.buttonSouth.wasPressedThisFrame)Select(choice);
+                }
+                else if(pad.buttonSouth.wasPressedThisFrame)Confirm();
+                return;
+            }
+            if(Application.isMobilePlatform)return;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 Close(false);
@@ -100,7 +118,7 @@ namespace Aetherfall.UI
             {
                 for (int i = 0; i < file.Conclusions.Count; i++)
                     if (GUI.Button(new Rect(x + 400f, y + 106f + i * 70f, 395f, 60f),
-                        $"{i + 1}. {file.Conclusions[i].Text}", button)) Select(i);
+                        $"{(Gamepad.current!=null&&i==choice?"> ":"")}{i + 1}. {file.Conclusions[i].Text}", button)) Select(i);
             }
             else
             {
