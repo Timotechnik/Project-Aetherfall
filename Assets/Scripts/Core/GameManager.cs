@@ -73,7 +73,7 @@ namespace Aetherfall.Core
 
         public void RegisterLoreFound(int index)
         {
-            if (index < 0 || index >= StoryData.LoreEntries.Length || CurrentSave.collectedLogIds.Contains(index)) return;
+            if (!HasStarted || reloadInProgress || index < 0 || index >= StoryData.LoreEntries.Length || CurrentSave.collectedLogIds.Contains(index)) return;
             CurrentSave.collectedLogIds.Add(index);
             CurrentSave.loreCollected = CurrentSave.collectedLogIds.Count;
             ShowStoryBanner("DATEN-LOG: " + StoryData.LoreEntries[index], 8f);
@@ -83,7 +83,7 @@ namespace Aetherfall.Core
 
         public void RegisterVaultOpened(int id)
         {
-            if (id<0||id>=3||CurrentSave.openedVaultIds.Contains(id)) return;
+            if (!HasStarted||reloadInProgress||id<0||id>=3||CurrentSave.openedVaultIds.Contains(id)) return;
             CurrentSave.openedVaultIds.Add(id);
             CurrentSave.vaultsOpened = CurrentSave.openedVaultIds.Count;
             CurrentSave.weaponUpgradeLevel++;
@@ -96,6 +96,13 @@ namespace Aetherfall.Core
         public void OnPlayerDeath()
         {
             if (reloadInProgress||!HasStarted) return;
+            var player=PlayerController.Instance;
+            if(player)
+            {
+                var glove=player.GetComponent<KineticGlove>();
+                if(glove)glove.ReleaseObject(false);
+                CaptureWeapons(player);
+            }
             CurrentSave.deathsCount++;
             CurrentSave.playerHealth = 100f + 25f * CurrentSave.suitUpgrades;
             SaveSystem.Save(CurrentSave);
@@ -128,12 +135,17 @@ namespace Aetherfall.Core
                     CurrentSave.playerPosition = player.transform.position;
                 CurrentSave.playerHealth = player.currentHealth;
             }
-            if(player&&player.currentHealth>0f)
-            {
-                var weapons=player.GetComponent<WeaponSystem>();
-                if(weapons){CurrentSave.weaponAmmo=(int[])weapons.currentAmmo.Clone();CurrentSave.weaponReserve=(int[])weapons.reserveAmmo.Clone();CurrentSave.selectedWeapon=(int)weapons.currentWeapon;}
-            }
+            if(player&&player.currentHealth>0f)CaptureWeapons(player);
             SaveSystem.Save(CurrentSave);
+        }
+
+        private void CaptureWeapons(PlayerController player)
+        {
+            var weapons=player.GetComponent<WeaponSystem>();
+            if(!weapons)return;
+            CurrentSave.weaponAmmo=(int[])weapons.currentAmmo.Clone();
+            CurrentSave.weaponReserve=(int[])weapons.reserveAmmo.Clone();
+            CurrentSave.selectedWeapon=(int)weapons.currentWeapon;
         }
 
         private static bool IsSafeCheckpoint(PlayerController player)
