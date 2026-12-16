@@ -107,7 +107,7 @@ namespace Aetherfall.World
         }
 
         private static Mesh crystalMesh;
-        private static Mesh CrystalMesh()
+        internal static Mesh CrystalMesh()
         {
             if (crystalMesh) return crystalMesh;
             var vertices = new System.Collections.Generic.List<Vector3>();
@@ -132,6 +132,9 @@ namespace Aetherfall.World
             crystalMesh = new Mesh { name = "Shared faceted crystal" };
             crystalMesh.SetVertices(vertices);
             crystalMesh.SetTriangles(triangles,0);
+            var uv = new System.Collections.Generic.List<Vector2>(vertices.Count);
+            foreach(Vector3 vertex in vertices) uv.Add(new Vector2(vertex.x+.5f,vertex.y+.5f));
+            crystalMesh.SetUVs(0,uv);
             crystalMesh.RecalculateNormals();
             crystalMesh.RecalculateBounds();
             return crystalMesh;
