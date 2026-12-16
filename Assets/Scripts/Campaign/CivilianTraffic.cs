@@ -24,6 +24,8 @@ namespace Aetherfall.Campaign
             internal Vector3 Midpoint;
             internal float ActivationRadiusSquared;
             internal bool Prepared;
+            internal bool PhaseInitialized;
+            internal float Phase;
         }
         internal static CivilianTraffic Instance{get;private set;}
         internal IReadOnlyList<Journey> Journeys{get;private set;}
@@ -143,6 +145,7 @@ namespace Aetherfall.Campaign
                 }
                 if(j.Path.Count<5)continue;
                 if(!j.Actor)j.Actor=StoryActor.Create(transform,j.Name,j.Path[0],false);
+                if(!j.Actor.gameObject.activeSelf)j.PhaseInitialized=false;
                 j.Actor.gameObject.SetActive(true);
             }
             refreshAt=Time.time+1.3f;
@@ -160,13 +163,24 @@ namespace Aetherfall.Campaign
             {
                 if(!j.Actor||!j.Actor.gameObject.activeSelf||j.Length<1)continue;
                 // Deterministic out-and-back journey resumes at the same time after loading.
-                float phase=Mathf.Repeat(game.CurrentSave.playTimeSeconds*1.35f+j.Chapter*43f+(j.Id.EndsWith("2")?31f:0),2*j.Length);
+                if(!j.PhaseInitialized)
+                {
+                    j.Phase=Mathf.Repeat(game.CurrentSave.playTimeSeconds*1.35f+j.Chapter*43f+(j.Id.EndsWith("2")?31f:0),2*j.Length);
+                    j.Actor.position=Sample(j,j.Phase>j.Length?2*j.Length-j.Phase:j.Phase,out _);
+                    j.PhaseInitialized=true;
+                }
+                float phase=Mathf.Repeat(j.Phase+1.35f*Time.deltaTime,2*j.Length);
                 bool returning=phase>j.Length;
                 var p=Sample(j,returning?2*j.Length-phase:phase,out Vector3 direction);
                 if(returning)direction=-direction;
                 if(!dialogue)
                 {
-                    j.Actor.position=p;
+                    // Wait for pedestrians or vehicles instead of walking through them.
+                    if(Clear(j.Actor.position,p))
+                    {
+                        j.Actor.position=p;
+                        j.Phase=phase;
+                    }
                     direction.y=0;
                     if(direction.sqrMagnitude>.01f)j.Actor.rotation=Quaternion.RotateTowards(j.Actor.rotation,Quaternion.LookRotation(-direction),140f*Time.deltaTime);
                 }
