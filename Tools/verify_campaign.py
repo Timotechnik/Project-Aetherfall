@@ -32,21 +32,35 @@ def campaign_content():
     chapter = None
     current = None
     minutes = 0
+    chapters = set()
+    positions = set()
+    titles = set()
     for name, line, fields in read_rows("Campaign"):
         kind = fields[0]
         if kind == "H":
+            require(len(fields)==3 and all(fields), f"{name}:{line}: Kapitelkopf")
             chapter = int(fields[1])
+            require(chapter in range(1,6) and chapter not in chapters, f"{name}:{line}: Kapitel-ID")
+            chapters.add(chapter)
             current = None
         elif kind == "L":
+            require(chapter is not None and len(fields)==5 and all(fields), f"{name}:{line}: Ortsprofil")
             key = chapter, fields[1]
             require(key not in sites, f"{name}:{line}: doppelter Ort")
             x, z = float(fields[3]), float(fields[4])
             require(math.isfinite(x) and math.isfinite(z) and -1150 < x < 1250 and -850 < z < 950,
                     f"{name}:{line}: Missionsort außerhalb der Welt")
             require(bool(fields[2].strip()), f"{name}:{line}: leerer Ortsname")
+            require((x,z) not in positions, f"{name}:{line}: identische Ortskoordinaten")
+            positions.add((x,z))
             sites[key] = (fields[2], x, z)
         elif kind in ("M", "N"):
+            require(len(fields)==7 and all(fields[i].strip() for i in (1,2,3,5,6)), f"{name}:{line}: Missionsprofil")
             identity = fields[1]
+            require(re.fullmatch(r"[HN][0-9]{2}",identity) and identity.startswith("H" if kind=="M" else "N"), f"{name}:{line}: Missions-ID")
+            require(int(fields[3])>0, f"{name}:{line}: Missionsdauer")
+            require(fields[2] not in titles, f"{name}:{line}: doppelter Missionstitel")
+            titles.add(fields[2])
             require(identity not in quests, f"{name}:{line}: doppelte Mission {identity}")
             counts[chapter, kind] += 1
             minutes += int(fields[3])
@@ -57,11 +71,15 @@ def campaign_content():
                 require(dependencies == ([previous_main] if previous_main else []), f"{identity} ist außerhalb der Hauptkette")
                 previous_main = identity
         else:
-            require(current is not None and kind in "TSRKDEBX", f"{name}:{line}: unbekanntes Missionsziel")
+            require(current is not None and kind in set("TSRKDEBX"), f"{name}:{line}: unbekanntes Missionsziel")
+            require(len(fields)==4 and all(fields), f"{name}:{line}: unvollständiges Missionsziel")
             key = chapter, fields[1]
             require(key in sites, f"{name}:{line}: unbekannter Zielort")
             current["objectives"].append((kind, key))
             objectives.append((current["id"], kind))
+    require(chapters==set(range(1,6)), "Kapitel fehlen")
+    require(set(quests)=={f'H{i:02}' for i in range(1,31)} | {f'N{i:02}' for i in range(1,57)}, "Missionskennungen unvollständig")
+    require(len(objectives)==264, "Teilzielbestand verändert")
     require(len(sites) == 70 and len(quests) == 86, "Falsche Anzahl an Orten oder Missionen")
     require(all(counts[item, "M"] == 6 and counts[item, "N"] == (12 if item == 1 else 11)
                 for item in range(1, 6)), "Falsche Kapitelverteilung")
@@ -92,8 +110,16 @@ def dialogue_content(quests):
     reactions = set()
     endings = set()
     normal_lines = set()
+    key = None
+    previous_file = None
     for name, line, fields in read_rows("Dialogue"):
+        if name != previous_file:
+            key = None
+            previous_file = name
         kind = fields[0]
+        widths = {"D":4,"L":3,"C":6,"R":5,"Z":4}
+        require(kind in widths and len(fields)==widths[kind] and all(f.strip() for f in fields), f"{name}:{line}: Dialogformat")
+        require(kind in ("D","Z") or key is not None, f"{name}:{line}: Dialogkopf fehlt")
         if kind == "D":
             key = fields[1], int(fields[2])
             expected_objective(quests, key, "T")
@@ -110,6 +136,7 @@ def dialogue_content(quests):
             if kind == "R":
                 reactions.add(pair)
             else:
+                require(pair not in endings, f"{name}:{line}: doppelter Entscheidungs-Epilog")
                 endings.add(pair)
     require(normal_lines == conversations, "Gespräch ohne unbedingten Einstieg")
     expected = {(q["id"], i) for q in quests.values() for i, (kind, _) in enumerate(q["objectives"], 1) if kind == "T"}
