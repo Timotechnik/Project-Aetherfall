@@ -34,6 +34,8 @@ namespace Aetherfall.UI
             string localPrompt = settlements ? settlements.NearbyPrompt : null;
             if (string.IsNullOrEmpty(localPrompt) && services) localPrompt = services.NearbyPrompt;
 
+            if(!weapons)weapons=player.GetComponent<WeaponSystem>();
+            if(!glove)glove=player.GetComponent<KineticGlove>();
             DrawMission(surface, text, player, campaign);
             DrawSuit(surface.Width, text, player);
 
@@ -111,18 +113,31 @@ namespace Aetherfall.UI
         private void DrawSuit(float width, GUIStyle text, PlayerController player)
         {
             float x = width - 263f;
-            InterfaceSurface.Panel(new Rect(x, 15f, 248f, 110f), "KINETIK-ANZUG");
-            GUI.Label(new Rect(x + 12f, 39f, 224f, 20f), $"Leben {player.currentHealth:0}/{player.maxHealth:0} · Energie {player.suitEnergy:0} %", text);
-            InterfaceSurface.Fill(new Rect(x + 12f, 62f, 224f, 4f), new Color(.2f, .30f, .35f));
-            float health = player.maxHealth > 0f ? Mathf.Clamp01(player.currentHealth / player.maxHealth) : 0f;
-            InterfaceSurface.Fill(new Rect(x + 12f, 62f, 224f * health, 4f), health < .25f ? new Color(1f, .55f, .40f) : InterfaceSurface.Accent);
-            if (weapons)
+            InterfaceSurface.Panel(new Rect(x,15f,248f,110f),"KINETIK-ANZUG");
+            float health=player.maxHealth>0f?Mathf.Clamp01(player.currentHealth/player.maxHealth):0f;
+            float energy=Mathf.Clamp01(player.suitEnergy/100f);
+            Color healthColor=health<.25f?new Color(1f,.42f,.32f):new Color(.45f,.9f,.62f);
+            GUI.Label(new Rect(x+12f,39f,110f,20f),$"LP {player.currentHealth:0}/{player.maxHealth:0}",text);
+            GUI.Label(new Rect(x+128f,39f,108f,20f),$"Energie {player.suitEnergy:0}%",text);
+            InterfaceSurface.Fill(new Rect(x+12f,61f,108f,6f),new Color(.2f,.3f,.35f));
+            InterfaceSurface.Fill(new Rect(x+128f,61f,108f,6f),new Color(.2f,.3f,.35f));
+            InterfaceSurface.Fill(new Rect(x+12f,61f,108f*health,6f),healthColor);
+            InterfaceSurface.Fill(new Rect(x+128f,61f,108f*energy,6f),InterfaceSurface.Accent);
+            if(weapons)
             {
-                int index = (int)weapons.currentWeapon;
-                GUI.Label(new Rect(x + 12f, 72f, 224f, 20f), $"{weapons.currentWeapon} · {weapons.currentAmmo[index]}/{weapons.reserveAmmo[index]}", text);
+                int index=(int)weapons.currentWeapon;
+                if(index>=0&&index<weapons.currentAmmo.Length&&index<weapons.reserveAmmo.Length)
+                {
+                    GUI.Label(new Rect(x+12f,72f,132f,24f),weapons.currentWeapon.ToString(),text);
+                    var ammoStyle=InterfaceSurface.Text(18,TextAnchor.MiddleRight);
+                    ammoStyle.normal.textColor=weapons.currentAmmo[index]==0?new Color(1f,.45f,.32f):Color.white;
+                    GUI.Label(new Rect(x+144f,69f,92f,28f),$"{weapons.currentAmmo[index]}/{weapons.reserveAmmo[index]}",ammoStyle);
+                }
             }
-            if (glove && glove.IsHoldingObject)
-                GUI.Label(new Rect(x + 12f, 96f, 224f, 24f), "Handschuh hält ein Objekt", text);
+            if(glove&&glove.IsHoldingObject)
+                GUI.Label(new Rect(x+12f,98f,224f,23f),"KINETIK · Objekt gehalten",text);
+            else if(player.IsInVehicle)
+                GUI.Label(new Rect(x+12f,98f,224f,23f),"FAHRZEUG · Steuerung aktiv",text);
         }
 
         private static string Heading(PlayerController player, Vector3 direction)
