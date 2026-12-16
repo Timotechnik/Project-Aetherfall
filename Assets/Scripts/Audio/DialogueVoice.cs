@@ -20,6 +20,7 @@ namespace Aetherfall.Audio
         public float MouthAmplitude {get;private set;}
         private readonly Queue<(string Speaker,string Text)> narration = new Queue<(string,string)>();
         private bool narrating;
+        private float silentUntil;
         private float master = .7f, speech = 1f;
         public bool Speaking => source && source.isPlaying;
         public bool HasClip => current;
@@ -49,7 +50,7 @@ namespace Aetherfall.Audio
         public void SetVolume(float volume,float voice){master=volume;speech=voice;Apply();}
         public bool Play(string speaker,string text,Transform actor=null)
         {
-            narration.Clear();narrating=false;
+            narration.Clear();narrating=false;silentUntil=0;
             return PlayInternal(speaker,text,actor);
         }
         private bool PlayInternal(string speaker,string text,Transform actor=null)
@@ -75,11 +76,11 @@ namespace Aetherfall.Audio
             while(narration.Count>0)
             {
                 var line=narration.Dequeue();
-                if(PlayInternal(line.Speaker,line.Text))
-                {
-                    Aetherfall.Core.GameManager.Instance.ShowStoryBanner(line.Text,Mathf.Max(4f,current.length+1f));
-                    return;
-                }
+                bool voiced = PlayInternal(line.Speaker,line.Text);
+                float duration = voiced ? Mathf.Max(4f,current.length+1f) : Mathf.Clamp(line.Text.Length/14f,4f,20f);
+                silentUntil = Time.unscaledTime + duration;
+                Aetherfall.Core.GameManager.Instance.ShowStoryBanner(line.Text,duration);
+                return;
             }
             narrating=false;Release();
         }
@@ -103,7 +104,7 @@ namespace Aetherfall.Audio
                 }
             }
             MouthAmplitude=Mathf.Lerp(MouthAmplitude,amplitude,Mathf.Min(1,Time.unscaledDeltaTime*18f));
-            if(narrating&&!Speaking&&Time.timeScale>0)AdvanceNarration();
+            if(narrating&&!Speaking&&Time.timeScale>0&&Time.unscaledTime>=silentUntil)AdvanceNarration();
         }
         private void Release()
         {
@@ -111,7 +112,7 @@ namespace Aetherfall.Audio
             if(source){source.Stop();source.clip=null;source.spatialBlend=0;}
             if(current){Resources.UnloadAsset(current);current=null;}
         }
-        public void Stop(){narration.Clear();narrating=false;Release();}
+        public void Stop(){narration.Clear();narrating=false;silentUntil=0;Release();}
         private void OnDestroy(){Stop();if(Instance==this)Instance=null;}
         private static Dictionary<string,string> ReadEnvelopes(bool required)
         {
