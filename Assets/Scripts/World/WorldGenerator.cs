@@ -179,6 +179,17 @@ namespace Aetherfall.World
                 var wheel = Primitive(PrimitiveType.Cylinder, "Rad", position, new Vector3(1.05f, 0.18f, 1.05f), Color.black);
                 wheel.transform.rotation = Quaternion.Euler(0, 0, 90);
                 wheel.transform.SetParent(root.transform, true);
+                WorldVisuals.ApplySurface(wheel.GetComponent<Renderer>(),WorldVisuals.Surface.Soil);
+                float side=i%2==0?-1f:1f;
+                var hub=Primitive(PrimitiveType.Cylinder,"Radnabe",position+Vector3.right*side*.20f,new Vector3(.56f,.06f,.56f),new Color(.38f,.42f,.45f));
+                hub.transform.rotation=wheel.transform.rotation;
+                hub.transform.SetParent(root.transform,true);
+                hub.GetComponent<Collider>().enabled=false;
+                for(int bolt=0;bolt<6;bolt++)
+                {
+                    float angle=bolt*Mathf.PI/3f;
+                    BuggyDetail(root.transform,"Radbolzen",position-root.transform.position+new Vector3(side*.27f,Mathf.Sin(angle)*.18f,Mathf.Cos(angle)*.18f),Vector3.one*.065f,new Color(.72f,.73f,.74f));
+                }
             }
             // Visual fittings follow the existing chassis without altering its physics.
             BuggyDetail(root.transform, "Motorabdeckung", new Vector3(0, .51f, -1.32f), new Vector3(1.7f, .22f, 1.15f), new Color(.22f,.25f,.27f));
@@ -192,6 +203,17 @@ namespace Aetherfall.World
                 BuggyDetail(root.transform, "Rücklicht", new Vector3(side*.78f,.15f,-2.13f), new Vector3(.32f,.18f,.12f), new Color(.75f,.08f,.06f));
             }
             BuggyDetail(root.transform, "Überrollquerträger", new Vector3(0,1.62f,-.65f), new Vector3(2.04f,.12f,.12f), new Color(.25f,.28f,.3f));
+            for(int side=-1;side<=1;side+=2)
+            {
+                BuggyDetail(root.transform,"Seitenschweller",new Vector3(side*1.17f,-.15f,0),new Vector3(.16f,.24f,2.4f),new Color(.16f,.19f,.21f));
+                BuggyDetail(root.transform,"Kotflügel vorne",new Vector3(side*1.2f,.47f,1.4f),new Vector3(.65f,.14f,1.3f),new Color(.68f,.34f,.09f));
+                BuggyDetail(root.transform,"Kotflügel hinten",new Vector3(side*1.2f,.47f,-1.4f),new Vector3(.65f,.14f,1.3f),new Color(.68f,.34f,.09f));
+                BuggyDetail(root.transform,"Auspuff",new Vector3(side*.65f,.1f,-2.18f),new Vector3(.16f,.16f,.35f),new Color(.22f,.24f,.26f));
+            }
+            BuggyDetail(root.transform,"Frontstoßfänger",new Vector3(0,-.12f,2.22f),new Vector3(2.35f,.22f,.22f),new Color(.18f,.21f,.23f));
+            BuggyDetail(root.transform,"Heckstoßfänger",new Vector3(0,-.12f,-2.22f),new Vector3(2.35f,.22f,.22f),new Color(.18f,.21f,.23f));
+            for(int slat=0;slat<7;slat++)
+                BuggyDetail(root.transform,"Kühlergrill",new Vector3((slat-3)*.17f,.16f,2.12f),new Vector3(.075f,.28f,.09f),new Color(.14f,.16f,.18f));
             root.AddComponent<BuggyController>();
         }
 
