@@ -1,6 +1,7 @@
 using System.Linq;
 using Aetherfall.Campaign;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -8,6 +9,19 @@ namespace Aetherfall.UI
     {
         private int selected;
         private Vector2 scroll;
+
+        internal void ReadController(Gamepad pad)
+        {
+            var world=SettlementWorld.Instance;
+            if(!world||world.Sites.Count==0)return;
+            int next=selected;
+            if(pad.dpad.up.wasPressedThisFrame)next=(selected+world.Sites.Count-1)%world.Sites.Count;
+            if(pad.dpad.down.wasPressedThisFrame)next=(selected+1)%world.Sites.Count;
+            if(next!=selected){selected=next;scroll=Vector2.zero;}
+            scroll.y=Mathf.Max(0,scroll.y-pad.rightStick.ReadValue().y*220f*Time.unscaledDeltaTime);
+            var site=world.Sites[selected];
+            if(pad.buttonSouth.wasPressedThisFrame&&world.Unlocked(site))world.Track(world.Tracked==site?null:site);
+        }
 
         internal void Draw(float x, float y)
         {
