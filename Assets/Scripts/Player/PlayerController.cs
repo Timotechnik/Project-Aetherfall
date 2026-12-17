@@ -36,6 +36,9 @@ namespace Aetherfall.Player
         private Transform magazine,barrel,handguard;
         private Vector3 magazineRest,barrelScale,guardScale;
         private int displayedWeapon=-1;
+        private readonly Transform[] weaponStyles=new Transform[5];
+        private static readonly float[] WeaponLengths={.65f,1f,1.15f,1.25f,1.35f};
+        private static readonly float[] WeaponWidths={.85f,1f,1.25f,.9f,1.8f};
         private Light muzzleFlash;
         private ParticleSystem muzzleParticles;
         private float visualShotTime=float.NegativeInfinity;
@@ -125,6 +128,7 @@ namespace Aetherfall.Player
             if(rifle)
             {
                 rifleRest=rifle.localPosition;
+                for(int i=0;i<weaponStyles.Length;i++)weaponStyles[i]=rifle.Find("WeaponStyle"+i);
                 magazine=rifle.Find("Magazine");barrel=rifle.Find("Barrel");handguard=rifle.Find("Handguard");
                 muzzle=rifle.Find("Muzzle");
                 if(muzzle)
@@ -264,15 +268,14 @@ namespace Aetherfall.Player
                 if(displayedWeapon!=selected)
                 {
                     displayedWeapon=selected;
-                    float[] lengths={.65f,1f,1.15f,1.25f,1.35f};
-                    float[] widths={.85f,1f,1.25f,.9f,1.8f};
-                    if(barrel)barrel.localScale=Vector3.Scale(barrelScale,new Vector3(widths[selected],lengths[selected],widths[selected]));
+                    for(int i=0;i<weaponStyles.Length;i++)if(weaponStyles[i])weaponStyles[i].gameObject.SetActive(i==selected);
+                    if(barrel)barrel.localScale=Vector3.Scale(barrelScale,new Vector3(WeaponWidths[selected],WeaponLengths[selected],WeaponWidths[selected]));
                     if(muzzle&&barrel)
                     {
-                        muzzle.localPosition=muzzleRest+Vector3.forward*(barrelScale.y*(lengths[selected]-1f));
+                        muzzle.localPosition=muzzleRest+Vector3.forward*(barrelScale.y*(WeaponLengths[selected]-1f));
                         if(muzzleEffect)muzzleEffect.localPosition=muzzle.localPosition+Vector3.forward*.04f;
                     }
-                    if(handguard)handguard.localScale=Vector3.Scale(guardScale,new Vector3(widths[selected],widths[selected],lengths[selected]));
+                    if(handguard)handguard.localScale=Vector3.Scale(guardScale,new Vector3(WeaponWidths[selected],WeaponWidths[selected],WeaponLengths[selected]));
                     if(magazine)magazine.gameObject.SetActive(selected!=4);
                 }
                 float shotAge=Time.time-WeaponSystem.LastShotTime;
