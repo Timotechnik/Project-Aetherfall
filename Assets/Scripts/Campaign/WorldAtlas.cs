@@ -517,6 +517,34 @@ namespace Aetherfall.Campaign
             assets.Map.SetPixels(mapPixels);
             assets.Map.Apply(false, true);
 
+            // A continuous world-space base map removes material seams at region borders.
+            var ground = new Texture2D(width, rows + 1, TextureFormat.RGBA32, true)
+            {
+                name = "Kontinuierliche Landschaftsfarben", wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Trilinear
+            };
+            ground.SetPixels(colors);
+            ground.Apply(true, true);
+            assets.GroundTextures[0] = ground;
+            int detailSize = WorldRenderRange.LegacyMode ? 128 : 256;
+            var detail = new Texture2D(detailSize, detailSize, TextureFormat.RGBA32, true)
+            {
+                name = "Nahtlose Bodendetails", wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Trilinear, anisoLevel = WorldRenderRange.LegacyMode ? 1 : 4
+            };
+            var detailPixels = new Color[detailSize * detailSize];
+            for (int y = 0; y < detailSize; y++)
+            for (int x = 0; x < detailSize; x++)
+            {
+                float u = (float)x / detailSize, v = (float)y / detailSize;
+                float grain = .5f + (GroundNoise(u,v,32f,17f)-.5f)*.35f
+                    + (GroundNoise(u,v,76f,36f)-.5f)*.15f;
+                detailPixels[y*detailSize+x] = new Color(grain,grain,grain,1f);
+            }
+            detail.SetPixels(detailPixels);
+            detail.Apply(true,true);
+            assets.GroundTextures[1] = detail;
+            if (!WorldRenderRange.LegacyMode) assets.GroundNormals[0] = GroundNormal(0);
             Shader fallback = WorldGenerator.PrimitiveMaterial ? null : Shader.Find("Standard");
             for (int region = 0; region < assets.Materials.Length; region++)
             {
@@ -524,17 +552,20 @@ namespace Aetherfall.Campaign
                     fallback ? new Material(fallback) : null;
                 if (!material) continue;
                 assets.Materials[region] = material;
-                assets.GroundTextures[region] = GroundTexture(region);
                 material.color = Color.white;
-                material.mainTexture = assets.GroundTextures[region];
-                if(!WorldRenderRange.LegacyMode&&material.HasProperty("_BumpMap"))
+                material.mainTexture = ground;
+                if (material.HasProperty("_DetailAlbedoMap") && material.HasProperty("_UVSec"))
                 {
-                    assets.GroundNormals[region]=GroundNormal(region);
-                    material.SetTexture("_BumpMap",assets.GroundNormals[region]);
-                    material.EnableKeyword("_NORMALMAP");
-                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",.65f);
+                    material.SetTexture("_DetailAlbedoMap",detail);
+                    material.SetFloat("_UVSec",1f);
+                    material.EnableKeyword("_DETAIL_MULX2");
+                    if (assets.GroundNormals[0] && material.HasProperty("_DetailNormalMap"))
+                    {
+                        material.SetTexture("_DetailNormalMap",assets.GroundNormals[0]);
+                        if (material.HasProperty("_DetailNormalMapScale")) material.SetFloat("_DetailNormalMapScale",.65f);
+                    }
                 }
-                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", region == 1 ? .24f : .06f);
+                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness",.08f);
             }
 
             for (int z = 0; z < rows; z += tileSize)
@@ -573,7 +604,12 @@ namespace Aetherfall.Campaign
             mesh.vertices = vertices;
             mesh.normals = normals;
             mesh.colors = colors;
-            mesh.uv = uv;
+            mesh.uv2 = uv;
+            var worldUV = new Vector2[vertices.Length];
+            for (int i = 0; i < vertices.Length; i++)
+                worldUV[i] = new Vector2(Mathf.InverseLerp(MinX,MaxX,vertices[i].x),
+                    Mathf.InverseLerp(MinZ,MaxZ,vertices[i].z));
+            mesh.uv = worldUV;
             var materials = new List<Material>();
             for (int region = 0; region < triangles.Length; region++)
                 if (triangles[region] != null) materials.Add(regionMaterials[region]);
