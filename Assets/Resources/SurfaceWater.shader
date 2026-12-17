@@ -1,0 +1,58 @@
+Shader "Aetherfall/SurfaceWater"
+{
+    SubShader
+    {
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" }
+        Pass
+        {
+            Tags { "LightMode"="ForwardBase" }
+            Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            #pragma multi_compile_fog
+            #include "UnityCG.cginc"
+            #include "Lighting.cginc"
+            struct Varyings
+            {
+                float4 pos : SV_POSITION;
+                float3 world : TEXCOORD0;
+                half depth : TEXCOORD1;
+                UNITY_FOG_COORDS(2)
+            };
+            Varyings vert(appdata_base v)
+            {
+                Varyings o;
+                float3 p=mul(unity_ObjectToWorld,v.vertex).xyz;
+                o.depth=v.texcoord.x;
+                p.y+=saturate(o.depth)*(.055*sin(p.x*.31+p.z*.19+_Time.y*1.6)+.025*sin(p.z*.41-_Time.y));
+                o.world=p;
+                o.pos=mul(UNITY_MATRIX_VP,float4(p,1));
+                UNITY_TRANSFER_FOG(o,o.pos);
+                return o;
+            }
+            fixed4 frag(Varyings i) : SV_Target
+            {
+                float2 p=i.world.xz;
+                half a=cos(dot(p,float2(.91,.42))+_Time.y*2.7);
+                half b=cos(dot(p,float2(-.52,1.31))-_Time.y*1.9);
+                half3 n=normalize(half3(-.12*a+.055*b,1,-.059*a-.13*b));
+                half3 view=normalize(_WorldSpaceCameraPos-i.world);
+                half3 reflection=reflect(-view,n);
+                half3 sky=DecodeHDR(UNITY_SAMPLE_TEXCUBE(unity_SpecCube0,reflection),unity_SpecCube0_HDR);
+                half fresnel=.09+.84*pow(1-saturate(dot(view,n)),4);
+                half3 body=lerp(half3(.19,.46,.39),half3(.045,.19,.23),saturate(i.depth*.75));
+                half3 lighting=max(.12h,ShadeSH9(half4(0,1,0,1))+.4*_LightColor0.rgb);
+                half3 color=lerp(body*lighting,sky,fresnel);
+                color+=_LightColor0.rgb*pow(saturate(dot(reflection,normalize(_WorldSpaceLightPos0.xyz))),72)*.75;
+                half foam=(1-smoothstep(.02,.23,i.depth))*smoothstep(.0,.8,a*b);
+                fixed4 result=fixed4(lerp(color,lighting*.76,foam*.55),lerp(.48,.90,saturate(i.depth+fresnel)));
+                UNITY_APPLY_FOG(i.fogCoord,result);
+                return result;
+            }
+            ENDCG
+        }
+    }
+}

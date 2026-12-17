@@ -266,6 +266,7 @@ namespace Aetherfall.Campaign
                     float sz=pz+(float)(sampleRandom.NextDouble()-.5)*12f;
                     // Sample the actual terrain mesh rather than the continuous height function.
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(WaterLandscape.Shore(sx,sz)<10f)continue;
                     if(hit.normal.y<.72f||!hit.collider.GetComponent<MeshCollider>()||!hit.collider.name.StartsWith("Geländekachel"))continue;
                     float size=1f+(float)sampleRandom.NextDouble()*2f;
                     Relief(sx,sz,out _,out int region);
@@ -496,6 +497,8 @@ namespace Aetherfall.Campaign
             internal Vector2[] Meadow;
             internal int Width, Rows;
             internal float Grid;
+            internal Mesh Water;
+            internal Material WaterMaterial;
             internal Texture2D Map;
         }
 
@@ -536,6 +539,8 @@ namespace Aetherfall.Campaign
                 if (material) UnityEngine.Object.Destroy(material);
             foreach (Texture2D texture in cachedRelief.GroundTextures)
                 if (texture) UnityEngine.Object.Destroy(texture);
+            if (cachedRelief.Water) UnityEngine.Object.Destroy(cachedRelief.Water);
+            if (cachedRelief.WaterMaterial) UnityEngine.Object.Destroy(cachedRelief.WaterMaterial);
             if (cachedRelief.Map) UnityEngine.Object.Destroy(cachedRelief.Map);
             cachedRelief = null;
         }
@@ -549,6 +554,12 @@ namespace Aetherfall.Campaign
                 ReliefBuildCount++;
             }
             MapTexture = cachedRelief.Map;
+            var water = new GameObject(cachedRelief.Water.name);
+            water.transform.SetParent(parent,false);
+            water.AddComponent<MeshFilter>().sharedMesh = cachedRelief.Water;
+            var waterRenderer = water.AddComponent<MeshRenderer>();
+            waterRenderer.sharedMaterial = cachedRelief.WaterMaterial;
+            waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             parent.gameObject.AddComponent<MeadowRenderer>();
             var root = new GameObject("Begehbares Gelände").transform;
             root.SetParent(parent, false);
@@ -574,6 +585,7 @@ namespace Aetherfall.Campaign
             var colors = new Color[vertices.Length];
             var normals = new Vector3[vertices.Length];
             var coastal = new float[vertices.Length];
+            var shore = new float[vertices.Length];
             var weights = new Color[vertices.Length];
             var mapPixels = new Color[vertices.Length];
             for (int z = 0; z <= rows; z++)
@@ -583,6 +595,8 @@ namespace Aetherfall.Campaign
                 float wx = MinX + x * grid;
                 float wz = MinZ + z * grid;
                 float height = Relief(wx, wz, out Color color, out _, out coastal[index]);
+                shore[index] = WaterLandscape.Shore(wx,wz);
+                height = WaterLandscape.Bed(height+.5f,WaterLandscape.Level(wx),shore[index])-.5f;
                 vertices[index] = new Vector3(wx, .5f + height, wz);
                 // Continuous macro-scale erosion and vegetation tint, independent of tile boundaries.
                 float macro = Mathf.PerlinNoise(wx*.021f+71f,wz*.021f+39f);
@@ -617,6 +631,7 @@ namespace Aetherfall.Campaign
                 float stone = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.96f, .72f, normals[i].y));
                 float sand = coastal[i] * (1f - Mathf.InverseLerp(2f, 10f, p.y))
                     * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.22f, .55f, 1f - moisture));
+                sand = Mathf.Max(sand,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,12f,shore[i])));
                 float grass = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.38f, .68f, moisture));
                 float inland = (1f - stone) * (1f - sand);
                 weights[i] = new Color(inland * (1f - grass), (1f - stone) * sand, inland * grass, stone);
@@ -632,7 +647,7 @@ namespace Aetherfall.Campaign
             for(int i=0;i<mapPixels.Length;i++)
             {
                 float shade=Mathf.Lerp(.62f,1.22f,Mathf.Clamp01(Vector3.Dot(normals[i],mapLight)*.5f+.5f));
-                Color baseColor=mapPixels[i];
+                Color baseColor=shore[i]<0f ? Color.Lerp(new Color(.12f,.40f,.43f),new Color(.06f,.23f,.31f),Mathf.Clamp01(-shore[i]/18f)) : mapPixels[i];
                 Color ink=Color.Lerp(baseColor,new Color(.10f,.19f,.22f),.18f);
                 mapPixels[i]=new Color(Mathf.Clamp01(ink.r*shade),Mathf.Clamp01(ink.g*shade),Mathf.Clamp01(ink.b*shade),1f);
             }
@@ -641,6 +656,8 @@ namespace Aetherfall.Campaign
             var assets = new ReliefAssets { Width = width, Rows = rows, Grid = grid, Meadow = new Vector2[vertices.Length] };
             for (int i=0;i<vertices.Length;i++)
                 assets.Meadow[i] = new Vector2(vertices[i].y, weights[i].b * Mathf.InverseLerp(.55f,1.3f,vertices[i].y));
+            assets.Water = WaterLandscape.Build(vertices,shore,width,rows);
+            assets.WaterMaterial = new Material(Resources.Load<Shader>("SurfaceWater"));
             assets.Map = new Texture2D(width, rows + 1, TextureFormat.RGBA32, false)
             {
                 name = "Topografie Sektor 09", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
