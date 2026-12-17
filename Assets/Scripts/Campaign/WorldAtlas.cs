@@ -659,7 +659,8 @@ namespace Aetherfall.Campaign
                 colors[index] = Color.Lerp(soil,stone,exposed*Mathf.SmoothStep(0f,1f,fine)*.55f);
                 colors[index] = Color.Lerp(colors[index],new Color(.30f,.29f,.26f),developed[index]*.55f);
                 colors[index].a = 1f;
-                float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
+                float contourDistance=Mathf.Abs(Mathf.Repeat(height+2f,4f)-2f);
+                float contour=height>.5f?Mathf.Lerp(.82f,1f,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.15f,.85f,contourDistance))):1f;
                 mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
                 mapPixels[index] = Color.Lerp(mapPixels[index],new Color(.42f,.39f,.33f),disturbance*.35f);
                 mapPixels[index].a = 1f;
