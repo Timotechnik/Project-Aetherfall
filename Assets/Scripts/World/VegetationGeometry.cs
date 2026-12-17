@@ -69,25 +69,28 @@ namespace Aetherfall.World
             Triangle(k+2,k+3,k+4);
         }
 
-        private void Stem(Vector3 a, Vector3 b, float bottom, float top, int sides, Color color)
+        private void Stem(Vector3 a, Vector3 b, float bottom, float top, int sides, Color color, bool woody = true)
         {
             int k = vertices.Count;
             Vector3 axis = (b-a).normalized;
             Vector3 s = Vector3.Cross(axis, Mathf.Abs(axis.y) > .85f ? Vector3.forward : Vector3.up).normalized;
             Vector3 t = Vector3.Cross(axis, s);
-            for (int i=0; i<sides; i++)
+            float length=Vector3.Distance(a,b);
+            for (int i=0; i<=sides; i++)
             {
-                float angle = 2f*Mathf.PI*i/sides;
+                int ring=i%sides;
+                float angle = 2f*Mathf.PI*ring/sides;
                 Vector3 radial = s*Mathf.Cos(angle) + t*Mathf.Sin(angle);
-                float ridge = .94f + .06f*Mathf.Cos(i*2.4f);
-                Color bark = color * (.78f + .22f*Mathf.Cos(i*2.4f));
+                float ridge = .94f + .06f*Mathf.Cos(ring*2.4f);
+                Color bark = color * (.78f + .22f*Mathf.Cos(ring*2.4f));
                 Vertex(a+radial*bottom*ridge, bark);
                 uv[uv.Count-1]=new Vector2((float)i/sides,0f);
-                surfaceMask[surfaceMask.Count-1]=Vector2.right;
+                surfaceMask[surfaceMask.Count-1]=woody?Vector2.right:Vector2.zero;
                 Vertex(b+radial*top*ridge, bark);
-                uv[uv.Count-1]=new Vector2((float)i/sides,Vector3.Distance(a,b));
-                surfaceMask[surfaceMask.Count-1]=Vector2.right;
-                int j = k+i*2, next = k+((i+1)%sides)*2;
+                uv[uv.Count-1]=new Vector2((float)i/sides,length);
+                surfaceMask[surfaceMask.Count-1]=woody?Vector2.right:Vector2.zero;
+                if(i==sides)continue;
+                int j = k+i*2, next = j+2;
                 Triangle(j,next,j+1);
                 Triangle(next,next+1,j+1);
             }
@@ -161,7 +164,7 @@ namespace Aetherfall.World
                 {
                     float t = pair/6f;
                     Vector3 joint = p + scale*(outward*t*.59f + Vector3.up*(t*.96f-t*t*.61f));
-                    Stem(prev,joint,.009f*scale,.006f*scale,3,green);
+                    Stem(prev,joint,.009f*scale,.006f*scale,3,green,false);
                     float length = (.045f+.14f*Mathf.Sin(t*Mathf.PI))*scale;
                     for (int sign=-1;sign<=1;sign+=2)
                     {
@@ -180,14 +183,14 @@ namespace Aetherfall.World
             {
                 Vector3 dir = Direction(angle+bloom*2.4f);
                 Vector3 tip = p+(dir*.13f+Vector3.up*(.31f+.065f*bloom))*scale;
-                Stem(p,tip,.012f*scale,.008f*scale,4,new Color(.25f,.40f,.15f));
+                Stem(p,tip,.012f*scale,.008f*scale,4,new Color(.25f,.40f,.15f),false);
                 Leaf(Vector3.Lerp(p,tip,.4f),dir*.16f*scale,Vector3.Cross(Vector3.up,dir)*.033f*scale,new Color(.29f,.44f,.18f));
                 for (int i=0;i<5;i++)
                 {
                     Vector3 ray = Direction(angle+i*Mathf.PI*.4f);
                     Leaf(tip,(ray*.082f+Vector3.up*.034f)*scale,Vector3.Cross(Vector3.up,ray)*.032f*scale,petals);
                 }
-                Stem(tip,tip+Vector3.up*.027f*scale,.022f*scale,.008f*scale,5,new Color(.87f,.52f,.10f));
+                Stem(tip,tip+Vector3.up*.027f*scale,.022f*scale,.008f*scale,5,new Color(.87f,.52f,.10f),false);
             }
         }
 
