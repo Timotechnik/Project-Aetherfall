@@ -54,6 +54,16 @@ namespace Aetherfall.Player
         private Quaternion[] fingerRest;
         private float launchVisual;
 
+        internal void ReturnToWorld(Vector3 position)
+        {
+            bool enabled=Controller.enabled;
+            Controller.enabled=false;
+            transform.position=position;
+            verticalSpeed=0f;
+            Controller.enabled=enabled;
+            Physics.SyncTransforms();
+        }
+
         private void Awake()
         {
             Instance = this;
