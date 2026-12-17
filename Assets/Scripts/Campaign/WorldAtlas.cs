@@ -202,9 +202,9 @@ namespace Aetherfall.Campaign
                 float v=(float)j/rings,latitude=Mathf.PI*v;
                 for(int i=0;i<=sides;i++)
                 {
-                    float u=(float)i/sides,angle=u*Mathf.PI*2f;
+                    float u=(float)i/sides,angle=(float)(i%sides)/sides*Mathf.PI*2f;
                     float variation=1f+(Mathf.PerlinNoise(Mathf.Cos(angle)*2f+8f,Mathf.Sin(angle)*2f+v*5f+12f)-.5f)*.8f;
-                    float radius=Mathf.Sin(latitude)*variation*.5f;
+                    float radius=(j==0||j==rings)?0f:Mathf.Sin(latitude)*variation*.5f;
                     vertices.Add(new Vector3(Mathf.Cos(angle)*radius,Mathf.Cos(latitude)*.5f,Mathf.Sin(angle)*radius));
                     uv.Add(new Vector2(u,v));
                     if(j<rings&&i<sides)
