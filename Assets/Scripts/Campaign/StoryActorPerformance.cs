@@ -17,6 +17,10 @@ namespace Aetherfall.Campaign
         private float gait,walkBlend;
         private Transform jacket;
         private Vector3 jacketScale;
+        private Transform[] faceParts;
+        private Vector3[] facePositions;
+        private Quaternion[] faceRotations;
+        private static readonly Vector3 HeadCenter=new Vector3(0,1.20f,0);
         private Transform legA,legB,soleA,soleB;
         private Vector3 legRestA,legRestB,soleRestA,soleRestB;
         internal void Initialize(Transform lip,Transform a,Transform b)
@@ -34,6 +38,11 @@ namespace Aetherfall.Campaign
             eyeA=transform.Find("Linkes Auge");eyeB=transform.Find("Rechtes Auge");
             if(eyeA)eyeScaleA=eyeA.localScale;
             if(eyeB)eyeScaleB=eyeB.localScale;
+            var parts=new System.Collections.Generic.List<Transform>();
+            foreach(Transform child in transform)
+                if(child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Augenbraue"||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
+            faceParts=parts.ToArray();facePositions=new Vector3[faceParts.Length];faceRotations=new Quaternion[faceParts.Length];
+            for(int i=0;i<faceParts.Length;i++){facePositions[i]=faceParts[i].localPosition;faceRotations[i]=faceParts[i].localRotation;}
         }
         internal void Perform(float amplitude,bool speaking,float dt)
         {
@@ -68,6 +77,13 @@ namespace Aetherfall.Campaign
             if(soleB)soleB.localPosition=soleRestB+stepB;
             if(legA){legA.localPosition=legRestA+stepA*.45f;legA.localRotation=Quaternion.Euler(stride*12f,0,0);}
             if(legB){legB.localPosition=legRestB+stepB*.45f;legB.localRotation=Quaternion.Euler(-stride*12f,0,0);}
+            // Rotate the complete face around a common pivot without changing hierarchy or dialogue anchors.
+            Quaternion nod=Quaternion.Euler(Mathf.Sin(now*2.7f+phase)*gesture*3f+stride*1.5f,Mathf.Sin(now*.8f+phase)*(1f-gesture)*3f,0);
+            if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i])
+            {
+                faceParts[i].localPosition=HeadCenter+nod*(facePositions[i]-HeadCenter);
+                faceParts[i].localRotation=nod*faceRotations[i];
+            }
             float cycle=Mathf.Repeat(now+phase,4.7f);
             float blink=cycle<.16f?1f-Mathf.Sin(cycle/.16f*Mathf.PI)*.92f:1f;
             if(eyeA)eyeA.localScale=new Vector3(eyeScaleA.x,eyeScaleA.y*blink,eyeScaleA.z);
@@ -83,6 +99,8 @@ namespace Aetherfall.Campaign
         internal void ResetPose()
         {
             openness=gesture=walkBlend=0;
+            lastPerformance=-100f;
+            if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i]){faceParts[i].localPosition=facePositions[i];faceParts[i].localRotation=faceRotations[i];}
             previousPosition=transform.position;gait=0f;
             if(jacket)jacket.localScale=jacketScale;
             if(eyeA)eyeA.localScale=eyeScaleA;if(eyeB)eyeB.localScale=eyeScaleB;
