@@ -206,7 +206,7 @@ namespace Aetherfall.Player
             if(!viewmodel)return;
             bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.UI.CampaignConversation.ConsumesInput;
             if(viewmodel.gameObject.activeSelf!=visible)viewmodel.gameObject.SetActive(visible);
-            if(!visible||Time.deltaTime<=0f){if(muzzleFlash)muzzleFlash.enabled=false;if(gloveBeam)gloveBeam.enabled=false;return;}
+            if(!visible||Time.deltaTime<=0f){if(muzzleFlash)muzzleFlash.enabled=false;if(gloveBeam)gloveBeam.enabled=false;if(gloveLight)gloveLight.enabled=false;return;}
             var input=GameInput.Current;
             if(!input)return;
             float speed=Controller.velocity.magnitude;
@@ -227,7 +227,7 @@ namespace Aetherfall.Player
                 gloveModel.localPosition=gloveRest+new Vector3(.045f,.09f,.12f)*gloveBlend-Vector3.forward*pulse*.045f;
                 gloveModel.localRotation=Quaternion.Euler(-22f*gloveBlend,8f*gloveBlend,12f*gloveBlend);
                 if(gloveCore)gloveCore.localScale=coreRest*(1f+gloveBlend*(.2f+.1f*Mathf.Sin(Time.time*12f)));
-                if(gloveBeam)
+                if(gloveBeam&&gloveCore)
                 {
                     var body=kineticGlove.HeldBody;
                     gloveBeam.enabled=holding&&body;
@@ -246,7 +246,7 @@ namespace Aetherfall.Player
             }
             if(rifle&&weapons)
             {
-                int selected=(int)weapons.currentWeapon;
+                int selected=Mathf.Clamp((int)weapons.currentWeapon,0,4);
                 if(displayedWeapon!=selected)
                 {
                     displayedWeapon=selected;
