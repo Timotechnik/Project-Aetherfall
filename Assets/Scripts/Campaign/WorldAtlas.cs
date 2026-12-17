@@ -478,7 +478,14 @@ namespace Aetherfall.Campaign
                 float wz = MinZ + z * grid;
                 float height = Relief(wx, wz, out Color color, out int zone);
                 vertices[index] = new Vector3(wx, .5f + height, wz);
-                colors[index] = color;
+                // Continuous macro-scale erosion and vegetation tint, independent of tile boundaries.
+                float macro = Mathf.PerlinNoise(wx*.021f+71f,wz*.021f+39f);
+                float fine = Mathf.PerlinNoise(wx*.047f+13f,wz*.047f+83f);
+                float exposed = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(2f,18f,height));
+                Color soil = color * Mathf.Lerp(.83f,1.17f,macro);
+                Color stone = Color.Lerp(color,new Color(.37f,.35f,.32f),.32f);
+                colors[index] = Color.Lerp(soil,stone,exposed*Mathf.SmoothStep(0f,1f,fine)*.55f);
+                colors[index].a = 1f;
                 zones[index] = zone;
                 float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
                 mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
@@ -562,6 +569,7 @@ namespace Aetherfall.Campaign
                     if (assets.GroundNormals[0] && material.HasProperty("_DetailNormalMap"))
                     {
                         material.SetTexture("_DetailNormalMap",assets.GroundNormals[0]);
+                        material.EnableKeyword("_NORMALMAP");
                         if (material.HasProperty("_DetailNormalMapScale")) material.SetFloat("_DetailNormalMapScale",.65f);
                     }
                 }
