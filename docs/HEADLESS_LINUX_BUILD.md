@@ -28,6 +28,7 @@ Unity Personal is not an indefinitely offline license. Unity's current support d
 ## Current server verification (2026-12-17)
 
 - `unity license status` reports `Unity Personal / Assigned`; the local entitlement file is mode `0600`, and its parent Unity configuration directory is mode `0700`.
+- `unity auth status` currently reports `not signed in` (exit 3). The Licensing Client log records refresh attempts failing with HTTP 401 `Token not found in cache` and `No ULF license found`; the Entitlements Audit log has no matching license errors. These refresh errors did not block this build, but unattended future license renewal is not established.
 - `loginctl` reports `Linger=yes`. The installed systemd user unit completed with `Result=success` and `ExecMainStatus=0` without starting another OAuth browser login.
 - The installable ARM64 APK is `build/Android/ProjectAetherfall.apk`: 30,879,681 bytes, SHA-256 `ddc550c144437e990c26dc98fecdcfe8021df6880c56c7b32cb09c155091525c`; ZIP alignment passes, Android minimum SDK is 24, and APK Signature Scheme v2 verifies.
 - The signing helper was exercised on both an already-signed APK and a temporary unsigned ARM64 copy; signing and repeat verification passed. `adb devices` reports no connected device, so physical installation and runtime checks remain unverified.
