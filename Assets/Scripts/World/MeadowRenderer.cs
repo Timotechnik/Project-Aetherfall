@@ -12,6 +12,7 @@ namespace Aetherfall.World
         private readonly List<Vector2Int> retired = new List<Vector2Int>();
         private Vector2Int previous;
         private bool filled;
+        private int previousRadius=-1;
 
         private void LateUpdate()
         {
@@ -19,8 +20,14 @@ namespace Aetherfall.World
             if (!player) return;
             Vector3 p = player.transform.position;
             var center = new Vector2Int(Mathf.FloorToInt(p.x/PatchSize), Mathf.FloorToInt(p.z/PatchSize));
-            if (filled && center == previous) return;
             int radius = WorldRenderRange.LegacyMode ? 2 : 3;
+            if (filled && center == previous && radius==previousRadius) return;
+            if(previousRadius!=radius)
+            {
+                foreach(var patch in patches.Values) Release(patch);
+                patches.Clear();
+                previousRadius=radius;
+            }
             retired.Clear();
             foreach (var pair in patches)
                 if (Mathf.Abs(pair.Key.x-center.x)>radius || Mathf.Abs(pair.Key.y-center.y)>radius)
@@ -32,7 +39,7 @@ namespace Aetherfall.World
             }
             previous = center;
             filled = false;
-            int budget = 3;
+            int budget = WorldRenderRange.LegacyMode ? 1 : 2;
             for (int ring=0;ring<=radius;ring++)
             for (int z=-ring;z<=ring;z++)
             for (int x=-ring;x<=ring;x++)
@@ -101,6 +108,8 @@ namespace Aetherfall.World
             var renderer = patch.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = VegetationGeometry.Material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             return patch;
         }
 
