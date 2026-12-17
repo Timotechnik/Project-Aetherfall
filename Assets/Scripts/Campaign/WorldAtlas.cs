@@ -646,7 +646,8 @@ namespace Aetherfall.Campaign
                 float sand = coastal[i] * (1f - Mathf.InverseLerp(2f, 10f, p.y))
                     * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.22f, .55f, 1f - moisture));
                 sand = Mathf.Max(sand,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,12f,shore[i])));
-                float grass = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.38f, .68f, moisture));
+                float meadowClimate = Mathf.PerlinNoise(p.x*.0045f+113f,p.z*.0045f+29f);
+                float grass = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.34f, .69f, moisture*.72f+meadowClimate*.28f));
                 float inland = (1f - stone) * (1f - sand);
                 weights[i] = new Color(inland * (1f - grass), (1f - stone) * sand, inland * grass, stone);
                 // Exposed slopes reveal underlying rock without changing collision geometry.
@@ -669,7 +670,7 @@ namespace Aetherfall.Campaign
 
             var assets = new ReliefAssets { Width = width, Rows = rows, Grid = grid, Meadow = new Vector2[vertices.Length] };
             for (int i=0;i<vertices.Length;i++)
-                assets.Meadow[i] = new Vector2(vertices[i].y, weights[i].b * Mathf.InverseLerp(.55f,1.3f,vertices[i].y));
+                assets.Meadow[i] = new Vector2(vertices[i].y, weights[i].b * Mathf.InverseLerp(.55f,1.3f,vertices[i].y) * Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(2f,9f,shore[i])));
             assets.Water = WaterLandscape.Build(vertices,shore,width,rows);
             assets.WaterMaterial = new Material(Resources.Load<Shader>("SurfaceWater"));
             assets.Map = new Texture2D(width, rows + 1, TextureFormat.RGBA32, false)
