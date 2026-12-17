@@ -13,7 +13,18 @@ namespace Aetherfall.AI
         public float currentHealth = 3500f;
         public int currentPhase = 1;
 
+        private const float ArenaRadius = 55f;
+        private const float WarningSeconds = 1.2f;
+        private Vector3 lockedDirection;
+        private LineRenderer aimLine;
         private int remainingShields;
+        internal bool Fighting => encountered && !defeated && isActiveAndEnabled && player &&
+            player.currentHealth > 0f && CampaignDirector.Instance && CampaignDirector.Instance.BossActive &&
+            (player.transform.position - transform.position).sqrMagnitude <= ArenaRadius * ArenaRadius;
+        internal string Status => !Fighting ? null : warning
+            ? $"Phase {currentPhase}/3 · Ausweichen! {warningTimer:0.0} s"
+            : remainingShields > 0 ? $"Schildgeneratoren {remainingShields}/3"
+            : $"Phase {currentPhase}/3 · Kern {currentHealth:0}/{maxHealth:0}";
         private float attackTimer;
         private float warningTimer;
         private bool warning;
@@ -62,9 +73,9 @@ namespace Aetherfall.AI
 
         private void LateUpdate()
         {
-            if(!encountered||defeated||!player||player.currentHealth<=0f)
+            if(!Fighting)
             {
-                if(shieldRing)shieldRing.enabled=false;if(warningRing)warningRing.enabled=false;if(phaseLight)phaseLight.enabled=false;return;
+                if(aimLine)aimLine.enabled=false;if(shieldRing)shieldRing.enabled=false;if(warningRing)warningRing.enabled=false;if(phaseLight)phaseLight.enabled=false;return;
             }
             if(!phaseLight)
             {
@@ -78,10 +89,22 @@ namespace Aetherfall.AI
             {
                 var shader=Shader.Find("Sprites/Default");if(!shader)return;
                 ringMaterial=new Material(shader);shieldRing=CreateRing("Shield status ring");warningRing=CreateRing("Shockwave warning ring");
+                aimLine=CreateRing("Locked gravity shot");
+                aimLine.loop=false;
+                aimLine.positionCount=2;
+                aimLine.startWidth=.12f;
+                aimLine.endWidth=.035f;
+                aimLine.startColor=aimLine.endColor=new Color(1f,.32f,.08f);
             }
             shieldRing.enabled=remainingShields>0;warningRing.enabled=warning;
             if(shieldRing.enabled)DrawRing(shieldRing,5.4f,0f,new Color(.1f,.8f,1f,.8f),.08f);
-            if(warningRing.enabled)DrawRing(warningRing,Mathf.Lerp(6.5f,4.9f,1f-Mathf.Clamp01(warningTimer/.65f)),.6f,phase,.16f);
+            aimLine.enabled=warning;
+            if(warning)
+            {
+                aimLine.SetPosition(0,transform.position+lockedDirection*4f);
+                aimLine.SetPosition(1,transform.position+lockedDirection*ArenaRadius);
+            }
+            if(warningRing.enabled)DrawRing(warningRing,Mathf.Lerp(6.5f,4.9f,1f-Mathf.Clamp01(warningTimer/WarningSeconds)),.6f,phase,.16f);
         }
 
         private void DrawRing(LineRenderer line,float radius,float height,Color color,float width)
@@ -103,7 +126,7 @@ namespace Aetherfall.AI
             if(!CampaignDirector.Instance||!CampaignDirector.Instance.BossActive)
             {if(encountered)ResetEncounter();return;}
             if(player.currentHealth<=0f){if(encountered)ResetEncounter();return;}
-            if ((player.transform.position - transform.position).sqrMagnitude > 55f * 55f) {if(encountered)ResetEncounter();return;}
+            if ((player.transform.position - transform.position).sqrMagnitude > ArenaRadius * ArenaRadius) {if(encountered)ResetEncounter();return;}
             if (!encountered) BeginEncounter();
 
             transform.Rotate(Vector3.up, 25f * currentPhase * Time.deltaTime);
@@ -117,7 +140,8 @@ namespace Aetherfall.AI
             if (attackTimer < Mathf.Max(1.2f, 3.5f - currentPhase * 0.7f)) return;
             attackTimer = 0f;
             warning=true;
-            warningTimer=.65f;
+            warningTimer=WarningSeconds;
+            lockedDirection=(player.transform.position-transform.position).normalized;
         }
 
         private void BeginEncounter()
@@ -157,7 +181,8 @@ namespace Aetherfall.AI
 
         public void TakeDamage(float amount)
         {
-            if (!encountered || defeated || remainingShields > 0 || amount <= 0f || float.IsNaN(amount) || !CampaignDirector.Instance || !CampaignDirector.Instance.BossActive) return;
+            if (!Fighting || Time.timeScale == 0f || remainingShields > 0 ||
+                amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount)) return;
             currentHealth = Mathf.Max(0f, currentHealth - amount);
             if (currentHealth <= 0f)
             {
@@ -187,15 +212,21 @@ namespace Aetherfall.AI
 
         private void FireGravityShockwave()
         {
-            Vector3 direction = (player.transform.position - transform.position).normalized;
+            Vector3 direction = lockedDirection;
+            if (direction.sqrMagnitude < .99f) return;
+            // Do not spawn on the far side of cover between core and muzzle.
+            Vector3 start = transform.position + direction * 4.9f;
+            if (Physics.CheckSphere(start, .6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                Physics.Raycast(transform.position, direction, 4.9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
             var orb = WorldGenerator.Primitive(PrimitiveType.Sphere, "Gravitationswelle",
-                transform.position + direction * 4.9f, Vector3.one * 1.2f, new Color(0.85f, 0.1f, 0.95f));
+                start, Vector3.one * 1.2f, new Color(0.85f, 0.1f, 0.95f));
             orb.transform.SetParent(transform.parent, true);
             var body = orb.AddComponent<Rigidbody>();
             body.useGravity = false;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.velocity = direction * (22f + currentPhase * 6f);
             var projectile=orb.AddComponent<BossProjectile>();
+            projectile.owner=this;
             projectile.phase=currentPhase;
             projectile.InitializeVisual();
             encounterObjects.RemoveAll(item=>!item);
@@ -236,16 +267,11 @@ namespace Aetherfall.AI
 
         private void OnDisable()
         {
-            if (encountered && player) player.gravity = initialGravity;
-        }
-
-        private void OnGUI()
-        {
-            if (!encountered || defeated || !player || Time.timeScale == 0f ||
-                (player.transform.position - transform.position).sqrMagnitude > 55f * 55f) return;
-            float width = Mathf.Min(Screen.width - 30f, 460f);
-            string health = remainingShields > 0 ? $"Schildgeneratoren {remainingShields}/3" : $"{currentHealth:0} / {maxHealth:0} HP";
-            GUI.Box(new Rect((Screen.width - width) / 2f, 18f, width, 34f), $"Archon-Kern · Phase {currentPhase}/3 · {health}"+(warning?" · Angriff!":""));
+            if (encountered && !defeated) ResetEncounter();
+            if (aimLine) aimLine.enabled=false;
+            if (shieldRing) shieldRing.enabled=false;
+            if (warningRing) warningRing.enabled=false;
+            if (phaseLight) phaseLight.enabled=false;
         }
     }
 
@@ -263,7 +289,8 @@ namespace Aetherfall.AI
 
         public void TakeDamage(float amount)
         {
-            if (health <= 0f || amount<=0f || float.IsNaN(amount)) return;
+            if (!boss || !boss.Fighting || Time.timeScale == 0f || health <= 0f ||
+                amount<=0f || float.IsNaN(amount) || float.IsInfinity(amount)) return;
             health -= amount;
             if(visualCrystal)
             {
@@ -279,6 +306,8 @@ namespace Aetherfall.AI
 
     public class BossProjectile : MonoBehaviour
     {
+        internal BossMonolithCore owner;
+        private bool consumed;
         internal int phase;
         private Material trailMaterial;
         internal void InitializeVisual()
@@ -300,8 +329,10 @@ namespace Aetherfall.AI
 
         private void OnCollisionEnter(Collision collision)
         {
+            if (consumed) return;
+            consumed = true;
             var player = collision.collider.GetComponentInParent<PlayerController>();
-            if (player) player.TakeDamage(20f);
+            if (player && owner && owner.Fighting) player.TakeDamage(20f);
             Destroy(gameObject);
         }
     }

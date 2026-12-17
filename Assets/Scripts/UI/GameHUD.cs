@@ -90,16 +90,25 @@ namespace Aetherfall.UI
                 DrawMessage(surface, surface.Height * .65f, "AKTION", localPrompt,
                     Application.isMobilePlatform ? 395f : 535f, 65f);
 
+            var archon = objective ? objective.Archon : null;
+            if (archon && archon.Fighting)
+            {
+                float width = Mathf.Min(460f, surface.Width - 690f);
+                float left = (surface.Width - width) * .5f;
+                InterfaceSurface.Panel(new Rect(left, 185f, width, 59f), "ARCHON");
+                GUI.Label(new Rect(left + 8f, 209f, width - 16f, 27f), archon.Status,
+                    InterfaceSurface.Text(16, TextAnchor.MiddleCenter));
+            }
             var history = EnvironmentStoryWorld.Instance;
             if (game.SaveFailed)
                 DrawMessage(surface, 21f, "SPEICHERFEHLER", "Fortschritt noch nicht gesichert. Im Pausenmenü erneut speichern.",
-                    Mathf.Min(620f, surface.Width - 630f), 150f);
+                    Mathf.Min(620f, surface.Width - 680f), 116f);
             else if (!string.IsNullOrEmpty(game.ActiveBannerText))
-                DrawMessage(surface, 21f, "NACHRICHT", game.ActiveBannerText, Mathf.Min(620f, surface.Width - 630f), 150f);
+                DrawMessage(surface, 21f, "NACHRICHT", game.ActiveBannerText, Mathf.Min(620f, surface.Width - 680f), 116f);
             else if (!compact && history && history.Nearby != null && history.Discovered(history.Nearby))
             {
                 var record = history.Nearby;
-                DrawMessage(surface, 21f, record.Title, history.CurrentText(record), Mathf.Min(490f, surface.Width - 630f), 150f);
+                DrawMessage(surface, 21f, record.Title, history.CurrentText(record), Mathf.Min(490f, surface.Width - 680f), 116f);
             }
         }
 

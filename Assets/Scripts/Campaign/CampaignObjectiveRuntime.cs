@@ -36,6 +36,7 @@ namespace Aetherfall.Campaign
         private int scanCount;
         private bool retired;
         private ChapterLandmark landmark;
+        internal BossMonolithCore Archon { get; private set; }
         private DialogueScene dialogue;
         private Transform dialogueActor;
         private InvestigationObjective investigation;
@@ -175,7 +176,7 @@ namespace Aetherfall.Campaign
                     break;
                 case ObjectiveKind.Boss:
                     station = WorldGenerator.BossPosition;
-                    Prop(PrimitiveType.Sphere, "Archon-Kern", station, Vector3.one * 8f,
+                    Archon = Prop(PrimitiveType.Sphere, "Archon-Kern", station, Vector3.one * 8f,
                         new Color(0.35f, 0.05f, 0.45f)).AddComponent<BossMonolithCore>();
                     break;
             }

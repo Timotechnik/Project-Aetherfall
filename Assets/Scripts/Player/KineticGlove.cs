@@ -61,6 +61,7 @@ namespace Aetherfall.Player
             var ray = new Ray(cam.transform.position, cam.transform.forward);
             if (!Physics.Raycast(ray, out RaycastHit hit, grabRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
             Rigidbody candidate = hit.rigidbody;
+            if (candidate && candidate.GetComponent<Aetherfall.AI.BossProjectile>()) return;
             if (!candidate || candidate.isKinematic || candidate.mass > 150f) return;
 
             heldObject = candidate;
