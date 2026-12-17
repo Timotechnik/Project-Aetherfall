@@ -86,6 +86,11 @@ namespace Aetherfall.Campaign
                 case 5: ConfigureOutlet(); break;
                 default: throw new ArgumentOutOfRangeException(nameof(site));
             }
+            // The deck, gate and water return to their story-defined positions
+            // on reload; none must serve as the persistent checkpoint support.
+            if (gate) gate.AddComponent<TransientCheckpointSurface>();
+            if (water) water.AddComponent<TransientCheckpointSurface>();
+            if (deck) deck.AddComponent<TransientCheckpointSurface>();
         }
 
         internal void Restore(bool finished)

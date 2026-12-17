@@ -142,6 +142,18 @@ Spielstände werden dabei verändert. Der Test muss in Unity ausgeführt werden;
 die laufende Android-App muss zusätzlich praktisch auf Pausieren und
 Prozessabbruch getestet werden.
 
+Kontrollpunkte benötigen tragfähigen, ausreichend ebenen, festen Boden und
+die vollständige Stehhöhe. Bewegliche Kapitelplattformen, Tore, Wasserobjekte
+und temporäre Missionsgegenstände werden nicht als Speicheruntergrund
+verwendet. Nach dem Wiederaufbau der Welt werden auch ältere gespeicherte
+Positionen erneut geprüft. Bei Kollision sucht der Einstieg zuerst eine
+freie Position in derselben Höhenlage im Umkreis bis 24 m, danach den
+Startbereich. Fortschritt und Inventar bleiben dabei erhalten.
+**Aetherfall → 5. Kontrollpunkt-Kollisionen prüfen** testet diese Regeln
+mit temporärer isolierter Testgeometrie in der Editor-Physik; das Spiel
+muss anschließend an realen Missionsorten geprüft werden.
+
+
 ## Weltatlas und vollständige Gesprächszuordnung
 
 Die Weltkarte unter **Datapad → Sektoren → Weltkarte** zeigt die Position

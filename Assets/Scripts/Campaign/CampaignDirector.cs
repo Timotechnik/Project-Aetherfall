@@ -122,6 +122,7 @@ namespace Aetherfall.Campaign
             {
                 var stage = new GameObject($"{mission.Id} – {TrackedStep + 1}");
                 stage.transform.SetParent(transform, false);
+                stage.AddComponent<TransientCheckpointSurface>();
                 SceneObjective = stage.AddComponent<CampaignObjectiveRuntime>();
                 SceneObjective.Initialize(this, mission, Objective, TrackedStep);
             }

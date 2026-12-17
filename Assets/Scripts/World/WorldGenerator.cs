@@ -156,11 +156,11 @@ namespace Aetherfall.World
             var player = new GameObject("Player_Kaelen");
             Vector3 savedPosition = GameManager.Instance.CurrentSave.playerPosition;
             if (!CampaignTerrain.IsInside(savedPosition))
-                savedPosition = new Vector3(0, 2.2f, -15f);
+                savedPosition = CheckpointPlacement.StartPosition;
             player.transform.position = savedPosition;
             var controller = player.AddComponent<CharacterController>();
-            controller.height = 1.8f;
-            controller.radius = 0.4f;
+            controller.height = CheckpointPlacement.StandingHeight;
+            controller.radius = CheckpointPlacement.Radius;
             player.AddComponent<PlayerController>();
             player.AddComponent<KineticGlove>();
             player.AddComponent<WeaponSystem>();

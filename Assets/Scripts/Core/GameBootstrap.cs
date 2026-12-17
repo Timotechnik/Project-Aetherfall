@@ -32,6 +32,26 @@ namespace Aetherfall.Core
             gameObject.AddComponent<GameHUD>();
             gameObject.AddComponent<CampaignJournal>();
             gameObject.AddComponent<GameExpansionBootstrap>();
+            RestoreCheckpoint();
+        }
+
+        private static void RestoreCheckpoint()
+        {
+            // Validate after the mission, settlements, landmarks and relay towers
+            // have reconstructed their colliders, not just against the base terrain.
+            var player = PlayerController.Instance;
+            var game = GameManager.Instance;
+            if (!player || !game) return;
+            Vector3 requested = game.CurrentSave.playerPosition;
+            Physics.SyncTransforms();
+            if (!CheckpointPlacement.TryResolve(requested, out var position))
+                throw new System.InvalidOperationException("Kein kollisionsfreier Einstieg in Sektor 09 gefunden.");
+            player.ReturnToWorld(position);
+            game.CurrentSave.playerPosition = position;
+            if (game.HasSavedCampaign && game.HasStarted &&
+                (new Vector2(position.x-requested.x, position.z-requested.z).sqrMagnitude > .25f ||
+                 Mathf.Abs(position.y-requested.y) > 2f))
+                game.ShowStoryBanner("Kontrollpunkt nicht mehr zugänglich. Sicherer Wiedereinstieg in der Nähe.", 6f);
         }
     }
 }

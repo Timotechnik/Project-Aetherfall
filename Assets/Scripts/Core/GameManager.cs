@@ -166,10 +166,7 @@ namespace Aetherfall.Core
         private static bool IsSafeCheckpoint(PlayerController player)
         {
             if(!player||player.IsInVehicle||!player.Controller.enabled||!player.Controller.isGrounded)return false;
-            Vector3 p=player.transform.position;
-            if(p.y<.5f||p.x<WorldAtlas.MinX||p.x>WorldAtlas.MaxX||p.z<WorldAtlas.MinZ||p.z>WorldAtlas.MaxZ)return false;
-            if(!Physics.Raycast(p+Vector3.up*.2f,Vector3.down,out var hit,2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
-            return hit.normal.y>=.7f && hit.rigidbody==null;
+            return CheckpointPlacement.CanRecord(player.transform.position);
         }
 
         private void OnApplicationQuit()
