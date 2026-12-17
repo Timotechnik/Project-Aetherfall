@@ -47,6 +47,9 @@ hinterlegen. Bei fehlenden Secrets stoppt die vorgeschaltete Lizenzprüfung.
 Für einen lokalen Unity-Build genügen die lokal aktivierte Unity-Installation
 und die Plattformmodule.
 
+Für unbeaufsichtigte Linux-ARM64-Testbuilds und die Grenzen der Unity-Personal-
+Lizenz siehe [Headless Linux Android Builds](docs/HEADLESS_LINUX_BUILD.md).
+
 Nach einem erfolgreichen Lauf stehen folgende **Artifacts** zur Verfügung:
 
 | Artifact | Inhalt |

@@ -82,6 +82,9 @@ jobs:
           buildName: ProjectAetherfall
           androidExportType: androidPackage
 
+      - name: Android-Test-APK ausrichten, signieren und prüfen
+        run: python3 Tools/sign_test_apk.py build/Android/ProjectAetherfall.apk
+
       - name: Build-Datei prüfen
         env:
           BUILD_DIR: build/${{ matrix.targetPlatform }}

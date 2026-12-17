@@ -1,0 +1,35 @@
+# Headless Linux Android Builds
+
+## Persistent user service
+
+The on-demand `ops/systemd/aetherfall-android-build.service` verifies the generated offline voice pack and project validators, builds the ARM64 APK with Unity 2022.3.40f1, then aligns and verifies its signature. It contains no account password, license secret, OAuth token, or keyring passphrase. If Unity emits an unsigned APK, the helper creates a random temporary test key in a `0700` directory, keeps its password in process memory, and removes the key after signing; those fallback builds have changing certificates and require uninstalling an older build before installing a newer one. Already signed Unity output is verified and preserved.
+
+Install and run it for the current server account:
+
+```sh
+mkdir -p ~/.config/systemd/user
+install -m 0600 ops/systemd/aetherfall-android-build.service ~/.config/systemd/user/aetherfall-android-build.service
+loginctl enable-linger "$USER"
+systemctl --user daemon-reload
+systemctl --user start aetherfall-android-build.service
+systemctl --user status aetherfall-android-build.service
+```
+
+Linger starts the per-user systemd manager after reboot without a persistent SSH connection. The build is on demand, not automatically run at every boot. Logs are available with `journalctl --user -u aetherfall-android-build.service`; the detailed Unity editor log is under `~/.local/state/aetherfall/`.
+
+The unit's project and Editor paths match the current server checkout and Unity installation; adjust those paths if either is moved. It expects the checked-in Unity package lock, Android build-tools, `keytool`, and `ffmpeg` to remain installed. `Assets/Resources/Voice/` is Git-ignored: this service verifies the existing local pack, which survives a reboot on the same filesystem, but does not synthesize it. A fresh checkout needs `espeak-ng` and `ffmpeg` to regenerate the pack; `espeak-ng` is not installed on this server.
+
+## Unity Personal licensing limits
+
+The local named-user entitlement is stored at `~/.config/unity3d/Unity/licenses/UnityEntitlementLicense.xml`; the Editor can build from that local entitlement without a fresh Unity CLI browser login on every build. Any Unity CLI OAuth account session is separate and belongs in the encrypted GNOME Keyring; account-management commands need that keyring unlocked, but the build unit does not contain or unlock its passphrase.
+
+Unity Personal is not an indefinitely offline license. Unity's current support documentation states a 30-day offline grace period and requires the Editor to connect to Unity at least once within that period. After the grace period, a network connection is necessary to restore access; a systemd unit cannot bypass that restriction. Sources: [Unity Personal offline grace period](https://support.unity.com/hc/en-us/articles/23956583533844-Named-User-licensing-NUL-FAQ) and [Unity license file locations](https://docs.unity.com/en-us/engine/6000.5/manual/get-started/install-and-upgrade/licenses-and-activation/activation-faq).
+
+## Current server verification (2026-12-17)
+
+- `unity license status` reports `Unity Personal / Assigned`; the local entitlement file is mode `0600`, and its parent Unity configuration directory is mode `0700`.
+- `loginctl` reports `Linger=yes`. The installed systemd user unit completed with `Result=success` and `ExecMainStatus=0` without starting another OAuth browser login.
+- The installable ARM64 APK is `build/Android/ProjectAetherfall.apk`: 30,879,681 bytes, SHA-256 `ddc550c144437e990c26dc98fecdcfe8021df6880c56c7b32cb09c155091525c`; ZIP alignment passes, Android minimum SDK is 24, and APK Signature Scheme v2 verifies.
+- The signing helper was exercised on both an already-signed APK and a temporary unsigned ARM64 copy; signing and repeat verification passed. `adb devices` reports no connected device, so physical installation and runtime checks remain unverified.
+
+A real host reboot is deliberately not initiated because it would interrupt this shared development environment. The successful user-service run and `Linger=yes` verify unattended execution through the persistent user manager, but do not constitute a cold-boot test. Unity Personal also requires internet contact within every 30-day period as documented above.
