@@ -20,12 +20,12 @@ Shader "Aetherfall/RegionalSky"
  float4 _SkyTint,_GroundColor,_CloudOffset,_SunDirection;
  float _Exposure,_CloudCover;
  v2f vert(appdata_base v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.dir=v.vertex.xyz; return o; }
- float hash(float2 p) { return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453); }
+ float hash(float2 p) { float3 q=frac(float3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return frac((q.x+q.y)*q.z); }
  float noise2(float2 p) {
  float2 i=floor(p), f=frac(p); f=f*f*(3-2*f);
  return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);
  }
- fixed4 frag(v2f i):SV_Target {
+ half4 frag(v2f i):SV_Target {
  float3 d=normalize(i.dir);
  float h=saturate(d.y);
  float3 sky=lerp(_GroundColor.rgb,_SkyTint.rgb,pow(h,.55));
