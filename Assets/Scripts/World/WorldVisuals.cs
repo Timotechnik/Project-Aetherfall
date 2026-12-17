@@ -40,7 +40,7 @@ namespace Aetherfall.World
             {
                 material=new Material(original){name="World "+surface,enableInstancing=true};
                 material.mainTexture=SurfaceTexture(surface);
-                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.65f:surface==Surface.Metal?.38f:.12f);
+                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.65f:surface==Surface.Metal?.38f:surface==Surface.Wood?.19f:surface==Surface.Soil?.06f:.12f);
                 if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.35f:0f);
                 if(!WorldRenderRange.LegacyMode&&material.HasProperty("_BumpMap"))
                 {
@@ -94,7 +94,18 @@ namespace Aetherfall.World
             {
                 float h=SurfaceHeight(surface,(float)x/size,(float)y/size);
                 byte value=(byte)Mathf.RoundToInt(Mathf.Clamp01(.48f+h*.62f)*255f);
-                pixels[y*size+x]=new Color32(value,value,value,255);
+                float u=(float)x/size,v=(float)y/size;
+                float variation=TileNoise(u,v,11f,71f+(int)surface*19f);
+                Color tint=Color.white;
+                switch(surface)
+                {
+                    case Surface.Concrete:tint=Color.Lerp(new Color(.83f,.85f,.86f),Color.white,variation);break;
+                    case Surface.Metal:tint=Color.Lerp(new Color(.78f,.84f,.88f),Color.white,variation);break;
+                    case Surface.Soil:tint=Color.Lerp(new Color(.82f,.72f,.60f),Color.white,variation);break;
+                    case Surface.Crystal:tint=Color.Lerp(new Color(.76f,.86f,1f),Color.white,variation);break;
+                    case Surface.Wood:tint=Color.Lerp(new Color(.86f,.72f,.57f),Color.white,variation);break;
+                }
+                pixels[y*size+x]=new Color32((byte)Mathf.RoundToInt(value*tint.r),(byte)Mathf.RoundToInt(value*tint.g),(byte)Mathf.RoundToInt(value*tint.b),255);
             }
             texture.SetPixels32(pixels);texture.Apply(true,true);
             Textures[surface]=texture;
