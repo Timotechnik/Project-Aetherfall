@@ -553,7 +553,7 @@ namespace Aetherfall.Campaign
             assets.GroundTextures[1] = detail;
             if (!WorldRenderRange.LegacyMode) assets.GroundNormals[0] = GroundNormal(0);
             Shader fallback = WorldGenerator.PrimitiveMaterial ? null : Shader.Find("Standard");
-            for (int region = 0; region < assets.Materials.Length; region++)
+            for (int region = 0; region < 1; region++)
             {
                 Material material = WorldGenerator.PrimitiveMaterial ? new Material(WorldGenerator.PrimitiveMaterial) :
                     fallback ? new Material(fallback) : null;
@@ -578,19 +578,19 @@ namespace Aetherfall.Campaign
 
             for (int z = 0; z < rows; z += tileSize)
             for (int x = 0; x < columns; x += tileSize)
-                assets.Tiles.Add(CreateTile(x, z, tileSize, width, vertices, normals, colors, zones, assets.Materials));
+                assets.Tiles.Add(CreateTile(x, z, tileSize, width, vertices, normals, colors, assets.Materials[0], rows + 1));
             return assets;
         }
 
         private static ReliefTile CreateTile(int startX, int startZ, int size, int gridWidth,
-            Vector3[] baseVertices, Vector3[] baseNormals, Color[] baseColors, int[] zones, Material[] regionMaterials)
+            Vector3[] baseVertices, Vector3[] baseNormals, Color[] baseColors, Material groundMaterial, int gridHeight)
         {
             int side = size + 1;
             var vertices = new Vector3[side * side];
             var normals = new Vector3[vertices.Length];
             var colors = new Color[vertices.Length];
             var uv = new Vector2[vertices.Length];
-            var triangles = new List<int>[regionMaterials.Length];
+            var triangles = new List<int>(size * size * 6);
 
             for (int z = 0; z <= size; z++)
             for (int x = 0; x <= size; x++)
@@ -602,7 +602,7 @@ namespace Aetherfall.Campaign
                 colors[index] = baseColors[source];
                 uv[index] = new Vector2(vertex.x / 18f, vertex.z / 18f);
                 if (x == size || z == size) continue;
-                var region = triangles[zones[source]] ?? (triangles[zones[source]] = new List<int>());
+                var region = triangles;
                 int a = index, b = a + 1, c = a + side, d = c + 1;
                 region.Add(a); region.Add(c); region.Add(b);
                 region.Add(b); region.Add(c); region.Add(d);
@@ -615,16 +615,11 @@ namespace Aetherfall.Campaign
             mesh.uv2 = uv;
             var worldUV = new Vector2[vertices.Length];
             for (int i = 0; i < vertices.Length; i++)
-                worldUV[i] = new Vector2(Mathf.InverseLerp(MinX,MaxX,vertices[i].x),
-                    Mathf.InverseLerp(MinZ,MaxZ,vertices[i].z));
+                worldUV[i] = new Vector2((Mathf.InverseLerp(MinX,MaxX,vertices[i].x)*(gridWidth-1)+.5f)/gridWidth,
+                    (Mathf.InverseLerp(MinZ,MaxZ,vertices[i].z)*(gridHeight-1)+.5f)/gridHeight);
             mesh.uv = worldUV;
-            var materials = new List<Material>();
-            for (int region = 0; region < triangles.Length; region++)
-                if (triangles[region] != null) materials.Add(regionMaterials[region]);
-            mesh.subMeshCount = materials.Count;
-            int slot = 0;
-            foreach (List<int> region in triangles)
-                if (region != null) mesh.SetTriangles(region, slot++, false);
+            mesh.subMeshCount = 1;
+            mesh.SetTriangles(triangles, 0, false);
             // Ground normal maps require a consistent tangent basis across tile boundaries.
             var tangents = new Vector4[normals.Length];
             for (int i = 0; i < normals.Length; i++)
@@ -635,7 +630,7 @@ namespace Aetherfall.Campaign
             }
             mesh.tangents = tangents;
             mesh.RecalculateBounds();
-            return new ReliefTile { Mesh = mesh, Materials = materials.ToArray() };
+            return new ReliefTile { Mesh = mesh, Materials = new[] { groundMaterial } };
         }
 
         // Periodic noise avoids visible seams where the ground texture repeats.
