@@ -13,22 +13,34 @@ namespace Aetherfall.UI
         private int returnIndex=-1;
         private bool returning;
         private int trailScene=-1;
+        private bool underCover;
+        private int entranceIndex=-1;
+        private float nextCoverCheck;
+        private int returnStopIndex;
         internal void RecordPosition()
         {
             var player=PlayerController.Instance;
             if(!player)return;
             int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
-            if(scene!=trailScene){trail.Clear();trailScene=scene;returning=false;returnIndex=-1;}
+            if(scene!=trailScene){trail.Clear();trailScene=scene;returning=false;returnIndex=-1;entranceIndex=-1;underCover=false;nextCoverCheck=0f;}
             if(returning)
             {
-                while(returnIndex>=0&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
-                if(returnIndex<0)returning=false;
+                while(returnIndex>=returnStopIndex&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
+                if(returnIndex<returnStopIndex)returning=false;
                 return;
             }
             Vector3 position=player.transform.position;
             if(trail.Count>0&&(trail[trail.Count-1]-position).sqrMagnitude<2.25f)return;
-            if(trail.Count>=4096)trail.RemoveRange(0,256);
+            if(trail.Count>=4096){trail.RemoveRange(0,256);entranceIndex=entranceIndex>=256?entranceIndex-256:-1;}
             trail.Add(position);
+            if(Time.unscaledTime>=nextCoverCheck)
+            {
+                nextCoverCheck=Time.unscaledTime+.4f;
+                bool covered=Physics.Raycast(position+Vector3.up*.5f,Vector3.up,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                if(covered&&!underCover&&trail.Count>1)entranceIndex=trail.Count-2;
+                if(!covered&&underCover)entranceIndex=-1;
+                underCover=covered;
+            }
         }
         private Texture2D interiorTexture;
         private int cachedFloor=int.MinValue;
@@ -302,6 +314,7 @@ namespace Aetherfall.UI
             if(returning){returning=false;returnIndex=-1;return;}
             if(trail.Count<2)return;
             returnIndex=trail.Count-1;
+            returnStopIndex=entranceIndex>=0?entranceIndex:0;
             returning=true;
         }
 
@@ -370,13 +383,13 @@ namespace Aetherfall.UI
                 // Oldest retained waypoint is a return reference, not a certified exit.
                 if(trail.Count>0)
                 {
-                    Vector3 start=trail[0];
+                    Vector3 start=trail[entranceIndex>=0?entranceIndex:0];
                     Vector2 p=LocalPoint(start);
                     float reference=detectedFloors.Count>0?detectedFloors[current]:baseY;
                     if(map.Contains(p)&&Mathf.Abs(start.y-baseY+reference-elevation)<1.5f)
                     {
                         Fill(new Rect(p.x-5,p.y-5,10,10),new Color(.4f,.9f,.55f));
-                        GUI.Label(new Rect(p.x+7,p.y-10,100,20),"Wegbeginn",InterfaceSurface.Text(12));
+                        GUI.Label(new Rect(p.x+7,p.y-10,100,20),entranceIndex>=0?"Möglicher Eingang":"Wegbeginn",InterfaceSurface.Text(12));
                     }
                 }
             }
