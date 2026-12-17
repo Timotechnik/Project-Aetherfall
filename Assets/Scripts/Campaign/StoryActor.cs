@@ -93,6 +93,21 @@ namespace Aetherfall.Campaign
                 Add(root,PrimitiveType.Cube,"Funkgerät",new Vector3(.26f,.78f,-.28f),new Vector3(.11f,.19f,.065f),boots);
                 Add(root,PrimitiveType.Cylinder,"Antenne",new Vector3(.26f,.94f,-.28f),new Vector3(.018f,.095f,.018f),boots);
             }
+            // Role-specific protective clothing and equipment.
+            if(name=="Imani" || name=="Vex" || name=="Yara")
+            {
+                Add(root,PrimitiveType.Sphere,"Helmschale",new Vector3(0,1.39f,.025f),new Vector3(.43f,.23f,.40f),trim);
+                Add(root,PrimitiveType.Cube,"Helmschirm",new Vector3(0,1.34f,-.19f),new Vector3(.36f,.045f,.16f),trim);
+            }
+            else
+            {
+                Add(root,PrimitiveType.Sphere,"Hals",new Vector3(0,1.015f,0),new Vector3(.17f,.20f,.17f),skin);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Add(root,PrimitiveType.Cube,"Taschenklappe",new Vector3(side*.19f,.60f,-.306f),new Vector3(.17f,.045f,.025f),clothing*.85f);
+                Add(root,PrimitiveType.Cube,"Taschenverschluss",new Vector3(side*.19f,.56f,-.308f),new Vector3(.035f,.055f,.025f),boots);
+            }
             var left=Arm(root,-1,clothing,skin);
             var right=Arm(root,1,clothing,skin);
             root.gameObject.AddComponent<StoryActorPerformance>().Initialize(mouth,left,right);
@@ -106,6 +121,8 @@ namespace Aetherfall.Campaign
             Add(pivot,PrimitiveType.Capsule,"Ärmel",new Vector3(0,-.24f,0),new Vector3(.19f,.26f,.19f),clothing);
             Add(pivot,PrimitiveType.Cylinder,"Ärmelbund",new Vector3(0,-.45f,0),new Vector3(.19f,.035f,.19f),clothing*.65f);
             Add(pivot,PrimitiveType.Sphere,"Hand",new Vector3(0,-.52f,0),new Vector3(.14f,.18f,.13f),skin);
+            Add(pivot,PrimitiveType.Sphere,"Schulterpolster",new Vector3(0,-.045f,0),new Vector3(.24f,.20f,.23f),clothing*.85f);
+            Add(pivot,PrimitiveType.Sphere,"Daumen",new Vector3(-side*.065f,-.50f,-.025f),new Vector3(.055f,.09f,.055f),skin);
             return pivot;
         }
 
