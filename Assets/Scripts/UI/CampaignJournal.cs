@@ -93,8 +93,12 @@ namespace Aetherfall.UI
             const float width = 392f;
             bool available = campaign.IsAvailable(mission);
             bool complete = campaign.IsComplete(mission);
-            GUI.Label(new Rect(x, y, width, 25), mission.Title, InterfaceSurface.Text(16));
-            int steps = campaign.CompletedSteps(mission);
+            GUI.Label(new Rect(x,y,width,25),mission.Title,InterfaceSurface.Text(16));
+            int steps=campaign.CompletedSteps(mission);
+            float progress=mission.Objectives.Count>0?Mathf.Clamp01((float)steps/mission.Objectives.Count):0f;
+            InterfaceSurface.Fill(new Rect(x,y+25,width,4),new Color(.2f,.3f,.35f));
+            InterfaceSurface.Fill(new Rect(x,y+25,width*progress,4),complete?new Color(.45f,.9f,.62f):InterfaceSurface.Accent);
+            GUI.Label(new Rect(x,y+31,width,22),$"Ziele {steps}/{mission.Objectives.Count} · "+(complete?"Abgeschlossen":available?"Verfügbar":"Gesperrt"),InterfaceSurface.Text(14));
             string body = mission.Briefing;
             if (!available && !complete)
             {
@@ -125,8 +129,8 @@ namespace Aetherfall.UI
 
             var style = InterfaceSurface.Text();
             float contentHeight = style.CalcHeight(new GUIContent(body), width - 25f);
-            detailScroll = GUI.BeginScrollView(new Rect(x, y + 29, width, 184), detailScroll,
-                new Rect(0, 0, width - 23f, Mathf.Max(181, contentHeight)));
+            detailScroll = GUI.BeginScrollView(new Rect(x, y + 55, width, 158), detailScroll,
+                new Rect(0, 0, width - 23f, Mathf.Max(155, contentHeight)));
             GUI.Label(new Rect(0, 0, width - 25f, contentHeight), body, style);
             GUI.EndScrollView();
 
