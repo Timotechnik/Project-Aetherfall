@@ -34,6 +34,13 @@ namespace Aetherfall.World
 
         private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); }
 
+        private void Triangle(int a, int b, int c)
+        {
+            indices.Add(a);
+            indices.Add(b);
+            indices.Add(c);
+        }
+
         internal void Leaf(Vector3 basePoint, Vector3 axis, Vector3 halfWidth, Color color)
         {
             int k = vertices.Count;
@@ -43,7 +50,11 @@ namespace Aetherfall.World
             Vertex(mid + Vector3.up * halfWidth.magnitude * .28f, color * 1.12f);
             Vertex(mid - halfWidth, color * .91f);
             Vertex(basePoint + axis, color);
-            indices.AddRange(new[] { k,k+1,k+2, k,k+2,k+3, k+1,k+4,k+2, k+2,k+4,k+3 });
+            // The broad face follows the light when the blade points outward.
+            Triangle(k,k+2,k+1);
+            Triangle(k,k+3,k+2);
+            Triangle(k+1,k+2,k+4);
+            Triangle(k+2,k+3,k+4);
         }
 
         private void Stem(Vector3 a, Vector3 b, float bottom, float top, int sides, Color color)
@@ -60,7 +71,8 @@ namespace Aetherfall.World
                 Vertex(a+radial*bottom, bark);
                 Vertex(b+radial*top, bark);
                 int j = k+i*2, next = k+((i+1)%sides)*2;
-                indices.AddRange(new[] { j,next,j+1, next,next+1,j+1 });
+                Triangle(j,next,j+1);
+                Triangle(next,next+1,j+1);
             }
         }
 
@@ -131,7 +143,10 @@ namespace Aetherfall.World
                     Stem(prev,joint,.009f*scale,.006f*scale,3,green);
                     float length = (.045f+.14f*Mathf.Sin(t*Mathf.PI))*scale;
                     for (int sign=-1;sign<=1;sign+=2)
-                        Leaf(joint,(sign*side+outward*.52f)*length,outward*length*.19f,green*(.84f+t*.3f));
+                    {
+                        Vector3 ray = sign*side+outward*.52f;
+                        Leaf(joint,ray*length,Vector3.Cross(Vector3.up,ray).normalized*length*.19f,green*(.84f+t*.3f));
+                    }
                     prev = joint;
                 }
             }
