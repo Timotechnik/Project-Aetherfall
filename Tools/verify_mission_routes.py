@@ -27,9 +27,16 @@ def check_platforms(source):
                 length = dist(start, end)
                 step = (1.65 if deck is lift else 7) / fps
                 travelled = 0
-                for _ in range(12 * fps):
+                for frame in range(12 * fps):
+                    previous = travelled
                     travelled = min(length, travelled + step)
+                    require(previous <= travelled <= length, 'Plattform überschreitet Fahrweg')
+                    require(travelled - previous <= step + 1e-8, 'Plattform überschreitet Schrittweite')
+                    if travelled == length:
+                        break
                 require(travelled == length, 'Plattformziel im Modell nicht erreicht')
+                require(abs((frame + 1) / fps - length / (step * fps)) <= 1 / fps + 1e-8,
+                        'Plattformfahrzeit außerhalb der Zeitschritt-Toleranz')
     return clearance
 
 
