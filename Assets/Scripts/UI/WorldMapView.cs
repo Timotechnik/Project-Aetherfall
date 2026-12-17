@@ -269,7 +269,7 @@ namespace Aetherfall.UI
         private void CaptureOverhead()
         {
             int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
-            if(overhead&&capturedScene==scene)return;
+            if(overhead&&overhead.IsCreated()&&capturedScene==scene)return;
             ReleaseOverhead();
             var cameraObject=new GameObject("Atlas overhead capture");
             cameraObject.hideFlags=HideFlags.HideAndDontSave;
@@ -401,8 +401,8 @@ namespace Aetherfall.UI
                 (minZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ),
                 (maxX-WorldAtlas.MinX)/(WorldAtlas.MaxX-WorldAtlas.MinX),
                 (maxZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ));
-            if(Event.current.type==EventType.Repaint&&!overhead)CaptureOverhead();
-            if(overhead)GUI.DrawTextureWithTexCoords(imageRect,overhead,uv);
+            if(Event.current.type==EventType.Repaint&&(!overhead||!overhead.IsCreated()))CaptureOverhead();
+            if(overhead&&overhead.IsCreated())GUI.DrawTextureWithTexCoords(imageRect,overhead,uv);
             else if(atlas.MapTexture)GUI.DrawTextureWithTexCoords(imageRect,atlas.MapTexture,uv);
             // World-coordinate grid stays aligned when switching regional views.
             for(float gx=Mathf.Ceil(minX/200f)*200f;gx<maxX;gx+=200f)
@@ -423,7 +423,7 @@ namespace Aetherfall.UI
             {
                 if(!visible.Contains(route.A)||!visible.Contains(route.B))continue;
                 Vector2 start=Point(route.A.Site.Position),end=Point(route.B.Site.Position);
-                if(!ClipSegment(map,ref start,ref end))continue;
+                if(!ClipSegment(imageRect,ref start,ref end))continue;
                 bool inter=route.A.Site.Chapter!=route.B.Site.Chapter;
                 Line(start,end,inter?new Color(.82f,.72f,.43f):new Color(.65f,.7f,.7f),inter?1.8f:1.1f);
             }
