@@ -86,7 +86,8 @@ namespace Aetherfall.World
             RenderSettings.fog=true;
             CreateWeatherParticles();
             previousSky=RenderSettings.skybox;
-            var skyShader=Shader.Find("Skybox/Procedural");
+            var skyShader=WorldRenderRange.LegacyMode?null:Resources.Load<Shader>("RegionalSky");
+            if(!skyShader||!skyShader.isSupported)skyShader=Shader.Find("Skybox/Procedural");
             if(skyShader)
             {
                 regionalSky=new Material(skyShader){name="Regional procedural sky"};
@@ -207,6 +208,14 @@ namespace Aetherfall.World
                 regionalSky.SetColor(SkyTint,Color.Lerp(new Color(.12f,.17f,.29f),Color.Lerp(weather.Sun,new Color(.48f,.51f,.56f),storm*.65f),daylight));
                 regionalSky.SetColor(GroundTint,RenderSettings.fogColor);
                 regionalSky.SetFloat(Exposure,Mathf.Lerp(.25f,1.15f,daylight)*(1f-storm*.25f));
+                if(regionalSky.HasProperty("_CloudCover"))
+                {
+                    regionalSky.SetFloat("_CloudCover",Mathf.Lerp(.18f,.92f,storm));
+                    regionalSky.SetVector("_CloudOffset",new Vector4(elapsed*.002f,elapsed*.0007f,0,0));
+                    float elevation=Mathf.Lerp(8f,68f,Mathf.Clamp01(Mathf.Sin((hour-6f)*Mathf.PI/12f)));
+                    var direction=-(Quaternion.Euler(elevation,Mathf.Repeat(hour/24f*360f+35f,360f),0)*Vector3.forward);
+                    regionalSky.SetVector("_SunDirection",new Vector4(direction.x,direction.y,direction.z,0));
+                }
                 if(!WorldRenderRange.LegacyMode&&Time.unscaledTime>=nextReflectionUpdate)
                 {
                     nextReflectionUpdate=Time.unscaledTime+30f;
