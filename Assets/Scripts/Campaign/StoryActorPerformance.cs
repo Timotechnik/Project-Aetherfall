@@ -22,7 +22,8 @@ namespace Aetherfall.Campaign
         private Quaternion[] faceRotations;
         private Vector3[] faceScales;
         private static readonly Vector3 HeadCenter=new Vector3(0,1.20f,0);
-        private Transform legA,legB,soleA,soleB;
+        private Transform legA,legB,soleA,soleB,capA,capB;
+        private Vector3 capRestA,capRestB;
         private Vector3 legRestA,legRestB,soleRestA,soleRestB;
         internal void Initialize(Transform lip,Transform a,Transform b)
         {
@@ -32,6 +33,8 @@ namespace Aetherfall.Campaign
             bootA=transform.Find("Linker Stiefel");bootB=transform.Find("Rechter Stiefel");
             legA=transform.Find("Linkes Hosenbein");legB=transform.Find("Rechtes Hosenbein");
             soleA=transform.Find("Linke Stiefelsohle");soleB=transform.Find("Rechte Stiefelsohle");
+            capA=transform.Find("Linke Stiefelkappe");capB=transform.Find("Rechte Stiefelkappe");
+            if(capA)capRestA=capA.localPosition;if(capB)capRestB=capB.localPosition;
             if(legA)legRestA=legA.localPosition;if(legB)legRestB=legB.localPosition;
             if(soleA)soleRestA=soleA.localPosition;if(soleB)soleRestB=soleB.localPosition;
             if(bootA)bootPositionA=bootA.localPosition;
@@ -41,7 +44,7 @@ namespace Aetherfall.Campaign
             if(eyeB)eyeScaleB=eyeB.localScale;
             var parts=new System.Collections.Generic.List<Transform>();
             foreach(Transform child in transform)
-                if(child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Augenbraue"||child.name.EndsWith(" Iris")||child.name.EndsWith(" Pupille")||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
+                if(child.name=="Kiefer"||child.name=="Wange"||child.name=="Hinterhaar"||child.name=="Seitenscheitel"||child.name=="Kurzer Haaransatz"||child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Augenbraue"||child.name.EndsWith(" Iris")||child.name.EndsWith(" Pupille")||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
             faceParts=parts.ToArray();facePositions=new Vector3[faceParts.Length];faceRotations=new Quaternion[faceParts.Length];faceScales=new Vector3[faceParts.Length];
             for(int i=0;i<faceParts.Length;i++){facePositions[i]=faceParts[i].localPosition;faceRotations[i]=faceParts[i].localRotation;faceScales[i]=faceParts[i].localScale;}
         }
@@ -76,6 +79,8 @@ namespace Aetherfall.Campaign
             if(bootB)bootB.localPosition=bootPositionB+stepB;
             if(soleA)soleA.localPosition=soleRestA+stepA;
             if(soleB)soleB.localPosition=soleRestB+stepB;
+            if(capA)capA.localPosition=capRestA+stepA;
+            if(capB)capB.localPosition=capRestB+stepB;
             if(legA){legA.localPosition=legRestA+stepA*.45f;legA.localRotation=Quaternion.Euler(stride*12f,0,0);}
             if(legB){legB.localPosition=legRestB+stepB*.45f;legB.localRotation=Quaternion.Euler(-stride*12f,0,0);}
             // Rotate the complete face around a common pivot without changing hierarchy or dialogue anchors.
@@ -111,6 +116,7 @@ namespace Aetherfall.Campaign
             if(eyeA)eyeA.localScale=eyeScaleA;if(eyeB)eyeB.localScale=eyeScaleB;
             if(bootA)bootA.localPosition=bootPositionA;if(bootB)bootB.localPosition=bootPositionB;
             if(soleA)soleA.localPosition=soleRestA;if(soleB)soleB.localPosition=soleRestB;
+            if(capA)capA.localPosition=capRestA;if(capB)capB.localPosition=capRestB;
             if(legA){legA.localPosition=legRestA;legA.localRotation=Quaternion.identity;}
             if(legB){legB.localPosition=legRestB;legB.localRotation=Quaternion.identity;}
             if(mouth)mouth.localScale=new Vector3(.095f,.014f,.019f);
