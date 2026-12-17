@@ -426,6 +426,16 @@ namespace Aetherfall.Campaign
                 normals[d] += second;
             }
             for (int i = 0; i < normals.Length; i++) normals[i].Normalize();
+            // Cartographic hillshade uses the actual terrain normals, not invented elevation.
+            Vector3 mapLight=new Vector3(-.65f,.8f,.55f).normalized;
+            for(int i=0;i<mapPixels.Length;i++)
+            {
+                float shade=Mathf.Lerp(.62f,1.22f,Mathf.Clamp01(Vector3.Dot(normals[i],mapLight)*.5f+.5f));
+                Color baseColor=mapPixels[i];
+                Color ink=Color.Lerp(baseColor,new Color(.10f,.19f,.22f),.18f);
+                mapPixels[i]=new Color(Mathf.Clamp01(ink.r*shade),Mathf.Clamp01(ink.g*shade),Mathf.Clamp01(ink.b*shade),1f);
+            }
+
 
             var assets = new ReliefAssets();
             assets.Map = new Texture2D(width, rows + 1, TextureFormat.RGBA32, false)
