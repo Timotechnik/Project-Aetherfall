@@ -183,6 +183,16 @@ namespace Aetherfall.Campaign
                 item.transform.SetParent(parent,true);
                 item.GetComponent<Collider>().enabled = false;
             }
+            // Regional facade details share the existing rear service strip.
+            for (int i = 0; i < 5; i++)
+            {
+                float x = -12f + i * 6f;
+                Color accent = Color.Lerp(dark, tint, .25f + .1f * (i % 3));
+                Detail("Wartungsblende", x, .85f, rear + .12f, 1.8f, .32f, .09f, accent);
+                for (int side = -1; side <= 1; side += 2)
+                    Detail("Befestigung", x + side * .72f, .85f, rear + .18f,
+                        .08f, .08f, .045f, dark);
+            }
             // Keep the central mission apron and road access free.
             for (int side = -1; side <= 1; side += 2)
             {
