@@ -22,7 +22,8 @@ Shader "Aetherfall/GroundSurface"
         };
         void surf(Input IN, inout SurfaceOutput o)
         {
-            half4 weights = IN.color;
+            half4 weights = saturate(IN.color);
+            weights /= max(dot(weights, half4(1,1,1,1)), .001h);
             float2 uv = IN.uv2_DetailTex;
             half4 detail = tex2D(_DetailTex, uv);
             half3 soil = half3(.34,.235,.155);
@@ -30,7 +31,13 @@ Shader "Aetherfall/GroundSurface"
             half3 grass = half3(.28,.39,.19);
             half3 rock = half3(.43,.42,.40);
             half4 tone = weights * (.45h + detail * 1.15h);
-            half3 surface = soil*tone.r + sand*tone.g + grass*tone.b + rock*tone.a;
+            // Low-frequency variation breaks up repeating detail without extra samplers.
+            half4 macro = tex2D(_DetailTex, uv * .137 + float2(.31,.67));
+            half ripple = .94h + .06h * sin(uv.y * 19.0 + macro.g * 6.0);
+            half3 surface = soil*tone.r*(.88h+.24h*macro.r)
+                + sand*tone.g*ripple
+                + grass*tone.b*(.78h+.44h*macro.b)
+                + rock*tone.a*(.87h+.26h*macro.a);
             o.Albedo = surface * (.70h + tex2D(_MainTex, IN.uv_MainTex).rgb);
             #ifdef GROUND_BUMP
             half h = dot(detail, weights);
