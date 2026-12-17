@@ -47,16 +47,17 @@ def check_clearance(routes):
 
 
 def check_tiles():
-    cells = Counter(
+    for columns, rows, size in ((160,120,40),(320,240,80)):
+        cells = Counter(
         (tile_x + x, tile_z + z)
-        for tile_z in range(0, 120, 40)
-        for tile_x in range(0, 160, 40)
-        for z in range(40)
-        for x in range(40)
-    )
-    assert len(cells) == 160 * 120 and max(cells.values()) == 1
-    assert min(cells) == (0, 0) and max(cells) == (159, 119)
-    return 12, 2 * len(cells)
+        for tile_z in range(0, rows, size)
+        for tile_x in range(0, columns, size)
+        for z in range(size)
+        for x in range(size)
+        )
+        assert len(cells) == columns * rows and max(cells.values()) == 1
+        assert min(cells) == (0, 0) and max(cells) == (columns-1, rows-1)
+    return 12, 2 * 160 * 120, 2 * 320 * 240
 
 
 def check_zone_cache(sites):
@@ -78,8 +79,8 @@ def check_zone_cache(sites):
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
-    tiles, triangles = check_tiles()
+    tiles, triangles, normal_triangles = check_tiles()
     check_zone_cache(registered_sites)
-    print(f"Geländeraster: {tiles} Kacheln, {triangles} Dreiecke, lückenlose Zellabdeckung.")
+    print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
