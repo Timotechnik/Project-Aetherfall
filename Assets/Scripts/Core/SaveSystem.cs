@@ -45,6 +45,7 @@ namespace Aetherfall.Core
         public int saveFormatVersion = 1;
         public List<Vector3> mapTrail=new List<Vector3>();
         public int mapEntrance=-1;
+        public List<Vector3> mapKnownExits=new List<Vector3>();
         public List<Vector3> exploredMapCells=new List<Vector3>();
         public int supplyTokens;
         public List<WorldLifeEventProgress> worldLifeEvents=new List<WorldLifeEventProgress>();
@@ -124,6 +125,10 @@ namespace Aetherfall.Core
                 if(!json.Contains("\"playerPosition\"")||!json.Contains("\"playerHealth\"")||!json.Contains("\"missionProgress\""))return null;
                 var data = JsonUtility.FromJson<SaveData>(json);
                 if (data == null || data.saveFormatVersion>1) return null;
+                data.mapKnownExits ??= new List<Vector3>();
+                data.mapKnownExits.RemoveAll(v=>float.IsNaN(v.x)||float.IsNaN(v.y)||float.IsNaN(v.z)||Mathf.Abs(v.x)>2000f||Mathf.Abs(v.z)>2000f||Mathf.Abs(v.y)>500f);
+                data.mapKnownExits=new List<Vector3>(new HashSet<Vector3>(data.mapKnownExits));
+                if(data.mapKnownExits.Count>128)data.mapKnownExits.RemoveRange(0,data.mapKnownExits.Count-128);
                 data.exploredMapCells ??= new List<Vector3>();
                 data.exploredMapCells.RemoveAll(v=>float.IsNaN(v.x)||float.IsNaN(v.y)||float.IsNaN(v.z)||Mathf.Abs(v.x)>2000f||Mathf.Abs(v.z)>2000f||Mathf.Abs(v.y)>500f);
                 if(data.exploredMapCells.Count>16384)data.exploredMapCells.RemoveRange(0,data.exploredMapCells.Count-16384);
