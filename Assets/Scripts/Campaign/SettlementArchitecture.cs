@@ -243,6 +243,17 @@ namespace Aetherfall.Campaign
                 for(int slat=0;slat<4;slat++)
                     Trim("Lüftungslamelle",side*4.57f,2.9f+slat*.1f,2.9f,.06f,.035f,1.35f,roof);
             }
+            // Regional wall finishes, utility access and room identity without blocking navigation.
+            for(int side=-1;side<=1;side+=2)
+            {
+                Trim("Innenwandverkleidung",side*4.68f,1.28f,1.6f,.08f,.65f,5.1f,Color.Lerp(wall,roof,.35f));
+                Trim("Wartungsklappe",side*4.58f,1.35f,2.4f,.08f,.48f,.65f,Steel);
+                Trim("Klappengriff",side*4.51f,1.35f,2.4f,.06f,.06f,.24f,roof);
+                Trim("Deckenleuchtenfassung",side*2.8f,3.83f,-1.8f,1.95f,.08f,.42f,Steel);
+                Trim("Deckenleuchtenfassung hinten",side*2.8f,3.83f,2.1f,1.95f,.08f,.42f,Steel);
+            }
+            Trim("Eingangsschwelle",0,.722f,-4.8f,3.25f,.015f,.45f,roof);
+            Trim("Rückwandabschluss",0,1.05f,4.68f,9.3f,.14f,.10f,roof);
             // One shadowless interior light per existing room, enabled only nearby.
             var lamp=new GameObject(name+" Innenbeleuchtung");
             lamp.transform.SetParent(root,false);
@@ -292,8 +303,13 @@ namespace Aetherfall.Campaign
             }
         }
 
-        private void Table(string title, float x, float z, Color color) =>
+        private void Table(string title, float x, float z, Color color)
+        {
             Box(title, x, 1.18f, z, 2.7f, 0.88f, 1.1f, color);
+            Box(title+" Arbeitsplatte",x,1.65f,z,2.76f,.06f,1.16f,color*.85f).GetComponent<Collider>().enabled=false;
+            Box(title+" Dokumentenauflage",x-.55f,1.69f,z,.65f,.025f,.46f,Pale).GetComponent<Collider>().enabled=false;
+            Box(title+" Bedienleiste",x+.75f,1.70f,z+.22f,.55f,.06f,.16f,Steel).GetComponent<Collider>().enabled=false;
+        }
 
         private void ShowAfter(GameObject item, string mission) =>
             changes.Add(campaign => item.SetActive(campaign.IsMissionComplete(mission)));
