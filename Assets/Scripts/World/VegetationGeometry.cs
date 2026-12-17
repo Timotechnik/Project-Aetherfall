@@ -11,6 +11,20 @@ namespace Aetherfall.World
         private readonly List<Vector2> uv = new List<Vector2>();
         private readonly List<Vector2> surfaceMask = new List<Vector2>();
         private static readonly Dictionary<int, Mesh> models = new Dictionary<int, Mesh>();
+        private static readonly Color[] RegionalBark =
+        {
+            new Color(.36f,.28f,.20f), new Color(.31f,.27f,.25f), new Color(.35f,.25f,.18f),
+            new Color(.28f,.30f,.32f), new Color(.31f,.22f,.15f)
+        };
+        private static readonly Color[] RegionalFoliage =
+        {
+            new Color(.41f,.49f,.24f), new Color(.34f,.43f,.39f), new Color(.43f,.40f,.23f),
+            new Color(.35f,.40f,.36f), new Color(.26f,.43f,.16f)
+        };
+        private static readonly float[] RegionalLean = { .30f, .07f, .12f, .035f, .09f };
+        private static readonly float[] RegionalSpread = { 1.18f, .82f, .86f, .66f, 1.02f };
+        private static readonly float[] RegionalStature = { 0f, .10f, -.04f, .18f, .04f };
+        private static readonly int[] RegionalBranches = { 7, 6, 6, 5, 7 };
         private static Material material;
         internal static Material Material
         {
@@ -98,31 +112,32 @@ namespace Aetherfall.World
 
         private static Vector3 Direction(float angle) => new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
 
-        internal static void Tree(Transform parent, RaycastHit ground, float size, int variant, bool coastal)
+        internal static void Tree(Transform parent, RaycastHit ground, float size, int variant, int region)
         {
-            int key = variant + (coastal ? 8 : 0);
+            region = Mathf.Clamp(region, 0, RegionalBark.Length - 1);
+            int key = region * 8 + variant;
             if (!models.TryGetValue(key, out Mesh mesh))
             {
                 var g = new VegetationGeometry();
-                Color wood = coastal ? new Color(.36f,.28f,.20f) : new Color(.29f,.21f,.14f);
-                Color green = coastal ? new Color(.41f,.49f,.24f) : new Color(.26f,.43f,.16f);
-                Vector3 lean = Direction(variant) * (coastal ? .30f : .11f);
-                float stature = .88f + (variant%4)*.085f;
+                Color wood = RegionalBark[region];
+                Color green = RegionalFoliage[region];
+                Vector3 lean = Direction(variant) * RegionalLean[region];
+                float stature = .88f + RegionalStature[region] + (variant%4)*.085f;
                 Vector3 crown = Vector3.up*(2.45f*stature) + lean;
                 Vector3 fork = Vector3.up*(1.05f*stature) + lean*.16f;
                 Vector3 lower = Vector3.up*.48f + lean*.06f;
                 g.Stem(Vector3.down*.14f, lower, .23f,.15f,9,wood);
                 g.Stem(lower, fork, .15f,.11f,9,wood);
                 g.Stem(fork,crown,.12f,.023f,8,wood);
-                for (int i=0; i<7; i++)
+                for (int i=0; i<RegionalBranches[region]; i++)
                 {
                     Vector3 dir = Direction(i*2.39996f + variant*.57f);
                     Vector3 knee = dir*.23f + Vector3.up*.085f;
                     g.Stem(Vector3.up*.18f,knee,.12f,.07f,6,wood);
                     g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,5,wood);
-                    float level = i/7f;
+                    float level = i/(float)RegionalBranches[region];
                     Vector3 basePoint = Vector3.Lerp(fork,crown,level);
-                    float spread = coastal ? 1.18f : .91f + (variant%3)*.10f;
+                    float spread = RegionalSpread[region] + (variant%3)*.08f;
                     Vector3 elbow = basePoint + dir*((.31f-.14f*level)*spread) + Vector3.up*.18f;
                     g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,6,wood);
                     for (int j=0; j<3; j++)

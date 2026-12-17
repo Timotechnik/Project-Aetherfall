@@ -342,7 +342,7 @@ namespace Aetherfall.Campaign
                     }
                     if(tree)
                     {
-                        VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region == 0);
+                        VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region);
                     }
                     else if(region==1)
                     {

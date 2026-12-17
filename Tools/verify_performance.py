@@ -140,6 +140,17 @@ def check_weather_driven_foliage():
     assert 'dot(world.xz,direction)' in foliage and 'foliage*gust' in foliage
 
 
+def check_regional_tree_variants():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    trees = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
+    assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
+    assert 'int key = region * 8 + variant;' in trees
+    assert 'RegionalBark[region]' in trees and 'RegionalFoliage[region]' in trees
+    assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
+    assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
+
+
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
@@ -148,7 +159,9 @@ if __name__ == "__main__":
     check_zone_cache(registered_sites)
     check_rock_topology()
     check_weather_driven_foliage()
+    check_regional_tree_variants()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
+    print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
