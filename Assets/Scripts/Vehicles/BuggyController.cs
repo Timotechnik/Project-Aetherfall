@@ -39,6 +39,18 @@ namespace Aetherfall.Vehicles
         private Vector3 seatOffset = new Vector3(0f, 0.75f, 0.25f);
 
         internal bool HasDriver(PlayerController player) => driver==player;
+        internal void ParkForBoundaryReturn(Vector3 position)
+        {
+            var occupant=driver;
+            driver=null;
+            ReturnToWorld(position);
+            if(occupant)
+            {
+                occupant.IsInVehicle=false;
+                occupant.Controller.enabled=true;
+            }
+        }
+
         internal void ReturnToWorld(Vector3 position)
         {
             body.velocity=Vector3.zero;
