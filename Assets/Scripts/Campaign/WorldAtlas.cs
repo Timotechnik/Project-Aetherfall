@@ -203,8 +203,8 @@ namespace Aetherfall.Campaign
                     if(j<rings&&i<sides)
                     {
                         int a=j*(sides+1)+i,b=a+1,c=a+sides+1,d=c+1;
-                        indices.Add(a);indices.Add(b);indices.Add(c);
-                        indices.Add(b);indices.Add(d);indices.Add(c);
+                        indices.Add(a);indices.Add(c);indices.Add(b);
+                        indices.Add(b);indices.Add(c);indices.Add(d);
                     }
                 }
             }
@@ -371,6 +371,7 @@ namespace Aetherfall.Campaign
             float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
             // Blend elevation amplitudes across regional boundaries without moving mission sites.
             float weightedHeight=0f,totalWeight=0f;
+            Color weightedColor=Color.black;
             foreach(var place in Places)
             {
                 float dx=x-place.Site.Position.x,dz=z-place.Site.Position.z;
@@ -379,10 +380,14 @@ namespace Aetherfall.Campaign
                 float delta=Mathf.Sqrt(squared)-distance;
                 float weight=1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(delta/120f));
                 weightedHeight+=ReliefHeights[place.Site.Chapter-1]*weight;
+                weightedColor+=Palette[place.Site.Chapter-1]*weight;
                 totalWeight+=weight;
             }
             float amplitude=totalWeight>0f?weightedHeight/totalWeight:ReliefHeights[c];
+            if(totalWeight>0f)color=Color.Lerp(new Color(.22f,.25f,.26f),weightedColor/totalWeight,.36f);
             float detail=Mathf.PerlinNoise((x+830f)*.061f,(z+910f)*.061f);
+            float crest=1f-Mathf.Abs(ridge*2f-1f);
+            ridge=Mathf.Lerp(ridge,crest,Mathf.Clamp01((amplitude-7f)/18f)*.55f);
             return Mathf.SmoothStep(0f,1f,clearance)*amplitude*(.08f+.42f*broad+.30f*n+.15f*ridge+.05f*detail);
         }
         private sealed class ReliefTile
