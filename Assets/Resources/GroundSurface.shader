@@ -23,7 +23,8 @@ Shader "Aetherfall/GroundSurface"
         void surf(Input IN, inout SurfaceOutput o)
         {
             half4 weights = saturate(IN.color);
-            weights /= max(dot(weights, half4(1,1,1,1)), .001h);
+            half total=dot(weights,half4(1,1,1,1));
+            weights=total>.001h?weights/total:half4(1,0,0,0);
             float2 uv = IN.uv2_DetailTex;
             half4 detail = tex2D(_DetailTex, uv);
             half3 soil = half3(.34,.235,.155);
@@ -34,6 +35,9 @@ Shader "Aetherfall/GroundSurface"
             // Low-frequency variation breaks up repeating detail without extra samplers.
             half4 macro = tex2D(_DetailTex, uv * .137 + float2(.31,.67));
             half ripple = .94h + .06h * sin(uv.y * 19.0 + macro.g * 6.0);
+            half dry=smoothstep(.35h,.72h,macro.r);
+            grass=lerp(grass,half3(.39,.40,.22),dry*.35h);
+            soil=lerp(soil,half3(.26,.19,.13),smoothstep(.45h,.8h,macro.a)*.28h);
             half3 surface = soil*tone.r*(.88h+.24h*macro.r)
                 + sand*tone.g*ripple
                 + grass*tone.b*(.78h+.44h*macro.b)
@@ -43,7 +47,8 @@ Shader "Aetherfall/GroundSurface"
             half h = dot(detail, weights);
             half dx = dot(tex2D(_DetailTex, uv + float2(_DetailTex_TexelSize.x,0)), weights) - h;
             half dy = dot(tex2D(_DetailTex, uv + float2(0,_DetailTex_TexelSize.y)), weights) - h;
-            o.Normal = normalize(half3(-dx*1.6h,-dy*1.6h,1));
+            half relief=dot(weights,half4(1.3, .65, .9, 2.2));
+            o.Normal = normalize(half3(-dx*relief,-dy*relief,1));
             #endif
             o.Alpha = 1;
         }
