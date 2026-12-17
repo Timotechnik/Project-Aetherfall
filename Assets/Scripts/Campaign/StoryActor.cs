@@ -63,6 +63,22 @@ namespace Aetherfall.Campaign
                 Add(root,PrimitiveType.Cube,side<0?"Linke Stiefelsohle":"Rechte Stiefelsohle",new Vector3(side*.19f,-.70f,-.025f),new Vector3(.20f,.065f,.27f),boots*.75f);
                 Add(root,PrimitiveType.Cube,"Gürteltasche",new Vector3(side*.29f,.17f,.035f),new Vector3(.13f,.19f,.22f),trim);
             }
+            // Individual jaw, cheek and hair silhouettes remain deterministic across saves.
+            float jaw=.25f+(identity%7)*.009f;
+            Add(root,PrimitiveType.Sphere,"Kiefer",new Vector3(0,1.105f,-.015f),new Vector3(jaw,.19f,.29f),skin);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Add(root,PrimitiveType.Sphere,"Wange",new Vector3(side*.105f,1.18f,-.108f),new Vector3(.105f,.105f,.10f),skin);
+                Add(root,PrimitiveType.Cube,"Jackennaht",new Vector3(side*.31f,.42f,-.12f),new Vector3(.025f,.43f,.035f),trim);
+                Add(root,PrimitiveType.Cube,"Stiefelkappe",new Vector3(side*.19f,-.62f,-.10f),new Vector3(.18f,.12f,.18f),boots);
+            }
+            if(name!="Imani"&&name!="Vex"&&name!="Yara")
+            {
+                int style=(int)(identity%3);
+                if(style==0) Add(root,PrimitiveType.Sphere,"Hinterhaar",new Vector3(0,1.23f,.13f),new Vector3(.32f,.29f,.14f),hair);
+                else if(style==1) Add(root,PrimitiveType.Sphere,"Seitenscheitel",new Vector3(.075f,1.37f,-.035f),new Vector3(.22f,.13f,.29f),hair);
+                else Add(root,PrimitiveType.Sphere,"Kurzer Haaransatz",new Vector3(0,1.36f,-.09f),new Vector3(.30f,.09f,.18f),hair);
+            }
             Add(root,PrimitiveType.Cylinder,"Kragen",new Vector3(0,.99f,0),new Vector3(.32f,.065f,.31f),trim);
             Add(root,PrimitiveType.Cube,"Gurtschnalle",new Vector3(0,.2f,-.266f),new Vector3(.11f,.085f,.035f),new Color(.52f,.49f,.39f));
             // Individual equipment silhouettes without changing collision or dialogue anchors.
