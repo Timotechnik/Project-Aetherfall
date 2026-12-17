@@ -198,6 +198,19 @@ namespace Aetherfall.Campaign
                 for(int slat=0;slat<4;slat++)
                     Trim("Lüftungslamelle",side*4.57f,2.9f+slat*.1f,2.9f,.06f,.035f,1.35f,roof);
             }
+            // Room identity and low-cost baked-looking fixtures; no new collision.
+            var sign=new GameObject(name+" Beschriftung");
+            sign.transform.SetParent(root,false);
+            sign.transform.position=center+new Vector3(x,3.55f,z-5.39f);
+            sign.transform.rotation=Quaternion.identity;
+            var lettering=sign.AddComponent<TextMesh>();
+            lettering.text=name;lettering.anchor=TextAnchor.MiddleCenter;lettering.alignment=TextAlignment.Center;
+            lettering.characterSize=.095f;lettering.fontSize=48;lettering.color=Pale;
+            for(int i=-2;i<=2;i++)
+            {
+                Trim("Bodenfuge",i*1.8f,.721f,0,.025f,.012f,9.3f,roof*.65f);
+                Trim("Deckenstrebe",i*1.8f,3.79f,0,.14f,.12f,9.2f,Steel);
+            }
             if (opensAfter != null)
             {
                 var door = Box(name + " Sperrtür", x, 1.99f, z - 4.9f, 3.58f, 2.78f, 0.32f, Brass);
