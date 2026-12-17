@@ -580,7 +580,16 @@ namespace Aetherfall.Campaign
                 normals[c] += first + second;
                 normals[d] += second;
             }
-            for (int i = 0; i < normals.Length; i++) normals[i].Normalize();
+            for (int i = 0; i < normals.Length; i++)
+            {
+                normals[i].Normalize();
+                // Exposed slopes reveal underlying rock without changing collision geometry.
+                float slope=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.98f,.76f,normals[i].y));
+                float elevation=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,5f,vertices[i].y-.5f));
+                Color rock=Color.Lerp(colors[i],new Color(.34f,.32f,.30f),.65f);
+                colors[i]=Color.Lerp(colors[i],rock,slope*elevation);
+                colors[i].a=1f;
+            }
             // Cartographic hillshade uses the actual terrain normals, not invented elevation.
             Vector3 mapLight=new Vector3(-.65f,.8f,.55f).normalized;
             for(int i=0;i<mapPixels.Length;i++)
