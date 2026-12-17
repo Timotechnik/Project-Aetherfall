@@ -115,6 +115,17 @@ namespace Aetherfall.Campaign
                 road.transform.SetParent(sectorRoot,true);
                 Vector3 side=Vector3.Cross(Vector3.up,d.normalized);
                 float half=inter?4.5f:3f;
+                // Gravel shoulders soften the hard transition between roads and surrounding terrain.
+                for(int sign=-1;sign<=1;sign+=2)
+                {
+                    var shoulder=WorldGenerator.Primitive(PrimitiveType.Cube,"Schotterbankett",mid+side*(half+.65f)*sign-Vector3.up*.006f,
+                        new Vector3(1.3f,.018f,d.magnitude),Color.Lerp(Palette[route.A.Site.Chapter-1],new Color(.25f,.24f,.21f),.75f));
+                    shoulder.transform.rotation=road.transform.rotation;
+                    shoulder.GetComponent<Collider>().enabled=false;
+                    shoulder.transform.SetParent(sectorRoot,true);
+                    WorldVisuals.ApplySurface(shoulder.GetComponent<Renderer>(),WorldVisuals.Surface.Soil);
+                    shoulder.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
                 // Continuous edge strips share one material and stay within the cleared travel lane.
                 for(int sign=-1;sign<=1;sign+=2)
                 {
@@ -256,11 +267,11 @@ namespace Aetherfall.Campaign
                         for(int blade=0;blade<blades;blade++)
                         {
                             float angle=blade*2.399963f+i;
-                            float radius=.3f+blade*.12f;
+                            float radius=.3f+blade*.12f+(float)random.NextDouble()*.22f;
                             Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-                            float height=.25f+.45f*(float)random.NextDouble();
+                            float height=.18f+.52f*(float)random.NextDouble();
                             Part(PrimitiveType.Cube,"Grashalm",offset+Vector3.up*height*.5f,new Vector3(.055f,height,.12f),region==0?new Color(.39f,.43f,.24f):new Color(.23f,.39f,.19f),WorldVisuals.Surface.Soil);
-                            root.GetChild(root.childCount-1).rotation=Quaternion.Euler(18f,angle*Mathf.Rad2Deg,12f);
+                            root.GetChild(root.childCount-1).rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(8f+blade*3f,angle*Mathf.Rad2Deg,12f);
                         }
                         if(!WorldRenderRange.LegacyMode)
                         {
