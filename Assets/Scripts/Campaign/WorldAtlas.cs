@@ -181,51 +181,11 @@ namespace Aetherfall.Campaign
             Current.BuildWildLandscape(parent);
         }
         private static Mesh landscapeRock;
-        private static Mesh landscapeCrown;
-        private static Mesh landscapeGrass;
-        private static Mesh GrassMesh()
+        private static Mesh LandscapeRock()
         {
-            if(landscapeGrass)return landscapeGrass;
-            var vertices=new Vector3[12];
-            var uv=new Vector2[12];
-            var triangles=new List<int>();
-            for(int plane=0;plane<2;plane++)
-            {
-                Vector3 side=plane==0?Vector3.right:Vector3.forward;
-                Vector3 bend=plane==0?Vector3.forward:Vector3.right;
-                int k=plane*6;
-                for(int row=0;row<3;row++)
-                {
-                    float t=row*.5f;
-                    Vector3 center=Vector3.up*(t-.5f)+bend*t*t*.35f;
-                    float width=.5f*(1f-t*.96f);
-                    vertices[k+row*2]=center-side*width;
-                    vertices[k+row*2+1]=center+side*width;
-                    uv[k+row*2]=new Vector2(0,t);
-                    uv[k+row*2+1]=new Vector2(1,t);
-                }
-                for(int row=0;row<2;row++)
-                {
-                    int v=k+row*2;
-                    triangles.AddRange(new[]{v,v+1,v+2,v+1,v+3,v+2,v+2,v+1,v,v+2,v+3,v+1});
-                }
-            }
-            landscapeGrass=new Mesh{name="Gebogene Grasblätter"};
-            landscapeGrass.vertices=vertices;landscapeGrass.uv=uv;
-            landscapeGrass.SetTriangles(triangles,0);
-            var normals=new Vector3[12];
-            var tangents=new Vector4[12];
-            for(int i=0;i<12;i++){normals[i]=Vector3.up;tangents[i]=new Vector4(1,0,0,1);}
-            landscapeGrass.normals=normals;landscapeGrass.tangents=tangents;
-            landscapeGrass.RecalculateBounds();
-            return landscapeGrass;
-        }
-
-        private static Mesh LandscapeMesh(bool crown)
-        {
-            Mesh cached=crown?landscapeCrown:landscapeRock;
+            Mesh cached=landscapeRock;
             if(cached)return cached;
-            int sides=crown?12:9,rings=crown?7:5;
+            const int sides=9,rings=5;
             var vertices=new List<Vector3>();
             var uv=new List<Vector2>();
             var indices=new List<int>();
@@ -235,7 +195,7 @@ namespace Aetherfall.Campaign
                 for(int i=0;i<=sides;i++)
                 {
                     float u=(float)i/sides,angle=u*Mathf.PI*2f;
-                    float variation=1f+(Mathf.PerlinNoise(Mathf.Cos(angle)*2f+8f,Mathf.Sin(angle)*2f+v*5f+12f)-.5f)*(crown?.55f:.8f);
+                    float variation=1f+(Mathf.PerlinNoise(Mathf.Cos(angle)*2f+8f,Mathf.Sin(angle)*2f+v*5f+12f)-.5f)*.8f;
                     float radius=Mathf.Sin(latitude)*variation*.5f;
                     vertices.Add(new Vector3(Mathf.Cos(angle)*radius,Mathf.Cos(latitude)*.5f,Mathf.Sin(angle)*radius));
                     uv.Add(new Vector2(u,v));
@@ -247,7 +207,7 @@ namespace Aetherfall.Campaign
                     }
                 }
             }
-            cached=new Mesh{name=crown?"Unregelmäßige Baumkrone":"Verwitterter Landschaftsfels"};
+            cached=new Mesh{name="Verwitterter Landschaftsfels"};
             cached.SetVertices(vertices);cached.SetUVs(0,uv);cached.SetTriangles(indices,0);cached.RecalculateNormals();
             var normals=cached.normals;
             for(int j=0;j<=rings;j++)
@@ -270,7 +230,7 @@ namespace Aetherfall.Campaign
             }
             cached.tangents=tangents;
             cached.RecalculateBounds();
-            if(crown)landscapeCrown=cached;else landscapeRock=cached;
+            landscapeRock=cached;
             return cached;
         }
 
@@ -320,7 +280,7 @@ namespace Aetherfall.Campaign
                     {
                         Vector3 position=hit.point+offset;
                         // Ground-level props follow the mesh at their own footprint, not the cluster centre.
-                        if(name=="Grashalm"||name=="Bodengebüsch"||name=="Verwitterter Fels"||name=="Mineralsplitter")
+                        if(name=="Verwitterter Fels"||name=="Mineralsplitter")
                         {
                             if(Physics.Raycast(new Vector3(position.x,70f,position.z),Vector3.down,out var groundHit,70f,
                                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
@@ -330,22 +290,16 @@ namespace Aetherfall.Campaign
                         }
                         var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
                         var collider=obj.GetComponent<Collider>();
-                        collider.enabled=name=="Stamm"||name=="Verwitterter Fels"||name=="Mineralsplitter";
+                        collider.enabled=name=="Verwitterter Fels"||name=="Mineralsplitter";
                         // Collision-bearing geometry must not depend on visual quality.
-                        if(name=="Stamm" && collider is CapsuleCollider trunk)
-                            trunk.radius=.38f;
                         if((name=="Verwitterter Fels"||name=="Mineralsplitter") && collider is BoxCollider box)
                             box.size=new Vector3(.65f,.85f,.65f);
                         obj.transform.SetParent(root,true);
                         var renderer=obj.GetComponent<Renderer>();
-                        if(name=="Grashalm"||name=="Bodengebüsch"||name=="Ast"||
-                           (WorldRenderRange.LegacyMode && name=="Mineralsplitter"))
+                        if(WorldRenderRange.LegacyMode && name=="Mineralsplitter")
                             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-                        if(name=="Grashalm"||name=="Ast")
-                            renderer.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
-                        else if(name=="Laubgruppe"||name=="Gipfellaub"||name=="Bodengebüsch")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(true);
-                        else if(name=="Verwitterter Fels")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(false);
+                        else if(name=="Verwitterter Fels")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
                         WorldVisuals.ApplySurface(renderer,surface);
                     }
                     if(tree)
@@ -378,25 +332,8 @@ namespace Aetherfall.Campaign
                             Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)sampleRandom.NextDouble());
                             Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Soil);
                             var piece=root.GetChild(root.childCount-1);
-                            piece.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(false);
+                            piece.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
                             piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,angle*Mathf.Rad2Deg,rock*13f);
-                        }
-                    }
-                    // Low vegetation shares the existing cluster visibility budget.
-                    if(region==0||region==3)
-                    {
-                        if(!WorldRenderRange.LegacyMode && localHabitat>.42f && slopeSuitability>.35f)
-                        {
-                            for(int leaf=0;leaf<5;leaf++)
-                            {
-                                float angle=leaf*2.399963f+i;
-                                float spread=leaf==0?0f:.34f;
-                                float height=leaf==0?.48f:.27f;
-                                Vector3 offset=new Vector3(.9f+Mathf.Cos(angle)*spread,height,.6f+Mathf.Sin(angle)*spread);
-                                Color green=Color.Lerp(new Color(.16f,.26f,.12f),new Color(.38f,.46f,.23f),leaf/4f);
-                                Part(PrimitiveType.Sphere,"Bodengebüsch",offset,new Vector3(.62f,.48f,.57f),green,WorldVisuals.Surface.Soil);
-                                root.GetChild(root.childCount-1).rotation=Quaternion.Euler(12f,angle*Mathf.Rad2Deg,18f);
-                            }
                         }
                     }
                 }
@@ -579,9 +516,7 @@ namespace Aetherfall.Campaign
         {
             ReliefBuildCount = 0;
             if(landscapeRock)UnityEngine.Object.Destroy(landscapeRock);
-            if(landscapeCrown)UnityEngine.Object.Destroy(landscapeCrown);
-            if(landscapeGrass)UnityEngine.Object.Destroy(landscapeGrass);
-            landscapeGrass=null;landscapeRock=null;landscapeCrown=null;
+            landscapeRock=null;
             if (cachedRelief == null) return;
             foreach (ReliefTile tile in cachedRelief.Tiles)
                 if (tile.Mesh) UnityEngine.Object.Destroy(tile.Mesh);

@@ -116,6 +116,70 @@ namespace Aetherfall.World
             trunk.center = Vector3.up; trunk.height = 2f; trunk.radius = .14f;
         }
 
+        internal void Fern(Vector3 p, float scale, float angle)
+        {
+            Color green = new Color(.22f,.40f,.17f);
+            for (int frond=0;frond<7;frond++)
+            {
+                Vector3 outward = Direction(angle+frond*2.39996f);
+                Vector3 side = Vector3.Cross(Vector3.up,outward);
+                Vector3 prev = p;
+                for (int pair=1;pair<=6;pair++)
+                {
+                    float t = pair/6f;
+                    Vector3 joint = p + scale*(outward*t*.59f + Vector3.up*(t*.96f-t*t*.61f));
+                    Stem(prev,joint,.009f*scale,.006f*scale,3,green);
+                    float length = (.045f+.14f*Mathf.Sin(t*Mathf.PI))*scale;
+                    for (int sign=-1;sign<=1;sign+=2)
+                        Leaf(joint,(sign*side+outward*.52f)*length,outward*length*.19f,green*(.84f+t*.3f));
+                    prev = joint;
+                }
+            }
+        }
+
+        internal void Flowers(Vector3 p, float scale, float angle, bool golden)
+        {
+            Color petals = golden ? new Color(.96f,.72f,.22f) : new Color(.72f,.59f,.86f);
+            for (int bloom=0;bloom<3;bloom++)
+            {
+                Vector3 dir = Direction(angle+bloom*2.4f);
+                Vector3 tip = p+(dir*.13f+Vector3.up*(.31f+.065f*bloom))*scale;
+                Stem(p,tip,.012f*scale,.008f*scale,4,new Color(.25f,.40f,.15f));
+                Leaf(Vector3.Lerp(p,tip,.4f),dir*.16f*scale,Vector3.Cross(Vector3.up,dir)*.033f*scale,new Color(.29f,.44f,.18f));
+                for (int i=0;i<5;i++)
+                {
+                    Vector3 ray = Direction(angle+i*Mathf.PI*.4f);
+                    Leaf(tip,(ray*.082f+Vector3.up*.034f)*scale,Vector3.Cross(Vector3.up,ray)*.032f*scale,petals);
+                }
+                Stem(tip,tip+Vector3.up*.027f*scale,.022f*scale,.008f*scale,5,new Color(.87f,.52f,.10f));
+            }
+        }
+
+        internal void Shrub(Vector3 p, float scale, float angle, bool upright)
+        {
+            Color foliage = upright ? new Color(.26f,.39f,.21f) : new Color(.39f,.47f,.23f);
+            Color wood = new Color(.34f,.25f,.17f);
+            for (int stem=0;stem<6;stem++)
+            {
+                Vector3 dir = Direction(angle+stem*2.39996f);
+                Vector3 tip = p+(dir*(upright?.28f:.53f)+Vector3.up*(upright?.83f:.37f))*scale;
+                Stem(p,tip,.035f*scale,.012f*scale,5,wood);
+                for (int j=0;j<4;j++)
+                {
+                    Vector3 side = Quaternion.Euler(0,(j%2==0?1:-1)*56f,0)*dir;
+                    Vector3 joint = Vector3.Lerp(p,tip,.34f+j*.19f);
+                    Vector3 twig = joint+(side*.23f+Vector3.up*.14f)*scale;
+                    Stem(joint,twig,.014f*scale,.004f*scale,4,wood);
+                    for (int n=0;n<5;n++)
+                    {
+                        Vector3 ray = Quaternion.Euler(0,(n%2==0?1:-1)*52f,0)*side;
+                        Leaf(Vector3.Lerp(joint,twig,.2f+n*.2f),(ray*.14f+Vector3.up*.045f)*scale,
+                            Vector3.Cross(Vector3.up,ray)*(upright?.031f:.056f)*scale,foliage*(.85f+.06f*n));
+                    }
+                }
+            }
+        }
+
         private static GameObject Place(Transform parent, Mesh mesh, Vector3 position, float scale, Quaternion rotation)
         {
             var item = new GameObject(mesh.name);

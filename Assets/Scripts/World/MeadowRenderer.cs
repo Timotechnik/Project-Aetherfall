@@ -71,6 +71,23 @@ namespace Aetherfall.World
                         Vector3.Cross(Vector3.up,direction)*.032f,green);
                 }
             }
+            // Sample plants independently of blade density and visual quality.
+            var plants = new System.Random(unchecked(key.x*83492791 ^ key.y*26544357 ^ 719));
+            for (int i=0;i<4;i++)
+            {
+                float dx = (float)plants.NextDouble()*PatchSize, dz = (float)plants.NextDouble()*PatchSize;
+                float wx = origin.x+dx, wz = origin.z+dz;
+                if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
+                float habitat = Mathf.PerlinNoise(wx*.033f+57f,wz*.033f+81f);
+                float choice = (float)plants.NextDouble();
+                float scale = .70f+(float)plants.NextDouble()*.65f;
+                float angle = (float)plants.NextDouble()*2f*Mathf.PI;
+                Vector3 plant = new Vector3(dx,y-.025f,dz);
+                if (choice < .28f) geometry.Shrub(plant,scale,angle,habitat>.50f);
+                else if (density>.55f && habitat>.45f) geometry.Fern(plant,scale,angle);
+                else geometry.Flowers(plant,scale,angle,habitat<.48f);
+                populated = true;
+            }
             if (!populated) return null;
             var patch = new GameObject("Wiesenabschnitt");
             patch.transform.SetParent(transform,false);
