@@ -236,7 +236,7 @@ namespace Aetherfall.Campaign
                 if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
                    Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
                    Routes.Any(r=>DistanceToRoute(q,r)<45f))continue;
-                if(px> -100f&&px<235f&&pz> -100f&&pz<235f)continue;
+                if(px> -106f&&px<241f&&pz> -106f&&pz<241f)continue;
                 float h=Relief(px,pz,out _,out int region);
                 if(h<2f)continue;
                 // Cluster density follows broad ecological patches rather than a uniform grid.
@@ -262,7 +262,17 @@ namespace Aetherfall.Campaign
                     bool tree=(region==0||region==3)&&random.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
                     void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
                     {
-                        var obj=WorldGenerator.Primitive(shape,name,hit.point+offset,scale,color);
+                        Vector3 position=hit.point+offset;
+                        // Ground-level props follow the mesh at their own footprint, not the cluster centre.
+                        if(name=="Grashalm"||name=="Bodengebüsch"||name=="Verwitterter Fels")
+                        {
+                            if(Physics.Raycast(new Vector3(position.x,70f,position.z),Vector3.down,out var groundHit,70f,
+                                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+                                groundHit.collider.GetComponent<MeshCollider>() &&
+                                groundHit.collider.name.StartsWith("Geländekachel"))
+                                position.y=groundHit.point.y+offset.y;
+                        }
+                        var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
                         obj.GetComponent<Collider>().enabled=false;
                         obj.transform.SetParent(root,true);
                         if(name=="Grashalm"||name=="Bodengebüsch"||name=="Ast")
