@@ -38,6 +38,10 @@ namespace Aetherfall.AI
         private Light phaseLight;
 
         private Transform[] armorSegments;
+        private Renderer[] armorRenderers;
+        private Vector3[] armorRest;
+        private float armorOpening;
+        private Renderer[] resonancePanels;
         private void Start()
         {
             // Derive the decorative shell from the existing collider bounds.
@@ -48,6 +52,7 @@ namespace Aetherfall.AI
             var shell=new GameObject("Archon segmented shell").transform;
             shell.SetParent(transform,false);
             armorSegments=new Transform[6];
+            armorRenderers=new Renderer[6];armorRest=new Vector3[6];resonancePanels=new Renderer[6];
             for(int i=0;i<armorSegments.Length;i++)
             {
                 float angle=i*Mathf.PI/3f;
@@ -59,6 +64,14 @@ namespace Aetherfall.AI
                 part.GetComponent<Collider>().enabled=false;
                 WorldVisuals.ApplySurface(part.GetComponent<Renderer>(),WorldVisuals.Surface.Metal);
                 armorSegments[i]=part.transform;
+                armorRest[i]=part.transform.localPosition;
+                armorRenderers[i]=part.GetComponent<Renderer>();
+                var panel=WorldGenerator.Primitive(PrimitiveType.Cube,"Archon resonance panel",part.transform.position+radial*radius*.19f,
+                    new Vector3(radius*.11f,radius*.57f,radius*.045f),new Color(.15f,.8f,1f));
+                panel.transform.rotation=part.transform.rotation;
+                panel.transform.SetParent(part.transform,true);
+                panel.GetComponent<Collider>().enabled=false;
+                resonancePanels[i]=panel.GetComponent<Renderer>();
             }
         }
 
@@ -83,7 +96,14 @@ namespace Aetherfall.AI
                 phaseLight=obj.AddComponent<Light>();phaseLight.type=LightType.Point;phaseLight.range=12f;phaseLight.shadows=LightShadows.None;
             }
             Color phase=currentPhase==1?new Color(.15f,.8f,1f):currentPhase==2?new Color(1f,.45f,.12f):new Color(.85f,.12f,1f);
-            if(armorSegments!=null)foreach(var segment in armorSegments)if(segment)WorldVisuals.SetColor(segment.GetComponent<Renderer>(),Color.Lerp(new Color(.19f,.23f,.29f),phase,warning?.55f:.18f));
+            armorOpening=Mathf.MoveTowards(armorOpening,warning?1f:remainingShields>0?0f:.35f,Time.deltaTime*2f);
+            if(armorSegments!=null)for(int i=0;i<armorSegments.Length;i++)
+            {
+                if(!armorSegments[i])continue;
+                armorSegments[i].localPosition=armorRest[i]*(1f+armorOpening*.12f);
+                WorldVisuals.SetColor(armorRenderers[i],Color.Lerp(new Color(.19f,.23f,.29f),phase,warning?.55f:.18f));
+                WorldVisuals.SetColor(resonancePanels[i],Color.Lerp(phase*.45f,phase,.65f+.35f*Mathf.Sin(Time.time*4f+i)));
+            }
             phaseLight.enabled=true;phaseLight.color=phase;phaseLight.intensity=warning?2.5f:1f;
             if(!ringMaterial)
             {
@@ -263,6 +283,8 @@ namespace Aetherfall.AI
             remainingShields=0;
             currentHealth=maxHealth;
             currentPhase=1;
+            armorOpening=0f;
+            if(armorSegments!=null)for(int i=0;i<armorSegments.Length;i++)if(armorSegments[i])armorSegments[i].localPosition=armorRest[i];
         }
 
         private void OnDisable()
