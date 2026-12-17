@@ -15,6 +15,19 @@ namespace Aetherfall.Vehicles
         public float enterDistance = 4.5f;
 
         private Rigidbody body;
+        private Rigidbody winchTarget;
+        private static BuggyController activeWinch;
+        internal static bool IsAttached(Rigidbody freight) =>
+            activeWinch && freight && activeWinch.winchTarget == freight;
+
+        internal static void Detach(Rigidbody freight)
+        {
+            if (IsAttached(freight)) activeWinch.ReleaseWinch();
+        }
+        private LineRenderer cable;
+        private Material cableMaterial;
+        private readonly RaycastHit[] winchHits = new RaycastHit[16];
+        private Vector3 Anchor => transform.position + transform.forward * 2.25f - Vector3.up * .25f;
         private PlayerController driver;
         private float lastVehicleYaw;
         private readonly System.Collections.Generic.List<Transform> wheelVisuals=new System.Collections.Generic.List<Transform>();
@@ -42,6 +55,7 @@ namespace Aetherfall.Vehicles
         internal void ParkForBoundaryReturn(Vector3 position)
         {
             var occupant=driver;
+            ReleaseWinch();
             driver=null;
             ReturnToWorld(position);
             if(occupant)
@@ -53,6 +67,7 @@ namespace Aetherfall.Vehicles
 
         internal void ReturnToWorld(Vector3 position)
         {
+            ReleaseWinch();
             body.velocity=Vector3.zero;
             body.angularVelocity=Vector3.zero;
             body.position=position;
@@ -214,6 +229,15 @@ namespace Aetherfall.Vehicles
                 }
             }
             else dustBudget=0f;
+            if (cable)
+            {
+                cable.enabled = driver && winchTarget;
+                if (cable.enabled)
+                {
+                    cable.SetPosition(0, Anchor);
+                    cable.SetPosition(1, winchTarget.worldCenterOfMass);
+                }
+            }
             if (!driver) return;
             float yaw=transform.eulerAngles.y;
             driver.transform.Rotate(0,Mathf.DeltaAngle(lastVehicleYaw,yaw),0,Space.World);
@@ -227,6 +251,7 @@ namespace Aetherfall.Vehicles
             var input = GameInput.Current;
             if (!driver || !input || driver.currentHealth<=0f) return;
 
+            if (winchTarget) PullFreight();
             float throttle = input.ControllerConnected ? input.Accelerate-input.Brake : input.Move.y;
             if(input.Handbrake)throttle=0f;
             float steer = input.Move.x;
@@ -288,6 +313,7 @@ namespace Aetherfall.Vehicles
             driver.transform.position = exit;
             driver.Controller.enabled = true;
             driver.IsInVehicle = false;
+            ReleaseWinch();
             driver = null;
             GameManager.Instance.SaveProgress();
         }
@@ -295,15 +321,88 @@ namespace Aetherfall.Vehicles
         private void OnDestroy()
         {
             if(dustMaterial)Destroy(dustMaterial);
+            if(cableMaterial)Destroy(cableMaterial);
+        }
+
+        private void OnDisable() => ReleaseWinch();
+
+        private void ReleaseWinch()
+        {
+            if (activeWinch == this) activeWinch = null;
+            winchTarget = null;
+            if (cable) cable.enabled = false;
+        }
+
+        private Rigidbody FirstBody(Vector3 origin, Vector3 direction, float distance)
+        {
+            int count = Physics.RaycastNonAlloc(origin, direction, winchHits, distance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == winchHits.Length) return null;
+            float nearest = float.PositiveInfinity;
+            Rigidbody result = null;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = winchHits[i];
+                if (hit.rigidbody == body || hit.distance >= nearest) continue;
+                nearest = hit.distance;
+                result = hit.rigidbody; // A static wall masks anything behind it.
+            }
+            return result;
         }
 
         private void UseMagnetWinch()
         {
-            Vector3 origin = transform.position + Vector3.up;
-            if (!Physics.Raycast(origin, transform.forward, out RaycastHit hit, 20f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
-            if (hit.rigidbody && hit.rigidbody != body && !hit.rigidbody.isKinematic)
-                hit.rigidbody.AddForce((origin - hit.point).normalized * 25f, ForceMode.Impulse);
+            if (winchTarget) { ReleaseWinch(); return; }
+            Vector3 origin = transform.position - Vector3.up * .25f;
+            for (int i = 0; i < 3; i++)
+            {
+                var candidate = FirstBody(origin + Vector3.up * (i * .35f), transform.forward, 20f);
+                if (!candidate || candidate.isKinematic || candidate.mass > 150f ||
+                    candidate.GetComponent<Aetherfall.AI.BossProjectile>()) continue;
+                if (activeWinch) activeWinch.ReleaseWinch();
+                activeWinch = this;
+                winchTarget = candidate;
+                break;
+            }
+            if (!winchTarget)
+            {
+                GameManager.Instance.ShowStoryBanner("Keine freie Fracht vor dem Buggy in 20 m Reichweite.", 2f);
+                return;
+            }
+            if (!cable)
+            {
+                var shader = Shader.Find("Sprites/Default");
+                if (!shader) return;
+                cableMaterial = new Material(shader);
+                var obj = new GameObject("Magnetwinde");
+                obj.transform.SetParent(transform, false);
+                cable = obj.AddComponent<LineRenderer>();
+                cable.sharedMaterial = cableMaterial;
+                cable.useWorldSpace = true;
+                cable.positionCount = 2;
+                cable.startWidth = cable.endWidth = .045f;
+                cable.startColor = cable.endColor = new Color(.15f,.85f,1f);
+                cable.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                cable.receiveShadows = false;
+            }
+        }
+
+        private void PullFreight()
+        {
+            Vector3 delta = winchTarget.worldCenterOfMass - Anchor;
+            float length = delta.magnitude;
+            if (winchTarget.isKinematic || length > 20f || length < 1.2f ||
+                Vector3.Dot(delta, transform.forward) <= 0f ||
+                FirstBody(Anchor, delta / length, length + .05f) != winchTarget)
+            {
+                ReleaseWinch();
+                return;
+            }
+            Vector3 direction = -delta / length;
+            float speed = Vector3.Dot(winchTarget.velocity - body.velocity, direction);
+            float targetSpeed = Mathf.Clamp((length - 1f) * 2.5f, 0f, 6f);
+            float acceleration = Mathf.Clamp((targetSpeed - speed) * 6f, -24f, 24f);
+            winchTarget.AddForce(direction * acceleration, ForceMode.Acceleration);
         }
     }
 }

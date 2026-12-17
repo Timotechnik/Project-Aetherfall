@@ -448,3 +448,16 @@ im Bossziel gelten 90, 16, 12 und 3. Ein Missionswechsel gewährt keinen Bonus.
 `python3 Tools/verify_combat_budget.py` prüft die Zahlen als Modell.
 **Aetherfall → 7. Munitionsversorgung prüfen** testet den C#-Code im Editor.
 Spielbalance, Warnzeit, Deckung und Steuerung sind am Gerät zu prüfen.
+
+## Bergung und Magnetwinde
+
+Am Ausgangspunkt lässt sich versetzte Fracht zu Fuß mit der Aktionstaste
+zurückholen. Das gilt auch für das Gegengewicht im Ebbewerk. Bei einem
+blockierten Rückholpunkt prüft das Spiel benachbarte Ablageplätze. Die
+Zwischenprüfung bleibt nach einem Missionswechsel oder Neustart gespeichert.
+Die Kiste selbst beginnt nach dem Laden wieder am Ausgangspunkt.
+
+Für die Übergabe die Fracht von Handschuh und Winde lösen und 0,4 Sekunden
+ruhig auf dem Boden der Aufnahme liegen lassen. Im Buggy zieht R1, die
+Handschuhtaste oder ein Rechtsklick eine freie Last vor dem Fahrzeug heran.
+Erneutes Drücken, Aussteigen oder ein Hindernis löst die Verbindung.

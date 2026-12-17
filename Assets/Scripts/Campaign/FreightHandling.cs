@@ -1,4 +1,5 @@
 using Aetherfall.Player;
+using Aetherfall.Vehicles;
 using UnityEngine;
 
 namespace Aetherfall.Campaign
@@ -15,7 +16,7 @@ namespace Aetherfall.Campaign
         internal bool Delivered(Rigidbody body, Vector3 pad, float radius, bool held)
         {
             Vector3 offset = body.position - pad;
-            if (held || offset.x * offset.x + offset.z * offset.z > radius * radius ||
+            if (held || BuggyController.IsAttached(body) || offset.x * offset.x + offset.z * offset.z > radius * radius ||
                 body.velocity.sqrMagnitude > .09f || body.angularVelocity.sqrMagnitude > .25f ||
                 !Supported(body, pad))
             {
@@ -51,6 +52,7 @@ namespace Aetherfall.Campaign
                 if (!input.Interact) return false;
                 input.ConsumeInteraction();
             }
+            BuggyController.Detach(body);
             stableSince = -1f;
             prompt = "Rückholpunkt blockiert · Platz für die Fracht schaffen.";
             if (Time.time < retryAt) return true;

@@ -64,6 +64,7 @@ namespace Aetherfall.Player
             if (candidate && candidate.GetComponent<Aetherfall.AI.BossProjectile>()) return;
             if (!candidate || candidate.isKinematic || candidate.mass > 150f) return;
 
+            Aetherfall.Vehicles.BuggyController.Detach(candidate);
             heldObject = candidate;
             originalGravity = candidate.useGravity;
             originalConstraints = candidate.constraints;
