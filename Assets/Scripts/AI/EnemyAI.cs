@@ -49,7 +49,7 @@ namespace Aetherfall.AI
             {
                 var parts = new System.Collections.Generic.List<Transform>();
                 foreach (Transform child in transform)
-                    if (child.name == "Arm" || child.name == "Bein" || child.name == "Fuß" || child.name=="Hand" || child.name=="Kniegelenk" || child.name=="Schienbeinpanzer")
+                    if (child.name == "Arm" || child.name == "Bein" || child.name == "Fuß" || child.name=="Hand" || child.name=="Kniegelenk" || child.name=="Schienbeinpanzer" || child.name=="Unterarmplatte" || child.name=="Unterarmwaffe" || child.name=="Unterarmwuchs" || child.name=="Fußpanzer")
                         parts.Add(child);
                 limbs = parts.ToArray();
                 restingRotations = new Quaternion[limbs.Length];
@@ -76,7 +76,7 @@ namespace Aetherfall.AI
             displacement.y = 0f;
             float speed = displacement.magnitude / Time.deltaTime;
             gaitPhase = Mathf.Repeat(gaitPhase + displacement.magnitude * 5f, Mathf.PI * 2f);
-            float amplitude = Mathf.Clamp01(speed / 2f) * 22f;
+            float amplitude = Mathf.Clamp01(speed / 2f) * (archetype==EnemyArchetype.ResonanzMutant?30f:19f);
             UpdateDamageVisual();
             if(attackTrace&&Time.time>=traceUntil)attackTrace.enabled=false;
             for (int i = 0; i < limbs.Length; i++)
@@ -84,13 +84,14 @@ namespace Aetherfall.AI
                 var limb = limbs[i];
                 if (!limb) continue;
                 float side = limb.localPosition.x < 0f ? -1f : 1f;
-                bool arm=limb.name=="Arm"||limb.name=="Hand";
+                bool arm=limb.name=="Arm"||limb.name=="Hand"||limb.name.StartsWith("Unterarm");
                 float phase=arm?-side:side;
                 float strike=Mathf.Clamp01(1f-(Time.time-lastAttackVisual)/.24f);
                 float swing=Mathf.Sin(gaitPhase)*amplitude*phase;
                 Quaternion target = restingRotations[i] *
                     Quaternion.Euler(arm?(windingUp?-55f:strike*65f+swing):swing,0f,0f);
-                limb.localPosition=restingPositions[i]+Vector3.forward*(Mathf.Sin(gaitPhase)*phase*amplitude*.002f);
+                float lift=!arm&&(limb.name=="Fuß"||limb.name=="Fußpanzer")?Mathf.Max(0f,Mathf.Sin(gaitPhase)*phase)*amplitude*.003f:0f;
+                limb.localPosition=restingPositions[i]+Vector3.forward*(Mathf.Sin(gaitPhase)*phase*amplitude*.002f)+Vector3.up*lift;
                 limb.localRotation = Quaternion.Slerp(limb.localRotation, target,
                     1f - Mathf.Exp(-14f * Time.deltaTime));
             }
