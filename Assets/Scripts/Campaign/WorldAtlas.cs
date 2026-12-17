@@ -385,18 +385,6 @@ namespace Aetherfall.Campaign
                     // Low vegetation shares the existing cluster visibility budget.
                     if(region==0||region==3)
                     {
-                        int blades=WorldRenderRange.LegacyMode?4:Mathf.Clamp(Mathf.RoundToInt(5f+localHabitat*12f*slopeSuitability),5,16);
-                        for(int blade=0;blade<blades;blade++)
-                        {
-                            float angle=blade*2.399963f+i;
-                            float radius=.25f+blade*.18f+(float)sampleRandom.NextDouble()*.35f;
-                            Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-                            float height=.18f+.52f*(float)sampleRandom.NextDouble();
-                            Part(PrimitiveType.Cube,"Grashalm",offset+Vector3.up*height*.5f,new Vector3(.055f,height,.12f),Color.Lerp(region==0?new Color(.30f,.35f,.17f):new Color(.16f,.29f,.12f),region==0?new Color(.54f,.56f,.29f):new Color(.37f,.49f,.22f),(float)sampleRandom.NextDouble()),WorldVisuals.Surface.Soil);
-                            var grass=root.GetChild(root.childCount-1);
-                            grass.GetComponent<MeshFilter>().sharedMesh=GrassMesh();
-                            grass.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(8f+blade*3f,angle*Mathf.Rad2Deg,12f);
-                        }
                         if(!WorldRenderRange.LegacyMode && localHabitat>.42f && slopeSuitability>.35f)
                         {
                             for(int leaf=0;leaf<5;leaf++)
@@ -558,7 +546,29 @@ namespace Aetherfall.Campaign
             internal readonly List<ReliefTile> Tiles = new List<ReliefTile>();
             internal readonly Material[] Materials = new Material[5];
             internal readonly Texture2D[] GroundTextures = new Texture2D[5];
+            internal Vector2[] Meadow;
+            internal int Width, Rows;
+            internal float Grid;
             internal Texture2D Map;
+        }
+
+        internal static bool MeadowSample(float x, float z, out float height, out float density)
+        {
+            height = density = 0f;
+            var land = cachedRelief;
+            if (land == null || x < MinX || z < MinZ || x >= MaxX || z >= MaxZ) return false;
+            float gx = (x-MinX)/land.Grid, gz = (z-MinZ)/land.Grid;
+            int ix = Mathf.Min(Mathf.FloorToInt(gx),land.Width-2);
+            int iz = Mathf.Min(Mathf.FloorToInt(gz),land.Rows-1);
+            float u = gx-ix, v = gz-iz;
+            int a = iz*land.Width+ix, b = a+1, c = a+land.Width, d = c+1;
+            // Match the exact diagonal and barycentric heights of the physics mesh.
+            Vector2 point = u+v<=1f
+                ? land.Meadow[a]*(1f-u-v)+land.Meadow[b]*u+land.Meadow[c]*v
+                : land.Meadow[d]*(u+v-1f)+land.Meadow[b]*(1f-v)+land.Meadow[c]*(1f-u);
+            height = point.x;
+            density = point.y;
+            return density > .08f;
         }
 
         private static ReliefAssets cachedRelief;
@@ -592,6 +602,7 @@ namespace Aetherfall.Campaign
                 ReliefBuildCount++;
             }
             MapTexture = cachedRelief.Map;
+            parent.gameObject.AddComponent<MeadowRenderer>();
             var root = new GameObject("Begehbares Gelände").transform;
             root.SetParent(parent, false);
             foreach (ReliefTile tile in cachedRelief.Tiles)
@@ -680,7 +691,9 @@ namespace Aetherfall.Campaign
             }
 
 
-            var assets = new ReliefAssets();
+            var assets = new ReliefAssets { Width = width, Rows = rows, Grid = grid, Meadow = new Vector2[vertices.Length] };
+            for (int i=0;i<vertices.Length;i++)
+                assets.Meadow[i] = new Vector2(vertices[i].y, weights[i].b * Mathf.InverseLerp(.55f,1.3f,vertices[i].y));
             assets.Map = new Texture2D(width, rows + 1, TextureFormat.RGBA32, false)
             {
                 name = "Topografie Sektor 09", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
