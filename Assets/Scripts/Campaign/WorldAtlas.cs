@@ -581,6 +581,15 @@ namespace Aetherfall.Campaign
             int slot = 0;
             foreach (List<int> region in triangles)
                 if (region != null) mesh.SetTriangles(region, slot++, false);
+            // Ground normal maps require a consistent tangent basis across tile boundaries.
+            var tangents = new Vector4[normals.Length];
+            for (int i = 0; i < normals.Length; i++)
+            {
+                Vector3 tangent = Vector3.ProjectOnPlane(Vector3.right, normals[i]).normalized;
+                if (tangent.sqrMagnitude < .001f) tangent = Vector3.Cross(normals[i], Vector3.forward).normalized;
+                tangents[i] = new Vector4(tangent.x, tangent.y, tangent.z, -1f);
+            }
+            mesh.tangents = tangents;
             mesh.RecalculateBounds();
             return new ReliefTile { Mesh = mesh, Materials = materials.ToArray() };
         }
