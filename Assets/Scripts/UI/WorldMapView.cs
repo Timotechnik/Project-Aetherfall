@@ -40,6 +40,8 @@ namespace Aetherfall.UI
             {
                 trail=new System.Collections.Generic.List<Vector3>(state.mapTrail??new System.Collections.Generic.List<Vector3>());trailScene=scene;trailSave=state;
                 entranceIndex=state.mapEntrance>=0&&state.mapEntrance<trail.Count?state.mapEntrance:-1;
+                state.exploredMapCells ??= new System.Collections.Generic.List<Vector3>();
+                explored.Clear();foreach(var cell in state.exploredMapCells)explored.Add(cell);
                 underCover=entranceIndex>=0;returning=false;returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
             }
             if(returning)
@@ -76,8 +78,18 @@ namespace Aetherfall.UI
                     }
                 }
             }
+            if(underCover&&moved)RememberCell(position-Vector3.up);
             state.mapTrail=trail;
             state.mapEntrance=entranceIndex;
+        }
+        private readonly System.Collections.Generic.HashSet<Vector3> explored=new System.Collections.Generic.HashSet<Vector3>();
+        private static Vector3 CellKey(Vector3 p)=>new Vector3(Mathf.Round(p.x/1.5f)*1.5f,Mathf.Round(p.y),Mathf.Round(p.z/1.5f)*1.5f);
+        private void RememberCell(Vector3 p)
+        {
+            if(trailSave==null)return;
+            var key=CellKey(p);
+            if(explored.Count>=16384||!explored.Add(key))return;
+            trailSave.exploredMapCells.Add(key);
         }
         private Texture2D interiorTexture;
         private int cachedFloor=int.MinValue;
@@ -409,6 +421,14 @@ namespace Aetherfall.UI
                         if(!Physics.Raycast(origin,Vector3.down,out RaycastHit hit,2.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                         if(hit.normal.y<.65f||hit.collider.transform.IsChildOf(player.transform))continue;
                         bool blocked=Physics.CheckCapsule(hit.point+Vector3.up*.35f,hit.point+Vector3.up*1.55f,.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                        bool known=explored.Contains(CellKey(hit.point));
+                        if(floorOffset==0&&(hit.point-center).sqrMagnitude<100f&&!blocked)
+                        {
+                            Vector3 sight=hit.point+Vector3.up*.8f;
+                            if(!Physics.Linecast(center+Vector3.up*.3f,sight,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                            {RememberCell(hit.point);known=true;}
+                        }
+                        if(!known)continue;
                         pixels[iz*cells+ix]=blocked?new Color32(64,79,87,255):new Color32(87,145,140,255);
                     }
                     interiorTexture.SetPixels32(pixels);interiorTexture.Apply(false,false);
