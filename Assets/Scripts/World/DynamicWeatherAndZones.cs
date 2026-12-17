@@ -34,6 +34,7 @@ namespace Aetherfall.World
         private float smoothedStorm;
         private Vector3 lastEmitterPosition;
         private bool emitterPositionKnown;
+        private static readonly int FoliageWind = Shader.PropertyToID("_AetherfallWind");
         private static readonly float[] Wind={3.5f,.8f,2.4f,5.5f,1.1f};
         private static readonly float[] Vertical={-1.1f,.08f,.35f,-.5f,-.08f};
         private const float DaySeconds=1440f;
@@ -84,6 +85,7 @@ namespace Aetherfall.World
             sun = FindObjectsOfType<Light>().FirstOrDefault(light=>light.type==LightType.Directional);
             if(sun){intensity=sun.intensity;originalShadowStrength=sun.shadowStrength;}
             RenderSettings.fog=true;
+            Shader.SetGlobalVector(FoliageWind, new Vector4(1f, 0f, .3f, 0f));
             CreateWeatherParticles();
             previousSky=RenderSettings.skybox;
             var skyShader=WorldRenderRange.LegacyMode?null:Resources.Load<Shader>("RegionalSky");
@@ -167,6 +169,7 @@ namespace Aetherfall.World
 
         private void OnDestroy()
         {
+            Shader.SetGlobalVector(FoliageWind, new Vector4(1f, 0f, .3f, 0f));
             if(weatherParticles)Destroy(weatherParticles.gameObject);
             if(weatherMaterial)Destroy(weatherMaterial);
             if(regionalSky)
@@ -193,6 +196,10 @@ namespace Aetherfall.World
             float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
             smoothedStorm=Mathf.Lerp(smoothedStorm,storm,1f-Mathf.Exp(-Time.deltaTime*.65f));
             storm=smoothedStorm;
+            Vector2 wind = new Vector2(Wind[currentZone], .7f).normalized;
+            float foliageStrength = Mathf.Lerp(.3f, .8f, Mathf.InverseLerp(.8f, 5.6f, Wind[currentZone]));
+            foliageStrength = Mathf.Clamp01(foliageStrength + storm * .2f);
+            Shader.SetGlobalVector(FoliageWind, new Vector4(wind.x, wind.y, foliageStrength, storm));
             UpdateWeatherParticles(storm);
             WeatherLabel=storm>.62f?StormNames[currentZone]:storm>.24f?"Bewölkt":"Ruhig";
             float speed=1-Mathf.Exp(-Time.unscaledDeltaTime*1.1f);

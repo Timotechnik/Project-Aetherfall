@@ -129,6 +129,17 @@ def check_zone_cache(sites):
         assert moved[0][1] == ranked[0][1]
 
 
+def check_weather_driven_foliage():
+    root = Path(__file__).resolve().parents[1]
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    foliage = (root / "Assets/Resources/Vegetation.shader").read_text()
+    assert 'Shader.PropertyToID("_AetherfallWind")' in weather
+    assert 'new Vector2(Wind[currentZone], .7f).normalized' in weather
+    assert 'new Vector4(wind.x, wind.y, foliageStrength, storm)' in weather
+    assert 'float4 _AetherfallWind;' in foliage
+    assert 'dot(world.xz,direction)' in foliage and 'foliage*gust' in foliage
+
+
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
@@ -136,6 +147,8 @@ if __name__ == "__main__":
     tiles, triangles, normal_triangles = check_tiles()
     check_zone_cache(registered_sites)
     check_rock_topology()
+    check_weather_driven_foliage()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
+    print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
