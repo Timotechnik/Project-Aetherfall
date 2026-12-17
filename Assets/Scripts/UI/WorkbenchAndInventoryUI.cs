@@ -48,9 +48,12 @@ namespace Aetherfall.UI
             }
         }
 
+        private void OnDestroy(){worldMap.ReleaseOverhead();}
+
         private void Toggle()
         {
             IsOpen = !IsOpen;
+            if(!IsOpen)worldMap.ReleaseOverhead();
             MainMenuAndPauseUI.SetOverlayState(IsOpen);
         }
 
