@@ -196,11 +196,16 @@ namespace Aetherfall.Campaign
             progress.completedSteps = TrackedStep + 1;
 
             var game = GameManager.Instance;
+            var weapons = PlayerController.Instance.GetComponent<WeaponSystem>();
+            if (weapons && progress.completedSteps < mission.Objectives.Count &&
+                mission.Objectives[progress.completedSteps].Kind == ObjectiveKind.Boss)
+                AmmoSupply.EnsureMinimum(weapons.currentAmmo, weapons.reserveAmmo, true);
             if (IsComplete(mission))
             {
                 if (mission.IsMain)
                 {
                     Save.upgradeCores++;
+                    if (weapons) AmmoSupply.Reward(weapons.reserveAmmo);
                     var next = CurrentMain();
                     if (next != null && next.Chapter != mission.Chapter)
                     {

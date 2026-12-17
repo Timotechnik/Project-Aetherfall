@@ -45,18 +45,44 @@ namespace Aetherfall.Player
             if(save.weaponAmmo!=null&&save.weaponAmmo.Length==currentAmmo.Length)
                 for(int i=0;i<currentAmmo.Length;i++)currentAmmo[i]=Mathf.Clamp(save.weaponAmmo[i],0,maxClipSize[i]);
             if(save.weaponReserve!=null&&save.weaponReserve.Length==reserveAmmo.Length)
-                for(int i=0;i<reserveAmmo.Length;i++)reserveAmmo[i]=Mathf.Max(0,save.weaponReserve[i]);
+                for(int i=0;i<reserveAmmo.Length;i++)reserveAmmo[i]=AmmoSupply.ClampReserve(i,save.weaponReserve[i]);
             currentWeapon=(WeaponType)Mathf.Clamp(save.selectedWeapon,0,currentAmmo.Length-1);
             LastShotTime = float.NegativeInfinity;
+        }
+
+        internal bool Reloading => ReloadWeapon >= 0;
+        internal string AmmoLabel
+        {
+            get
+            {
+                int i=(int)currentWeapon;
+                return i==0 ? $"{currentAmmo[i]}/∞" : $"{currentAmmo[i]}/{reserveAmmo[i]}";
+            }
         }
 
         private void Update()
         {
             var input = GameInput.Current;
-            if (!input || Time.timeScale == 0f || player.IsInVehicle || player.currentHealth <= 0f) return;
+            if (Time.timeScale == 0f) return;
+            if (player.IsInVehicle || player.currentHealth <= 0f || glove.IsHoldingObject)
+            {
+                ReloadWeapon = -1;
+                return;
+            }
+            if (!input) return;
             HandleWeaponSwitch();
             if (input.SwitchWeapon) currentWeapon = (WeaponType)(((int)currentWeapon + 1) % currentAmmo.Length);
-            if (glove.IsHoldingObject || glove.ConsumedFireFrame == Time.frameCount) return;
+            if (Reloading)
+            {
+                if (ReloadWeapon != (int)currentWeapon || input.Melee) ReloadWeapon = -1;
+                else if (Time.time - ReloadStarted >= ReloadDuration)
+                {
+                    AmmoSupply.Transfer(ReloadWeapon, maxClipSize[ReloadWeapon], currentAmmo, reserveAmmo);
+                    ReloadWeapon = -1;
+                }
+                else return;
+            }
+            if (glove.ConsumedFireFrame == Time.frameCount) return;
 
             if(input.Melee){Melee();return;}
             if (currentWeapon == WeaponType.Sturmgewehr ? input.Fire : input.FirePressed) Fire();
@@ -79,7 +105,7 @@ namespace Aetherfall.Player
 
         public void Fire()
         {
-            if (!cam || !player || player.IsInVehicle || player.currentHealth<=0f || Time.timeScale==0f || Time.time < nextFireTime || (glove&&glove.IsHoldingObject)) return;
+            if (Reloading || !cam || !player || player.IsInVehicle || player.currentHealth<=0f || Time.timeScale==0f || Time.time < nextFireTime || (glove&&glove.IsHoldingObject)) return;
             int idx = (int)currentWeapon;
             if (currentAmmo[idx] <= 0)
             {
@@ -207,19 +233,16 @@ namespace Aetherfall.Player
 
         public void Reload()
         {
-            if(!player||player.IsInVehicle||player.currentHealth<=0f||Time.timeScale==0f)return;
+            if(Reloading||!player||player.IsInVehicle||player.currentHealth<=0f||Time.timeScale==0f||glove.IsHoldingObject)return;
             int idx = (int)currentWeapon;
             int needed = maxClipSize[idx] - currentAmmo[idx];
             if (needed <= 0 || (idx!=0 && reserveAmmo[idx] <= 0)) return;
 
             // The starter weapon remains usable even after every finite reserve is exhausted.
-            int load = idx==0 ? needed : Mathf.Min(needed, reserveAmmo[idx]);
+            // Commit the transfer only once the animation has actually finished.
             ReloadStarted=Time.time;
             ReloadDuration=idx==0?.65f:idx==4?1.5f:1f;
             ReloadWeapon=idx;
-            nextFireTime=Mathf.Max(nextFireTime,Time.time+ReloadDuration);
-            currentAmmo[idx] += load;
-            if(idx!=0)reserveAmmo[idx] -= load;
         }
     }
 }

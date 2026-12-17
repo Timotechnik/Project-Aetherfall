@@ -107,6 +107,10 @@ namespace Aetherfall.Core
                 var glove=player.GetComponent<KineticGlove>();
                 if(glove)glove.ReleaseObject(false);
                 CaptureWeapons(player);
+                var kind = CampaignDirector.Instance ? CampaignDirector.Instance.Objective?.Kind : null;
+                if (CurrentSave.weaponAmmo?.Length == 5 && CurrentSave.weaponReserve?.Length == 5 &&
+                    (kind == ObjectiveKind.Boss || kind == ObjectiveKind.Defense || kind == ObjectiveKind.Escort))
+                    AmmoSupply.EnsureMinimum(CurrentSave.weaponAmmo, CurrentSave.weaponReserve, kind == ObjectiveKind.Boss);
             }
             CurrentSave.deathsCount++;
             CurrentSave.playerHealth = 100f + 25f * CurrentSave.suitUpgrades;

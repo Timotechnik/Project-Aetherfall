@@ -429,3 +429,22 @@ sichtbare Gruppen. Für den Vergleich dieselbe Strecke und dieselben
 Editor-Grafikeinstellungen nutzen. Eine zweite Messung nach Tod oder
 Neuladen kann die einmalige Geländeberechnung pro Play-Sitzung bestätigen.
 Die Editor-Messung setzt keinen Windows- oder Android-Export voraus.
+
+## Archon und Munition
+
+Die Zielrichtung der Gravitationswelle steht zu Beginn der 1,2 Sekunden
+langen Warnung fest. Der Archon zeigt die Schusslinie und den Countdown an.
+Der Kampfradius beträgt 55 Meter. Nach Abbruch werden Kampfobjekte entfernt
+und die ursprüngliche Schwerkraft wiederhergestellt.
+
+Beim Nachladen wandern Patronen erst am Ende der Animation ins Magazin.
+Waffenwechsel, Nahkampf, Greifen und Einsteigen können den Vorgang abbrechen.
+Die Impulspistole besitzt unbegrenzte Reserve. Pro abgeschlossener Hauptmission
+gibt es bis zur Reservegrenze 30 Gewehrpatronen, 8 Schrotpatronen, 6 Bolzen
+und eine Rakete. Nach Tod bei Verteidigung oder Begleitung gelten diese Mengen
+als Mindestbestand inklusive Magazin. Beim Übergang zum Archon und beim Tod
+im Bossziel gelten 90, 16, 12 und 3. Ein Missionswechsel gewährt keinen Bonus.
+
+`python3 Tools/verify_combat_budget.py` prüft die Zahlen als Modell.
+**Aetherfall → 7. Munitionsversorgung prüfen** testet den C#-Code im Editor.
+Spielbalance, Warnzeit, Deckung und Steuerung sind am Gerät zu prüfen.

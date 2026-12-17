@@ -128,7 +128,7 @@ namespace Aetherfall.UI
             {
                 int index=(int)weapon.currentWeapon;
                 if(index>=0&&index<weapon.currentAmmo.Length&&index<weapon.reserveAmmo.Length)
-                    GUI.Label(new Rect(x+502,y+204,181,24),$"Munition {weapon.currentAmmo[index]}/{weapon.reserveAmmo[index]}",style);
+                    GUI.Label(new Rect(x+502,y+204,181,24),$"Munition {weapon.AmmoLabel}",style);
             }
             GUI.Label(new Rect(x+502,y+234,181,24),$"Kerne: {state.upgradeCores}",style);
             InterfaceSurface.Panel(new Rect(x+25,y+292,670,106),"RESSOURCEN UND BEDIENUNG");

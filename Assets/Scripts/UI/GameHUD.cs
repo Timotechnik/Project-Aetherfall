@@ -153,10 +153,15 @@ namespace Aetherfall.UI
                     GUI.Label(new Rect(x+12f,72f,132f,24f),weapons.currentWeapon.ToString(),text);
                     var ammoStyle=InterfaceSurface.Text(18,TextAnchor.MiddleRight);
                     ammoStyle.normal.textColor=weapons.currentAmmo[index]==0?new Color(1f,.45f,.32f):Color.white;
-                    GUI.Label(new Rect(x+144f,69f,92f,28f),$"{weapons.currentAmmo[index]}/{weapons.reserveAmmo[index]}",ammoStyle);
+                    GUI.Label(new Rect(x+144f,69f,92f,28f),weapons.AmmoLabel,ammoStyle);
                 }
             }
-            if(glove&&glove.IsHoldingObject)
+            if(weapons && weapons.Reloading)
+            {
+                float elapsed = Mathf.Clamp01((Time.time-weapons.ReloadStarted)/weapons.ReloadDuration);
+                InterfaceSurface.Fill(new Rect(x+12f,103f,224f*elapsed,5f),InterfaceSurface.Accent);
+            }
+            else if(glove&&glove.IsHoldingObject)
                 GUI.Label(new Rect(x+12f,98f,224f,23f),"KINETIK · Objekt gehalten",text);
             else if(player.IsInVehicle)
                 GUI.Label(new Rect(x+12f,98f,224f,23f),"FAHRZEUG · Steuerung aktiv",text);
