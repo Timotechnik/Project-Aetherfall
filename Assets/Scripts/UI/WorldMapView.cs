@@ -9,7 +9,50 @@ namespace Aetherfall.UI
     internal sealed class WorldMapView
     {
         private int chapter;
+        private RenderTexture overhead;
+        private int capturedScene=-1;
         private float zoom=1f;
+        private void CaptureOverhead()
+        {
+            int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
+            if(overhead&&capturedScene==scene)return;
+            ReleaseOverhead();
+            var cameraObject=new GameObject("Atlas overhead capture");
+            cameraObject.hideFlags=HideFlags.HideAndDontSave;
+            var camera=cameraObject.AddComponent<Camera>();
+            camera.enabled=false;
+            camera.orthographic=true;
+            camera.orthographicSize=(WorldAtlas.MaxZ-WorldAtlas.MinZ)*.5f;
+            camera.aspect=(WorldAtlas.MaxX-WorldAtlas.MinX)/(WorldAtlas.MaxZ-WorldAtlas.MinZ);
+            camera.transform.position=new Vector3((WorldAtlas.MinX+WorldAtlas.MaxX)*.5f,1800f,(WorldAtlas.MinZ+WorldAtlas.MaxZ)*.5f);
+            camera.transform.rotation=Quaternion.Euler(90f,0f,0f);
+            camera.nearClipPlane=.3f;camera.farClipPlane=2500f;
+            camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.07f,.13f,.17f);
+            camera.allowHDR=false;camera.allowMSAA=false;
+            overhead=new RenderTexture(1024,768,24,RenderTextureFormat.ARGB32);
+            overhead.name="Atlas actual world overhead";overhead.wrapMode=TextureWrapMode.Clamp;
+            camera.targetTexture=overhead;
+            try
+            {
+                camera.Render();
+                capturedScene=scene;
+            }
+            catch(System.Exception ex)
+            {
+                Debug.LogWarning("Atlas overhead unavailable: "+ex.Message);
+                ReleaseOverhead();
+            }
+            finally
+            {
+                camera.targetTexture=null;
+                UnityEngine.Object.Destroy(cameraObject);
+            }
+        }
+        internal void ReleaseOverhead()
+        {
+            if(overhead){overhead.Release();UnityEngine.Object.Destroy(overhead);}
+            overhead=null;capturedScene=-1;
+        }
         private Vector2 pan;
         private WorldAtlas.Place selected;
         private Vector2 detailScroll,placeScroll;
@@ -79,7 +122,9 @@ namespace Aetherfall.UI
                 (minZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ),
                 (maxX-WorldAtlas.MinX)/(WorldAtlas.MaxX-WorldAtlas.MinX),
                 (maxZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ));
-            if(atlas.MapTexture)GUI.DrawTextureWithTexCoords(imageRect,atlas.MapTexture,uv);
+            if(Event.current.type==EventType.Repaint&&!overhead)CaptureOverhead();
+            if(overhead)GUI.DrawTextureWithTexCoords(imageRect,overhead,uv);
+            else if(atlas.MapTexture)GUI.DrawTextureWithTexCoords(imageRect,atlas.MapTexture,uv);
             // World-coordinate grid stays aligned when switching regional views.
             for(float gx=Mathf.Ceil(minX/200f)*200f;gx<maxX;gx+=200f)
                 Line(Point(new Vector3(gx,0,minZ)),Point(new Vector3(gx,0,maxZ)),new Color(.75f,.88f,.9f,.16f),.7f);
