@@ -292,16 +292,18 @@ namespace Aetherfall.Campaign
                         }
                         var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
                         var collider=obj.GetComponent<Collider>();
-                        collider.enabled=name=="Verwitterter Fels"||name=="Mineralsplitter";
-                        // Collision-bearing geometry must not depend on visual quality.
-                        if((name=="Verwitterter Fels"||name=="Mineralsplitter") && collider is BoxCollider box)
-                            box.size=new Vector3(.65f,.85f,.65f);
+                        collider.enabled=false;
                         obj.transform.SetParent(root,true);
                         var renderer=obj.GetComponent<Renderer>();
                         if(WorldRenderRange.LegacyMode && name=="Mineralsplitter")
                             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                         else if(name=="Verwitterter Fels")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
+                        // Static scenery uses the same surface for collision and rendering.
+                        // A shared mesh avoids invisible box corners and quality-dependent obstacles.
+                        var solid=obj.AddComponent<MeshCollider>();
+                        solid.sharedMesh=obj.GetComponent<MeshFilter>().sharedMesh;
+                        solid.convex=false;
                         if (name=="Verwitterter Fels")
                         {
                             if (!rockMaterial)
