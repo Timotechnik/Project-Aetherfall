@@ -329,6 +329,20 @@ namespace Aetherfall.World
                 EnemyDetail(enemy.transform,PrimitiveType.Cube,"Unterarmwaffe",new Vector3(.36f,-.13f,.15f),new Vector3(.16f,.24f,.26f),armor*.6f);
                 EnemyDetail(enemy.transform,PrimitiveType.Cube,"Energiezelle",new Vector3(0,.18f,-.36f),new Vector3(.18f,.28f,.08f),accent);
             }
+            for(int side=-1;side<=1;side+=2)
+            {
+                if(mutant)
+                {
+                    EnemyDetail(enemy.transform,PrimitiveType.Sphere,"Resonanzknoten",new Vector3(side*.22f,.19f,.22f),new Vector3(.13f,.19f,.12f),accent*.8f);
+                    EnemyDetail(enemy.transform,PrimitiveType.Capsule,"Unterarmwuchs",new Vector3(side*.40f,-.15f,.08f),new Vector3(.12f,.16f,.12f),accent*.75f);
+                }
+                else
+                {
+                    EnemyDetail(enemy.transform,PrimitiveType.Cube,"Unterarmplatte",new Vector3(side*.36f,-.14f,.12f),new Vector3(.17f,.20f,.075f),armor*.75f);
+                    EnemyDetail(enemy.transform,PrimitiveType.Cube,"Schulterprofil",new Vector3(side*.34f,.39f,.08f),new Vector3(.25f,.07f,.20f),armor*.6f);
+                    EnemyDetail(enemy.transform,PrimitiveType.Cube,"Fußpanzer",new Vector3(side*.17f,-.87f,.17f),new Vector3(.23f,.10f,.17f),armor*.65f);
+                }
+            }
             var ai = enemy.AddComponent<EnemyAI>();
             ai.archetype = mutant ? EnemyAI.EnemyArchetype.ResonanzMutant : EnemyAI.EnemyArchetype.SynthetischerWaechter;
             return ai;
