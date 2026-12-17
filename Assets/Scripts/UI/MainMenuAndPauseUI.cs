@@ -56,6 +56,7 @@ namespace Aetherfall.UI
 
         public static void SetOverlayState(bool open)
         {
+            if (GameInput.Current) GameInput.Current.ResetControls();
             Time.timeScale = open ? 0f : 1f;
             Cursor.lockState = open || Application.isMobilePlatform ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = open;

@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Aetherfall.Campaign;
+using Aetherfall.UI;
+using Aetherfall.Core;
 
 namespace Aetherfall.Player
 {
@@ -28,20 +30,91 @@ namespace Aetherfall.Player
         public bool Aim { get; private set; }
         public bool Melee { get; private set; }
         public bool Crouch { get; private set; }
-        public bool ControllerConnected => Gamepad.current != null;
+        public bool ControllerConnected => usePad && Gamepad.current != null;
+        private bool usePad;
+        private bool waitForTriggers;
+        private bool suspended, unfocused;
+        private int resetFrame = -1;
+        private Gamepad activePad;
+        private bool driving;
+        private Rect lastSafe;
+        private int lastHeight;
+
+        internal void ResetControls()
+        {
+            ClearFrame();
+            touchRoles.Clear();
+            waitForTriggers = true;
+            resetFrame = Time.frameCount;
+        }
+
+        private void OnEnable() => InputSystem.onDeviceChange += DeviceChanged;
+        private void OnDisable()
+        {
+            InputSystem.onDeviceChange -= DeviceChanged;
+            ResetControls();
+        }
+
+        private void DeviceChanged(InputDevice device, InputDeviceChange change)
+        {
+            if (device != activePad || (change != InputDeviceChange.Removed &&
+                change != InputDeviceChange.Disconnected && change != InputDeviceChange.Disabled)) return;
+            activePad = null;
+            bool lostControl = usePad;
+            usePad = false;
+            if (lostControl) Interrupt();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            suspended = paused;
+            if (paused) Interrupt();
+            else ResetControls();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            unfocused = !focused;
+            if (!focused) Interrupt();
+            else ResetControls();
+        }
+
+        private void Interrupt()
+        {
+            ResetControls();
+            var game = GameManager.Instance;
+            var menu = GetComponent<MainMenuAndPauseUI>();
+            if (game && game.HasStarted && menu && Time.timeScale > 0f)
+                menu.OpenMenu(true);
+        }
+
+        private static bool PadActivity(Gamepad pad) =>
+            pad.leftStick.ReadValue().sqrMagnitude > .09f || pad.rightStick.ReadValue().sqrMagnitude > .09f ||
+            pad.leftTrigger.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame ||
+            pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
+            pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame ||
+            pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame ||
+            pad.leftStickButton.wasPressedThisFrame || pad.rightStickButton.wasPressedThisFrame ||
+            pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame ||
+            pad.dpad.ReadValue().sqrMagnitude > .1f;
         private readonly System.Collections.Generic.Dictionary<int,int> touchRoles=new System.Collections.Generic.Dictionary<int,int>();
         private Rect movementArea;
         private Rect[] buttons;
         private static readonly string[] Labels = { "Feuer", "Handschuh", "Aktion", "Waffe", "Laden", "Sprint", "Sprung", "Datapad", "Pause", "Zielen", "Ducken", "Nahkampf" };
 
         internal void ConsumeInteraction()=>Interact=false;
-        private void Awake() => Current = this;
+        private void Awake()
+        {
+            Current = this;
+            activePad = Gamepad.current;
+            usePad = activePad != null;
+        }
         private void OnDestroy()
         {
             if (Current == this) Current = null;
         }
 
-        private void Update()
+        private void ClearFrame()
         {
             Accelerate=Brake=0f;
             Handbrake=false;
@@ -50,21 +123,58 @@ namespace Aetherfall.Player
             Look = Vector2.zero;
             Fire = FirePressed = Glove = Reload = Interact = Boost = Jump = SwitchWeapon = Pause = Datapad = false;
 
-            if(WorldLifeServices.ConsumesInput)return;
-            if(Gamepad.current != null)
+        }
+
+        private void Update()
+        {
+            ClearFrame();
+            if (suspended || unfocused || resetFrame == Time.frameCount || WorldLifeServices.ConsumesInput) return;
+            var pad = Gamepad.current;
+            bool mobile = Application.isMobilePlatform;
+            bool vehicle = PlayerController.Instance && PlayerController.Instance.IsInVehicle;
+            if (driving != vehicle)
             {
-                touchRoles.Clear();
-                ReadController(Gamepad.current);
+                driving = vehicle;
+                ResetControls();
                 return;
             }
-            if (!Application.isMobilePlatform)
+            if (mobile && Input.touchCount > 0)
             {
+                if (usePad)
+                {
+                    // Reveal touch controls without activating an invisible button.
+                    usePad = false;
+                    ResetControls();
+                    LayoutTouchControls();
+                    return;
+                }
+            }
+            else if (pad != null && pad.enabled && PadActivity(pad))
+            {
+                activePad = pad;
+                usePad = true;
+            }
+            if (pad == null || !pad.enabled) usePad = false;
+            if (waitForTriggers && (mobile || !Input.GetMouseButton(0)) && (pad == null || !pad.enabled ||
+                (pad.leftTrigger.ReadValue() < .1f && pad.rightTrigger.ReadValue() < .1f)))
+                waitForTriggers = false;
+            Pause = Input.GetKeyDown(KeyCode.Escape);
+            if (ControllerConnected)
+            {
+                touchRoles.Clear();
+                ReadController(pad);
+                return;
+            }
+            if (!mobile)
+            {
+                Datapad = Input.GetKeyDown(KeyCode.Tab);
+                if (Time.timeScale == 0f) return;
                 Move = Vector2.ClampMagnitude(new Vector2(
                     Axis(KeyCode.D, KeyCode.A, KeyCode.RightArrow, KeyCode.LeftArrow),
                     Axis(KeyCode.W, KeyCode.S, KeyCode.UpArrow, KeyCode.DownArrow)), 1f);
                 Look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
-                Fire = Input.GetMouseButton(0);
-                FirePressed = Input.GetMouseButtonDown(0);
+                Fire = !waitForTriggers && Input.GetMouseButton(0);
+                FirePressed = !waitForTriggers && Input.GetMouseButtonDown(0);
                 Glove = Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.G);
                 Aim=Input.GetKey(KeyCode.LeftAlt);
                 Melee=Input.GetKeyDown(KeyCode.V);
@@ -73,8 +183,7 @@ namespace Aetherfall.Player
                 Interact = Input.GetKeyDown(KeyCode.E);
                 Boost = Input.GetKey(KeyCode.LeftShift);
                 Jump = Input.GetKeyDown(KeyCode.Space);
-                Pause = Input.GetKeyDown(KeyCode.Escape);
-                Datapad = Input.GetKeyDown(KeyCode.Tab);
+
                 return;
             }
 
@@ -84,8 +193,8 @@ namespace Aetherfall.Player
             for (int i = 0; i < Input.touchCount; i++)
             {
                 UnityEngine.Touch touch = Input.GetTouch(i);
-                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) {touchRoles.Remove(touch.fingerId);continue;}
-                bool pressed = touch.phase == TouchPhase.Began;
+                if (touch.phase == UnityEngine.TouchPhase.Ended || touch.phase == UnityEngine.TouchPhase.Canceled) {touchRoles.Remove(touch.fingerId);continue;}
+                bool pressed = touch.phase == UnityEngine.TouchPhase.Began;
                 var point = new Vector2(touch.position.x, Screen.height - touch.position.y);
                 if(pressed)touchRoles[touch.fingerId]=movementArea.Contains(point)?-2:System.Array.FindIndex(buttons,area=>area.Contains(point));
                 if(!touchRoles.TryGetValue(touch.fingerId,out int role))continue;
@@ -118,19 +227,22 @@ namespace Aetherfall.Player
 
         private void ReadController(Gamepad pad)
         {
-            Pause=pad.startButton.wasPressedThisFrame;
+            Pause |= pad.startButton.wasPressedThisFrame;
             Datapad=pad.selectButton.wasPressedThisFrame;
             if(Time.timeScale==0f)return;
             Move=Vector2.ClampMagnitude(pad.leftStick.ReadValue(),1f);
             Look=pad.rightStick.ReadValue()*90f*Time.unscaledDeltaTime;
-            Accelerate=pad.rightTrigger.ReadValue();
-            Brake=pad.leftTrigger.ReadValue();
+            if (!waitForTriggers)
+            {
+                Accelerate=pad.rightTrigger.ReadValue();
+                Brake=pad.leftTrigger.ReadValue();
+                Aim=pad.leftTrigger.isPressed;
+                Fire=pad.rightTrigger.isPressed;
+                FirePressed=pad.rightTrigger.wasPressedThisFrame;
+            }
             Handbrake=pad.buttonSouth.isPressed;
-            Aim=pad.leftTrigger.isPressed;
             Melee=pad.rightStickButton.wasPressedThisFrame;
             Crouch=pad.buttonEast.wasPressedThisFrame;
-            Fire=pad.rightTrigger.isPressed;
-            FirePressed=pad.rightTrigger.wasPressedThisFrame;
             Glove=pad.rightShoulder.wasPressedThisFrame;
             Reload=pad.buttonWest.wasPressedThisFrame;
             Interact=pad.buttonNorth.wasPressedThisFrame;
@@ -148,6 +260,13 @@ namespace Aetherfall.Player
         private void LayoutTouchControls()
         {
             Rect safe = Screen.safeArea;
+            if (safe.width < 1f || safe.height < 1f) safe = new Rect(0,0,Screen.width,Screen.height);
+            if (lastSafe != safe || lastHeight != Screen.height)
+            {
+                touchRoles.Clear();
+                lastSafe = safe;
+                lastHeight = Screen.height;
+            }
             float size = Mathf.Min(safe.width / 9f, safe.height * 0.13f);
             float margin = size * 0.15f;
             float bottom = Screen.height - safe.yMin;

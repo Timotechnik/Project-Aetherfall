@@ -50,6 +50,12 @@ namespace Aetherfall.UI
         private void Update()
         {
             if (scene == null || openedFrame == Time.frameCount) return;
+            if (Input.GetKeyDown(KeyCode.Escape) || (Gamepad.current != null &&
+                (Gamepad.current.buttonEast.wasPressedThisFrame || Gamepad.current.startButton.wasPressedThisFrame)))
+            {
+                Close(false);
+                return;
+            }
             cast?.Tick(CurrentLine?.Speaker,Time.unscaledDeltaTime);
             if(autoAdvance&&!AwaitingChoice&&Time.unscaledTime>=advanceAt&&(!DialogueVoice.Instance||!DialogueVoice.Instance.Speaking))
             {
@@ -58,7 +64,6 @@ namespace Aetherfall.UI
             var pad=Gamepad.current;
             if(pad!=null)
             {
-                if(pad.buttonEast.wasPressedThisFrame){Close(false);return;}
                 if(AwaitingChoice)
                 {
                     if(pad.dpad.up.wasPressedThisFrame)controllerChoice=Mathf.Max(0,controllerChoice-1);
@@ -69,11 +74,6 @@ namespace Aetherfall.UI
                 return;
             }
             if(Application.isMobilePlatform)return;
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                Close(false);
-                return;
-            }
             if (AwaitingChoice)
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1)) Choose(0);
