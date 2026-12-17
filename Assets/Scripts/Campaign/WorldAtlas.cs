@@ -305,7 +305,11 @@ namespace Aetherfall.Campaign
                         if(WorldRenderRange.LegacyMode && name=="Mineralsplitter")
                             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
-                        else if(name=="Verwitterter Fels")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
+                        else if(name=="Verwitterter Fels")
+                        {
+                            obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
+                            obj.transform.rotation=Quaternion.Euler(0f,Mathf.Repeat(position.x*17.31f+position.z*9.73f,360f),0f);
+                        }
                         // Static scenery uses the same surface for collision and rendering.
                         // A shared mesh avoids invisible box corners and quality-dependent obstacles.
                         var solid=obj.AddComponent<MeshCollider>();
