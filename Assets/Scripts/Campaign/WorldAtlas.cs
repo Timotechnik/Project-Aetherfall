@@ -355,6 +355,22 @@ namespace Aetherfall.Campaign
             float distance = Mathf.Sqrt(closestSquared);
             c = nearest.Site.Chapter-1;
             color = Color.Lerp(new Color(.22f,.25f,.26f),Palette[c],.36f);
+            // Blend elevation amplitudes across regional boundaries without moving mission sites.
+            float weightedHeight=0f,totalWeight=0f;
+            Color weightedColor=Color.black;
+            foreach(var place in Places)
+            {
+                float dx=x-place.Site.Position.x,dz=z-place.Site.Position.z;
+                float squared=dx*dx+dz*dz;
+                if(squared>=(distance+120f)*(distance+120f))continue;
+                float delta=Mathf.Sqrt(squared)-distance;
+                float weight=1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(delta/120f));
+                weightedHeight+=ReliefHeights[place.Site.Chapter-1]*weight;
+                weightedColor+=Palette[place.Site.Chapter-1]*weight;
+                totalWeight+=weight;
+            }
+            float amplitude=totalWeight>0f?weightedHeight/totalWeight:ReliefHeights[c];
+            if(totalWeight>0f)color=Color.Lerp(new Color(.22f,.25f,.26f),weightedColor/totalWeight,.36f);
             // Keep mission stations, settlements, old props and all travel lanes at their existing height.
             if (distance < 66f) return 0;
             float clearance = Mathf.Clamp01((distance-66f)/32f);
@@ -378,22 +394,6 @@ namespace Aetherfall.Campaign
             float broad=Mathf.PerlinNoise((x+warpX+1200f)*.005f,(z+warpZ+1200f)*.005f);
             float n = Mathf.PerlinNoise((x+warpX+1200f)*.017f,(z+warpZ+1200f)*.017f);
             float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
-            // Blend elevation amplitudes across regional boundaries without moving mission sites.
-            float weightedHeight=0f,totalWeight=0f;
-            Color weightedColor=Color.black;
-            foreach(var place in Places)
-            {
-                float dx=x-place.Site.Position.x,dz=z-place.Site.Position.z;
-                float squared=dx*dx+dz*dz;
-                if(squared>=(distance+120f)*(distance+120f))continue;
-                float delta=Mathf.Sqrt(squared)-distance;
-                float weight=1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(delta/120f));
-                weightedHeight+=ReliefHeights[place.Site.Chapter-1]*weight;
-                weightedColor+=Palette[place.Site.Chapter-1]*weight;
-                totalWeight+=weight;
-            }
-            float amplitude=totalWeight>0f?weightedHeight/totalWeight:ReliefHeights[c];
-            if(totalWeight>0f)color=Color.Lerp(new Color(.22f,.25f,.26f),weightedColor/totalWeight,.36f);
             float detail=Mathf.PerlinNoise((x+830f)*.061f,(z+910f)*.061f);
             float crest=1f-Mathf.Abs(ridge*2f-1f);
             ridge=Mathf.Lerp(ridge,crest,Mathf.Clamp01((amplitude-7f)/18f)*.55f);
