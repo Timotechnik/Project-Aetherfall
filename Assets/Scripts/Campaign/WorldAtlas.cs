@@ -168,59 +168,7 @@ namespace Aetherfall.Campaign
             foreach (var place in Current.Places) Current.BuildSilhouette(parent, place);
             Physics.SyncTransforms();
             Current.BuildWildLandscape(parent);
-            Current.BuildExplorationCaves(parent);
         }
-        // Above-ground rock shelters with two traversable entrances; terrain is not excavated.
-        private void BuildExplorationCaves(Transform parent)
-        {
-            var used=new System.Collections.Generic.List<Vector2>();
-            for(int region=0;region<5;region++)
-            {
-                bool placed=false;
-                for(float z=MinZ+80;z<MaxZ-80&&!placed;z+=40)
-                for(float x=MinX+80;x<MaxX-80&&!placed;x+=40)
-                {
-                    var q=new Vector2(x,z);
-                    float h=Relief(x,z,out _,out int actual);
-                    if(actual!=region||h<2||used.Any(p=>Vector2.Distance(p,q)<100))continue;
-                    if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<110)||
-                       Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<100)||
-                       Routes.Any(r=>DistanceToRoute(q,r)<65))continue;
-                    if(x> -140&&x<275&&z> -140&&z<275)continue;
-                    float low=float.PositiveInfinity,high=float.NegativeInfinity;
-                    for(int dz=-12;dz<=12;dz+=4)
-                    for(int dx=-8;dx<=8;dx+=4)
-                    {
-                        float y=Relief(x+dx,z+dz,out _,out _);
-                        low=Mathf.Min(low,y);high=Mathf.Max(high,y);
-                    }
-                    if(high-low>1.2f)continue;
-                    var root=new GameObject("Felshöhle "+(region+1)).transform;
-                    root.SetParent(parent,false);
-                    Vector3 center=new Vector3(x,high+.49f,z);
-                    Color stone=Color.Lerp(Palette[region],new Color(.25f,.24f,.23f),.65f);
-                    void Rock(string name,Vector3 offset,Vector3 scale,bool solid)
-                    {
-                        var obj=WorldGenerator.Primitive(PrimitiveType.Cube,name,center+offset,scale,stone);
-                        obj.transform.SetParent(root,true);
-                        obj.GetComponent<Collider>().enabled=solid;
-                        WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),WorldVisuals.Surface.Soil);
-                    }
-                    for(int side=-1;side<=1;side+=2)
-                    {
-                        Rock("Felswand",new Vector3(side*5.5f,2.4f,0),new Vector3(3,5,20),true);
-                        for(int i=0;i<5;i++)
-                            Rock("Felsrippe",new Vector3(side*6.8f,2.1f,-8+i*4),new Vector3(2.2f,4.2f,3.8f),false);
-                    }
-                    Rock("Felsdecke",new Vector3(0,5.1f,0),new Vector3(14,1.5f,20),true);
-                    Rock("Innenboden",new Vector3(0,-.15f,0),new Vector3(8,.3f,20),true);
-                    used.Add(q);placed=true;
-                    // Physical colliders remain enabled regardless of render range.
-                    WorldRenderRange.Instance?.Register(root);
-                }
-            }
-        }
-
         private void BuildWildLandscape(Transform parent)
         {
             // Deterministic clusters outside mission, settlement and road clearance areas.
