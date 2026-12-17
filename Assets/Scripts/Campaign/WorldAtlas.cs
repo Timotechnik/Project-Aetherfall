@@ -782,7 +782,8 @@ namespace Aetherfall.Campaign
                 obj.transform.rotation=Quaternion.Euler(0,0,roll);
                 if(name=="Resonanzsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                 WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Resonanzsplitter"?WorldVisuals.Surface.Crystal:
-                    name=="Pflanzenkrone"?WorldVisuals.Surface.Grass:WorldVisuals.Surface.Metal);
+                    name=="Pflanzenkrone"?WorldVisuals.Surface.Grass:
+                    name.StartsWith("Mauerbruch")||name=="Schutzbau"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
                 obj.GetComponent<Collider>().enabled=false;
                 obj.transform.SetParent(root,true);
             }
@@ -790,13 +791,27 @@ namespace Aetherfall.Campaign
             {
                 case "Wreck":
                     Part(PrimitiveType.Cube,"Rumpfbruch",-9,3,0,16,4,5,.65f,18);
-                    Part(PrimitiveType.Cube,"Tragfläche",8,5,0,12,1,7,.9f,-23);break;
+                    Part(PrimitiveType.Cube,"Tragfläche",8,5,0,12,1,7,.9f,-23);
+                    for(int i=0;i<5;i++)
+                    {
+                        float x=-15+i*2.7f;
+                        Part(PrimitiveType.Cube,"Rumpfspant",x,3.2f+(x+9)*.325f,2.58f,.18f,3.3f,.18f,.42f,18);
+                        Part(PrimitiveType.Cube,"Trümmerblech",-13+i*5.5f,.45f+i%2*.22f,4+i%3*.7f,1.8f,.14f,1.1f,.5f+i*.08f,i*13-22);
+                    }
+                    break;
                 case "Pump":
                     for(int i=0;i<3;i++)Part(PrimitiveType.Cylinder,"Drucktank",-10+i*10,3,0,5,3,5,.65f+i*.12f);
                     Part(PrimitiveType.Cube,"Sammelleitung",0,6,0,26,1,1);break;
                 case "Bunker":
                     Part(PrimitiveType.Cube,"Schutzbau",0,2,0,24,4,7,.55f);
-                    Part(PrimitiveType.Cube,"Funkmast",10,8,0,1,12,1,1.3f);break;
+                    Part(PrimitiveType.Cube,"Funkmast",10,8,0,1,12,1,1.3f);
+                    for(int i=0;i<6;i++)
+                    {
+                        float x=-10+i*4f;
+                        Part(PrimitiveType.Cube,"Mauerbruchplatte",x,2.1f,3.55f,3.6f,2.9f,.12f,.46f+i%3*.08f);
+                        Part(PrimitiveType.Cube,"Mauerbruchschutt",x,.35f,4.2f+i%2*.55f,1.4f,.55f,.9f,.42f,i*17-35);
+                    }
+                    break;
                 case "Market":
                     for(int i=0;i<4;i++){Part(PrimitiveType.Cube,"Standrahmen",-12+i*8,2,0,1,4,1,.65f);Part(PrimitiveType.Cube,"Sonnensegel",-12+i*8,4,0,6,.35f,6,1.1f,8);}
                     break;
@@ -825,7 +840,14 @@ namespace Aetherfall.Campaign
                     break;
                 case "Rail":
                     for(int i=0;i<4;i++)Part(PrimitiveType.Cube,"Frachtwagen",-12+i*8,2,0,7,3,4,.7f+i*.1f);
-                    Part(PrimitiveType.Cube,"Gleis",0,.1f,2,34,.15f,.35f);break;
+                    Part(PrimitiveType.Cube,"Gleis",0,.1f,2,34,.15f,.35f);
+                    for(int i=0;i<4;i++)
+                    {
+                        float x=-12+i*8;
+                        for(int j=0;j<3;j++)Part(PrimitiveType.Cube,"Frachtwagenrippe",x-2.4f+j*2.4f,2,2.06f,.15f,2.7f,.14f,.46f);
+                        Part(PrimitiveType.Cube,"Frachtwagenrahmen",x,.52f,2.08f,6.8f,.24f,.16f,.45f);
+                    }
+                    break;
                 case "Garden":
                     for(int i=0;i<4;i++){Part(PrimitiveType.Cube,"Hochbeet",-12+i*8,.5f,0,6,1,5,.65f);Part(PrimitiveType.Sphere,"Pflanzenkrone",-12+i*8,3,0,4,4,4,1.2f);}
                     break;
