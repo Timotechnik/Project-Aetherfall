@@ -308,7 +308,6 @@ namespace Aetherfall.Campaign
                         else if(name=="Verwitterter Fels")
                         {
                             obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
-                            obj.transform.rotation=Quaternion.Euler(0f,Mathf.Repeat(position.x*17.31f+position.z*9.73f,360f),0f);
                         }
                         // Static scenery uses the same surface for collision and rendering.
                         // A shared mesh avoids invisible box corners and quality-dependent obstacles.
@@ -361,8 +360,8 @@ namespace Aetherfall.Campaign
                             Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)sampleRandom.NextDouble());
                             Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Rock);
                             var piece=root.GetChild(root.childCount-1);
-                            piece.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
-                            piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,angle*Mathf.Rad2Deg,rock*13f);
+                            float yaw=Mathf.Repeat(piece.position.x*17.31f+piece.position.z*9.73f,360f);
+                            piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,yaw,rock*13f);
                         }
                     }
                 }
