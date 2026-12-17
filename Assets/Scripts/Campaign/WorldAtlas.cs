@@ -512,16 +512,29 @@ namespace Aetherfall.Campaign
                 clearance = Mathf.Min(clearance, Mathf.Clamp01((DistanceToRoute(p, route) - 26f) / 34f));
                 if (clearance <= 0f) return 0f;
             }
-            // Broad landforms with warped coordinates avoid a uniform field of small hills.
-            float warpX=(Mathf.PerlinNoise(x*.003f+31f,z*.003f+17f)-.5f)*95f;
-            float warpZ=(Mathf.PerlinNoise(x*.003f+73f,z*.003f+51f)-.5f)*95f;
-            float broad=Mathf.PerlinNoise((x+warpX+1200f)*.005f,(z+warpZ+1200f)*.005f);
-            float n = Mathf.PerlinNoise((x+warpX+1200f)*.017f,(z+warpZ+1200f)*.017f);
-            float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
-            float detail=Mathf.PerlinNoise((x+830f)*.061f,(z+910f)*.061f);
-            float crest=1f-Mathf.Abs(ridge*2f-1f);
-            ridge=Mathf.Lerp(ridge,crest,Mathf.Clamp01((amplitude-7f)/18f)*.55f);
-            return Mathf.SmoothStep(0f,1f,clearance)*amplitude*(.08f+.42f*broad+.30f*n+.15f*ridge+.05f*detail);
+            return Mathf.SmoothStep(0f, 1f, clearance) * ValleyRelief(x, z, amplitude);
+        }
+
+        private static float ValleyRelief(float x, float z, float amplitude)
+        {
+            // Oblique, meandering drainage divides. The signed cross-section gives
+            // each valley a long approach on one bank and a rock scarp on the other.
+            float along = .8f * z + .6f * x;
+            float across = .8f * x - .6f * z;
+            float bend = 56f * Mathf.Sin(along / 147f) + 22f * Mathf.Sin(along / 69f);
+            float warp = Mathf.PerlinNoise(x * .0024f + 32f, z * .0024f + 17f);
+            float phase = (across - bend + 110f * (warp - .5f)) / 420f;
+            float bank = Mathf.Sin(phase * Mathf.PI);
+            float distance = Mathf.Abs(bank);
+            float floor = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.08f, .94f, distance));
+            float weathering = Mathf.PerlinNoise(x * .009f + 61f, z * .009f + 42f);
+            float rockLine = .55f + .18f * weathering;
+            float cliff = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(rockLine, rockLine + .09f, bank));
+            float massif = Mathf.PerlinNoise(x * .0035f + 14f, z * .0035f + 53f);
+            float highland = Mathf.InverseLerp(7f, 25f, amplitude);
+            float foothill = floor * (.62f + .54f * massif + .18f * weathering);
+            float rockFace = cliff * (.38f + .66f * highland);
+            return amplitude * (.025f + foothill + rockFace);
         }
         // World-space regional patterns are blended with the same weights as relief.
         // No hard material boundary or per-tile random seed is introduced.
