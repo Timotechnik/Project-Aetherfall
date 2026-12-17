@@ -28,6 +28,30 @@ namespace Aetherfall.UI
         private int entranceIndex=-1;
         private float nextCoverCheck;
         private int returnStopIndex;
+        private readonly System.Collections.Generic.List<Vector3> exitRoute=new System.Collections.Generic.List<Vector3>();
+        private int exitRouteIndex;
+        private bool alternativeReturn;
+        private bool ClearWalk(Vector3 a,Vector3 b)
+        {
+            if(Mathf.Abs(a.y-b.y)>1.2f)return false;
+            return !Physics.Linecast(a+Vector3.up*.25f,b+Vector3.up*.25f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        }
+        private bool BuildAlternativeRoute(Vector3 position)
+        {
+            exitRoute.Clear();exitRouteIndex=0;
+            if(entranceIndex<0)return false;
+            // Only shortcut along previously traversed waypoints, never through unknown geometry.
+            int cursor=trail.Count-1;
+            Vector3 from=position;
+            while(cursor>=entranceIndex)
+            {
+                int next=cursor;
+                for(int candidate=Mathf.Max(entranceIndex,cursor-20);candidate<cursor;candidate++)
+                    if((trail[candidate]-from).sqrMagnitude<=64f&&ClearWalk(from,trail[candidate])){next=candidate;break;}
+                exitRoute.Add(trail[next]);from=trail[next];cursor=next-1;
+            }
+            return exitRoute.Count>0;
+        }
         private float nextExplore;
         private int exploreRevision,cachedRevision=-1;
         private readonly RaycastHit[] groundHits=new RaycastHit[16];
@@ -71,6 +95,12 @@ namespace Aetherfall.UI
                 underCover=entranceIndex>=0;returning=false;returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
             }
             if(underCover)ExploreNearby(player.transform.position,player.transform);
+            if(returning&&alternativeReturn)
+            {
+                while(exitRouteIndex<exitRoute.Count&&(exitRoute[exitRouteIndex]-player.transform.position).sqrMagnitude<2.25f)exitRouteIndex++;
+                if(exitRouteIndex<exitRoute.Count)return;
+                returning=false;alternativeReturn=false;
+            }
             if(returning)
             {
                 while(returnIndex>=returnStopIndex&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
@@ -216,6 +246,7 @@ namespace Aetherfall.UI
             if(pad.buttonWest.wasPressedThisFrame){interiorMode=!interiorMode;floorOffset=0;ReleaseOverhead();}
             if(interiorMode)
             {
+                if(pad.dpad.right.wasPressedThisFrame)StartShortReturn();
                 if(pad.buttonSouth.wasPressedThisFrame)ToggleReturn();
                 if(pad.buttonNorth.wasPressedThisFrame||pad.dpad.up.wasPressedThisFrame)floorOffset=Mathf.Min(12,floorOffset+1);
                 if(pad.dpad.down.wasPressedThisFrame)floorOffset=Mathf.Max(-12,floorOffset-1);
@@ -405,17 +436,25 @@ namespace Aetherfall.UI
         internal bool TryReturnTarget(out Vector3 target)
         {
             target=Vector3.zero;
+            if(returning&&alternativeReturn&&exitRouteIndex<exitRoute.Count){target=exitRoute[exitRouteIndex];return true;}
             if(!returning||returnIndex<0||returnIndex>=trail.Count)return false;
             target=trail[returnIndex];return true;
         }
 
         private void ToggleReturn()
         {
-            if(returning){returning=false;returnIndex=-1;return;}
+            if(returning){returning=false;alternativeReturn=false;returnIndex=-1;return;}
             if(trail.Count<2||entranceIndex<0)return;
+            alternativeReturn=false;
             returnIndex=trail.Count-1;
             returnStopIndex=entranceIndex;
             returning=true;
+        }
+
+        private void StartShortReturn()
+        {
+            var player=PlayerController.Instance;
+            if(player&&BuildAlternativeRoute(player.transform.position)){alternativeReturn=true;returning=true;}
         }
 
         private void DrawInterior(float x,float y)
@@ -442,6 +481,7 @@ namespace Aetherfall.UI
             const float spacing=1.5f;
             float cell=4.8f;
             Vector3 center=player.transform.position;
+            center.x=Mathf.Round(center.x/spacing)*spacing;center.z=Mathf.Round(center.z/spacing)*spacing;
             if(Event.current.type==EventType.Repaint)
             {
                 if(!interiorTexture||cachedFloor!=floorOffset||cachedRevision!=exploreRevision||(cachedCenter-center).sqrMagnitude>1f)
@@ -473,7 +513,7 @@ namespace Aetherfall.UI
                 for(int i=1;i<trail.Count;i++)
                 {
                     Vector3 a=trail[i-1],b=trail[i];
-                    if(Mathf.Abs(a.y-baseY+(detectedFloors.Count>0?detectedFloors[current]:groundY)-elevation)>1.5f||Mathf.Abs(b.y-baseY+detectedFloors.ElementAtOrDefault(current)-elevation)>1.5f||(a-b).sqrMagnitude>36f)continue;
+                    if(Mathf.Abs(a.y-baseY+(detectedFloors.Count>0?detectedFloors[current]:groundY)-elevation)>1.5f||Mathf.Abs(b.y-baseY+(detectedFloors.Count>0?detectedFloors[current]:groundY)-elevation)>1.5f||(a-b).sqrMagnitude>36f)continue;
                     Vector2 pa=LocalPoint(a),pb=LocalPoint(b);
                     if(map.Contains(pa)&&map.Contains(pb))Line(pa,pb,InterfaceSurface.Accent,2f);
                 }
@@ -490,13 +530,13 @@ namespace Aetherfall.UI
                     Fill(new Rect(p.x-5,p.y-5,10,10),new Color(.82f,.64f,.25f));
                     GUI.Label(new Rect(p.x-7,p.y-10,15,20),dy>0?"↑":"↓",InterfaceSurface.Text(12,TextAnchor.MiddleCenter));
                 }
-                if(chosen==current)Fill(new Rect(map.center.x-3,map.center.y-3,6,6),Color.white);
+                if(chosen==current){var p=LocalPoint(player.transform.position);Fill(new Rect(p.x-3,p.y-3,6,6),Color.white);}
                 // Oldest retained waypoint is a return reference, not a certified exit.
                 if(trail.Count>0)
                 {
                     Vector3 start=trail[entranceIndex>=0?entranceIndex:0];
                     Vector2 p=LocalPoint(start);
-                    float reference=detectedFloors.Count>0?detectedFloors[current]:baseY;
+                    float reference=detectedFloors.Count>0?detectedFloors[current]:groundY;
                     if(map.Contains(p)&&Mathf.Abs(start.y-baseY+reference-elevation)<1.5f)
                     {
                         Fill(new Rect(p.x-5,p.y-5,10,10),new Color(.4f,.9f,.55f));
@@ -514,14 +554,17 @@ namespace Aetherfall.UI
             if(GUI.Button(new Rect(x+464,y+194,190,28),returning?"Rückweg beenden":"Rückweg starten · X"))ToggleReturn();
             GUI.enabled=previousEnabled;
             string hint="Cyan: Laufweg · Gold: Höhenwechsel · Grün: Wegbeginn";
-            if(returning&&returnIndex>=0&&returnIndex<trail.Count)
+            if(TryReturnTarget(out Vector3 target))
             {
-                Vector3 target=trail[returnIndex],delta=target-player.transform.position;
+                Vector3 delta=target-player.transform.position;
                 hint=$"Rückweg: {delta.magnitude:F1} m zum Wegpunkt · "+(delta.y>1.5f?"höher":delta.y< -1.5f?"tiefer":"gleiche Höhe");
                 Vector2 p=map.center+new Vector2(delta.x,-delta.z)*(cell/spacing);
                 if(map.Contains(p)&&Mathf.Abs(target.y-baseY+(detectedFloors.Count>0?detectedFloors[current]:groundY)-elevation)<1.5f)Fill(new Rect(p.x-5,p.y-5,10,10),Color.yellow);
             }
             GUI.Label(new Rect(x,y+233,440,30),hint,InterfaceSurface.Text(13));
+            bool enabled=GUI.enabled;GUI.enabled=enabled&&entranceIndex>=0;
+            if(GUI.Button(new Rect(x+452,y+233,215,28),"Kurzer Rückweg · Rechts"))StartShortReturn();
+            GUI.enabled=enabled;
         }
 
         private static void Fill(Rect r,Color color)
