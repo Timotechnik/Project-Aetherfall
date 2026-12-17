@@ -327,6 +327,9 @@ def regional_corridors(sites):
 
 def mission_fieldwork(quests):
     seen = set()
+    freight = {(mission, index) for mission, quest in quests.items()
+               for index, (kind, _) in enumerate(quest["objectives"]) if kind == "K"}
+    inspections = set()
     for line in (RESOURCES / "MissionFieldwork.txt").read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -336,7 +339,12 @@ def mission_fieldwork(quests):
         require(mission in quests and mission not in seen and 0 <= int(r[4]) <= 2, "Doppelte oder ungültige Missionsvertiefung")
         expected_objective(quests, (mission, step), "S" if mode == "I" else mode)
         require(mode in ("S","R","K","D","E","I") and len(set(r[5:8])) == 3, "Ungültige Feldaufgabe")
+        if mode == "K":
+            inspections.add((mission, step - 1))
         seen.add(mission)
+    require(len(freight) == 28 and len(inspections) == 11 and inspections <= freight,
+            "Bergungsziele oder Zwischenprüfungen fehlen")
+    print(f"{len(freight)} Bergungsziele, {len(inspections)} zugeordnete Zwischenprüfungen")
     require(seen == set(quests), "Nicht alle Missionen haben vertiefte Feldaufgaben")
     scans = {(r[1],r[2]) for r in (line.split("|") for line in
         (RESOURCES/"MissionFieldwork.txt").read_text(encoding="utf-8").splitlines()) if r[3]=="S"}

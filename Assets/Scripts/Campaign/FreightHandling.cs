@@ -13,7 +13,10 @@ namespace Aetherfall.Campaign
 
         internal void Reset() { stableSince = -1f; retryAt = 0f; }
 
-        internal bool Delivered(Rigidbody body, Vector3 pad, float radius, bool held)
+        internal bool Delivered(Rigidbody body, Vector3 pad, float radius, bool held) =>
+            DeliveredAt(body, pad, radius, held, Time.time);
+
+        private bool DeliveredAt(Rigidbody body, Vector3 pad, float radius, bool held, float now)
         {
             Vector3 offset = body.position - pad;
             if (held || BuggyController.IsAttached(body) || offset.x * offset.x + offset.z * offset.z > radius * radius ||
@@ -23,8 +26,8 @@ namespace Aetherfall.Campaign
                 stableSince = -1f;
                 return false;
             }
-            if (stableSince < 0f) stableSince = Time.time;
-            return Time.time - stableSince >= .4f;
+            if (stableSince < 0f) stableSince = now;
+            return now - stableSince >= .4f;
         }
 
         private bool Supported(Rigidbody body, Vector3 pad)
@@ -94,5 +97,63 @@ namespace Aetherfall.Campaign
                 if (obstacles[i].attachedRigidbody != body) return false;
             return true;
         }
+
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("Aetherfall/8. Fracht und Rückholung prüfen")]
+        public static void CheckFreight()
+        {
+            if (UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new System.InvalidOperationException("Bitte den Play-Modus beenden.");
+            Vector3 origin = new Vector3(3000, 0, 3000);
+            Physics.SyncTransforms();
+            if (Physics.CheckBox(origin, new Vector3(6,5,6)))
+                throw new System.InvalidOperationException("Testbereich belegt.");
+            var root = new GameObject("Temporary freight checks");
+            root.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                GameObject Box(Vector3 local, Vector3 size)
+                {
+                    var item = new GameObject("Fixture");
+                    item.hideFlags = HideFlags.HideAndDontSave;
+                    item.transform.SetParent(root.transform);
+                    item.transform.position = origin + local;
+                    item.AddComponent<BoxCollider>().size = size;
+                    return item;
+                }
+                void Require(bool ok, string step)
+                {
+                    if (!ok) throw new System.InvalidOperationException("Frachtprüfung: " + step);
+                }
+                Box(Vector3.zero, new Vector3(10,1,10));
+                var cargo = Box(Vector3.up * .825f, new Vector3(1.05f,.65f,.65f)).AddComponent<Rigidbody>();
+                var test = new FreightHandling();
+                Vector3 pad = origin + Vector3.up * .63f;
+                Physics.SyncTransforms();
+                Require(!test.DeliveredAt(cargo,pad,1.7f,false,1f), "Sofortabgabe");
+                Require(!test.DeliveredAt(cargo,pad,1.7f,false,1.35f), "Mindestdauer");
+                Require(!test.DeliveredAt(cargo,pad,1.7f,true,1.5f), "Gehalten");
+                Require(!test.DeliveredAt(cargo,pad,1.7f,false,2f), "Erneutes Ablegen");
+                Require(test.DeliveredAt(cargo,pad,1.7f,false,2.5f), "Stabile Ablage");
+                cargo.transform.position = origin + Vector3.up * 1.2f;
+                Physics.SyncTransforms();
+                Require(!test.DeliveredAt(cargo,pad,1.7f,false,3f), "In der Luft");
+                Box(Vector3.up, Vector3.one);
+                cargo.transform.position = origin - Vector3.up * 2f;
+                Physics.SyncTransforms();
+                Require(test.Recover(cargo,origin + Vector3.up * 2.25f,null,null,32f,out _),
+                    "Verlorene Fracht");
+                Vector3 offset = cargo.position - origin;
+                Require(offset.y > 1f && offset.y < 1.2f &&
+                    new Vector2(offset.x,offset.z).magnitude > 1.4f, "Blockierter Rückholpunkt");
+                Debug.Log("Aetherfall FREIGHT PASS");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Physics.SyncTransforms();
+            }
+        }
+#endif
     }
 }
