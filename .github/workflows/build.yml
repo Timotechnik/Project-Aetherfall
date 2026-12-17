@@ -1,4 +1,4 @@
-name: Build Project Aetherfall (Windows EXE & Android APK)
+name: Build Project Aetherfall (Android ARM64 test APK)
 
 on:
   workflow_dispatch:
@@ -38,9 +38,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - targetPlatform: StandaloneWindows64
-            extension: exe
-            artifact: Windows
           - targetPlatform: Android
             extension: apk
             artifact: Android
@@ -60,6 +57,9 @@ jobs:
           python3 Tools/generate_voices.py
           python3 Tools/generate_voices.py --verify
           python3 Tools/verify_campaign.py
+          python3 Tools/verify_performance.py
+          python3 Tools/verify_combat_budget.py
+          python3 Tools/verify_mission_routes.py
 
       - name: Unity-Import-Cache wiederherstellen
         uses: actions/cache@v4
@@ -92,9 +92,22 @@ jobs:
             exit 1
           fi
 
-      - name: Build als Download bereitstellen
+      - name: ARM64 APK-Inhalt prüfen
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("build/Android/ProjectAetherfall.apk") as apk:
+              names = apk.namelist()
+              assert "AndroidManifest.xml" in names
+              assert "lib/arm64-v8a/libil2cpp.so" in names
+              assert "lib/arm64-v8a/libunity.so" in names
+              assert {n.split("/")[1] for n in names if n.startswith("lib/") and n.endswith(".so")} == {"arm64-v8a"}
+              assert apk.testzip() is None
+          PY
+
+      - name: Test-APK als Download bereitstellen
         uses: actions/upload-artifact@v4
         with:
-          name: ProjectAetherfall-${{ matrix.artifact }}
+          name: ProjectAetherfall-${{ matrix.artifact }}-TEST
           path: build/${{ matrix.targetPlatform }}
           if-no-files-found: error
