@@ -57,6 +57,18 @@ namespace Aetherfall.Campaign
             }
             Add(root,PrimitiveType.Cylinder,"Kragen",new Vector3(0,.99f,0),new Vector3(.32f,.065f,.31f),trim);
             Add(root,PrimitiveType.Cube,"Gurtschnalle",new Vector3(0,.2f,-.266f),new Vector3(.11f,.085f,.035f),new Color(.52f,.49f,.39f));
+            // Individual equipment silhouettes without changing collision or dialogue anchors.
+            if(identity%3==0)
+            {
+                Add(root,PrimitiveType.Cube,"Rucksack",new Vector3(0,.61f,.37f),new Vector3(.43f,.48f,.19f),trim);
+                for(int side=-1;side<=1;side+=2)
+                    Add(root,PrimitiveType.Cube,"Tragegurt",new Vector3(side*.22f,.65f,-.28f),new Vector3(.065f,.49f,.035f),trim);
+            }
+            else if(identity%3==1)
+            {
+                Add(root,PrimitiveType.Cube,"Funkgerät",new Vector3(.26f,.78f,-.28f),new Vector3(.11f,.19f,.065f),boots);
+                Add(root,PrimitiveType.Cylinder,"Antenne",new Vector3(.26f,.94f,-.28f),new Vector3(.018f,.095f,.018f),boots);
+            }
             var left=Arm(root,-1,clothing,skin);
             var right=Arm(root,1,clothing,skin);
             root.gameObject.AddComponent<StoryActorPerformance>().Initialize(mouth,left,right);
@@ -68,6 +80,7 @@ namespace Aetherfall.Campaign
             var pivot=new GameObject(side<0?"Linke Schulter":"Rechte Schulter").transform;
             pivot.SetParent(root,false);pivot.localPosition=new Vector3(side*.35f,.83f,0);
             Add(pivot,PrimitiveType.Capsule,"Ärmel",new Vector3(0,-.24f,0),new Vector3(.19f,.26f,.19f),clothing);
+            Add(pivot,PrimitiveType.Cylinder,"Ärmelbund",new Vector3(0,-.45f,0),new Vector3(.19f,.035f,.19f),clothing*.65f);
             Add(pivot,PrimitiveType.Sphere,"Hand",new Vector3(0,-.52f,0),new Vector3(.14f,.18f,.13f),skin);
             return pivot;
         }
