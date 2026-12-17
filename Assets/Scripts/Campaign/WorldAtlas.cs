@@ -448,7 +448,9 @@ namespace Aetherfall.Campaign
             return (offset - route.Delta * t).magnitude;
         }
         private static readonly float[] ReliefHeights = { 7f,25f,11f,17f,15f };
-        private float Relief(float x,float z,out Color color,out int c)
+        private float Relief(float x,float z,out Color color,out int c) => Relief(x,z,out color,out c,out _);
+
+        private float Relief(float x,float z,out Color color,out int c,out float coastal)
         {
             Vector2 p = new Vector2(x,z);
             var nearest = Places[0];
@@ -484,6 +486,7 @@ namespace Aetherfall.Campaign
                 }
                 totalWeight+=weight;
             }
+            coastal = w0 / totalWeight;
             float amplitude=totalWeight>0f?weightedHeight/totalWeight:ReliefHeights[c];
             if(totalWeight>0f)
             {
@@ -575,7 +578,6 @@ namespace Aetherfall.Campaign
             internal readonly List<ReliefTile> Tiles = new List<ReliefTile>();
             internal readonly Material[] Materials = new Material[5];
             internal readonly Texture2D[] GroundTextures = new Texture2D[5];
-            internal readonly Texture2D[] GroundNormals = new Texture2D[5];
             internal Texture2D Map;
         }
 
@@ -597,7 +599,6 @@ namespace Aetherfall.Campaign
                 if (material) UnityEngine.Object.Destroy(material);
             foreach (Texture2D texture in cachedRelief.GroundTextures)
                 if (texture) UnityEngine.Object.Destroy(texture);
-            foreach(Texture2D normal in cachedRelief.GroundNormals)if(normal)UnityEngine.Object.Destroy(normal);
             if (cachedRelief.Map) UnityEngine.Object.Destroy(cachedRelief.Map);
             cachedRelief = null;
         }
@@ -634,14 +635,16 @@ namespace Aetherfall.Campaign
             var vertices = new Vector3[width * (rows + 1)];
             var colors = new Color[vertices.Length];
             var normals = new Vector3[vertices.Length];
-                        var mapPixels = new Color[vertices.Length];
+            var coastal = new float[vertices.Length];
+            var weights = new Color[vertices.Length];
+            var mapPixels = new Color[vertices.Length];
             for (int z = 0; z <= rows; z++)
             for (int x = 0; x <= columns; x++)
             {
                 int index = z * width + x;
                 float wx = MinX + x * grid;
                 float wz = MinZ + z * grid;
-                float height = Relief(wx, wz, out Color color, out _);
+                float height = Relief(wx, wz, out Color color, out _, out coastal[index]);
                 vertices[index] = new Vector3(wx, .5f + height, wz);
                 // Continuous macro-scale erosion and vegetation tint, independent of tile boundaries.
                 float macro = Mathf.PerlinNoise(wx*.021f+71f,wz*.021f+39f);
@@ -671,6 +674,14 @@ namespace Aetherfall.Campaign
             for (int i = 0; i < normals.Length; i++)
             {
                 normals[i].Normalize();
+                Vector3 p = vertices[i];
+                float moisture = Mathf.PerlinNoise(p.x * .012f + 71f, p.z * .012f + 39f);
+                float stone = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.96f, .72f, normals[i].y));
+                float sand = coastal[i] * (1f - Mathf.InverseLerp(2f, 10f, p.y))
+                    * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.22f, .55f, 1f - moisture));
+                float grass = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.38f, .68f, moisture));
+                float inland = (1f - stone) * (1f - sand);
+                weights[i] = new Color(inland * (1f - grass), (1f - stone) * sand, inland * grass, stone);
                 // Exposed slopes reveal underlying rock without changing collision geometry.
                 float slope=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.98f,.76f,normals[i].y));
                 float elevation=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,5f,vertices[i].y-.5f));
@@ -706,52 +717,15 @@ namespace Aetherfall.Campaign
             ground.SetPixels(colors);
             ground.Apply(true, true);
             assets.GroundTextures[0] = ground;
-            int detailSize = WorldRenderRange.LegacyMode ? 128 : 256;
-            var detail = new Texture2D(detailSize, detailSize, TextureFormat.RGBA32, true)
-            {
-                name = "Nahtlose Bodendetails", wrapMode = TextureWrapMode.Repeat,
-                filterMode = FilterMode.Trilinear, anisoLevel = WorldRenderRange.LegacyMode ? 1 : 4
-            };
-            var detailPixels = new Color[detailSize * detailSize];
-            for (int y = 0; y < detailSize; y++)
-            for (int x = 0; x < detailSize; x++)
-            {
-                float u = (float)x / detailSize, v = (float)y / detailSize;
-                float grain = .5f + (GroundNoise(u,v,32f,17f)-.5f)*.35f
-                    + (GroundNoise(u,v,76f,36f)-.5f)*.15f;
-                detailPixels[y*detailSize+x] = new Color(grain,grain,grain,1f);
-            }
-            detail.SetPixels(detailPixels);
-            detail.Apply(true,true);
-            assets.GroundTextures[1] = detail;
-            if (!WorldRenderRange.LegacyMode) assets.GroundNormals[0] = GroundNormal(0);
-            Shader fallback = WorldGenerator.PrimitiveMaterial ? null : Shader.Find("Standard");
-            for (int region = 0; region < 1; region++)
-            {
-                Material material = WorldGenerator.PrimitiveMaterial ? new Material(WorldGenerator.PrimitiveMaterial) :
-                    fallback ? new Material(fallback) : null;
-                if (!material) continue;
-                assets.Materials[region] = material;
-                material.color = Color.white;
-                material.mainTexture = ground;
-                if (material.HasProperty("_DetailAlbedoMap") && material.HasProperty("_UVSec"))
-                {
-                    material.SetTexture("_DetailAlbedoMap",detail);
-                    material.SetFloat("_UVSec",1f);
-                    material.EnableKeyword("_DETAIL_MULX2");
-                    if (assets.GroundNormals[0] && material.HasProperty("_DetailNormalMap"))
-                    {
-                        material.SetTexture("_DetailNormalMap",assets.GroundNormals[0]);
-                        material.EnableKeyword("_NORMALMAP");
-                        if (material.HasProperty("_DetailNormalMapScale")) material.SetFloat("_DetailNormalMapScale",.65f);
-                    }
-                }
-                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness",.08f);
-            }
+            var material = new Material(Resources.Load<Shader>("GroundSurface"));
+            material.mainTexture = ground;
+            material.SetTexture("_DetailTex", Resources.Load<Texture2D>("GroundDetail"));
+            if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
+            assets.Materials[0] = material;
 
             for (int z = 0; z < rows; z += tileSize)
             for (int x = 0; x < columns; x += tileSize)
-                assets.Tiles.Add(CreateTile(x, z, tileSize, width, vertices, normals, colors, assets.Materials[0], rows + 1));
+                assets.Tiles.Add(CreateTile(x, z, tileSize, width, vertices, normals, weights, assets.Materials[0], rows + 1));
             return assets;
         }
 
@@ -773,7 +747,7 @@ namespace Aetherfall.Campaign
                 Vector3 vertex = vertices[index] = baseVertices[source];
                 normals[index] = baseNormals[source];
                 colors[index] = baseColors[source];
-                uv[index] = new Vector2(vertex.x / 18f, vertex.z / 18f);
+                uv[index] = new Vector2(vertex.x / 3.5f, vertex.z / 3.5f);
                 if (x == size || z == size) continue;
                 var region = triangles;
                 int a = index, b = a + 1, c = a + side, d = c + 1;
@@ -806,64 +780,6 @@ namespace Aetherfall.Campaign
             return new ReliefTile { Mesh = mesh, Materials = new[] { groundMaterial } };
         }
 
-        // Periodic noise avoids visible seams where the ground texture repeats.
-        private static float GroundNoise(float u,float v,float frequency,float seed)
-        {
-            float x=u*frequency,y=v*frequency;
-            float a=Mathf.Lerp(Mathf.PerlinNoise(seed+x,seed+y),Mathf.PerlinNoise(seed+x-frequency,seed+y),u);
-            float b=Mathf.Lerp(Mathf.PerlinNoise(seed+x,seed+y-frequency),Mathf.PerlinNoise(seed+x-frequency,seed+y-frequency),u);
-            return Mathf.Lerp(a,b,v);
-        }
-
-        private static Texture2D GroundNormal(int region)
-        {
-            const int size=256;
-            var heights=new float[size*size];
-            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
-            {
-                float u=(float)x/size,v=(float)y/size,seed=17f+region*31f;
-                heights[y*size+x]=GroundNoise(u,v,32f,seed)*.5f+GroundNoise(u,v,12f,seed+41f)*.35f+GroundNoise(u,v,76f,seed+19f)*.15f;
-            }
-            var pixels=new Color32[size*size];
-            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
-            {
-                float dx=heights[y*size+(x+1)%size]-heights[y*size+(x+size-1)%size];
-                float dy=heights[((y+1)%size)*size+x]-heights[((y+size-1)%size)*size+x];
-                Vector3 n=new Vector3(-dx*2f,-dy*2f,1f).normalized;
-                pixels[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1f);
-            }
-            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true,true){name="Geländenormalen "+region,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
-            tex.SetPixels32(pixels);tex.Apply(true,true);return tex;
-        }
-
-        private static Texture2D GroundTexture(int region)
-        {
-            int size=WorldRenderRange.LegacyMode?128:256;
-            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Bodentextur Region "+(region+1),wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=WorldRenderRange.LegacyMode?1:4};
-            Color[] baseColors={new Color(.23f,.29f,.28f),new Color(.30f,.23f,.38f),new Color(.31f,.26f,.21f),new Color(.35f,.40f,.38f),new Color(.20f,.19f,.24f)};
-            var data=new Color[size*size];
-            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
-            {
-                float u=(float)x/size,v=(float)y/size,seed=17f+region*31f;
-                float grain=GroundNoise(u,v,32f,seed);
-                float broad=GroundNoise(u,v,4f,seed+7f);
-                float detail=GroundNoise(u,v,76f,seed+19f);
-                float medium=GroundNoise(u,v,12f,seed+41f);
-                Color c=baseColors[region]*(.62f+grain*.25f+broad*.34f+detail*.18f+medium*.17f);
-                float tau=2f*Mathf.PI;
-                if(region==0 && Mathf.Abs(Mathf.Sin(tau*(v*5f+broad*.8f)))<.16f)c=Color.Lerp(c,new Color(.42f,.43f,.35f),.32f);
-                if(region==1 && Mathf.Abs(Mathf.Sin(tau*(u*3f+v*2f+broad*.8f)))<.12f)c=Color.Lerp(c,new Color(.66f,.45f,.82f),.42f);
-                if(region==2 && grain>.68f)c=Color.Lerp(c,new Color(.46f,.28f,.16f),.45f);
-                if(region==3 && broad>.56f)c=Color.Lerp(c,new Color(.25f,.39f,.27f),Mathf.Clamp01((broad-.56f)*3f));
-                if(region==4 && Mathf.Abs(Mathf.Sin(tau*(u*4f-v*3f+medium*.6f)))<.10f)c=Color.Lerp(c,new Color(.41f,.34f,.45f),.30f);
-                float gravel=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.62f,.84f,grain));
-                c=Color.Lerp(c,baseColors[region]*1.35f,gravel*.28f);
-                float erosion=Mathf.Abs(Mathf.Sin(tau*(u*2f+v*3f+broad*.65f)));
-                c*=Mathf.Lerp(.84f,1f,Mathf.SmoothStep(0f,1f,erosion));
-                c.a=1;data[y*size+x]=c;
-            }
-            tex.SetPixels(data);tex.Apply(true,true);return tex;
-        }
         private void BuildSilhouette(Transform parent,Place p)
         {
             var root=new GameObject("Ortskulisse – "+p.Site.Name).transform;
