@@ -70,11 +70,12 @@ namespace Aetherfall.UI
                     Vector3 delta=target-player.transform.position;
                     Vector3 local=player.transform.InverseTransformDirection(delta);
                     float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
-                    string direction=Mathf.Abs(angle)<25f?"Geradeaus":Mathf.Abs(angle)>155f?"Umkehren":angle>0?"Rechts":"Links";
-                    string height=delta.y>1.5f?" · höher":delta.y< -1.5f?" · tiefer":"";
-                    Rect hint=new Rect((navigationSurface.Width-280f)*.5f,navigationSurface.Height-95f,280f,58f);
-                    InterfaceSurface.Panel(hint,"RÜCKWEG");
-                    GUI.Label(new Rect(hint.x+12,hint.y+26,256,26),$"{direction} · {delta.magnitude:F1} m{height}",InterfaceSurface.Text(15,TextAnchor.MiddleCenter));
+                    Vector2 center=new Vector2(navigationSurface.Width*.5f,navigationSurface.Height-95f);
+                    var matrix=GUI.matrix;
+                    GUIUtility.RotateAroundPivot(angle,center);
+                    GUI.Label(new Rect(center.x-18,center.y-18,36,36),"▲",InterfaceSurface.Text(30,TextAnchor.MiddleCenter));
+                    GUI.matrix=matrix;
+                    GUI.Label(new Rect(center.x-55,center.y+18,110,24),$"{delta.magnitude:F0} m",InterfaceSurface.Text(16,TextAnchor.MiddleCenter));
                 }
                 return;
             }
