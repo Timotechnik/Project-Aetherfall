@@ -180,6 +180,7 @@ namespace Aetherfall.Campaign
             Physics.SyncTransforms();
             Current.BuildWildLandscape(parent);
         }
+        private static Material rockMaterial;
         private static Mesh landscapeRock;
         private static Mesh LandscapeRock()
         {
@@ -300,7 +301,16 @@ namespace Aetherfall.Campaign
                             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                         else if(name=="Verwitterter Fels")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
-                        WorldVisuals.ApplySurface(renderer,surface);
+                        if (name=="Verwitterter Fels")
+                        {
+                            if (!rockMaterial)
+                            {
+                                rockMaterial = new Material(Resources.Load<Shader>("WeatheredRock"));
+                                rockMaterial.SetTexture("_Grain",Resources.Load<Texture2D>("GroundDetail"));
+                            }
+                            renderer.sharedMaterial = rockMaterial;
+                        }
+                        else WorldVisuals.ApplySurface(renderer,surface);
                     }
                     if(tree)
                     {
@@ -517,6 +527,8 @@ namespace Aetherfall.Campaign
             ReliefBuildCount = 0;
             if(landscapeRock)UnityEngine.Object.Destroy(landscapeRock);
             landscapeRock=null;
+            if(rockMaterial)UnityEngine.Object.Destroy(rockMaterial);
+            rockMaterial=null;
             if (cachedRelief == null) return;
             foreach (ReliefTile tile in cachedRelief.Tiles)
                 if (tile.Mesh) UnityEngine.Object.Destroy(tile.Mesh);

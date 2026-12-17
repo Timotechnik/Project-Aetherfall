@@ -1,0 +1,39 @@
+Shader "Aetherfall/WeatheredRock"
+{
+    Properties
+    {
+        _Color ("Regional stone", Color) = (.35,.33,.31,1)
+        _Grain ("Mineral relief", 2D) = "gray" {}
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        CGPROGRAM
+        #pragma surface surf Lambert
+        #pragma target 2.0
+        sampler2D _Grain;
+        fixed4 _Color;
+        struct Input { float3 worldPos; float3 worldNormal; };
+        void surf(Input IN, inout SurfaceOutput o)
+        {
+            float3 p = IN.worldPos;
+            half3 n = normalize(IN.worldNormal);
+            half3 w = abs(n);
+            w *= w;
+            w /= max(.001h,w.x+w.y+w.z);
+            half4 grain = tex2D(_Grain,p.zy*.53)*w.x + tex2D(_Grain,p.xz*.53)*w.y + tex2D(_Grain,p.xy*.53)*w.z;
+            float bedding = sin(p.y*18 + p.x*.74 + p.z*.38 + grain.r*2.7);
+            half layer = smoothstep(.44h,.90h,bedding);
+            half cracks = 1-smoothstep(.19h,.42h,grain.a);
+            half wear = smoothstep(.36h,.75h,grain.r);
+            half3 stone = lerp(_Color.rgb,half3(.45,.40,.34),.48h);
+            stone *= (.76h + .26h*wear + .21h*layer) * (1-.52h*cracks);
+            half moisture = tex2D(_Grain,p.xz*.16).r;
+            half moss = smoothstep(.30h,.89h,n.y)*smoothstep(.35h,.65h,moisture+.18h*cracks);
+            o.Albedo = lerp(stone,half3(.18,.28,.11)*(.69h+.7h*grain.b),moss*.87h);
+            o.Alpha = 1;
+        }
+        ENDCG
+    }
+    Fallback "Diffuse"
+}
