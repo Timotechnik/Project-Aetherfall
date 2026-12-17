@@ -9,6 +9,7 @@ namespace Aetherfall.World
         private readonly List<Color32> colors = new List<Color32>();
         private readonly List<int> indices = new List<int>();
         private readonly List<Vector2> uv = new List<Vector2>();
+        private readonly List<Vector2> surfaceMask = new List<Vector2>();
         private static readonly Dictionary<int, Mesh> models = new Dictionary<int, Mesh>();
         private static Material material;
         internal static Material Material => material ? material :
@@ -29,12 +30,13 @@ namespace Aetherfall.World
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);
             mesh.SetUVs(0, uv);
+            mesh.SetUVs(1, surfaceMask);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             return mesh;
         }
 
-        private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); uv.Add(new Vector2(p.x,p.y)); }
+        private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); uv.Add(new Vector2(p.x,p.y)); surfaceMask.Add(Vector2.zero); }
 
         private void Triangle(int a, int b, int c)
         {
@@ -73,8 +75,10 @@ namespace Aetherfall.World
                 Color bark = color * (.78f + .22f*Mathf.Cos(i*2.4f));
                 Vertex(a+radial*bottom*ridge, bark);
                 uv[uv.Count-1]=new Vector2((float)i/sides,0f);
+                surfaceMask[surfaceMask.Count-1]=Vector2.right;
                 Vertex(b+radial*top*ridge, bark);
                 uv[uv.Count-1]=new Vector2((float)i/sides,Vector3.Distance(a,b));
+                surfaceMask[surfaceMask.Count-1]=Vector2.right;
                 int j = k+i*2, next = k+((i+1)%sides)*2;
                 Triangle(j,next,j+1);
                 Triangle(next,next+1,j+1);
