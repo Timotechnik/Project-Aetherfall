@@ -42,6 +42,14 @@ namespace Aetherfall.Core
     }
 
     [System.Serializable]
+    public sealed class DefenseProgress
+    {
+        public string id;
+        public int cleared;
+        public float seconds;
+    }
+
+    [System.Serializable]
     public class SaveData
     {
         public int saveFormatVersion = 1;
@@ -52,6 +60,7 @@ namespace Aetherfall.Core
         public int supplyTokens;
         public List<WorldLifeEventProgress> worldLifeEvents=new List<WorldLifeEventProgress>();
         public List<string> worldLifeCorePurchases=new List<string>();
+        public List<DefenseProgress> defenses = new List<DefenseProgress>();
         public List<string> inspectedFreight = new List<string>();
         public List<FieldworkProgress> fieldworkProgress = new List<FieldworkProgress>();
         public List<MissionProgress> missionProgress = new List<MissionProgress>();
@@ -256,6 +265,9 @@ namespace Aetherfall.Core
             data.worldLifeCorePurchases ??= new List<string>();
             data.worldLifeCorePurchases.RemoveAll(string.IsNullOrWhiteSpace);
             data.supplyTokens=Mathf.Clamp(data.supplyTokens,0,20);
+            data.defenses ??= new List<DefenseProgress>();
+            data.defenses.RemoveAll(d => d == null || string.IsNullOrWhiteSpace(d.id) ||
+                d.cleared < 0 || d.cleared > 3 || !(d.seconds >= 0f && d.seconds <= 8f));
             data.inspectedFreight ??= new List<string>();
             data.inspectedFreight.RemoveAll(string.IsNullOrWhiteSpace);
             data.inspectedFreight = new List<string>(new HashSet<string>(data.inspectedFreight));

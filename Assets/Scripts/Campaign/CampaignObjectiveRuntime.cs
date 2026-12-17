@@ -25,6 +25,9 @@ namespace Aetherfall.Campaign
         private Collider escortCollider;
         private bool escortMoving;
         private readonly List<EnemyAI> enemies = new List<EnemyAI>();
+        private readonly Vector3[] deployment = new Vector3[3];
+        private DefenseProgress defense;
+        private int spawnAttempt;
         private int wave;
         private int maxWaves;
         private float nextWave;
@@ -154,6 +157,12 @@ namespace Aetherfall.Campaign
                     Prop(PrimitiveType.Cylinder, "Zu sichernder Posten", station, new Vector3(0.9f, 1f, 0.9f), Amber);
                     maxWaves = mission.IsMain ? 2 + (mission.Chapter >= 3 ? 1 : 0) : 1;
                     securePost=fieldwork!=null&&fieldwork.Mode=="D";
+                    string key = mission.Id + "/" + index;
+                    defense = GameManager.Instance.CurrentSave.defenses.Find(d => d.id == key && d.cleared <= maxWaves)
+                        ?? new DefenseProgress { id = key };
+                    wave = defense.cleared;
+                    uploadProgress = defense.seconds;
+                    nextWave = wave == 0 ? 0f : Time.time + 4f;
                     break;
                 case ObjectiveKind.Escort:
                     escort = Person("Begleitperson", station);
@@ -360,64 +369,75 @@ namespace Aetherfall.Campaign
 
         private void UpdateDefense(Vector3 position, GameInput input, PlayerController player)
         {
+            float distance = Vector3.Distance(position, station);
             if (wave == 0)
             {
-                if (Vector3.Distance(position, station) > 4f || player.IsInVehicle) return;
+                if (distance > 4f || player.IsInVehicle) return;
                 Prompt = "Aktion · Posten sichern";
-                if (input.Interact) {input.ConsumeInteraction();SpawnWave();}
+                if (input.Interact && Time.time >= nextWave)
+                {
+                    input.ConsumeInteraction();
+                    SpawnWave(position);
+                }
                 return;
             }
-            enemies.RemoveAll(enemy => !enemy);
-            if(securePost&&FlatDistance(position,station)<=10f&&!player.IsInVehicle&&
-                enemies.TrueForAll(enemy=>FlatDistance(enemy.transform.position,station)>4f))
-                uploadProgress=Mathf.Min(UploadSeconds,uploadProgress+Time.deltaTime);
-            if (enemies.Count != 0)
+            enemies.RemoveAll(enemy => !enemy || enemy.health <= 0f);
+            bool atPost = distance <= 10f && !player.IsInVehicle && player.Controller.isGrounded;
+            bool contested = false;
+            foreach (var enemy in enemies)
+                if (FlatDistance(enemy.transform.position,station) <= 4f) { contested = true; break; }
+            if (securePost && atPost && !contested)
+                uploadProgress = Mathf.Min(UploadSeconds, uploadProgress + Time.deltaTime);
+            defense.seconds = uploadProgress;
+            string status = !securePost ? "" : !atPost ? " · Zu Fuß zum Posten zurückkehren" :
+                contested ? " · Gegner am Sender" : $" · Übertragung {Mathf.RoundToInt(uploadProgress/UploadSeconds*100)} %";
+            if (enemies.Count > 0)
             {
-                Prompt = $"Angriff {wave}/{maxWaves} · Gegner im Einsatz: {enemies.Count}"+(securePost?$" · Sicherung {Mathf.RoundToInt(uploadProgress/UploadSeconds*100)} %":"");
+                Prompt = $"Angriff {wave}/{maxWaves} · Noch {enemies.Count} Gegner" + status;
                 return;
+            }
+            if (defense.cleared < wave)
+            {
+                defense.cleared = wave;
+                nextWave = Time.time + 4f;
+                GameManager.Instance.SaveProgress();
             }
             if (wave >= maxWaves)
             {
-                if(securePost&&uploadProgress<UploadSeconds)
+                if (!atPost || (securePost && uploadProgress < UploadSeconds))
                 {
-                    Prompt=$"Posten sichern · Übertragung {Mathf.RoundToInt(uploadProgress/UploadSeconds*100)} %";
+                    Prompt = !atPost ? "Zu Fuß zum Posten zurückkehren." : "Posten sichern" + status;
                     return;
                 }
+                GameManager.Instance.CurrentSave.defenses.RemoveAll(d => d.id == defense.id);
                 player.Heal(22f);
                 Finish();
+                return;
             }
-            else if (Time.time >= nextWave)
+            if (distance > 35f || player.IsInVehicle)
             {
-                if (FlatDistance(position, station) <= 35f) SpawnWave();
-                else Prompt = "Zum Posten zurückkehren, um die nächste Welle abzufangen.";
+                Prompt = "Zu Fuß zum Posten zurückkehren, um die nächste Welle abzufangen.";
+                return;
             }
+            if (Time.time >= nextWave) SpawnWave(position);
+            else Prompt = $"Angriff {wave+1}/{maxWaves} in {Mathf.CeilToInt(nextWave-Time.time)} s" + status;
         }
 
-        private void SpawnWave()
+        private void SpawnWave(Vector3 player)
         {
+            int count = mission.IsMain && wave > 0 ? 3 : 2;
+            if (!MissionDeployment.Plan(station, player, wave + 1 + spawnAttempt++, count, deployment))
+            {
+                nextWave = Time.time + 1f;
+                GameManager.Instance.ShowStoryBanner("Zugänge blockiert. Zufahrt freimachen und Posten sichern.", 2f);
+                return;
+            }
+            var records = GameManager.Instance.CurrentSave.defenses;
+            if (!records.Contains(defense)) records.Add(defense);
             wave++;
-            nextWave = Time.time + 4f;
-            int count = mission.IsMain ? (wave > 1 ? 3 : 2) : 2;
             for (int i = 0; i < count; i++)
             {
-                float angle = (i + 1) * 2f * Mathf.PI / (count + 1) + wave * 0.78f;
-                Vector3 position = station + new Vector3(Mathf.Cos(angle) * 14f, 0f, Mathf.Sin(angle) * 14f);
-                position.y = 1.65f;
-                Physics.SyncTransforms();
-                bool found=false;
-                for(int attempt=0;attempt<48;attempt++)
-                {
-                    float a=angle+(attempt%16)*.392699f;
-                    float radius=14f+(attempt/16)*5f;
-                    Vector3 candidate=station+new Vector3(Mathf.Cos(a)*radius,0,Mathf.Sin(a)*radius);
-                    if(!Physics.Raycast(new Vector3(candidate.x,70f,candidate.z),Vector3.down,out var ground,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                    if(ground.normal.y<.8f)continue;
-                    candidate.y=ground.point.y+1.05f;
-                    if(Physics.CheckCapsule(candidate-Vector3.up*.45f,candidate+Vector3.up*.45f,.45f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                    position=candidate;found=true;break;
-                }
-                if(!found)continue; // Never create an unreachable enemy inside solid geometry.
-                var enemy = WorldGenerator.CreateEnemy(position, i % 2 != 0);
+                var enemy = WorldGenerator.CreateEnemy(deployment[i], i % 2 != 0);
                 enemy.transform.SetParent(transform, true);
                 enemies.Add(enemy);
             }
