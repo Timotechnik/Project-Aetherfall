@@ -109,6 +109,20 @@ namespace Aetherfall.Campaign
             Box("Sturz",0,3.25f,3.85f,2.8f,.7f,.3f,wall);
             Box("Dach",0,3.75f,0,8.4f,.3f,8.4f,wall);
             Box("Deckenleuchte",0,3.52f,0,1.4f,.1f,.28f,tint*1.6f,false);
+            // Recessed trim and service conduits stay outside the walking envelope.
+            for(int side=-1;side<=1;side+=2)
+            {
+                Box("Wandabschluss",side*3.62f,3.38f,0,.12f,.18f,7.2f,floor,false);
+                Box("Kabeltrasse",side*3.48f,3.18f,-.2f,.16f,.12f,6.8f,wall,false);
+                for(int i=0;i<4;i++)
+                    Box("Wandfuge",side*3.68f,2.1f,-2.7f+i*1.8f,.025f,2.5f,.035f,floor,false);
+                Box("Türmarkierung",side*1.55f,1.8f,4.02f,.16f,.65f,.035f,tint*1.3f,false);
+            }
+            for(int i=0;i<3;i++)
+                Box("Bodenfuge",0,.605f,-2f+i*2f,6.9f,.008f,.035f,wall,false);
+            Box("Lüftungsgitter",0,2.95f,-3.68f,1.6f,.35f,.04f,floor,false);
+            for(int i=0;i<7;i++)
+                Box("Lüftungslamelle",-.66f+i*.22f,2.95f,-3.65f,.06f,.28f,.035f,wall,false);
             Box("Werkbank",0,1.45f,-2.8f,5,.18f,1.1f,floor);
             for(int side=-1;side<=1;side+=2)Box("Bankstütze",side*2,1.02f,-2.8f,.16f,.84f,.85f,wall);
             string equipment=style=="Lab"||style=="Crystal"||style=="Core"?"Messstation":
