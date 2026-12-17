@@ -180,6 +180,40 @@ namespace Aetherfall.Campaign
             Physics.SyncTransforms();
             Current.BuildWildLandscape(parent);
         }
+        private static Mesh landscapeRock;
+        private static Mesh landscapeCrown;
+        private static Mesh LandscapeMesh(bool crown)
+        {
+            Mesh cached=crown?landscapeCrown:landscapeRock;
+            if(cached)return cached;
+            int sides=crown?12:9,rings=crown?7:5;
+            var vertices=new List<Vector3>();
+            var uv=new List<Vector2>();
+            var indices=new List<int>();
+            for(int j=0;j<=rings;j++)
+            {
+                float v=(float)j/rings,latitude=Mathf.PI*v;
+                for(int i=0;i<=sides;i++)
+                {
+                    float u=(float)i/sides,angle=u*Mathf.PI*2f;
+                    float variation=1f+(Mathf.PerlinNoise(Mathf.Cos(angle)*2f+8f,Mathf.Sin(angle)*2f+v*5f+12f)-.5f)*(crown?.55f:.8f);
+                    float radius=Mathf.Sin(latitude)*variation*.5f;
+                    vertices.Add(new Vector3(Mathf.Cos(angle)*radius,Mathf.Cos(latitude)*.5f,Mathf.Sin(angle)*radius));
+                    uv.Add(new Vector2(u,v));
+                    if(j<rings&&i<sides)
+                    {
+                        int a=j*(sides+1)+i,b=a+1,c=a+sides+1,d=c+1;
+                        indices.Add(a);indices.Add(b);indices.Add(c);
+                        indices.Add(b);indices.Add(d);indices.Add(c);
+                    }
+                }
+            }
+            cached=new Mesh{name=crown?"Unregelmäßige Baumkrone":"Verwitterter Landschaftsfels"};
+            cached.SetVertices(vertices);cached.SetUVs(0,uv);cached.SetTriangles(indices,0);cached.RecalculateNormals();cached.RecalculateBounds();
+            if(crown)landscapeCrown=cached;else landscapeRock=cached;
+            return cached;
+        }
+
         private void BuildWildLandscape(Transform parent)
         {
             // Deterministic clusters outside mission, settlement and road clearance areas.
@@ -218,6 +252,8 @@ namespace Aetherfall.Campaign
                         if(name=="Grashalm"||name=="Bodengebüsch"||name=="Ast")
                             obj.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                        else if(name=="Laubgruppe"||name=="Gipfellaub"||name=="Bodengebüsch")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(true);
+                        else if(name=="Verwitterter Fels")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(false);
                         WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),surface);
                     }
                     if(tree)
@@ -256,7 +292,7 @@ namespace Aetherfall.Campaign
                             Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)random.NextDouble());
                             Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Soil);
                             var piece=root.GetChild(root.childCount-1);
-                            piece.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                            piece.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(false);
                             piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,angle*Mathf.Rad2Deg,rock*13f);
                         }
                     }
@@ -371,6 +407,9 @@ namespace Aetherfall.Campaign
         private static void ResetRelief()
         {
             ReliefBuildCount = 0;
+            if(landscapeRock)UnityEngine.Object.Destroy(landscapeRock);
+            if(landscapeCrown)UnityEngine.Object.Destroy(landscapeCrown);
+            landscapeRock=null;landscapeCrown=null;
             if (cachedRelief == null) return;
             foreach (ReliefTile tile in cachedRelief.Tiles)
                 if (tile.Mesh) UnityEngine.Object.Destroy(tile.Mesh);
