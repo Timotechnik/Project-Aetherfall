@@ -1,4 +1,5 @@
 using Aetherfall.World;
+using Aetherfall.Core;
 using UnityEngine;
 
 namespace Aetherfall.Campaign
@@ -11,6 +12,7 @@ namespace Aetherfall.Campaign
             var root = new GameObject(name).transform;
             root.position = position;
             root.SetParent(parent, true);
+            root.gameObject.AddComponent<TransientCheckpointSurface>();
             Add(root, PrimitiveType.Capsule, "Jacke", new Vector3(0, 0.39f, 0),
                 new Vector3(0.7f, 0.72f, 0.55f), clothing, solid);
             uint identity=2166136261u;

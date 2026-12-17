@@ -268,6 +268,7 @@ namespace Aetherfall.World
             var enemy = Primitive(PrimitiveType.Capsule, mutant ? "Resonanz-Mutant" : "Synthetischer Wächter",
                 position, Vector3.one, mutant ? new Color(0.5f, 0.9f, 0.2f) : Color.red);
             // Keep the original capsule as the sole hit collider.
+            enemy.AddComponent<TransientCheckpointSurface>();
             enemy.GetComponent<Renderer>().enabled = false;
             Color armor = mutant ? new Color(.32f,.42f,.24f) : new Color(.27f,.31f,.35f);
             Color accent = mutant ? new Color(.65f,.85f,.28f) : new Color(.85f,.19f,.12f);

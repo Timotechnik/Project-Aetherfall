@@ -1,4 +1,5 @@
 using Aetherfall.Campaign;
+using Aetherfall.Core;
 using Aetherfall.Player;
 using UnityEngine;
 
@@ -24,6 +25,8 @@ namespace Aetherfall.AI
         private float rememberUntil, attackAt, nextSight;
         private bool sees, windingUp;
         private float turnBias=1f;
+        private EnemyCollisionProbe collisionProbe;
+        private float navigationRadius=.5f, navigationHeight=2f;
 
         private Transform[] limbs;
         private Quaternion[] restingRotations;
@@ -111,6 +114,16 @@ namespace Aetherfall.AI
         private void Start()
         {
             home = destination = transform.position;
+            collisionProbe = new EnemyCollisionProbe(transform);
+            var capsule = GetComponent<CapsuleCollider>();
+            if (capsule)
+            {
+                Vector3 scale = transform.lossyScale;
+                navigationRadius = capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+                navigationHeight = capsule.height * Mathf.Abs(scale.y);
+            }
+            if (!GetComponent<TransientCheckpointSurface>())
+                gameObject.AddComponent<TransientCheckpointSurface>();
             if (archetype != EnemyArchetype.ResonanzMutant) return;
             attackRange = 2.6f;
             moveSpeed = 6.8f;
@@ -137,9 +150,10 @@ namespace Aetherfall.AI
                 if(Time.time<attackAt)return;
                 windingUp=false;
                 lastAttackVisual=Time.time;
-                if(archetype==EnemyArchetype.SynthetischerWaechter&&distance<=attackRange&&HasLineOfSight(target))
-                    ShowAttackTrace(target+Vector3.up*.4f);
-                if(distance<=attackRange&&HasLineOfSight(target))player.TakeDamage(attackDamage);
+                bool hit = distance <= attackRange && HasLineOfSight(target);
+                if (hit && archetype == EnemyArchetype.SynthetischerWaechter)
+                    ShowAttackTrace(target + Vector3.up * .4f);
+                if (hit) player.TakeDamage(attackDamage);
                 nextAttack=Time.time+attackCooldown;
                 return;
             }
@@ -207,51 +221,38 @@ namespace Aetherfall.AI
 
         private bool HasLineOfSight(Vector3 target)
         {
-            Vector3 origin = transform.position + Vector3.up * 0.45f;
-            Vector3 eye = target + Vector3.up * 0.4f;
-            Vector3 direction = (eye - origin).normalized;
-            if(!Physics.Linecast(origin + direction * 0.55f, eye,out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))return true;
-            var player=PlayerController.Instance;
-            return player&&(hit.transform==player.transform||hit.transform.IsChildOf(player.transform));
+            var player = PlayerController.Instance;
+            return player && collisionProbe.ClearSight(transform.position + Vector3.up * .45f,
+                target + Vector3.up * .4f, player.transform);
         }
 
         private void MoveTowards(Vector3 target)
         {
-            target.y = transform.position.y;
-            Vector3 next = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
-            if (!CampaignTerrain.IsInside(next)||!Grounded(ref next)) return;
-            Vector3 delta = next - transform.position;
-            if (delta.sqrMagnitude < 0.0001f) return;
-            delta.y=0f;
-            if(delta.sqrMagnitude<.0001f)return;
-            Vector3 direction = delta.normalized;
-            Vector3 origin = transform.position + direction * 0.52f;
-            if (!Physics.SphereCast(origin, 0.24f, direction, out _, 0.24f + delta.magnitude,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            {transform.position=next;return;}
-            for(int i=0;i<2;i++)
+            Vector3 current = transform.position;
+            target.y = current.y;
+            Vector3 direct = Vector3.MoveTowards(current, target, moveSpeed * Time.deltaTime);
+            Vector3 delta = direct - current;
+            if (delta.sqrMagnitude < .000001f) return;
+            if (collisionProbe.TryStep(direct, navigationRadius, navigationHeight, out var grounded))
             {
-                Vector3 side=Quaternion.Euler(0,turnBias*(i==0?55f:-55f),0)*direction;
-                Vector3 alternative=transform.position+side*delta.magnitude;
-                if(CampaignTerrain.IsInside(alternative)&&Grounded(ref alternative)&&!Physics.SphereCast(transform.position+side*.52f,.24f,side,out _,.24f+delta.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                {transform.position=alternative;return;}
+                transform.position = grounded;
+                return;
             }
-            turnBias=-turnBias;
-        }
 
-        private bool Grounded(ref Vector3 next)
-        {
-            // Probe ahead from below the capsule centre to avoid hitting our own body.
-            Vector3 origin=new Vector3(next.x,transform.position.y-.45f,next.z);
-            if(!Physics.Raycast(origin,Vector3.down,out var hit,2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                return false;
-            if(Vector3.Angle(hit.normal,Vector3.up)>40f)return false;
-            var capsule=GetComponent<CapsuleCollider>();
-            float half=capsule?capsule.height*Mathf.Abs(transform.lossyScale.y)*.5f:1f;
-            float y=hit.point.y+half;
-            if(Mathf.Abs(y-transform.position.y)>.65f)return false;
-            next.y=y;
-            return true;
+            // Prefer a consistent detour side, then try a wider sidestep rather
+            // than repeatedly walking into the same obstruction.
+            for (int i = 0; i < 4; i++)
+            {
+                float side = turnBias * (i % 2 == 0 ? 1f : -1f);
+                float angle = i < 2 ? 55f : 90f;
+                Vector3 alternative = current + Quaternion.Euler(0, side * angle, 0) * delta;
+                if (!collisionProbe.TryStep(alternative, navigationRadius, navigationHeight, out grounded))
+                    continue;
+                transform.position = grounded;
+                turnBias = side;
+                return;
+            }
+            turnBias = -turnBias;
         }
 
         public void TakeDamage(float amount)

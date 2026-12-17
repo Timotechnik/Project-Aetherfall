@@ -154,6 +154,24 @@ mit temporärer isolierter Testgeometrie in der Editor-Physik; das Spiel
 muss anschließend an realen Missionsorten geprüft werden.
 
 
+### Gegnernavigation und Deckung
+
+Wächter und Mutanten prüfen Sichtlinien vom tatsächlichen Augenpunkt, ohne
+einen Vorwärtsversatz, der nahe dünne Wände überspringt. Ein Treffer wird
+nach der Angriffswarnung nur bei erneut bestätigter Sicht ausgelöst.
+Die Bewegung prüft Boden, Zielkapsel und den überspannten Körperbereich
+auf Kollision, auch bei niedrigen Hindernissen und bei größeren Zeitschritten.
+Eigene Collider und Trigger blockieren diese Abfragen nicht; gefüllte
+Abfragepuffer werden konservativ als blockiert behandelt. Vier
+Ausweichrichtungen ergänzen die direkte Verfolgung, ohne pro Prüfung Arrays
+anzulegen. Das ist lokale Hindernisvermeidung und noch keine vollständige
+globale Wegplanung. Figuren werden nicht als Speicheruntergrund akzeptiert.
+
+**Aetherfall → 6. Gegner-Kollisionen prüfen** testet Sicht und Bewegung
+mit eigenen temporären Collidern im Unity-Editor. Die tatsächliche
+Navigation auf den Missionswegen und die Android-Framezeit sind danach
+weiterhin im Spiel zu prüfen.
+
 ## Weltatlas und vollständige Gesprächszuordnung
 
 Die Weltkarte unter **Datapad → Sektoren → Weltkarte** zeigt die Position
