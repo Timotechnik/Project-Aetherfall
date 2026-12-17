@@ -120,6 +120,28 @@ Für die Laufzeitprüfung dient anschließend der Play-Modus mit einem
 durchgehenden Durchlauf, inklusive Tod, Laden nach Etappen und Wechsel
 zwischen Haupt- und Nebenmission. Währenddessen bleibt der Export manuell.
 
+### Robuste Offline-Spielstände
+
+Die Spielstände werden ab Speicherformat 2 als zwei wechselnde lokale Dateien
+(`aetherfall_save.json` und `aetherfall_save.json.bak`) geschrieben. Beide
+enthalten eine fortlaufende Revision und SHA-256-Prüfsumme über den originalen
+JSON-Inhalt. Der neueste gültige Stand wird geladen; ein abgebrochener
+Schreibvorgang kann den jeweils älteren Slot beschädigen, nicht aber zugleich
+den erhaltenen letzten gültigen Slot. Alte JSON-Spielstände einschließlich
+der früheren `.tmp`-Recovery-Dateien bleiben lesbar. Beide Slots gehören zum
+Backup; ältere Programmversionen können das neue Format nicht laden.
+Die Prüfsumme erkennt Beschädigungen, sie ist keine Verschlüsselung oder
+Manipulationssperre. Speichern meldet Schreib-/Prüffehler im HUD und Menü;
+bei manuellem Fehlschlag bleibt das Menü offen. Eine neue Kampagne wird erst
+nach erfolgreichem Schreiben aktiviert.
+
+**Aetherfall → 4. Spielstand-Wiederherstellung prüfen** führt isolierte Tests
+mit temporären Dateien aus (Rundlauf, abgebrochener Schreibvorgang, Prüfsumme,
+Schreibfehler, Kampagnenneustart und Migration). Keine vorhandenen
+Spielstände werden dabei verändert. Der Test muss in Unity ausgeführt werden;
+die laufende Android-App muss zusätzlich praktisch auf Pausieren und
+Prozessabbruch getestet werden.
+
 ## Weltatlas und vollständige Gesprächszuordnung
 
 Die Weltkarte unter **Datapad → Sektoren → Weltkarte** zeigt die Position

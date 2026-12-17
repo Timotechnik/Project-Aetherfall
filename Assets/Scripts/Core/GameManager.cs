@@ -12,6 +12,8 @@ namespace Aetherfall.Core
         public SaveData CurrentSave { get; private set; }
         public string ActiveBannerText { get; private set; } = "";
         public bool HasStarted { get; private set; }
+        public bool HasSavedCampaign { get; private set; }
+        public bool SaveFailed { get; private set; }
         private float bannerTimer;
         private bool reloadInProgress;
         private float nextAutosave;
@@ -25,7 +27,8 @@ namespace Aetherfall.Core
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            CurrentSave = SaveSystem.Load();
+            HasSavedCampaign = SaveSystem.TryLoad(out var data);
+            CurrentSave = data ?? new SaveData();
         }
 
         private void OnDestroy()
@@ -45,7 +48,7 @@ namespace Aetherfall.Core
                 bannerTimer -= Time.deltaTime;
                 if (bannerTimer <= 0f) ActiveBannerText = "";
             }
-            if (Input.GetKeyDown(KeyCode.F5)) SaveProgress();
+            if (Input.GetKeyDown(KeyCode.F5)) SaveProgress(true);
             if(Time.unscaledTime>=nextAutosave&&PlayerController.Instance&&!PlayerController.Instance.IsInVehicle)
             {nextAutosave=Time.unscaledTime+60f;SaveProgress();}
         }
@@ -58,10 +61,12 @@ namespace Aetherfall.Core
         }
         public void NewCampaign()
         {
-            CurrentSave = new SaveData();
+            var newSave = new SaveData();
+            // Do not discard the active campaign when the new save cannot be written.
+            if (!Persist(newSave)) return;
+            CurrentSave = newSave;
             HasStarted = true;
             ShowStoryBanner("", 0f);
-            SaveSystem.Save(CurrentSave);
             ReloadWorld();
         }
 
@@ -105,7 +110,7 @@ namespace Aetherfall.Core
             }
             CurrentSave.deathsCount++;
             CurrentSave.playerHealth = 100f + 25f * CurrentSave.suitUpgrades;
-            SaveSystem.Save(CurrentSave);
+            Persist(CurrentSave);
             ShowStoryBanner("Kritischer Schaden. Neustart am letzten Kontrollpunkt.", 5f);
             ReloadWorld();
         }
@@ -125,9 +130,9 @@ namespace Aetherfall.Core
             nextAutosave=Time.unscaledTime+60f;
         }
 
-        public void SaveProgress()
+        public bool SaveProgress(bool manual = false)
         {
-            if(!HasStarted||reloadInProgress)return;
+            if (!HasStarted || reloadInProgress) return false;
             var player = PlayerController.Instance;
             if (player && player.currentHealth > 0f)
             {
@@ -136,7 +141,17 @@ namespace Aetherfall.Core
                 CurrentSave.playerHealth = player.currentHealth;
             }
             if(player&&player.currentHealth>0f)CaptureWeapons(player);
-            SaveSystem.Save(CurrentSave);
+            bool saved = Persist(CurrentSave);
+            if (manual && saved) ShowStoryBanner("Spielstand gespeichert.", 3f);
+            return saved;
+        }
+
+        private bool Persist(SaveData data)
+        {
+            bool saved = SaveSystem.Save(data);
+            SaveFailed = !saved;
+            if (saved) HasSavedCampaign = true;
+            return saved;
         }
 
         private void CaptureWeapons(PlayerController player)

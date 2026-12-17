@@ -91,7 +91,10 @@ namespace Aetherfall.UI
                     Application.isMobilePlatform ? 395f : 535f, 65f);
 
             var history = EnvironmentStoryWorld.Instance;
-            if (!string.IsNullOrEmpty(game.ActiveBannerText))
+            if (game.SaveFailed)
+                DrawMessage(surface, 21f, "SPEICHERFEHLER", "Fortschritt noch nicht gesichert. Im Pausenmenü erneut speichern.",
+                    Mathf.Min(620f, surface.Width - 630f), 150f);
+            else if (!string.IsNullOrEmpty(game.ActiveBannerText))
                 DrawMessage(surface, 21f, "NACHRICHT", game.ActiveBannerText, Mathf.Min(620f, surface.Width - 630f), 150f);
             else if (!compact && history && history.Nearby != null && history.Discovered(history.Nearby))
             {

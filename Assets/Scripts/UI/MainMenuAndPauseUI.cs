@@ -95,13 +95,15 @@ namespace Aetherfall.UI
                 GUI.Label(new Rect(x + 45, y + 68, 400, 50), "Den vorhandenen Spielstand durch eine neue Kampagne ersetzen?", InterfaceSurface.Text(18));
                 if (MenuButton(new Rect(x + 45, y + 126, 180, 38), "Neue Kampagne beginnen")) game.NewCampaign();
                 if (MenuButton(new Rect(x + 240, y + 126, 180, 38), "Abbrechen")) {confirmNew = false;selected=0;}
+                if (game.SaveFailed)
+                    DrawSaveError(new Rect(x + 45, y + 178, 400, 60));
                 FinishNavigation();
                 return;
             }
 
             const float inner = 340f;
             float left = panel.center.x - inner / 2f;
-            if (game.HasStarted || SaveSystem.HasSave)
+            if (game.HasStarted || game.HasSavedCampaign)
             {
                 if (MenuButton(new Rect(left, y + 40, inner, 35), game.HasStarted ? "Weiterspielen" : "Fortsetzen"))
                 {
@@ -112,14 +114,13 @@ namespace Aetherfall.UI
 
             if (MenuButton(new Rect(left, y + 83, inner, 35), "Neue Kampagne"))
             {
-                if (SaveSystem.HasSave || game.HasStarted) {confirmNew = true;selected=1;previousCount=2;handledFrame=Time.frameCount;}
+                if (game.HasSavedCampaign || game.HasStarted) {confirmNew = true;selected=1;previousCount=2;handledFrame=Time.frameCount;}
                 else game.NewCampaign();
             }
 
             if (game.HasStarted && MenuButton(new Rect(left, y + 126, inner, 35), "Speichern"))
             {
-                game.SaveProgress();
-                OpenMenu(false);
+                if (game.SaveProgress(true)) OpenMenu(false);
             }
 
             InterfaceSurface.Fill(new Rect(left,y+166,inner,1),InterfaceSurface.Accent);
@@ -150,7 +151,9 @@ namespace Aetherfall.UI
             DrawPreference(new Rect(left + 170f, y + 384, 178, 30), InterfaceSurface.LargeSubtitlesKey, "Große Untertitel");
             string controls = Gamepad.current!=null ? "Steuerkreuz · X Bestätigen · Options Pause" : Application.isMobilePlatform ? "Touch: Aktion · Datapad · Pause" : "E  Aktion      Tab  Datapad      Esc  Pause";
             GUI.Label(new Rect(left, y + 421, inner, 24), controls, InterfaceSurface.Text());
-            if(game.HasStarted||SaveSystem.HasSave)
+            if (game.SaveFailed)
+                DrawSaveError(new Rect(left, y + 440, inner, 28));
+            else if(game.HasStarted||game.HasSavedCampaign)
             {
                 float minutes=Mathf.Max(0f,(float)game.CurrentSave.playTimeSeconds/60f);
                 GUI.Label(new Rect(left,y+446,inner,22),$"Spielzeit {Mathf.FloorToInt(minutes/60f):00}:{Mathf.FloorToInt(minutes%60f):00} h · Tode {game.CurrentSave.deathsCount}",InterfaceSurface.Text());
@@ -158,10 +161,16 @@ namespace Aetherfall.UI
             if (MenuButton(new Rect(left, y + 470, inner, 34), "Beenden"))
             {
                 PlayerPrefs.Save();
-                if(game.HasStarted)game.SaveProgress();
-                Application.Quit();
+                if (!game.HasStarted || game.SaveProgress()) Application.Quit();
             }
             FinishNavigation();
+        }
+
+        private static void DrawSaveError(Rect area)
+        {
+            var style = InterfaceSurface.Text(14);
+            style.normal.textColor = new Color(1f, .48f, .32f);
+            GUI.Label(area, "Speichern fehlgeschlagen. Erneut versuchen.", style);
         }
 
         private bool Focus(Rect area)
