@@ -33,9 +33,26 @@ namespace Aetherfall.UI
         private bool alternativeReturn;
         private bool ClearWalk(Vector3 a,Vector3 b)
         {
-            if(Mathf.Abs(a.y-b.y)>1.2f)return false;
-            return !Physics.Linecast(a+Vector3.up*.25f,b+Vector3.up*.25f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            var player=PlayerController.Instance;
+            if(!player||Mathf.Abs(a.y-b.y)>1.2f)return false;
+            Vector3 delta=b-a;
+            float distance=delta.magnitude;
+            if(distance<.1f)return true;
+            int samples=Mathf.CeilToInt(distance/.6f);
+            float previousGround=0f;
+            for(int i=0;i<=samples;i++)
+            {
+                Vector3 p=Vector3.Lerp(a,b,(float)i/samples);
+                if(!TryGround(p+Vector3.up*.4f,3f,player.transform,out var hit))return false;
+                if(i>0&&Mathf.Abs(hit.point.y-previousGround)>.45f)return false;
+                previousGround=hit.point.y;
+                int count=Physics.OverlapCapsuleNonAlloc(hit.point+Vector3.up*.4f,hit.point+Vector3.up*1.5f,.28f,walkHits,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                if(count>=walkHits.Length)return false;
+                for(int j=0;j<count;j++)if(walkHits[j]&&!walkHits[j].transform.IsChildOf(player.transform))return false;
+            }
+            return true;
         }
+        private readonly Collider[] walkHits=new Collider[24];
         private bool BuildAlternativeRoute(Vector3 position)
         {
             exitRoute.Clear();exitRouteIndex=0;
@@ -92,9 +109,13 @@ namespace Aetherfall.UI
                 state.exploredMapCells ??= new System.Collections.Generic.List<Vector3>();
                 explored.Clear();foreach(var cell in state.exploredMapCells)explored.Add(cell);
                 exploreRevision++;nextExplore=0f;
-                underCover=entranceIndex>=0;returning=false;returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
+                underCover=entranceIndex>=0;returning=false;alternativeReturn=false;exitRoute.Clear();returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
             }
             if(underCover)ExploreNearby(player.transform.position,player.transform);
+            if(returning&&alternativeReturn)
+            {
+                if(exitRouteIndex<exitRoute.Count&&(exitRoute[exitRouteIndex]-player.transform.position).sqrMagnitude>225f){returning=false;alternativeReturn=false;exitRoute.Clear();}
+            }
             if(returning&&alternativeReturn)
             {
                 while(exitRouteIndex<exitRoute.Count&&(exitRoute[exitRouteIndex]-player.transform.position).sqrMagnitude<2.25f)exitRouteIndex++;
@@ -103,11 +124,12 @@ namespace Aetherfall.UI
             }
             if(returning)
             {
-                while(returnIndex>=returnStopIndex&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
-                if(returnIndex<returnStopIndex){returning=false;returnIndex=-1;}
+                while(returnIndex>=returnStopIndex&&returnIndex<trail.Count&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
+                if(returnIndex<returnStopIndex||returnIndex>=trail.Count){returning=false;returnIndex=-1;}
                 else return;
             }
             Vector3 position=player.transform.position;
+            if(trail.Count>0&&(trail[trail.Count-1]-position).sqrMagnitude>225f){trail.Clear();entranceIndex=-1;pendingEntrance=-1;underCover=false;coverVotes=0;nextCoverCheck=0f;}
             bool moved=trail.Count==0||(trail[trail.Count-1]-position).sqrMagnitude>=2.25f;
             if(moved&&trail.Count>=4096){trail.RemoveRange(0,256);entranceIndex=entranceIndex>=256?entranceIndex-256:-1;pendingEntrance=pendingEntrance>=256?pendingEntrance-256:-1;}
             if(moved)trail.Add(position);
