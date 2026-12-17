@@ -43,6 +43,27 @@ namespace Aetherfall.World
             groups.Add(new Group { Root = root, Bounds = bounds, Renderers = renderers, Visible = true, Radius = radius, ShadowModes=modes });
         }
 
+        internal void RenderAtlas(Camera camera)
+        {
+            var changed=new List<MeshRenderer>();
+            try
+            {
+                foreach(var group in groups)
+                    foreach(var renderer in group.Renderers)
+                        if(renderer&&renderer.forceRenderingOff)
+                        {
+                            changed.Add(renderer);
+                            renderer.forceRenderingOff=false;
+                        }
+                camera.Render();
+            }
+            finally
+            {
+                foreach(var renderer in changed)
+                    if(renderer)renderer.forceRenderingOff=true;
+            }
+        }
+
         private void LateUpdate()
         {
             var player = PlayerController.Instance;
