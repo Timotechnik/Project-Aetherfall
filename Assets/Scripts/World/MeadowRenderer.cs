@@ -52,22 +52,27 @@ namespace Aetherfall.World
             float Next() => (float)random.NextDouble();
             var geometry = new VegetationGeometry();
             bool populated = false;
-            int cells = WorldRenderRange.LegacyMode ? 10 : 15;
+            int cells = WorldRenderRange.LegacyMode ? 10 : 19;
             Vector3 origin = new Vector3(key.x*PatchSize,0,key.y*PatchSize);
             for (int z=0;z<cells;z++)
             for (int x=0;x<cells;x++)
             {
                 float dx = (x+Next())*PatchSize/cells, dz = (z+Next())*PatchSize/cells;
-                if (!WorldAtlas.MeadowSample(origin.x+dx,origin.z+dz,out float y,out float density) || Next()>density) continue;
+                float wx = origin.x+dx, wz = origin.z+dz;
+                if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
+                float habitat = Mathf.PerlinNoise(wx*.045f+23f,wz*.045f+79f);
+                float coverage = Mathf.Clamp01(density*(.85f+.65f*habitat));
+                if (Next()>coverage) continue;
                 populated = true;
                 var basePoint = new Vector3(dx,y-.025f,dz);
-                Color green = Color.Lerp(new Color(.22f,.33f,.12f), new Color(.44f,.53f,.23f), Next());
+                Color green = Color.Lerp(new Color(.22f,.33f,.12f), new Color(.44f,.53f,.23f), Mathf.Clamp01(habitat*.7f+Next()*.3f));
                 float angle = Next()*6.28f;
-                for (int blade=0;blade<4;blade++)
+                int blades = WorldRenderRange.LegacyMode ? 4 : (density>.65f ? 5 : 3);
+                for (int blade=0;blade<blades;blade++)
                 {
                     angle += 2.4f;
                     Vector3 direction = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                    geometry.Leaf(basePoint + direction*.05f,Vector3.up*(.19f+Next()*.26f)+direction*.16f,
+                    geometry.Leaf(basePoint + direction*.05f,Vector3.up*(.14f+Next()*.26f+habitat*.10f)+direction*(.10f+Next()*.09f),
                         Vector3.Cross(Vector3.up,direction)*.032f,green);
                 }
             }
