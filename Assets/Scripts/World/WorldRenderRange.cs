@@ -20,6 +20,8 @@ namespace Aetherfall.World
         internal static WorldRenderRange Instance { get; private set; }
         private readonly List<Group> groups = new List<Group>();
         private float nextCheck;
+        private readonly List<MeshRenderer> atlasChanged = new List<MeshRenderer>();
+        private bool renderingAtlas;
         internal static bool LegacyMode { get; } = System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-aetherfall-legacy")>=0;
         internal static float DetailRadius => LegacyMode?280f:400f;
         internal int RegisteredGroups => groups.Count;
@@ -29,6 +31,14 @@ namespace Aetherfall.World
 
         private void OnDestroy()
         {
+            foreach(var group in groups)
+                for(int i=0;i<group.Renderers.Length;i++)
+                    if(group.Renderers[i])
+                    {
+                        group.Renderers[i].forceRenderingOff=false;
+                        group.Renderers[i].shadowCastingMode=group.ShadowModes[i];
+                    }
+            groups.Clear();
             if (Instance == this) Instance = null;
         }
 
@@ -61,23 +71,26 @@ namespace Aetherfall.World
 
         internal void RenderAtlas(Camera camera)
         {
-            if(!camera)return;
-            var changed=new List<MeshRenderer>();
+            if(!camera||renderingAtlas)return;
+            renderingAtlas=true;
+            atlasChanged.Clear();
             try
             {
                 foreach(var group in groups)
                     foreach(var renderer in group.Renderers)
                         if(renderer&&renderer.forceRenderingOff)
                         {
-                            changed.Add(renderer);
+                            atlasChanged.Add(renderer);
                             renderer.forceRenderingOff=false;
                         }
                 camera.Render();
             }
             finally
             {
-                foreach(var renderer in changed)
+                foreach(var renderer in atlasChanged)
                     if(renderer)renderer.forceRenderingOff=true;
+                atlasChanged.Clear();
+                renderingAtlas=false;
             }
         }
 
