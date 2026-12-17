@@ -78,6 +78,7 @@ def check_rock_topology():
     def welded(j,i):
         return (j, 0 if j in (0,rings) else i%sides)
     edges=Counter()
+    directed=Counter()
     faces=0
     for j in range(rings):
         for i in range(sides):
@@ -90,7 +91,11 @@ def check_rock_topology():
                 faces+=1
                 for u,v in zip(triangle,triangle[1:]+triangle[:1]):
                     edges[tuple(sorted((u,v)))]+=1
+                    directed[u,v]+=1
     assert faces==72 and all(n==2 for n in edges.values())
+    assert all(n==1 and directed[v,u]==1 for (u,v),n in directed.items())
+    vertices={v for edge in edges for v in edge}
+    assert len(vertices)-len(edges)+faces==2
     print("Felsmodell: 72 Dreiecke, geschlossene verschweißte Topologie im Modelltest.")
 
 
