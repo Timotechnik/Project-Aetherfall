@@ -36,7 +36,7 @@ an den von Unity gemeldeten sicheren Bildschirmbereich.
 
 ## GitHub Actions
 
-Der Workflow **Build Project Aetherfall (Windows EXE & Android APK)** ist
+Der Workflow **Build Project Aetherfall (Android ARM64 test APK)** ist
 auf manuellen Start unter **Actions → Run workflow** eingestellt. Während
 der Arbeit an Geschichte und Welt lösen Commits keinen Unity-Build aus.
 
@@ -50,12 +50,12 @@ und die Plattformmodule.
 Für unbeaufsichtigte Linux-ARM64-Testbuilds und die Grenzen der Unity-Personal-
 Lizenz siehe [Headless Linux Android Builds](docs/HEADLESS_LINUX_BUILD.md).
 
-Nach einem erfolgreichen Lauf stehen folgende **Artifacts** zur Verfügung:
+Nach einem erfolgreichen Lauf steht folgende **Testdatei** zur Verfügung.
+Der aktuelle Workflow erstellt keinen Windows-Build:
 
 | Artifact | Inhalt |
 | --- | --- |
-| `ProjectAetherfall-Windows` | `ProjectAetherfall.exe` und erforderliche Unity-Laufzeitdateien. Das vollständige Archiv entpacken. |
-| `ProjectAetherfall-Android` | `ProjectAetherfall.apk` für einen ARM64-Testbuild. |
+| `ProjectAetherfall-Android-TEST` | `ProjectAetherfall.apk` für einen ARM64-Testbuild. |
 
 ## Kampagne
 
