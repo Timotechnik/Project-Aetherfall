@@ -182,6 +182,45 @@ namespace Aetherfall.Campaign
         }
         private static Mesh landscapeRock;
         private static Mesh landscapeCrown;
+        private static Mesh landscapeGrass;
+        private static Mesh GrassMesh()
+        {
+            if(landscapeGrass)return landscapeGrass;
+            var vertices=new Vector3[12];
+            var uv=new Vector2[12];
+            var triangles=new List<int>();
+            for(int plane=0;plane<2;plane++)
+            {
+                Vector3 side=plane==0?Vector3.right:Vector3.forward;
+                Vector3 bend=plane==0?Vector3.forward:Vector3.right;
+                int k=plane*6;
+                for(int row=0;row<3;row++)
+                {
+                    float t=row*.5f;
+                    Vector3 center=Vector3.up*(t-.5f)+bend*t*t*.35f;
+                    float width=.5f*(1f-t*.96f);
+                    vertices[k+row*2]=center-side*width;
+                    vertices[k+row*2+1]=center+side*width;
+                    uv[k+row*2]=new Vector2(0,t);
+                    uv[k+row*2+1]=new Vector2(1,t);
+                }
+                for(int row=0;row<2;row++)
+                {
+                    int v=k+row*2;
+                    triangles.AddRange(new[]{v,v+1,v+2,v+1,v+3,v+2,v+2,v+1,v,v+2,v+3,v+1});
+                }
+            }
+            landscapeGrass=new Mesh{name="Gebogene Grasblätter"};
+            landscapeGrass.vertices=vertices;landscapeGrass.uv=uv;
+            landscapeGrass.SetTriangles(triangles,0);
+            var normals=new Vector3[12];
+            var tangents=new Vector4[12];
+            for(int i=0;i<12;i++){normals[i]=Vector3.up;tangents[i]=new Vector4(1,0,0,1);}
+            landscapeGrass.normals=normals;landscapeGrass.tangents=tangents;
+            landscapeGrass.RecalculateBounds();
+            return landscapeGrass;
+        }
+
         private static Mesh LandscapeMesh(bool crown)
         {
             Mesh cached=crown?landscapeCrown:landscapeRock;
@@ -366,7 +405,9 @@ namespace Aetherfall.Campaign
                             Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
                             float height=.18f+.52f*(float)sampleRandom.NextDouble();
                             Part(PrimitiveType.Cube,"Grashalm",offset+Vector3.up*height*.5f,new Vector3(.055f,height,.12f),region==0?new Color(.39f,.43f,.24f):new Color(.23f,.39f,.19f),WorldVisuals.Surface.Soil);
-                            root.GetChild(root.childCount-1).rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(8f+blade*3f,angle*Mathf.Rad2Deg,12f);
+                            var grass=root.GetChild(root.childCount-1);
+                            grass.GetComponent<MeshFilter>().sharedMesh=GrassMesh();
+                            grass.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(8f+blade*3f,angle*Mathf.Rad2Deg,12f);
                         }
                         if(!WorldRenderRange.LegacyMode && localHabitat>.42f && slopeSuitability>.35f)
                         {
@@ -517,7 +558,8 @@ namespace Aetherfall.Campaign
             ReliefBuildCount = 0;
             if(landscapeRock)UnityEngine.Object.Destroy(landscapeRock);
             if(landscapeCrown)UnityEngine.Object.Destroy(landscapeCrown);
-            landscapeRock=null;landscapeCrown=null;
+            if(landscapeGrass)UnityEngine.Object.Destroy(landscapeGrass);
+            landscapeGrass=null;landscapeRock=null;landscapeCrown=null;
             if (cachedRelief == null) return;
             foreach (ReliefTile tile in cachedRelief.Tiles)
                 if (tile.Mesh) UnityEngine.Object.Destroy(tile.Mesh);
