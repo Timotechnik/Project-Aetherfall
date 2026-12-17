@@ -315,10 +315,15 @@ namespace Aetherfall.Campaign
                         {
                             if (!rockMaterial)
                             {
-                                rockMaterial = new Material(Resources.Load<Shader>("WeatheredRock"));
-                                rockMaterial.SetTexture("_Grain",Resources.Load<Texture2D>("GroundDetail"));
+                                var shader = Resources.Load<Shader>("WeatheredRock");
+                                if(shader && shader.isSupported)
+                                {
+                                    rockMaterial = new Material(shader);
+                                    rockMaterial.SetTexture("_Grain",Resources.Load<Texture2D>("GroundDetail"));
+                                }
                             }
-                            renderer.sharedMaterial = rockMaterial;
+                            if(rockMaterial) renderer.sharedMaterial = rockMaterial;
+                            else WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Rock);
                         }
                         else WorldVisuals.ApplySurface(renderer,surface);
                     }
@@ -350,7 +355,7 @@ namespace Aetherfall.Campaign
                             float factor=rock==0?1f:.28f+(float)sampleRandom.NextDouble()*.35f;
                             Vector3 offset=new Vector3(Mathf.Cos(angle)*size*.55f*rock,size*.23f*factor,Mathf.Sin(angle)*size*.55f*rock);
                             Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)sampleRandom.NextDouble());
-                            Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Soil);
+                            Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Rock);
                             var piece=root.GetChild(root.childCount-1);
                             piece.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
                             piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,angle*Mathf.Rad2Deg,rock*13f);
@@ -776,7 +781,7 @@ namespace Aetherfall.Campaign
                 obj.transform.rotation=Quaternion.Euler(0,0,roll);
                 if(name=="Resonanzsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                 WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Resonanzsplitter"?WorldVisuals.Surface.Crystal:
-                    name=="Pflanzenkrone"?WorldVisuals.Surface.Soil:WorldVisuals.Surface.Metal);
+                    name=="Pflanzenkrone"?WorldVisuals.Surface.Grass:WorldVisuals.Surface.Metal);
                 obj.GetComponent<Collider>().enabled=false;
                 obj.transform.SetParent(root,true);
             }
