@@ -49,9 +49,9 @@ namespace Aetherfall.UI
                 return;
             }
             Vector3 position=player.transform.position;
-            if(trail.Count>0&&(trail[trail.Count-1]-position).sqrMagnitude<2.25f)return;
-            if(trail.Count>=4096){trail.RemoveRange(0,256);entranceIndex=entranceIndex>=256?entranceIndex-256:-1;pendingEntrance=pendingEntrance>=256?pendingEntrance-256:-1;}
-            trail.Add(position);
+            bool moved=trail.Count==0||(trail[trail.Count-1]-position).sqrMagnitude>=2.25f;
+            if(moved&&trail.Count>=4096){trail.RemoveRange(0,256);entranceIndex=entranceIndex>=256?entranceIndex-256:-1;pendingEntrance=pendingEntrance>=256?pendingEntrance-256:-1;}
+            if(moved)trail.Add(position);
             if(Time.unscaledTime>=nextCoverCheck)
             {
                 nextCoverCheck=Time.unscaledTime+.4f;
@@ -160,12 +160,18 @@ namespace Aetherfall.UI
             var director=CampaignDirector.Instance;
             if(atlas==null||!director)return;
             int next=chapter;
-            if(pad.dpad.left.wasPressedThisFrame)next=(chapter+5)%6;
-            if(pad.dpad.right.wasPressedThisFrame)next=(chapter+1)%6;
+            if(!interiorMode&&pad.dpad.left.wasPressedThisFrame)next=(chapter+5)%6;
+            if(!interiorMode&&pad.dpad.right.wasPressedThisFrame)next=(chapter+1)%6;
             if(next!=chapter){chapter=next;selected=null;detailScroll=placeScroll=Vector2.zero;zoom=1f;pan=Vector2.zero;}
             if(pad.buttonWest.wasPressedThisFrame){interiorMode=!interiorMode;floorOffset=0;ReleaseOverhead();}
-            if(interiorMode&&pad.buttonSouth.wasPressedThisFrame)ToggleReturn();
-            if(interiorMode&&pad.buttonNorth.wasPressedThisFrame){floorOffset=floorOffset>=3?-3:floorOffset+1;ReleaseOverhead();}
+            if(interiorMode)
+            {
+                if(pad.buttonSouth.wasPressedThisFrame)ToggleReturn();
+                if(pad.buttonNorth.wasPressedThisFrame||pad.dpad.up.wasPressedThisFrame)floorOffset=Mathf.Min(12,floorOffset+1);
+                if(pad.dpad.down.wasPressedThisFrame)floorOffset=Mathf.Max(-12,floorOffset-1);
+                if(pad.leftStickButton.wasPressedThisFrame)floorOffset=0;
+                return;
+            }
             if(pad.leftStickButton.wasPressedThisFrame){zoom=1f;pan=Vector2.zero;}
             if(pad.rightStickButton.wasPressedThisFrame)zoom=zoom>=3f?1f:Mathf.Min(3f,zoom+.5f);
             pan+=pad.leftStick.ReadValue()*Time.unscaledDeltaTime*450f;
@@ -378,6 +384,7 @@ namespace Aetherfall.UI
                 if(distance<best){best=distance;current=i;}
             }
             int chosen=Mathf.Clamp(current+floorOffset,0,Mathf.Max(0,detectedFloors.Count-1));
+            if(detectedFloors.Count>0)floorOffset=chosen-current;
             float elevation=detectedFloors.Count>0?detectedFloors[chosen]:baseY+floorOffset*3f;
             const int cells=40;
             const float spacing=1.5f;
@@ -439,8 +446,8 @@ namespace Aetherfall.UI
             }
             InterfaceSurface.Panel(new Rect(x+452,y,215,230),"EBENEN");
             GUI.Label(new Rect(x+464,y+30,190,40),$"Erkannte Höhen: {detectedFloors.Count} · {elevation:F1} m",InterfaceSurface.Text());
-            if(GUI.Button(new Rect(x+464,y+78,190,32),"Ebene höher"))floorOffset=Mathf.Min(3,floorOffset+1);
-            if(GUI.Button(new Rect(x+464,y+118,190,32),"Ebene tiefer"))floorOffset=Mathf.Max(-3,floorOffset-1);
+            if(GUI.Button(new Rect(x+464,y+78,190,32),"Ebene höher"))floorOffset=Mathf.Min(12,floorOffset+1);
+            if(GUI.Button(new Rect(x+464,y+118,190,32),"Ebene tiefer"))floorOffset=Mathf.Max(-12,floorOffset-1);
             if(GUI.Button(new Rect(x+464,y+158,190,32),"Aktuelle Ebene"))floorOffset=0;
             if(GUI.Button(new Rect(x+464,y+194,190,28),returning?"Rückweg beenden":"Rückweg starten · X"))ToggleReturn();
             string hint="Cyan: Laufweg · Gold: Höhenwechsel · Grün: Wegbeginn";
