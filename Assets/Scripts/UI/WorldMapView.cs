@@ -65,7 +65,21 @@ namespace Aetherfall.UI
                 (maxX-WorldAtlas.MinX)/(WorldAtlas.MaxX-WorldAtlas.MinX),
                 (maxZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ));
             if(atlas.MapTexture)GUI.DrawTextureWithTexCoords(imageRect,atlas.MapTexture,uv);
-            GUI.Label(new Rect(map.x+7,map.y+3,42,22),"N ↑");
+            // World-coordinate grid stays aligned when switching regional views.
+            for(float gx=Mathf.Ceil(minX/200f)*200f;gx<maxX;gx+=200f)
+                Line(Point(new Vector3(gx,0,minZ)),Point(new Vector3(gx,0,maxZ)),new Color(.75f,.88f,.9f,.16f),.7f);
+            for(float gz=Mathf.Ceil(minZ/200f)*200f;gz<maxZ;gz+=200f)
+                Line(Point(new Vector3(minX,0,gz)),Point(new Vector3(maxX,0,gz)),new Color(.75f,.88f,.9f,.16f),.7f);
+            Fill(new Rect(imageRect.x,imageRect.y,imageRect.width,1),InterfaceSurface.Accent);
+            Fill(new Rect(imageRect.x,imageRect.yMax-1,imageRect.width,1),InterfaceSurface.Accent);
+            Fill(new Rect(imageRect.x,imageRect.y,1,imageRect.height),InterfaceSurface.Accent);
+            Fill(new Rect(imageRect.xMax-1,imageRect.y,1,imageRect.height),InterfaceSurface.Accent);
+
+            Fill(new Rect(map.x+5,map.y+4,30,40),new Color(.025f,.055f,.075f,.9f));
+            GUI.Label(new Rect(map.x+5,map.y+4,30,19),"N",InterfaceSurface.Text(13,TextAnchor.MiddleCenter));
+            Line(new Vector2(map.x+20,map.y+38),new Vector2(map.x+20,map.y+23),InterfaceSurface.Accent,2);
+            Line(new Vector2(map.x+15,map.y+28),new Vector2(map.x+20,map.y+23),InterfaceSurface.Accent,2);
+            Line(new Vector2(map.x+25,map.y+28),new Vector2(map.x+20,map.y+23),InterfaceSurface.Accent,2);
             foreach(var route in atlas.Routes)
             {
                 if(!visible.Contains(route.A)||!visible.Contains(route.B))continue;
@@ -89,6 +103,15 @@ namespace Aetherfall.UI
                 bool target=objective?.Site==place.Site;
                 GUI.color=target?Color.yellow:place==selected?Color.white:place.IsOutpost?Color.Lerp(WorldAtlas.Palette[place.Site.Chapter-1],Color.white,.4f):WorldAtlas.Palette[place.Site.Chapter-1];
                 float size=chapter==0?(place.IsOutpost?9:13):19;
+                if(target||place==selected)
+                {
+                    Color ring=target?new Color(1f,.8f,.2f):InterfaceSurface.Accent;
+                    float outer=size+6;
+                    Fill(new Rect(pos.x-outer/2,pos.y-outer/2,outer,1.5f),ring);
+                    Fill(new Rect(pos.x-outer/2,pos.y+outer/2,outer,1.5f),ring);
+                    Fill(new Rect(pos.x-outer/2,pos.y-outer/2,1.5f,outer),ring);
+                    Fill(new Rect(pos.x+outer/2,pos.y-outer/2,1.5f,outer),ring);
+                }
                 string label=chapter==0?"":(i+1).ToString();
                 if(GUI.Button(new Rect(pos.x-size/2,pos.y-size/2,size,size),label))
                 {selected=place;detailScroll=Vector2.zero;}
@@ -120,7 +143,14 @@ namespace Aetherfall.UI
             float hundred=100f*scale;
             Line(new Vector2(map.x+10,map.yMax-10),new Vector2(map.x+10+hundred,map.yMax-10),Color.white,2);
             GUI.Label(new Rect(map.x+10,map.yMax-32,80,22),"100 m");
-            GUI.Label(new Rect(x,y+266,440,24),"Weiß: Spieler · Gelb: Ziel · Grün: Siedlung · Cyan: Fund");
+            string[] legend={"Spieler","Ziel","Siedlung","Fund"};
+            Color[] colors={Color.white,new Color(1f,.8f,.2f),new Color(.45f,.85f,.55f),InterfaceSurface.Accent};
+            for(int i=0;i<legend.Length;i++)
+            {
+                float lx=x+i*110;
+                Fill(new Rect(lx+4,y+274,8,8),colors[i]);
+                GUI.Label(new Rect(lx+17,y+267,90,23),legend[i],InterfaceSurface.Text(13));
+            }
             Rect panel=new Rect(x+452,y+34,215,230);
             InterfaceSurface.Panel(panel,EnvironmentStoryWorld.Instance?$"Orte · Spuren {EnvironmentStoryWorld.Instance.DiscoveredCount}/70":"Ortsverzeichnis");
             placeScroll=GUI.BeginScrollView(new Rect(panel.x+7,panel.y+25,201,88),placeScroll,
