@@ -300,10 +300,10 @@ namespace Aetherfall.Campaign
                             if(WaterLandscape.Shore(position.x,position.z)<10f)return null;
                             if(groundHit.normal.y<.72f)return null;
                             var footprint=new Vector2(position.x,position.z);
-                            float radius=.5f*Mathf.Sqrt(scale.x*scale.x+scale.z*scale.z);
+                            float radius=.5f*scale.magnitude;
                             if(Places.Any(p=>Vector2.Distance(footprint,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f+radius)||
                                Settlements.Any(t=>Vector2.Distance(footprint,new Vector2(t.Center.x,t.Center.z))<70f+radius)||
-                               Routes.Any(route=>DistanceToRoute(footprint,route)<45f+radius))return null;
+                               Routes.Any(route=>footprint.x>=route.Minimum.x-45f-radius && footprint.x<=route.Maximum.x+45f+radius && footprint.y>=route.Minimum.y-45f-radius && footprint.y<=route.Maximum.y+45f+radius && DistanceToRoute(footprint,route)<45f+radius))return null;
                         }
                         var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
                         var collider=obj.GetComponent<Collider>();
