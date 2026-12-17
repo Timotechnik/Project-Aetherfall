@@ -156,17 +156,32 @@ namespace Aetherfall.Campaign
                 Box(equipment,-1.7f+i*1.7f,1.72f,-2.8f,.7f,.36f,.65f,tint,false);
                 Box("Kennzeichnung",-1.7f+i*1.7f,1.78f,-2.45f,.45f,.12f,.03f,tint*1.5f,false);
             }
+            // Functional equipment fronts face the accessible aisle.
+            for(int i=0;i<3;i++)
+            {
+                float x=-1.7f+i*1.7f;
+                Box("Gerätefront",x,1.72f,-2.46f,.58f,.25f,.035f,floor,false);
+                Box("Geräteanzeige",x-.13f,1.77f,-2.43f,.24f,.09f,.025f,tint*1.5f,false);
+                Box("Geräteschalter",x+.18f,1.68f,-2.43f,.09f,.08f,.025f,wall,false);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Box("Deckenstrebe",side*2.4f,3.54f,0,.14f,.10f,7.2f,floor,false);
+                Box("Wandanschluss",side*3.65f,2.65f,1.8f,.08f,.32f,.48f,floor,false);
+            }
             Box("Eingangsrampe",0,.52f,4.35f,2.6f,.06f,1.1f,floor);
             switch(style)
             {
                 case "Lab": case "Crystal": case "Core":
                     Box("Probenregal",-3.15f,1.6f,-.5f,.65f,2,3.2f,wall);
                     for(int i=0;i<3;i++)Box("Probenkassette",-2.78f,1.4f+i*.35f,-.5f,.12f,.22f,2.6f,tint,false);
+                    Box("Probenregister",-2.76f,2.25f,-.5f,.08f,.24f,1.7f,floor,false);
                     break;
                 case "Factory": case "Pump": case "Rail":
                     Box("Ersatzteilregal",3.1f,1.6f,-.6f,.8f,2,3.2f,wall);
                     for(int i=0;i<3;i++)Box("Werkzeugablage",2.65f,1.1f+i*.5f,-.6f,.16f,.12f,2.8f,tint,false);
                     Box("Dachentlüftung",2.4f,4.1f,-2f,1.2f,.5f,1.2f,wall);
+                    for(int i=0;i<4;i++)Box("Entlüftungslamelle",2.4f,3.95f+i*.10f,-1.38f,1.05f,.04f,.035f,floor,false);
                     break;
                 case "Market": case "Garden":
                     Box("Vorratsbank",-3.05f,.95f,0,1.1f,.7f,3.2f,wall);
