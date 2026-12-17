@@ -52,6 +52,7 @@ namespace Aetherfall.Core
         public int supplyTokens;
         public List<WorldLifeEventProgress> worldLifeEvents=new List<WorldLifeEventProgress>();
         public List<string> worldLifeCorePurchases=new List<string>();
+        public List<string> inspectedFreight = new List<string>();
         public List<FieldworkProgress> fieldworkProgress = new List<FieldworkProgress>();
         public List<MissionProgress> missionProgress = new List<MissionProgress>();
         public string trackedMissionId = "";
@@ -255,6 +256,9 @@ namespace Aetherfall.Core
             data.worldLifeCorePurchases ??= new List<string>();
             data.worldLifeCorePurchases.RemoveAll(string.IsNullOrWhiteSpace);
             data.supplyTokens=Mathf.Clamp(data.supplyTokens,0,20);
+            data.inspectedFreight ??= new List<string>();
+            data.inspectedFreight.RemoveAll(string.IsNullOrWhiteSpace);
+            data.inspectedFreight = new List<string>(new HashSet<string>(data.inspectedFreight));
             data.fieldworkProgress ??= new List<FieldworkProgress>();
             data.fieldworkProgress.RemoveAll(entry=>entry==null||string.IsNullOrEmpty(entry.id));
             var fieldRecords=new Dictionary<string,FieldworkProgress>();

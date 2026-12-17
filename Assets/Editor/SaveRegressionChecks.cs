@@ -24,6 +24,7 @@ namespace Aetherfall.Editor
                 first.investigationProgress.Add(new InvestigationProgress { id = "evidence", mask = 3 });
                 first.fieldworkProgress.Add(new FieldworkProgress { id = "stage", stage = 2 });
                 first.fieldArchiveIds.Add("archive");
+                first.inspectedFreight.Add("N03/1");
                 first.weaponAmmo = new[] { 10, 4, 3, 2, 1 };
                 first.weaponReserve = new[] { 999, 20, 15, 5, 0 };
                 first.selectedWeapon = 3;
@@ -33,7 +34,7 @@ namespace Aetherfall.Editor
                     loaded.storyDecisions[0].value == "yes" && loaded.investigationProgress[0].mask == 3 &&
                     loaded.fieldworkProgress[0].stage == 2 && loaded.fieldArchiveIds[0] == "archive" &&
                     loaded.weaponAmmo[2] == 3 && loaded.weaponReserve[4] == 0 &&
-                    loaded.selectedWeapon == 3 && loaded.playerHealth == 75f, "Vollständiger Rundlauf");
+                    loaded.inspectedFreight.Count == 1 && loaded.inspectedFreight[0] == "N03/1" && loaded.selectedWeapon == 3 && loaded.playerHealth == 75f, "Vollständiger Rundlauf");
 
                 first.upgradeCores = 8;
                 Require(SaveSystem.SaveAt(path, first) && Load(path).upgradeCores == 8,

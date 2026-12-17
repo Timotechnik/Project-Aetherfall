@@ -18,6 +18,8 @@ namespace Aetherfall.Campaign
         private Vector3 equipmentStart;
         private Vector3 destination;
         private Rigidbody cargo;
+        private FreightHandling freight;
+        private string freightKey;
         private KineticGlove glove;
         private Transform escort;
         private Collider escortCollider;
@@ -129,24 +131,22 @@ namespace Aetherfall.Campaign
                 case ObjectiveKind.Kinetic:
                     equipmentStart = station - Vector3.right * 6f;
                     destination = station + Vector3.right * 5f;
-                    var piece = Prop(PrimitiveType.Cube, "Bergungsgut", equipmentStart + Vector3.up,
-                        new Vector3(1.05f, 0.65f, 0.65f), Amber);
-                    cargo = piece.AddComponent<Rigidbody>();
-                    cargo.mass = 36f;
-                    cargo.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                    freight = new FreightHandling();
+                    freightKey = mission.Id + "/" + index;
+                    inspectionPassed = GameManager.Instance.CurrentSave.inspectedFreight.Contains(freightKey);
+                    SpawnCargo();
                     Pad(destination, "Aufnahme");
+                    Pad(equipmentStart, "Frachtrückholung");
                     if(fieldwork!=null&&fieldwork.Mode=="K")
                     {
                         Physics.SyncTransforms();
-                    }
-                    if(fieldwork!=null&&fieldwork.Mode=="K")
-                    {
                         inspectionRequired=FindAccessiblePoint(station,new Vector3(0,0,9),out inspectionPad);
                         if(inspectionRequired)
                         {
                             Pad(inspectionPad,"Zwischenprüfung");
                             var lamp=Prop(PrimitiveType.Sphere,"Prüfstatus",inspectionPad+Vector3.up*.25f,Vector3.one*.36f,Amber);
                             lamp.GetComponent<Collider>().enabled=false;inspectionLamp=lamp.GetComponent<Renderer>();
+                            if (inspectionPassed) WorldVisuals.SetColor(inspectionLamp, new Color(.2f,.85f,.52f));
                         }
                     }
                     break;
@@ -307,23 +307,40 @@ namespace Aetherfall.Campaign
             }
         }
 
+        private void SpawnCargo()
+        {
+            freight.Reset();
+            var piece = Prop(PrimitiveType.Cube, "Bergungsgut", equipmentStart + Vector3.up,
+                new Vector3(1.05f, .65f, .65f), Amber);
+            cargo = piece.AddComponent<Rigidbody>();
+            cargo.mass = 36f;
+            cargo.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        }
+
         private void UpdateCargo(Vector3 position)
         {
-            if (!cargo) return;
+            if (!cargo) SpawnCargo();
             bool held = glove && glove.HeldBody == cargo;
-            if (!held && (cargo.position.y < 0f || cargo.position.y > 20f || FlatDistance(cargo.position, destination) > 32f))
+            string recall = null;
+            if (!held && freight.Recover(cargo, equipmentStart + Vector3.up, PlayerController.Instance,
+                GameInput.Current, 32f, out recall))
             {
-                cargo.position = equipmentStart + Vector3.up;
-                cargo.velocity = Vector3.zero;
-                cargo.angularVelocity = Vector3.zero;
+                Prompt = recall;
+                return;
             }
             if(inspectionRequired&&!inspectionPassed)
             {
                 Prompt=held?"Bergungsgut zur Zwischenprüfung bringen und dort vorsichtig ablegen.":
                     "Bergungsgut greifen · Zwischenprüfung vor der endgültigen Übergabe.";
-                if(!held&&FlatDistance(cargo.position,inspectionPad)<1.9f&&cargo.position.y<2.1f&&cargo.velocity.sqrMagnitude<2f)
+                if (recall != null) Prompt = recall;
+                if (freight.Delivered(cargo, new Vector3(inspectionPad.x,.63f,inspectionPad.z), 1.9f, held))
                 {
                     inspectionPassed=true;
+                    freight.Reset();
+                    var game = GameManager.Instance;
+                    if (!game.CurrentSave.inspectedFreight.Contains(freightKey))
+                        game.CurrentSave.inspectedFreight.Add(freightKey);
+                    game.SaveProgress();
                     if(inspectionLamp)WorldVisuals.SetColor(inspectionLamp, new Color(.2f,.85f,.52f));
                     ProceduralAudioManager.Instance?.PlayLogPickup();
                     GameManager.Instance.ShowStoryBanner("Zwischenprüfung bestanden · Bergungsgut zur Zielaufnahme bringen.",5f);
@@ -333,8 +350,12 @@ namespace Aetherfall.Campaign
             if (Vector3.Distance(position, Marker) <= 16f)
                 Prompt = held ? "An der Aufnahme · Handschuh erneut drücken, um abzulegen." :
                     "Auf das Bergungsgut zielen · Handschuh drücken, um es zu greifen.";
-            if (!held && FlatDistance(cargo.position, destination) < 1.7f && cargo.position.y < 1.9f && cargo.velocity.sqrMagnitude < 3f)
+            if (recall != null) Prompt = recall;
+            if (freight.Delivered(cargo, new Vector3(destination.x,.63f,destination.z), 1.7f, held))
+            {
+                GameManager.Instance.CurrentSave.inspectedFreight.Remove(freightKey);
                 Finish();
+            }
         }
 
         private void UpdateDefense(Vector3 position, GameInput input, PlayerController player)

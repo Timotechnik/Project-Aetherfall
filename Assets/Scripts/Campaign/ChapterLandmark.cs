@@ -35,6 +35,7 @@ namespace Aetherfall.Campaign
         private GameObject alarm;
         private GameObject payloadShell;
         private Rigidbody payload;
+        private readonly FreightHandling freight = new FreightHandling();
         private Vector3 payloadHome;
         private Vector3 gateClosed;
         private Vector3 waterRaised;
@@ -217,6 +218,7 @@ namespace Aetherfall.Campaign
         {
             if (!payload)
             {
+                freight.Reset();
                 payloadShell = Prop(PrimitiveType.Cube, "Gegengewicht", payloadHome - center, new Vector3(1.05f, 0.68f, 0.9f), Amber);
                 payload = payloadShell.AddComponent<Rigidbody>();
                 payload.mass = 45f;
@@ -225,17 +227,11 @@ namespace Aetherfall.Campaign
 
             var player = PlayerController.Instance;
             var glove = player ? player.GetComponent<KineticGlove>() : null;
-            if (glove && glove.HeldBody == payload) return false;
-            if (payload.position.y < 0 || (payload.position - payloadHome).sqrMagnitude > 48f * 48f)
-            {
-                payload.position = payloadHome;
-                payload.velocity = Vector3.zero;
-                payload.angularVelocity = Vector3.zero;
-            }
-            Vector3 offset = payload.position - target;
-            return offset.x * offset.x + offset.z * offset.z < 1.5f * 1.5f &&
-                Mathf.Abs(payload.position.y - target.y) < 0.65f && payload.velocity.sqrMagnitude < 2f &&
-                payload.angularVelocity.sqrMagnitude < 4f;
+            bool held = glove && glove.HeldBody == payload;
+            string recall = null;
+            bool recovered = !held && freight.Recover(payload, payloadHome, player, GameInput.Current, 48f, out recall);
+            if (recall != null) Prompt = recall;
+            return !recovered && freight.Delivered(payload, new Vector3(target.x,.59f,target.z), 1.5f, held);
         }
 
         private void RemovePayload()
@@ -263,6 +259,7 @@ namespace Aetherfall.Campaign
             water.GetComponent<Collider>().enabled = false;
             waterRaised = water.transform.position;
             payloadHome = At(-4.5f, 1.6f, -15);
+            Pad(At(-4.5f, .59f, -15), "Rückholung Gegengewicht");
             Pad(At(4.5f, 0.59f, -8), "Aufnahme für Gegengewicht");
             AddConsole("Einlauf sperren", -5, 1.35f, -22, "Aktion · Pumpenzulauf schließen");
             AddConsole("Notablauf", 5, 1.35f, -21, "Aktion · Becken entwässern", () => wantsWaterLow = true);
