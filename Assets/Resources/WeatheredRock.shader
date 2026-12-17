@@ -27,9 +27,13 @@ Shader "Aetherfall/WeatheredRock"
             half layer = smoothstep(.44h,.90h,bedding);
             half cracks = max(1-smoothstep(.19h,.42h,grain.a),fracture*.72h);
             half wear = smoothstep(.36h,.75h,grain.r);
-            half3 stone = lerp(_Color.rgb,half3(.45,.40,.34),.48h);
+            half3 stone = lerp(_Color.rgb,half3(.45,.40,.34),.32h);
+            half mineral=smoothstep(.58h,.83h,grain.g)*smoothstep(.42h,.76h,grain.b);
+            stone=lerp(stone,stone*1.35h,mineral*.48h);
             stone *= (.76h + .26h*wear + .21h*layer) * (1-.52h*cracks);
             half moisture = tex2D(_Grain,p.xz*.16).r;
+            half runoff=smoothstep(.45h,.8h,moisture)*(1-abs(n.y));
+            stone*=1-.19h*runoff;
             half moss = smoothstep(.30h,.89h,n.y)*smoothstep(.35h,.65h,moisture+.18h*cracks);
             moss *= .65h+.35h*grain.b;
             o.Albedo = lerp(stone,half3(.18,.28,.11)*(.69h+.7h*grain.b),moss*.87h);
