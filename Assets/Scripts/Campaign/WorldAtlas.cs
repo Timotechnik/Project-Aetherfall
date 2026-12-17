@@ -179,6 +179,26 @@ namespace Aetherfall.Campaign
             foreach (var place in Current.Places) Current.BuildSilhouette(parent, place);
             Physics.SyncTransforms();
             Current.BuildWildLandscape(parent);
+            BuildWorldBoundary(parent);
+            Physics.SyncTransforms();
+        }
+        private static void BuildWorldBoundary(Transform parent)
+        {
+            var root=new GameObject("Physische Weltgrenze").transform;
+            root.SetParent(parent,false);
+            const float thickness=2f, height=240f;
+            float midX=(MinX+MaxX)*.5f,midZ=(MinZ+MaxZ)*.5f;
+            void Wall(string name,Vector3 center,Vector3 size)
+            {
+                var wall=new GameObject(name);
+                wall.transform.SetParent(root,false);
+                wall.transform.position=center;
+                wall.AddComponent<BoxCollider>().size=size;
+            }
+            Wall("West",new Vector3(MinX-thickness*.5f,0,midZ),new Vector3(thickness,height,MaxZ-MinZ+2*thickness));
+            Wall("Ost",new Vector3(MaxX+thickness*.5f,0,midZ),new Vector3(thickness,height,MaxZ-MinZ+2*thickness));
+            Wall("Süd",new Vector3(midX,0,MinZ-thickness*.5f),new Vector3(MaxX-MinX,height,thickness));
+            Wall("Nord",new Vector3(midX,0,MaxZ+thickness*.5f),new Vector3(MaxX-MinX,height,thickness));
         }
         private static Material rockMaterial;
         private static Mesh landscapeRock;
