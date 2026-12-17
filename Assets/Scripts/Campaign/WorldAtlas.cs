@@ -203,13 +203,22 @@ namespace Aetherfall.Campaign
                     if(j<rings&&i<sides)
                     {
                         int a=j*(sides+1)+i,b=a+1,c=a+sides+1,d=c+1;
-                        indices.Add(a);indices.Add(c);indices.Add(b);
-                        indices.Add(b);indices.Add(c);indices.Add(d);
+                        if(j>0){indices.Add(a);indices.Add(b);indices.Add(c);}
+                        if(j<rings-1){indices.Add(b);indices.Add(d);indices.Add(c);}
                     }
                 }
             }
             cached=new Mesh{name=crown?"Unregelmäßige Baumkrone":"Verwitterter Landschaftsfels"};
-            cached.SetVertices(vertices);cached.SetUVs(0,uv);cached.SetTriangles(indices,0);cached.RecalculateNormals();cached.RecalculateBounds();
+            cached.SetVertices(vertices);cached.SetUVs(0,uv);cached.SetTriangles(indices,0);cached.RecalculateNormals();
+            var normals=cached.normals;
+            for(int j=0;j<=rings;j++)
+            {
+                int first=j*(sides+1),last=first+sides;
+                Vector3 n=(normals[first]+normals[last]).normalized;
+                normals[first]=normals[last]=n;
+                if(j==0||j==rings)for(int i=0;i<=sides;i++)normals[first+i]=j==0?Vector3.up:Vector3.down;
+            }
+            cached.normals=normals;cached.RecalculateBounds();
             if(crown)landscapeCrown=cached;else landscapeRock=cached;
             return cached;
         }
