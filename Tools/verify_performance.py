@@ -151,6 +151,14 @@ def check_regional_tree_variants():
     assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
 
 
+def check_android_dynamic_resolution_api():
+    root = Path(__file__).resolve().parents[1]
+    monitor = (root / "Assets/Scripts/AndroidPerformanceMonitor.cs").read_text()
+    assert "SystemInfo.supportsDynamicResolution" not in monitor
+    assert "SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan" in monitor
+    assert "ScalableBufferManager.ResizeBuffers" in monitor
+
+
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
@@ -160,8 +168,10 @@ if __name__ == "__main__":
     check_rock_topology()
     check_weather_driven_foliage()
     check_regional_tree_variants()
+    check_android_dynamic_resolution_api()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
     print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
+    print("Android-Auflösungsskalierung nutzt die Unity-2022.3-API; Gerätefähigkeit und Laufzeit-FPS bleiben ungemessen.")

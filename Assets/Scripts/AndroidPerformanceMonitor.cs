@@ -60,7 +60,7 @@ namespace Aetherfall
         private void Start()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            adaptiveSupported = SystemInfo.supportsDynamicResolution;
+            adaptiveSupported = SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan;
 #endif
         }
         private void AdjustResolution(float fps, float p95)
