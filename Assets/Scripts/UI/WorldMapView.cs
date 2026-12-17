@@ -283,14 +283,22 @@ namespace Aetherfall.UI
             camera.nearClipPlane=.3f;camera.farClipPlane=2500f;
             camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.07f,.13f,.17f);
             camera.allowHDR=false;camera.allowMSAA=false;
+            camera.depthTextureMode=DepthTextureMode.None;
             overhead=new RenderTexture(1024,768,24,RenderTextureFormat.ARGB32);
             overhead.name="Atlas actual world overhead";overhead.wrapMode=TextureWrapMode.Clamp;
             camera.targetTexture=overhead;
             camera.aspect=(float)overhead.width/overhead.height;
             try
             {
-                var range=Aetherfall.World.WorldRenderRange.Instance;
-                if(range)range.RenderAtlas(camera);else camera.Render();
+                // The atlas is a geographic view, not a view through ground-level weather.
+                bool fog=RenderSettings.fog;
+                try
+                {
+                    RenderSettings.fog=false;
+                    var range=Aetherfall.World.WorldRenderRange.Instance;
+                    if(range)range.RenderAtlas(camera);else camera.Render();
+                }
+                finally{RenderSettings.fog=fog;}
                 capturedScene=scene;
             }
             catch(System.Exception ex)
