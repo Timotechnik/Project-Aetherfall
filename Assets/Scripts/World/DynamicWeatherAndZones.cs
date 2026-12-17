@@ -29,6 +29,8 @@ namespace Aetherfall.World
         private readonly RaycastHit[] shelterHits=new RaycastHit[16];
         private float originalShadowStrength;
         private float smoothedStorm;
+        private Vector3 lastEmitterPosition;
+        private bool emitterPositionKnown;
         private static readonly float[] Wind={3.5f,.8f,2.4f,5.5f,1.1f};
         private static readonly float[] Vertical={-1.1f,.08f,.35f,-.5f,-.08f};
         private const float DaySeconds=1440f;
@@ -101,6 +103,12 @@ namespace Aetherfall.World
             velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.World;
             velocity.x=2f;velocity.y=-.3f;velocity.z=.7f;
             var emission=weatherParticles.emission;emission.rateOverTime=0f;
+            var fade=weatherParticles.colorOverLifetime;
+            fade.enabled=true;
+            var gradient=new Gradient();
+            gradient.SetKeys(new[]{new GradientColorKey(Color.white,0f),new GradientColorKey(Color.white,1f)},
+                new[]{new GradientAlphaKey(0f,0f),new GradientAlphaKey(1f,.18f),new GradientAlphaKey(.75f,.72f),new GradientAlphaKey(0f,1f)});
+            fade.color=new ParticleSystem.MinMaxGradient(gradient);
             var renderer=emitter.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial=weatherMaterial;
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -111,7 +119,10 @@ namespace Aetherfall.World
         private void UpdateWeatherParticles(float storm)
         {
             if(!weatherParticles)return;
-            weatherParticles.transform.position=PlayerController.Instance.transform.position+Vector3.up*3f;
+            Vector3 emitterPosition=PlayerController.Instance.transform.position+Vector3.up*3f;
+            if(emitterPositionKnown&&(emitterPosition-lastEmitterPosition).sqrMagnitude>900f)weatherParticles.Clear();
+            lastEmitterPosition=emitterPosition;emitterPositionKnown=true;
+            weatherParticles.transform.position=emitterPosition;
             if(particleZone!=currentZone)
             {
                 particleZone=currentZone;
@@ -123,6 +134,12 @@ namespace Aetherfall.World
                 velocity.x=Wind[currentZone];
                 velocity.y=Vertical[currentZone];
                 main.startSize=currentZone==1||currentZone==4?new ParticleSystem.MinMaxCurve(.07f,.18f):new ParticleSystem.MinMaxCurve(.025f,.09f);
+                main.startLifetime=currentZone==0?2.2f:currentZone==2?3.5f:3f;
+                var noise=weatherParticles.noise;
+                noise.enabled=!WorldRenderRange.LegacyMode;
+                noise.strength=currentZone==3?.65f:.25f;
+                noise.frequency=.35f;
+                noise.scrollSpeed=.25f;
             }
             if(Time.unscaledTime>=nextShelterCheck)
             {
