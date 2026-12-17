@@ -10,6 +10,7 @@ namespace Aetherfall.UI
     {
         private WeaponSystem weapons;
         private KineticGlove glove;
+        private WorkbenchAndInventoryUI datapad;
 
         private void Start()
         {
@@ -36,17 +37,22 @@ namespace Aetherfall.UI
 
             if(!weapons)weapons=player.GetComponent<WeaponSystem>();
             if(!glove)glove=player.GetComponent<KineticGlove>();
+            if(!datapad)datapad=FindObjectOfType<WorkbenchAndInventoryUI>();
+            if(datapad&&datapad.IsOpen)return;
+            Vector3 returnTarget=Vector3.zero;
+            bool returning=datapad&&datapad.TryReturnTarget(out returnTarget);
             DrawMission(surface, text, player, campaign);
+            if(returning)DrawNavigation(surface,player,returnTarget);
+            else if(campaign.SceneObjective)DrawNavigation(surface,player,campaign.SceneObjective.Marker);
             DrawSuit(surface.Width, text, player);
 
             var town = settlements ? settlements.Tracked : null;
             if (town != null)
             {
-                Vector3 toTown = town.Center - player.transform.position;
                 InterfaceSurface.Panel(new Rect(15f, 124f, 320f, 54f), "SIEDLUNG");
                 GUI.Label(new Rect(27f, 150f, 296f, 24f),
-                    $"{town.Name} · {Mathf.RoundToInt(toTown.magnitude)} m · {Heading(player, toTown)}", text);
-                DrawMarker(surface, player, town.Center + Vector3.up * 5f, "◎", new Color(.73f, .98f, .62f));
+                    $"{town.Name}", text);
+                if(!returning&&!campaign.SceneObjective)DrawNavigation(surface,player,town.Center);
             }
 
             float right = surface.Width - 263f;
@@ -104,10 +110,8 @@ namespace Aetherfall.UI
             GUI.Label(new Rect(27f, 41f, 296f, 38f), title, InterfaceSurface.Text(16));
             if (mission != null && objective != null && sceneObjective)
             {
-                Vector3 direction = sceneObjective.Marker - player.transform.position;
                 GUI.Label(new Rect(27f, 80f, 296f, 33f),
-                    $"Ziel {campaign.TrackedStep + 1}/{mission.Objectives.Count} · {objective.Site.Name} · {Mathf.RoundToInt(direction.magnitude)} m · {Heading(player, direction)}", text);
-                DrawMarker(surface, player, sceneObjective.Marker + Vector3.up * 2.8f, "◇", InterfaceSurface.Accent);
+                    $"Ziel {campaign.TrackedStep + 1}/{mission.Objectives.Count} · {objective.Site.Name}", text);
             }
             else
             {
@@ -152,31 +156,17 @@ namespace Aetherfall.UI
             return Mathf.Abs(angle) <= 15f ? "voraus" : Mathf.Abs(angle) >= 150f ? "hinter dir" : angle < 0f ? "links" : "rechts";
         }
 
-        private static void DrawMarker(InterfaceSurface surface, PlayerController player, Vector3 target, string marker, Color color)
+        private static void DrawNavigation(InterfaceSurface surface,PlayerController player,Vector3 target)
         {
-            if (!player.playerCamera) return;
-            Vector3 viewport = player.playerCamera.WorldToViewportPoint(target);
-            if(viewport.z>300f)return;
-            if(viewport.z<3f||viewport.x<.19f||viewport.x>.81f||viewport.y<.17f||viewport.y>.83f)
-            {
-                Vector3 local=player.playerCamera.transform.InverseTransformPoint(target);
-                float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
-                float radians=angle*Mathf.Deg2Rad;
-                float x=surface.Width*.5f+Mathf.Sin(radians)*surface.Width*.27f;
-                float y=surface.Height*.5f-Mathf.Cos(radians)*surface.Height*.28f;
-                var arrow=InterfaceSurface.Text(18,TextAnchor.MiddleCenter);
-                arrow.normal.textColor=color;
-                string direction=Mathf.Abs(angle)>150f?"↓":angle>25f?"→":angle< -25f?"←":"↑";
-                GUI.Label(new Rect(x-22f,y-18f,44f,36f),direction+" "+marker,arrow);
-                return;
-            }
-            Vector2 point = surface.FromViewport(viewport);
-            if (point.x < surface.Width * .19f || point.x > surface.Width * .81f ||
-                point.y < surface.Height * .17f || point.y > surface.Height * .83f) return;
-            var style = InterfaceSurface.Text(23, TextAnchor.MiddleCenter);
-            style.normal.textColor = color;
-            GUI.Box(new Rect(point.x - 19f, point.y - 17f, 38f, 34f), GUIContent.none);
-            GUI.Label(new Rect(point.x - 19f, point.y - 17f, 38f, 34f), marker, style);
+            Vector3 delta=target-player.transform.position;
+            Vector3 local=player.transform.InverseTransformDirection(delta);
+            float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
+            Vector2 center=new Vector2(surface.Width*.5f,surface.Height-95f);
+            var matrix=GUI.matrix;
+            GUIUtility.RotateAroundPivot(angle,center);
+            GUI.Label(new Rect(center.x-18,center.y-18,36,36),"▲",InterfaceSurface.Text(30,TextAnchor.MiddleCenter));
+            GUI.matrix=matrix;
+            GUI.Label(new Rect(center.x-55,center.y+18,110,24),$"{delta.magnitude:F0} m",InterfaceSurface.Text(16,TextAnchor.MiddleCenter));
         }
 
         private static void DrawMessage(InterfaceSurface surface, float y, string title, string body, float width, float maxTextHeight)
