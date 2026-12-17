@@ -257,7 +257,7 @@ namespace Aetherfall.Campaign
                 var q=new Vector2(px,pz);
                 if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
                    Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
-                   Routes.Any(r=>DistanceToRoute(q,r)<45f))continue;
+                   Routes.Any(r=>q.x>=r.Minimum.x-45f&&q.x<=r.Maximum.x+45f&&q.y>=r.Minimum.y-45f&&q.y<=r.Maximum.y+45f&&DistanceToRoute(q,r)<45f))continue;
                 if(px> -106f&&px<241f&&pz> -106f&&pz<241f)continue;
                 float h=Relief(px,pz,out _,out _);
                 if(h<2f)continue;
@@ -281,7 +281,7 @@ namespace Aetherfall.Campaign
                     var samplePosition=new Vector2(sx,sz);
                     if(Places.Any(p=>Vector2.Distance(samplePosition,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
                        Settlements.Any(t=>Vector2.Distance(samplePosition,new Vector2(t.Center.x,t.Center.z))<70f)||
-                       Routes.Any(r=>DistanceToRoute(samplePosition,r)<45f))continue;
+                       Routes.Any(r=>samplePosition.x>=r.Minimum.x-45f&&samplePosition.x<=r.Maximum.x+45f&&samplePosition.y>=r.Minimum.y-45f&&samplePosition.y<=r.Maximum.y+45f&&DistanceToRoute(samplePosition,r)<45f))continue;
                     float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
                     float slopeSuitability=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,.96f,hit.normal.y));
                     bool tree=(region==0||region==3)&&sampleRandom.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
