@@ -196,7 +196,7 @@ namespace Aetherfall.Campaign
                     float sz=pz+(float)(random.NextDouble()-.5)*12f;
                     // Sample the actual terrain mesh rather than the continuous height function.
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                    if(hit.normal.y<.72f)continue;
+                    if(hit.normal.y<.72f||!hit.collider.GetComponent<MeshCollider>()||!hit.collider.name.StartsWith("Geländekachel"))continue;
                     float size=1f+(float)random.NextDouble()*2f;
                     bool tree=(region==0||region==3)&&random.NextDouble()<.35+habitat*.6;
                     void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
@@ -246,7 +246,7 @@ namespace Aetherfall.Campaign
                             Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Soil);
                             var piece=root.GetChild(root.childCount-1);
                             piece.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
-                            piece.rotation=Quaternion.Euler(12f+rock*9f,angle*Mathf.Rad2Deg,rock*13f);
+                            piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,angle*Mathf.Rad2Deg,rock*13f);
                         }
                     }
                     // Low vegetation shares the existing cluster visibility budget.
@@ -349,6 +349,7 @@ namespace Aetherfall.Campaign
             internal readonly List<ReliefTile> Tiles = new List<ReliefTile>();
             internal readonly Material[] Materials = new Material[5];
             internal readonly Texture2D[] GroundTextures = new Texture2D[5];
+            internal readonly Texture2D[] GroundNormals = new Texture2D[5];
             internal Texture2D Map;
         }
 
@@ -366,6 +367,7 @@ namespace Aetherfall.Campaign
                 if (material) UnityEngine.Object.Destroy(material);
             foreach (Texture2D texture in cachedRelief.GroundTextures)
                 if (texture) UnityEngine.Object.Destroy(texture);
+            foreach(Texture2D normal in cachedRelief.GroundNormals)if(normal)UnityEngine.Object.Destroy(normal);
             if (cachedRelief.Map) UnityEngine.Object.Destroy(cachedRelief.Map);
             cachedRelief = null;
         }
@@ -461,6 +463,13 @@ namespace Aetherfall.Campaign
                 assets.GroundTextures[region] = GroundTexture(region);
                 material.color = Color.white;
                 material.mainTexture = assets.GroundTextures[region];
+                if(!WorldRenderRange.LegacyMode&&material.HasProperty("_BumpMap"))
+                {
+                    assets.GroundNormals[region]=GroundNormal(region);
+                    material.SetTexture("_BumpMap",assets.GroundNormals[region]);
+                    material.EnableKeyword("_NORMALMAP");
+                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",.65f);
+                }
                 if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", region == 1 ? .24f : .06f);
             }
 
@@ -521,6 +530,27 @@ namespace Aetherfall.Campaign
             return Mathf.Lerp(a,b,v);
         }
 
+        private static Texture2D GroundNormal(int region)
+        {
+            const int size=256;
+            var heights=new float[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float u=(float)x/size,v=(float)y/size,seed=17f+region*31f;
+                heights[y*size+x]=GroundNoise(u,v,32f,seed)*.5f+GroundNoise(u,v,12f,seed+41f)*.35f+GroundNoise(u,v,76f,seed+19f)*.15f;
+            }
+            var pixels=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float dx=heights[y*size+(x+1)%size]-heights[y*size+(x+size-1)%size];
+                float dy=heights[((y+1)%size)*size+x]-heights[((y+size-1)%size)*size+x];
+                Vector3 n=new Vector3(-dx*2f,-dy*2f,1f).normalized;
+                pixels[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1f);
+            }
+            var tex=new Texture2D(size,size,TextureFormat.RGBA32,true,true){name="Geländenormalen "+region,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
+            tex.SetPixels32(pixels);tex.Apply(true,true);return tex;
+        }
+
         private static Texture2D GroundTexture(int region)
         {
             int size=WorldRenderRange.LegacyMode?128:256;
@@ -541,6 +571,10 @@ namespace Aetherfall.Campaign
                 if(region==2 && grain>.68f)c=Color.Lerp(c,new Color(.46f,.28f,.16f),.45f);
                 if(region==3 && broad>.56f)c=Color.Lerp(c,new Color(.25f,.39f,.27f),Mathf.Clamp01((broad-.56f)*3f));
                 if(region==4 && Mathf.Abs(Mathf.Sin(tau*(u*4f-v*3f+medium*.6f)))<.10f)c=Color.Lerp(c,new Color(.41f,.34f,.45f),.30f);
+                float gravel=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.62f,.84f,grain));
+                c=Color.Lerp(c,baseColors[region]*1.35f,gravel*.28f);
+                float erosion=Mathf.Abs(Mathf.Sin(tau*(u*2f+v*3f+broad*.65f)));
+                c*=Mathf.Lerp(.84f,1f,Mathf.SmoothStep(0f,1f,erosion));
                 c.a=1;data[y*size+x]=c;
             }
             tex.SetPixels(data);tex.Apply(true,true);return tex;
