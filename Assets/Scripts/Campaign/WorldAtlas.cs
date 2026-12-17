@@ -770,6 +770,7 @@ namespace Aetherfall.Campaign
                 var q=new Vector2(candidate.x,candidate.z);
                 if(Routes.Any(r=>DistanceToRoute(q,r)<19f))continue;
                 center=candidate;
+                if(WaterLandscape.Shore(candidate.x,candidate.z)<12f)continue;
                 center.y=.49f+Relief(center.x,center.z,out _,out _);
                 found=true;break;
             }
@@ -783,7 +784,7 @@ namespace Aetherfall.Campaign
                 if(name=="Resonanzsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                 WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Resonanzsplitter"?WorldVisuals.Surface.Crystal:
                     name=="Pflanzenkrone"?WorldVisuals.Surface.Grass:
-                    name.StartsWith("Mauerbruch")||name=="Schutzbau"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
+                    name.StartsWith("Mauerbruch")||name=="Schutzbau"||name=="Tankfundament"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
                 obj.GetComponent<Collider>().enabled=false;
                 obj.transform.SetParent(root,true);
             }
@@ -801,7 +802,13 @@ namespace Aetherfall.Campaign
                     break;
                 case "Pump":
                     for(int i=0;i<3;i++)Part(PrimitiveType.Cylinder,"Drucktank",-10+i*10,3,0,5,3,5,.65f+i*.12f);
-                    Part(PrimitiveType.Cube,"Sammelleitung",0,6,0,26,1,1);break;
+                    Part(PrimitiveType.Cube,"Sammelleitung",0,6,0,26,1,1);
+                    for(int i=0;i<3;i++)
+                    {
+                        Part(PrimitiveType.Cylinder,"Tankfundament",-10+i*10,.3f,0,6,.3f,6,.48f);
+                        Part(PrimitiveType.Cylinder,"Ventil",-10+i*10,3,3,.8f,.3f,.8f,1.3f);
+                    }
+                    break;
                 case "Bunker":
                     Part(PrimitiveType.Cube,"Schutzbau",0,2,0,24,4,7,.55f);
                     Part(PrimitiveType.Cube,"Funkmast",10,8,0,1,12,1,1.3f);
@@ -821,7 +828,9 @@ namespace Aetherfall.Campaign
                     Part(PrimitiveType.Cube,"Antennenspitze",0,24,0,.4f,7,.4f);break;
                 case "Dock":
                     for(int i=0;i<5;i++)Part(PrimitiveType.Cylinder,"Dalbe",-14+i*7,2,0,1,2,1,.6f);
-                    Part(PrimitiveType.Cube,"Fährsteg",0,4,0,29,.6f,3);break;
+                    Part(PrimitiveType.Cube,"Fährsteg",0,4,0,29,.6f,3);
+                    for(int i=0;i<8;i++)Part(PrimitiveType.Cube,"Stegquerprofil",-12+i*3.4f,3.55f,0,.24f,.45f,3.5f,.55f);
+                    break;
                 case "Gate":
                     Part(PrimitiveType.Cube,"Torpfosten",-11,6,0,3,12,3,.65f);
                     Part(PrimitiveType.Cube,"Torpfosten",11,6,0,3,12,3,.65f);
@@ -834,7 +843,9 @@ namespace Aetherfall.Campaign
                     break;
                 case "Bridge":
                     for(int i=0;i<3;i++)Part(PrimitiveType.Cube,"Träger",-12+i*12,8,0,2,16,2,.65f);
-                    Part(PrimitiveType.Cube,"Lasttraverse",0,16,0,30,1,4,1.2f);break;
+                    Part(PrimitiveType.Cube,"Lasttraverse",0,16,0,30,1,4,1.2f);
+                    for(int i=0;i<4;i++)Part(PrimitiveType.Cube,"Diagonalverband",-9+i*6,12,1.4f,.35f,8,.35f,.7f,i%2==0?38:-38);
+                    break;
                 case "Factory":
                     for(int i=0;i<3;i++){Part(PrimitiveType.Cylinder,"Kessel",-10+i*10,4,0,7,4,7,.65f);Part(PrimitiveType.Cylinder,"Schornstein",-10+i*10,11,0,1.5f,5,1.5f);}
                     break;
