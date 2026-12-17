@@ -13,6 +13,19 @@ namespace Aetherfall
         private int fastWindows;
         private float renderScale = 1f;
         private bool adaptiveSupported;
+        private Camera activeCamera;
+        private void LateUpdate()
+        {
+            if (!adaptiveSupported) return;
+            var camera = Camera.main;
+            if (camera == activeCamera) return;
+            activeCamera = camera;
+            if (activeCamera != null) activeCamera.allowDynamicResolution = true;
+        }
+        private void OnDestroy()
+        {
+            if (adaptiveSupported) ScalableBufferManager.ResizeBuffers(1f, 1f);
+        }
         private void Start()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -21,7 +34,7 @@ namespace Aetherfall
         }
         private void AdjustResolution(float fps, float p95)
         {
-            if (!adaptiveSupported) return;
+            if (!adaptiveSupported || activeCamera == null || !activeCamera.allowDynamicResolution) return;
             slowWindows = fps < 28f && p95 > 36f ? slowWindows + 1 : 0;
             fastWindows = fps >= 29.5f && p95 <= 35f ? fastWindows + 1 : 0;
             float next = renderScale;
