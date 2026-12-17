@@ -193,6 +193,7 @@ namespace Aetherfall.Campaign
                     float sz=pz+(float)(random.NextDouble()-.5)*12f;
                     // Sample the actual terrain mesh rather than the continuous height function.
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(hit.normal.y<.72f)continue;
                     float size=1f+(float)random.NextDouble()*2f;
                     bool tree=region==0||region==3;
                     void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
@@ -311,7 +312,11 @@ namespace Aetherfall.Campaign
                 clearance = Mathf.Min(clearance, Mathf.Clamp01((DistanceToRoute(p, route) - 26f) / 34f));
                 if (clearance <= 0f) return 0f;
             }
-            float n = Mathf.PerlinNoise((x+1200f)*.017f,(z+1200f)*.017f);
+            // Broad landforms with warped coordinates avoid a uniform field of small hills.
+            float warpX=(Mathf.PerlinNoise(x*.003f+31f,z*.003f+17f)-.5f)*95f;
+            float warpZ=(Mathf.PerlinNoise(x*.003f+73f,z*.003f+51f)-.5f)*95f;
+            float broad=Mathf.PerlinNoise((x+warpX+1200f)*.005f,(z+warpZ+1200f)*.005f);
+            float n = Mathf.PerlinNoise((x+warpX+1200f)*.017f,(z+warpZ+1200f)*.017f);
             float ridge = Mathf.PerlinNoise((x+500f)*.034f,(z+500f)*.034f);
             // Blend elevation amplitudes across regional boundaries without moving mission sites.
             float weightedHeight=0f,totalWeight=0f;
@@ -327,7 +332,7 @@ namespace Aetherfall.Campaign
             }
             float amplitude=totalWeight>0f?weightedHeight/totalWeight:ReliefHeights[c];
             float detail=Mathf.PerlinNoise((x+830f)*.061f,(z+910f)*.061f);
-            return Mathf.SmoothStep(0f,1f,clearance)*amplitude*(.14f+.60f*n+.18f*ridge+.08f*detail);
+            return Mathf.SmoothStep(0f,1f,clearance)*amplitude*(.08f+.42f*broad+.30f*n+.15f*ridge+.05f*detail);
         }
         private sealed class ReliefTile
         {
@@ -385,10 +390,10 @@ namespace Aetherfall.Campaign
 
         private ReliefAssets CreateReliefAssets()
         {
-            const int columns = 160;
-            const int rows = 120;
-            const int tileSize = 40;
-            const float grid = 15f;
+            int columns = WorldRenderRange.LegacyMode?160:320;
+            int rows = WorldRenderRange.LegacyMode?120:240;
+            int tileSize = WorldRenderRange.LegacyMode?40:80;
+            float grid = WorldRenderRange.LegacyMode?15f:7.5f;
             int width = columns + 1;
             var vertices = new Vector3[width * (rows + 1)];
             var colors = new Color[vertices.Length];
