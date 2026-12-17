@@ -94,7 +94,7 @@ namespace Aetherfall.Campaign
                 var obj=WorldGenerator.Primitive(PrimitiveType.Cube,name,p+new Vector3(x*width,.49f+(y-.49f)*height,z*depth),new Vector3(w*width,h*height,d*depth),c);
                 obj.transform.SetParent(parent,true);
                 obj.GetComponent<Collider>().enabled=solid;
-                WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Boden"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
+                WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Boden"||name=="Eingangsrampe"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
             }
             // Ground plane is at .49; floor top .60, open entrance faces the apron.
             Box("Boden",0,.54f,0,8,.12f,8,floor);
@@ -108,6 +108,20 @@ namespace Aetherfall.Campaign
             }
             Box("Sturz",0,3.25f,3.85f,2.8f,.7f,.3f,wall);
             Box("Dach",0,3.75f,0,8.4f,.3f,8.4f,wall);
+            // Facade cladding stays flush with the existing collision shell.
+            for(int side=-1;side<=1;side+=2)
+            {
+                Box("Dachkante",side*4.12f,3.76f,0,.12f,.32f,8.4f,floor,false);
+                Box("Fassadensockel",side*4.015f,.85f,0,.035f,.36f,7.6f,floor,false);
+                for(int panel=0;panel<4;panel++)
+                {
+                    float z=-2.7f+panel*1.8f;
+                    Box("Fassadenpaneel",side*4.015f,2.1f,z,.035f,1.9f,1.68f,Color.Lerp(wall,tint,.12f+(panel%2)*.10f),false);
+                    Box("Paneelfuge",side*4.04f,2.1f,z+.84f,.025f,1.9f,.035f,floor,false);
+                }
+            }
+            Box("Dachrinne",0,3.67f,-4.18f,8.2f,.13f,.13f,floor,false);
+            Box("Eingangsschild",0,3.24f,4.02f,1.65f,.24f,.04f,tint*1.3f,false);
             Box("Deckenleuchte",0,3.52f,0,1.4f,.1f,.28f,tint*1.6f,false);
             // Recessed trim and service conduits stay outside the walking envelope.
             for(int side=-1;side<=1;side+=2)
@@ -124,6 +138,13 @@ namespace Aetherfall.Campaign
             for(int i=0;i<7;i++)
                 Box("Lüftungslamelle",-.66f+i*.22f,2.95f,-3.65f,.06f,.28f,.035f,wall,false);
             Box("Werkbank",0,1.45f,-2.8f,5,.18f,1.1f,floor);
+            Box("Werkbankrückwand",0,1.94f,-3.39f,4.8f,.78f,.06f,wall,false);
+            for(int i=0;i<5;i++)
+            {
+                Box("Werkzeughalter",-1.8f+i*.9f,2.02f,-3.34f,.12f,.38f,.06f,floor,false);
+                Box("Schubladenfront",-1.8f+i*.9f,1.30f,-2.22f,.82f,.16f,.035f,wall,false);
+                Box("Schubladengriff",-1.8f+i*.9f,1.30f,-2.18f,.24f,.035f,.045f,tint,false);
+            }
             for(int side=-1;side<=1;side+=2)Box("Bankstütze",side*2,1.02f,-2.8f,.16f,.84f,.85f,wall);
             string equipment=style=="Lab"||style=="Crystal"||style=="Core"?"Messstation":
                 style=="Pump"||style=="Factory"?"Ventilprüfstand":
