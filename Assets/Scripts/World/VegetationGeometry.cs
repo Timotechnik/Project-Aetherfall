@@ -8,6 +8,7 @@ namespace Aetherfall.World
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Color32> colors = new List<Color32>();
         private readonly List<int> indices = new List<int>();
+        private readonly List<Vector2> uv = new List<Vector2>();
         private static readonly Dictionary<int, Mesh> models = new Dictionary<int, Mesh>();
         private static Material material;
         internal static Material Material => material ? material :
@@ -27,12 +28,13 @@ namespace Aetherfall.World
             var mesh = new Mesh { name = name };
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);
+            mesh.SetUVs(0, uv);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             return mesh;
         }
 
-        private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); }
+        private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); uv.Add(new Vector2(p.x,p.y)); }
 
         private void Triangle(int a, int b, int c)
         {
@@ -67,9 +69,12 @@ namespace Aetherfall.World
             {
                 float angle = 2f*Mathf.PI*i/sides;
                 Vector3 radial = s*Mathf.Cos(angle) + t*Mathf.Sin(angle);
-                Color bark = color * (.84f + .16f*Mathf.Cos(i*2.4f));
-                Vertex(a+radial*bottom, bark);
-                Vertex(b+radial*top, bark);
+                float ridge = .94f + .06f*Mathf.Cos(i*2.4f);
+                Color bark = color * (.78f + .22f*Mathf.Cos(i*2.4f));
+                Vertex(a+radial*bottom*ridge, bark);
+                uv[uv.Count-1]=new Vector2((float)i/sides,0f);
+                Vertex(b+radial*top*ridge, bark);
+                uv[uv.Count-1]=new Vector2((float)i/sides,Vector3.Distance(a,b));
                 int j = k+i*2, next = k+((i+1)%sides)*2;
                 Triangle(j,next,j+1);
                 Triangle(next,next+1,j+1);
