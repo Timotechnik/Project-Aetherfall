@@ -70,7 +70,7 @@ namespace Aetherfall.Campaign
             {
                 Add(root,PrimitiveType.Sphere,"Wange",new Vector3(side*.105f,1.18f,-.108f),new Vector3(.105f,.105f,.10f),skin);
                 Add(root,PrimitiveType.Cube,"Jackennaht",new Vector3(side*.31f,.42f,-.12f),new Vector3(.025f,.43f,.035f),trim);
-                Add(root,PrimitiveType.Cube,"Stiefelkappe",new Vector3(side*.19f,-.62f,-.10f),new Vector3(.18f,.12f,.18f),boots);
+                Add(root,PrimitiveType.Cube,side<0?"Linke Stiefelkappe":"Rechte Stiefelkappe",new Vector3(side*.19f,-.62f,-.10f),new Vector3(.18f,.12f,.18f),boots);
             }
             if(name!="Imani"&&name!="Vex"&&name!="Yara")
             {
