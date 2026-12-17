@@ -49,10 +49,12 @@ namespace Aetherfall.Campaign
         }
         private void LateUpdate()
         {
+            if(Time.deltaTime<=0f){previousPosition=transform.position;return;}
             float now=Time.unscaledTime;
             float dt=Time.deltaTime;
             Vector3 movement=transform.position-previousPosition;previousPosition=transform.position;movement.y=0;
             float distance=movement.magnitude;
+            if(distance>=2f){walkBlend=0f;gait=0f;}
             float target=dt>0f&&distance<2f?Mathf.Clamp01(distance/Mathf.Max(.001f,dt)/1.35f):0f;
             walkBlend=Mathf.MoveTowards(walkBlend,target,Time.unscaledDeltaTime*5f);
             if(distance<2f&&dt>0f)gait=Mathf.Repeat(gait+distance*7f,Mathf.PI*2f);
