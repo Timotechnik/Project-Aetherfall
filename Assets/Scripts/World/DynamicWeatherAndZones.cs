@@ -1,7 +1,6 @@
 using Aetherfall.Campaign;
 using Aetherfall.Core;
 using System.Linq;
-using Aetherfall.Graphics;
 using Aetherfall.Player;
 using UnityEngine;
 
@@ -42,11 +41,12 @@ namespace Aetherfall.World
         public static int GetZone(Vector3 position)
         {
             var campaign = CampaignDirector.Instance;
-            if (!campaign) return 0;
+            if (!campaign||campaign.Catalog==null) return 0;
             Vector2 point = new Vector2(position.x, position.z);
             if (cachedCatalog == campaign.Catalog && (point - zoneSample).sqrMagnitude <= stableRadiusSquared)
                 return sampledZone;
 
+            sampledZone=0;
             float nearest = float.PositiveInfinity;
             float runnerUp = float.PositiveInfinity;
             foreach (CampaignSite site in campaign.Catalog.Sites)
@@ -64,7 +64,7 @@ namespace Aetherfall.World
             }
             // Distances to two sites can close by at most twice the distance travelled.
             // Reuse the result only while the winner is mathematically unchanged.
-            float stableRadius = Mathf.Max(0f, (Mathf.Sqrt(runnerUp) - Mathf.Sqrt(nearest)) * .49f);
+            float stableRadius = float.IsInfinity(nearest)||float.IsInfinity(runnerUp)?0f:Mathf.Max(0f, (Mathf.Sqrt(runnerUp) - Mathf.Sqrt(nearest)) * .49f);
             stableRadiusSquared = stableRadius * stableRadius;
             zoneSample = point;
             cachedCatalog = campaign.Catalog;
@@ -77,7 +77,6 @@ namespace Aetherfall.World
             if(sun){intensity=sun.intensity;originalShadowStrength=sun.shadowStrength;}
             RenderSettings.fog=true;
             CreateWeatherParticles();
-            if (Camera.main) ProceduralAssetFactory.BuildViewmodelWeapon(Camera.main.transform);
         }
 
         private void CreateWeatherParticles()
@@ -145,7 +144,7 @@ namespace Aetherfall.World
 
         private void Update()
         {
-            if (!PlayerController.Instance) return;
+            if (!PlayerController.Instance||Time.deltaTime<=0f) return;
             if(currentZone<0||Time.unscaledTime>=nextZoneCheck)
             {
                 currentZone=Mathf.Clamp(GetZone(PlayerController.Instance.transform.position),0,Weather.Length-1);
@@ -155,7 +154,7 @@ namespace Aetherfall.World
             float elapsed=GameManager.Instance&&GameManager.Instance.CurrentSave!=null?GameManager.Instance.CurrentSave.playTimeSeconds:0;
             float hour=WorldHour;
             float daylight=Mathf.Clamp01((Mathf.Sin((hour-6f)*Mathf.PI/12f)+.13f)*1.45f);
-            float dusk=1-Mathf.Clamp01(Mathf.Abs(daylight-.45f)*3.2f);
+            float dusk=Mathf.Clamp01(1f-Mathf.Min(Mathf.Abs(hour-6f),Mathf.Abs(hour-18f))/1.5f);
             // Weather varies continuously, deterministically with saved play time and region.
             float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
             UpdateWeatherParticles(storm);
