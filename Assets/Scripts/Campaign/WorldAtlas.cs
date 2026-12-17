@@ -295,7 +295,7 @@ namespace Aetherfall.Campaign
                 if(h<2f)continue;
                 // Cluster density follows broad ecological patches rather than a uniform grid.
                 float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
-                int samples=WorldRenderRange.LegacyMode?3:Mathf.Clamp(Mathf.RoundToInt(2f+habitat*5f),2,6);
+                int samples=Mathf.Clamp(Mathf.RoundToInt(2f+habitat*5f),2,6);
                 var root=new GameObject("Wildlandschaft "+region).transform;
                 root.SetParent(parent,false);
                 for(int i=0;i<samples;i++)
@@ -330,6 +330,7 @@ namespace Aetherfall.Campaign
                         var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
                         var collider=obj.GetComponent<Collider>();
                         collider.enabled=name=="Stamm"||name=="Verwitterter Fels"||name=="Mineralsplitter";
+                        // Collision-bearing geometry must not depend on visual quality.
                         if(name=="Stamm" && collider is CapsuleCollider trunk)
                             trunk.radius=.38f;
                         if((name=="Verwitterter Fels"||name=="Mineralsplitter") && collider is BoxCollider box)
@@ -371,7 +372,7 @@ namespace Aetherfall.Campaign
                     }
                     else if(region==1)
                     {
-                        int shards=WorldRenderRange.LegacyMode?2:4;
+                        const int shards=4;
                         for(int shard=0;shard<shards;shard++)
                         {
                             float angle=shard*2.399963f+i;
@@ -386,7 +387,7 @@ namespace Aetherfall.Campaign
                     }
                     else
                     {
-                        int pieces=WorldRenderRange.LegacyMode?2:4;
+                        const int pieces=4;
                         for(int rock=0;rock<pieces;rock++)
                         {
                             float angle=rock*2.399963f+i;
