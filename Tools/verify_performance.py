@@ -154,6 +154,8 @@ def check_regional_tree_variants():
 def check_android_dynamic_resolution_api():
     root = Path(__file__).resolve().parents[1]
     monitor = (root / "Assets/Scripts/AndroidPerformanceMonitor.cs").read_text()
+    version = (root / "ProjectSettings/ProjectVersion.txt").read_text()
+    assert "m_EditorVersion: 2022.3." in version
     assert "SystemInfo.supportsDynamicResolution" not in monitor
     assert "SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan" in monitor
     assert "ScalableBufferManager.ResizeBuffers" in monitor
