@@ -96,7 +96,8 @@ namespace Aetherfall.UI
                 var origin=center+new Vector3(x*4f,15f,z*4f);
                 foreach(var hit in Physics.RaycastAll(origin,Vector3.down,30f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                 {
-                    if(hit.normal.y<.8f||hit.collider.transform.IsChildOf(PlayerController.Instance.transform))continue;
+                    if(hit.normal.y<.8f||hit.collider.transform.IsChildOf(PlayerController.Instance.transform)||hit.collider.attachedRigidbody!=null)continue;
+                    if(Physics.CheckCapsule(hit.point+Vector3.up*.4f,hit.point+Vector3.up*1.6f,.28f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     float h=hit.point.y;
                     if(!detectedFloors.Exists(v=>Mathf.Abs(v-h)<1.4f))detectedFloors.Add(h);
                 }
@@ -378,17 +379,19 @@ namespace Aetherfall.UI
             Rect map=new Rect(x,y,440,230);
             InterfaceSurface.Panel(map,"LOKALE EBENE");
             float baseY=player.transform.position.y;
+            float groundY=baseY;
+            if(Physics.Raycast(player.transform.position+Vector3.up*.2f,Vector3.down,out RaycastHit ground,4f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&!ground.collider.transform.IsChildOf(player.transform))groundY=ground.point.y;
             DetectFloors(player.transform.position);
             int current=0;
             float best=float.PositiveInfinity;
             for(int i=0;i<detectedFloors.Count;i++)
             {
-                float distance=Mathf.Abs(detectedFloors[i]-baseY);
+                float distance=Mathf.Abs(detectedFloors[i]-groundY);
                 if(distance<best){best=distance;current=i;}
             }
             int chosen=Mathf.Clamp(current+floorOffset,0,Mathf.Max(0,detectedFloors.Count-1));
             if(detectedFloors.Count>0)floorOffset=chosen-current;
-            float elevation=detectedFloors.Count>0?detectedFloors[chosen]:baseY+floorOffset*3f;
+            float elevation=detectedFloors.Count>0?detectedFloors[chosen]:groundY+floorOffset*3f;
             const int cells=40;
             const float spacing=1.5f;
             float cell=4.8f;
@@ -416,7 +419,7 @@ namespace Aetherfall.UI
                 for(int i=1;i<trail.Count;i++)
                 {
                     Vector3 a=trail[i-1],b=trail[i];
-                    if(Mathf.Abs(a.y-baseY+detectedFloors.ElementAtOrDefault(current)-elevation)>1.5f||Mathf.Abs(b.y-baseY+detectedFloors.ElementAtOrDefault(current)-elevation)>1.5f||(a-b).sqrMagnitude>36f)continue;
+                    if(Mathf.Abs(a.y-baseY+(detectedFloors.Count>0?detectedFloors[current]:groundY)-elevation)>1.5f||Mathf.Abs(b.y-baseY+detectedFloors.ElementAtOrDefault(current)-elevation)>1.5f||(a-b).sqrMagnitude>36f)continue;
                     Vector2 pa=LocalPoint(a),pb=LocalPoint(b);
                     if(map.Contains(pa)&&map.Contains(pb))Line(pa,pb,InterfaceSurface.Accent,2f);
                 }
@@ -426,7 +429,7 @@ namespace Aetherfall.UI
                     Vector3 a=trail[i-1],b=trail[i];
                     float dy=b.y-a.y;
                     if(Mathf.Abs(dy)<.65f||(a-b).sqrMagnitude>36f)continue;
-                    float reference=detectedFloors.Count>0?detectedFloors[current]:baseY;
+                    float reference=detectedFloors.Count>0?detectedFloors[current]:groundY;
                     if(Mathf.Abs(a.y-baseY+reference-elevation)>1.5f)continue;
                     Vector2 p=LocalPoint(a);
                     if(!map.Contains(p))continue;
@@ -459,7 +462,7 @@ namespace Aetherfall.UI
                 Vector3 target=trail[returnIndex],delta=target-player.transform.position;
                 hint=$"Rückweg: {delta.magnitude:F1} m zum Wegpunkt · "+(delta.y>1.5f?"höher":delta.y< -1.5f?"tiefer":"gleiche Höhe");
                 Vector2 p=map.center+new Vector2(delta.x,-delta.z)*(cell/spacing);
-                if(map.Contains(p))Fill(new Rect(p.x-5,p.y-5,10,10),Color.yellow);
+                if(map.Contains(p)&&Mathf.Abs(target.y-baseY+(detectedFloors.Count>0?detectedFloors[current]:groundY)-elevation)<1.5f)Fill(new Rect(p.x-5,p.y-5,10,10),Color.yellow);
             }
             GUI.Label(new Rect(x,y+233,440,30),hint,InterfaceSurface.Text(13));
         }
