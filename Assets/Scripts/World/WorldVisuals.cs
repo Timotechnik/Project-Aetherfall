@@ -11,6 +11,7 @@ namespace Aetherfall.World
         internal static Material SharedPrimitive(Material material)
         {
             if (!material) return null;
+            if(Instances.ContainsValue(material))return material;
             if (Instances.TryGetValue(material,out Material instance) && instance) return instance;
             instance = new Material(material) { name = material.name + " (world instances)", enableInstancing = true };
             Instances[material] = instance;
@@ -30,6 +31,7 @@ namespace Aetherfall.World
 
         internal static void ApplySurface(Renderer renderer, Surface surface)
         {
+            if(!renderer)return;
             Material original=renderer.sharedMaterial;
             if(!original || !original.HasProperty("_MainTex"))return;
             if(BaseMaterials.TryGetValue(original,out var source))original=source;
@@ -112,7 +114,7 @@ namespace Aetherfall.World
                 float dx=height[y*size+(x+1)%size]-height[y*size+(x+size-1)%size];
                 float dy=height[((y+1)%size)*size+x]-height[((y+size-1)%size)*size+x];
                 Vector3 n=new Vector3(-dx*2f,-dy*2f,1f).normalized;
-                pixels[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,n.x*.5f+.5f);
+                pixels[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1f);
             }
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
                 {name="Normal "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
@@ -122,6 +124,8 @@ namespace Aetherfall.World
 
         internal static void SetColor(Renderer renderer, Color color)
         {
+            if(!renderer)return;
+            Tint.Clear();
             renderer.GetPropertyBlock(Tint);
             Tint.SetColor(ColorProperty, color);
             renderer.SetPropertyBlock(Tint);
