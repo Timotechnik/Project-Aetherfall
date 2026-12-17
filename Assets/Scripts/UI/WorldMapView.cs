@@ -14,6 +14,16 @@ namespace Aetherfall.UI
         private bool returning;
         private int trailScene=-1;
         private bool underCover;
+        private int coverVotes;
+        private int pendingEntrance=-1;
+        private readonly RaycastHit[] coverHits=new RaycastHit[16];
+        private bool HasOverhead(Vector3 origin,Transform player)
+        {
+            int count=Physics.RaycastNonAlloc(origin,Vector3.up,coverHits,20f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<count;i++)
+                if(coverHits[i].collider&&!coverHits[i].collider.transform.IsChildOf(player)&&coverHits[i].collider.attachedRigidbody==null)return true;
+            return false;
+        }
         private int entranceIndex=-1;
         private float nextCoverCheck;
         private int returnStopIndex;
@@ -22,7 +32,7 @@ namespace Aetherfall.UI
             var player=PlayerController.Instance;
             if(!player)return;
             int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
-            if(scene!=trailScene){trail.Clear();trailScene=scene;returning=false;returnIndex=-1;entranceIndex=-1;underCover=false;nextCoverCheck=0f;}
+            if(scene!=trailScene){trail.Clear();trailScene=scene;returning=false;returnIndex=-1;entranceIndex=-1;underCover=false;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;}
             if(returning)
             {
                 while(returnIndex>=returnStopIndex&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
@@ -31,15 +41,31 @@ namespace Aetherfall.UI
             }
             Vector3 position=player.transform.position;
             if(trail.Count>0&&(trail[trail.Count-1]-position).sqrMagnitude<2.25f)return;
-            if(trail.Count>=4096){trail.RemoveRange(0,256);entranceIndex=entranceIndex>=256?entranceIndex-256:-1;}
+            if(trail.Count>=4096){trail.RemoveRange(0,256);entranceIndex=entranceIndex>=256?entranceIndex-256:-1;pendingEntrance=pendingEntrance>=256?pendingEntrance-256:-1;}
             trail.Add(position);
             if(Time.unscaledTime>=nextCoverCheck)
             {
                 nextCoverCheck=Time.unscaledTime+.4f;
-                bool covered=Physics.Raycast(position+Vector3.up*.5f,Vector3.up,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-                if(covered&&!underCover&&trail.Count>1)entranceIndex=trail.Count-2;
-                if(!covered&&underCover)entranceIndex=-1;
-                underCover=covered;
+                Vector3 origin=position+Vector3.up*.5f;
+                int hits=0;
+                if(HasOverhead(origin,player.transform))hits++;
+                if(HasOverhead(origin+Vector3.right,player.transform))hits++;
+                if(HasOverhead(origin-Vector3.right,player.transform))hits++;
+                if(HasOverhead(origin+Vector3.forward,player.transform))hits++;
+                if(HasOverhead(origin-Vector3.forward,player.transform))hits++;
+                bool covered=hits>=4;
+                if(covered==underCover){coverVotes=0;pendingEntrance=-1;}
+                else
+                {
+                    if(coverVotes==0)pendingEntrance=Mathf.Max(0,trail.Count-2);
+                    coverVotes++;
+                    if(coverVotes>=3)
+                    {
+                        underCover=covered;
+                        entranceIndex=covered?pendingEntrance:-1;
+                        coverVotes=0;pendingEntrance=-1;
+                    }
+                }
             }
         }
         private Texture2D interiorTexture;
