@@ -601,6 +601,7 @@ namespace Aetherfall.Campaign
             var coastal = new float[vertices.Length];
             var shore = new float[vertices.Length];
             var weights = new Color[vertices.Length];
+            var developed = new float[vertices.Length];
             var mapPixels = new Color[vertices.Length];
             for (int z = 0; z <= rows; z++)
             for (int x = 0; x <= columns; x++)
@@ -609,6 +610,14 @@ namespace Aetherfall.Campaign
                 float wx = MinX + x * grid;
                 float wz = MinZ + z * grid;
                 float height = Relief(wx, wz, out Color color, out _, out coastal[index]);
+                // Fade meadow growth and tint around developed sites without changing relief.
+                float nearestSite=float.PositiveInfinity;
+                foreach(var place in Places)
+                {
+                    float dx=wx-place.Site.Position.x,dz=wz-place.Site.Position.z;
+                    nearestSite=Mathf.Min(nearestSite,dx*dx+dz*dz);
+                }
+                developed[index]=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(30f,62f,Mathf.Sqrt(nearestSite)));
                 shore[index] = WaterLandscape.Shore(wx,wz);
                 height = WaterLandscape.Bed(height+.5f,WaterLandscape.Level(wx),shore[index])-.5f;
                 vertices[index] = new Vector3(wx, .5f + height, wz);
@@ -619,6 +628,7 @@ namespace Aetherfall.Campaign
                 Color soil = color * Mathf.Lerp(.83f,1.17f,macro);
                 Color stone = Color.Lerp(color,new Color(.37f,.35f,.32f),.32f);
                 colors[index] = Color.Lerp(soil,stone,exposed*Mathf.SmoothStep(0f,1f,fine)*.55f);
+                colors[index] = Color.Lerp(colors[index],new Color(.30f,.29f,.26f),developed[index]*.55f);
                 colors[index].a = 1f;
                                 float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
                 mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
@@ -648,6 +658,7 @@ namespace Aetherfall.Campaign
                 sand = Mathf.Max(sand,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,12f,shore[i])));
                 float meadowClimate = Mathf.PerlinNoise(p.x*.0045f+113f,p.z*.0045f+29f);
                 float grass = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.34f, .69f, moisture*.72f+meadowClimate*.28f));
+                grass *= 1f-developed[i];
                 float inland = (1f - stone) * (1f - sand);
                 weights[i] = new Color(inland * (1f - grass), (1f - stone) * sand, inland * grass, stone);
                 // Exposed slopes reveal underlying rock without changing collision geometry.
