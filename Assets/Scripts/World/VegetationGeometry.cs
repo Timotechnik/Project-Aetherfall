@@ -104,9 +104,12 @@ namespace Aetherfall.World
                 Color wood = coastal ? new Color(.36f,.28f,.20f) : new Color(.29f,.21f,.14f);
                 Color green = coastal ? new Color(.41f,.49f,.24f) : new Color(.26f,.43f,.16f);
                 Vector3 lean = Direction(variant) * (coastal ? .30f : .11f);
-                Vector3 crown = Vector3.up*2.45f + lean;
-                Vector3 fork = Vector3.up*1.05f + lean*.16f;
-                g.Stem(Vector3.down*.14f, fork, .19f,.11f,9,wood);
+                float stature = .88f + (variant%4)*.085f;
+                Vector3 crown = Vector3.up*(2.45f*stature) + lean;
+                Vector3 fork = Vector3.up*(1.05f*stature) + lean*.16f;
+                Vector3 lower = Vector3.up*.48f + lean*.06f;
+                g.Stem(Vector3.down*.14f, lower, .23f,.15f,9,wood);
+                g.Stem(lower, fork, .15f,.11f,9,wood);
                 g.Stem(fork,crown,.12f,.023f,8,wood);
                 for (int i=0; i<7; i++)
                 {
@@ -116,12 +119,13 @@ namespace Aetherfall.World
                     g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,5,wood);
                     float level = i/7f;
                     Vector3 basePoint = Vector3.Lerp(fork,crown,level);
-                    Vector3 elbow = basePoint + dir*(.31f-.14f*level) + Vector3.up*.18f;
+                    float spread = coastal ? 1.18f : .91f + (variant%3)*.10f;
+                    Vector3 elbow = basePoint + dir*((.31f-.14f*level)*spread) + Vector3.up*.18f;
                     g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,6,wood);
                     for (int j=0; j<3; j++)
                     {
                         Vector3 side = Quaternion.Euler(0,(j-1)*38f,0)*dir;
-                        Vector3 tip = elbow + side*(.52f-.22f*level) + Vector3.up*(.31f+.08f*j);
+                        Vector3 tip = elbow + side*((.52f-.22f*level)*spread) + Vector3.up*(.31f+.08f*j);
                         g.Stem(elbow,tip,.042f,.013f,5,wood);
                         for (int n=0; n<4; n++)
                         {
