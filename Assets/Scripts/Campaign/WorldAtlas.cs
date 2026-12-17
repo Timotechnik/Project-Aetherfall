@@ -275,12 +275,16 @@ namespace Aetherfall.Campaign
                         var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
                         obj.GetComponent<Collider>().enabled=false;
                         obj.transform.SetParent(root,true);
-                        if(name=="Grashalm"||name=="Bodengebüsch"||name=="Ast")
-                            obj.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                        var renderer=obj.GetComponent<Renderer>();
+                        if(name=="Grashalm"||name=="Bodengebüsch"||name=="Ast"||
+                           (WorldRenderRange.LegacyMode && name=="Mineralsplitter"))
+                            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                        if(name=="Grashalm"||name=="Ast")
+                            renderer.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                         else if(name=="Laubgruppe"||name=="Gipfellaub"||name=="Bodengebüsch")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(true);
                         else if(name=="Verwitterter Fels")obj.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(false);
-                        WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),surface);
+                        WorldVisuals.ApplySurface(renderer,surface);
                     }
                     if(tree)
                     {
