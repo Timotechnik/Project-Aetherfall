@@ -12,6 +12,7 @@ namespace Aetherfall.UI
         private readonly System.Collections.Generic.List<Vector3> trail=new System.Collections.Generic.List<Vector3>();
         private int returnIndex=-1;
         private bool returning;
+        private Aetherfall.Core.SaveData trailSave;
         private int trailScene=-1;
         private bool underCover;
         private int coverVotes;
@@ -31,8 +32,17 @@ namespace Aetherfall.UI
         {
             var player=PlayerController.Instance;
             if(!player)return;
+            var game=Aetherfall.Core.GameManager.Instance;
+            if(!game||!game.HasStarted||game.CurrentSave==null)return;
+            var state=game.CurrentSave;
             int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
-            if(scene!=trailScene){trail.Clear();trailScene=scene;returning=false;returnIndex=-1;entranceIndex=-1;underCover=false;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;}
+            if(scene!=trailScene||!object.ReferenceEquals(state,trailSave))
+            {
+                trail.Clear();trailScene=scene;trailSave=state;
+                if(state.mapTrail!=null)trail.AddRange(state.mapTrail);
+                entranceIndex=state.mapEntrance>=0&&state.mapEntrance<trail.Count?state.mapEntrance:-1;
+                underCover=entranceIndex>=0;returning=false;returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
+            }
             if(returning)
             {
                 while(returnIndex>=returnStopIndex&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
@@ -67,6 +77,8 @@ namespace Aetherfall.UI
                     }
                 }
             }
+            state.mapTrail=trail;
+            state.mapEntrance=entranceIndex;
         }
         private Texture2D interiorTexture;
         private int cachedFloor=int.MinValue;
