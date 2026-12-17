@@ -28,6 +28,31 @@ namespace Aetherfall.UI
         private int entranceIndex=-1;
         private float nextCoverCheck;
         private int returnStopIndex;
+        private float nextExplore;
+        private int exploreRevision,cachedRevision=-1;
+        private readonly RaycastHit[] groundHits=new RaycastHit[16];
+        private bool TryGround(Vector3 origin,float distance,Transform player,out RaycastHit best)
+        {
+            best=default;float nearest=float.PositiveInfinity;
+            int count=Physics.RaycastNonAlloc(origin,Vector3.down,groundHits,distance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<count;i++){var h=groundHits[i];if(!h.collider||h.collider.transform.IsChildOf(player)||h.collider.attachedRigidbody!=null||h.normal.y<.65f||h.distance>=nearest)continue;best=h;nearest=h.distance;}
+            return nearest<float.PositiveInfinity;
+        }
+        private void ExploreNearby(Vector3 position,Transform player)
+        {
+            if(Time.unscaledTime<nextExplore)return;
+            nextExplore=Time.unscaledTime+.6f;
+            if(!TryGround(position+Vector3.up*.3f,4f,player,out var ground))return;
+            RememberCell(ground.point);
+            for(int z=-4;z<=4;z++)for(int x=-4;x<=4;x++)
+            {
+                if(x*x+z*z>16)continue;
+                var origin=ground.point+new Vector3(x*1.5f,1.3f,z*1.5f);
+                if(!TryGround(origin,2.6f,player,out var hit))continue;
+                if(Physics.CheckCapsule(hit.point+Vector3.up*.4f,hit.point+Vector3.up*1.6f,.28f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(!Physics.Linecast(ground.point+Vector3.up*1.2f,hit.point+Vector3.up*1.2f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))RememberCell(hit.point);
+            }
+        }
         internal void RecordPosition()
         {
             var player=PlayerController.Instance;
@@ -44,6 +69,7 @@ namespace Aetherfall.UI
                 explored.Clear();foreach(var cell in state.exploredMapCells)explored.Add(cell);
                 underCover=entranceIndex>=0;returning=false;returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
             }
+            if(underCover)ExploreNearby(player.transform.position,player.transform);
             if(returning)
             {
                 while(returnIndex>=returnStopIndex&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
@@ -78,7 +104,7 @@ namespace Aetherfall.UI
                     }
                 }
             }
-            if(underCover&&moved)RememberCell(position-Vector3.up);
+
             state.mapTrail=trail;
             state.mapEntrance=entranceIndex;
         }
@@ -89,7 +115,7 @@ namespace Aetherfall.UI
             if(trailSave==null)return;
             var key=CellKey(p);
             if(explored.Count>=16384||!explored.Add(key))return;
-            trailSave.exploredMapCells.Add(key);
+            trailSave.exploredMapCells.Add(key);exploreRevision++;
         }
         private Texture2D interiorTexture;
         private int cachedFloor=int.MinValue;
@@ -378,9 +404,9 @@ namespace Aetherfall.UI
         private void ToggleReturn()
         {
             if(returning){returning=false;returnIndex=-1;return;}
-            if(trail.Count<2)return;
+            if(trail.Count<2||entranceIndex<0)return;
             returnIndex=trail.Count-1;
-            returnStopIndex=entranceIndex>=0?entranceIndex:0;
+            returnStopIndex=entranceIndex;
             returning=true;
         }
 
@@ -392,7 +418,7 @@ namespace Aetherfall.UI
             InterfaceSurface.Panel(map,"LOKALE EBENE");
             float baseY=player.transform.position.y;
             float groundY=baseY;
-            if(Physics.Raycast(player.transform.position+Vector3.up*.2f,Vector3.down,out RaycastHit ground,4f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&!ground.collider.transform.IsChildOf(player.transform))groundY=ground.point.y;
+            if(TryGround(player.transform.position+Vector3.up*.2f,4f,player.transform,out RaycastHit ground))groundY=ground.point.y;
             DetectFloors(player.transform.position);
             int current=0;
             float best=float.PositiveInfinity;
@@ -410,7 +436,7 @@ namespace Aetherfall.UI
             Vector3 center=player.transform.position;
             if(Event.current.type==EventType.Repaint)
             {
-                if(!interiorTexture||cachedFloor!=floorOffset||(cachedCenter-center).sqrMagnitude>1f)
+                if(!interiorTexture||cachedFloor!=floorOffset||cachedRevision!=exploreRevision||(cachedCenter-center).sqrMagnitude>1f)
                 {
                     if(!interiorTexture)interiorTexture=new Texture2D(cells,cells,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
                     var pixels=new Color32[cells*cells];
@@ -418,7 +444,7 @@ namespace Aetherfall.UI
                     for(int ix=0;ix<cells;ix++)
                     {
                         Vector3 origin=new Vector3(center.x+(ix-cells/2)*spacing,elevation+1.4f,center.z+(iz-cells/2)*spacing);
-                        if(!Physics.Raycast(origin,Vector3.down,out RaycastHit hit,2.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                        if(!TryGround(origin,2.6f,player.transform,out RaycastHit hit))continue;
                         if(hit.normal.y<.65f||hit.collider.transform.IsChildOf(player.transform))continue;
                         bool blocked=Physics.CheckCapsule(hit.point+Vector3.up*.35f,hit.point+Vector3.up*1.55f,.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
                         bool known=explored.Contains(CellKey(hit.point));
@@ -432,7 +458,7 @@ namespace Aetherfall.UI
                         pixels[iz*cells+ix]=blocked?new Color32(64,79,87,255):new Color32(87,145,140,255);
                     }
                     interiorTexture.SetPixels32(pixels);interiorTexture.Apply(false,false);
-                    cachedFloor=floorOffset;cachedCenter=center;
+                    cachedFloor=floorOffset;cachedCenter=center;cachedRevision=exploreRevision;
                 }
                 GUI.DrawTexture(new Rect(map.center.x-cells*.5f*cell,map.center.y-(cells*.5f-1)*cell,cells*cell,cells*cell),interiorTexture);
                 Vector2 LocalPoint(Vector3 p)=>map.center+new Vector2(p.x-center.x,center.z-p.z)*(cell/spacing);
