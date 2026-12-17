@@ -53,9 +53,28 @@ namespace Aetherfall.UI
             return true;
         }
         private readonly Collider[] walkHits=new Collider[24];
+        private readonly System.Collections.Generic.List<Vector3> observedExits=new System.Collections.Generic.List<Vector3>();
+        private void RememberExit(Vector3 position)
+        {
+            if(observedExits.Exists(p=>(p-position).sqrMagnitude<9f))return;
+            if(observedExits.Count>=128)observedExits.RemoveAt(0);
+            observedExits.Add(position);
+        }
+        private bool TryNearbyExit(Vector3 position,out Vector3 target)
+        {
+            target=Vector3.zero;float best=64f;bool found=false;
+            foreach(var exit in observedExits)
+            {
+                float distance=(exit-position).sqrMagnitude;
+                if(distance>=best||!ClearWalk(position,exit))continue;
+                best=distance;target=exit;found=true;
+            }
+            return found;
+        }
         private bool BuildAlternativeRoute(Vector3 position)
         {
             exitRoute.Clear();exitRouteIndex=0;
+            if(TryNearbyExit(position,out var nearby)){exitRoute.Add(nearby);return true;}
             if(entranceIndex<0)return false;
             // Only shortcut along previously traversed waypoints, never through unknown geometry.
             int cursor=trail.Count-1;
@@ -108,7 +127,9 @@ namespace Aetherfall.UI
                 entranceIndex=state.mapEntrance>=0&&state.mapEntrance<trail.Count?state.mapEntrance:-1;
                 state.exploredMapCells ??= new System.Collections.Generic.List<Vector3>();
                 explored.Clear();foreach(var cell in state.exploredMapCells)explored.Add(cell);
-                exploreRevision++;nextExplore=0f;
+                exploreRevision++;nextExplore=0f;observedExits.Clear();
+                state.mapKnownExits ??= new System.Collections.Generic.List<Vector3>();
+                observedExits.AddRange(state.mapKnownExits);
                 underCover=entranceIndex>=0;returning=false;alternativeReturn=false;exitRoute.Clear();returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
             }
             if(underCover)ExploreNearby(player.transform.position,player.transform);
@@ -151,6 +172,7 @@ namespace Aetherfall.UI
                     coverVotes++;
                     if(coverVotes>=3)
                     {
+                        if(pendingEntrance>=0&&pendingEntrance<trail.Count)RememberExit(trail[pendingEntrance]);
                         underCover=covered;
                         entranceIndex=covered?pendingEntrance:-1;
                         coverVotes=0;pendingEntrance=-1;
@@ -160,6 +182,7 @@ namespace Aetherfall.UI
 
             state.mapTrail=trail;
             state.mapEntrance=entranceIndex;
+            state.mapKnownExits=observedExits;
         }
         private readonly System.Collections.Generic.HashSet<Vector3> explored=new System.Collections.Generic.HashSet<Vector3>();
         private static Vector3 CellKey(Vector3 p)=>new Vector3(Mathf.Round(p.x/1.5f)*1.5f,Mathf.Round(p.y),Mathf.Round(p.z/1.5f)*1.5f);
@@ -552,6 +575,11 @@ namespace Aetherfall.UI
                     Fill(new Rect(p.x-5,p.y-5,10,10),new Color(.82f,.64f,.25f));
                     GUI.Label(new Rect(p.x-7,p.y-10,15,20),dy>0?"↑":"↓",InterfaceSurface.Text(12,TextAnchor.MiddleCenter));
                 }
+                foreach(var exit in observedExits)
+                {
+                    if(Mathf.Abs(exit.y-baseY+(detectedFloors.Count>0?detectedFloors[current]:groundY)-elevation)>1.5f)continue;
+                    Vector2 ep=LocalPoint(exit);if(map.Contains(ep))Fill(new Rect(ep.x-4,ep.y-4,8,8),new Color(.4f,.9f,.55f));
+                }
                 if(chosen==current){var p=LocalPoint(player.transform.position);Fill(new Rect(p.x-3,p.y-3,6,6),Color.white);}
                 // Oldest retained waypoint is a return reference, not a certified exit.
                 if(trail.Count>0)
@@ -584,7 +612,7 @@ namespace Aetherfall.UI
                 if(map.Contains(p)&&Mathf.Abs(target.y-baseY+(detectedFloors.Count>0?detectedFloors[current]:groundY)-elevation)<1.5f)Fill(new Rect(p.x-5,p.y-5,10,10),Color.yellow);
             }
             GUI.Label(new Rect(x,y+233,440,30),hint,InterfaceSurface.Text(13));
-            bool enabled=GUI.enabled;GUI.enabled=enabled&&entranceIndex>=0;
+            bool enabled=GUI.enabled;GUI.enabled=enabled&&(entranceIndex>=0||observedExits.Count>0);
             if(GUI.Button(new Rect(x+452,y+233,215,28),"Kurzer Rückweg · Rechts"))StartShortReturn();
             GUI.enabled=enabled;
         }
