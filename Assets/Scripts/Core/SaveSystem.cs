@@ -43,6 +43,8 @@ namespace Aetherfall.Core
     public class SaveData
     {
         public int saveFormatVersion = 1;
+        public List<Vector3> mapTrail=new List<Vector3>();
+        public int mapEntrance=-1;
         public int supplyTokens;
         public List<WorldLifeEventProgress> worldLifeEvents=new List<WorldLifeEventProgress>();
         public List<string> worldLifeCorePurchases=new List<string>();
@@ -121,6 +123,10 @@ namespace Aetherfall.Core
                 if(!json.Contains("\"playerPosition\"")||!json.Contains("\"playerHealth\"")||!json.Contains("\"missionProgress\""))return null;
                 var data = JsonUtility.FromJson<SaveData>(json);
                 if (data == null || data.saveFormatVersion>1) return null;
+                data.mapTrail ??= new List<Vector3>();
+                if(data.mapTrail.Count>4096){data.mapTrail.RemoveRange(0,data.mapTrail.Count-4096);data.mapEntrance=-1;}
+                if(data.mapTrail.Exists(v=>float.IsNaN(v.x)||float.IsNaN(v.y)||float.IsNaN(v.z)||Mathf.Abs(v.x)>2000f||Mathf.Abs(v.z)>2000f||Mathf.Abs(v.y)>500f)){data.mapTrail.Clear();data.mapEntrance=-1;}
+                if(data.mapEntrance<0||data.mapEntrance>=data.mapTrail.Count)data.mapEntrance=-1;
                 data.missionProgress ??= new List<MissionProgress>();
                 data.worldLifeEvents ??= new List<WorldLifeEventProgress>();
                 data.worldLifeEvents.RemoveAll(e=>e==null||string.IsNullOrEmpty(e.id));
