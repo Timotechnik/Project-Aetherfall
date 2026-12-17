@@ -25,6 +25,9 @@ namespace Aetherfall.World
         private int currentZone = -1;
         private float nextZoneCheck;
         private float intensity=1f;
+        private bool sheltered;
+        private float nextShelterCheck;
+        private readonly RaycastHit[] shelterHits=new RaycastHit[16];
         private float originalShadowStrength;
         private const float DaySeconds=1440f;
         public static float WorldHour => GameManager.Instance && GameManager.Instance.CurrentSave!=null ? Mathf.Repeat(8f+GameManager.Instance.CurrentSave.playTimeSeconds/DaySeconds*24f,24f):8f;
@@ -121,8 +124,17 @@ namespace Aetherfall.World
                 velocity.y=vertical[currentZone];
                 main.startSize=currentZone==1||currentZone==4?new ParticleSystem.MinMaxCurve(.07f,.18f):new ParticleSystem.MinMaxCurve(.025f,.09f);
             }
+            if(Time.unscaledTime>=nextShelterCheck)
+            {
+                nextShelterCheck=Time.unscaledTime+.4f;
+                bool previous=sheltered;sheltered=false;
+                var player=PlayerController.Instance.transform;
+                int count=Physics.RaycastNonAlloc(player.position+Vector3.up*.5f,Vector3.up,shelterHits,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                for(int i=0;i<count;i++)if(shelterHits[i].collider&&!shelterHits[i].collider.transform.IsChildOf(player)&&!shelterHits[i].collider.attachedRigidbody){sheltered=true;break;}
+                if(sheltered&&!previous)weatherParticles.Clear();
+            }
             var emission=weatherParticles.emission;
-            emission.rateOverTime=Mathf.Clamp01((storm-.24f)/.76f)*(WorldRenderRange.LegacyMode?12f:28f);
+            emission.rateOverTime=sheltered?0f:Mathf.Clamp01((storm-.24f)/.76f)*(WorldRenderRange.LegacyMode?12f:28f);
         }
 
         private void OnDestroy()
