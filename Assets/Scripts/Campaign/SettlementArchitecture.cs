@@ -40,6 +40,7 @@ namespace Aetherfall.Campaign
 
             Box("Zentraler Hof", 0, 0.49f, 0, 41, 0.14f, 34, Steel);
             Box("Hofdurchgang", 0, 0.57f, -3, 5, 0.08f, 37, Pale);
+            CourtyardDetails(town.Chapter);
             switch (town.Chapter)
             {
                 case 1: Harbor(); break;
@@ -47,6 +48,34 @@ namespace Aetherfall.Campaign
                 case 3: Factory(); break;
                 case 4: UpperCity(); break;
                 case 5: Garden(); break;
+            }
+        }
+
+        private void CourtyardDetails(int chapter)
+        {
+            Color accent=chapter==1?Sea:chapter==2?Violet:chapter==3?Brass:chapter==4?Pale:Green;
+            void Detail(string name,float x,float y,float z,float w,float h,float l,Color color)
+            {
+                Box(name,x,y,z,w,h,l,color).GetComponent<Collider>().enabled=false;
+            }
+            // Flush markings and paving joints preserve all resident and player routes.
+            for(int i=0;i<8;i++)
+            {
+                float z=-15f+i*4f;
+                Detail("Hof Pflasterfuge",0,.565f,z,40f,.008f,.035f,Steel*.62f);
+                for(int side=-1;side<=1;side+=2)
+                    Detail("Hof Wegmarkierung",side*2.35f,.614f,z,.10f,.008f,1.3f,accent);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Detail("Hof Randstreifen",side*19.7f,.566f,0,.24f,.008f,32f,accent);
+                for(int i=0;i<4;i++)
+                {
+                    float z=-12f+i*8f;
+                    Detail("Hof Entwässerung",side*18.9f,.568f,z,.55f,.012f,1.1f,Steel*.55f);
+                    for(int slat=0;slat<4;slat++)
+                        Detail("Hof Gittersteg",side*18.9f,.579f,z-.39f+slat*.26f,.50f,.012f,.045f,Steel);
+                }
             }
         }
 
@@ -201,6 +230,8 @@ namespace Aetherfall.Campaign
             }
             Trim("Dachabschluss",0,4.35f,-5.22f,10.6f,.32f,.18f,roof);
             Trim("Dachabschluss hinten",0,4.35f,5.22f,10.6f,.32f,.18f,roof);
+            for(int bay=-2;bay<=2;bay++)
+                Trim("Rückfassadenplatte",bay*1.9f,2.25f,5.10f,1.78f,2.45f,.08f,Color.Lerp(wall,roof,.12f+(bay+2)%2*.12f));
             // Shallow interior wall fittings leave floor space and quest interactions intact.
             for(int side=-1;side<=1;side+=2)
             {
