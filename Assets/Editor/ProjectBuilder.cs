@@ -13,6 +13,9 @@ namespace Aetherfall.Editor
     public static class ProjectBuilder
     {
         private const string ScenePath = "Assets/Scenes/MainWorld.unity";
+        private const int AndroidMinimumApi = 25;
+        private const int Android17TargetApi = 37;
+        private const string AndroidAppCategory = "game";
 
         [MenuItem("Aetherfall/1. Generate Complete Playable Scene")]
         public static void CreateAndSaveScene()
@@ -61,6 +64,15 @@ namespace Aetherfall.Editor
             if (File.Exists(apkPath)) File.Delete(apkPath);
             EditorUserBuildSettings.buildAppBundle = false;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)AndroidMinimumApi;
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)Android17TargetApi;
+            PlayerSettings.Android.appCategory = AndroidAppCategory;
+            if ((int)PlayerSettings.Android.minSdkVersion != AndroidMinimumApi)
+                throw new InvalidOperationException($"Android-Mindest-API muss {AndroidMinimumApi} sein.");
+            if ((int)PlayerSettings.Android.targetSdkVersion != Android17TargetApi)
+                throw new InvalidOperationException($"Android-Ziel-API muss {Android17TargetApi} sein.");
+            if (PlayerSettings.Android.appCategory != AndroidAppCategory)
+                throw new InvalidOperationException("Android-App-Kategorie muss Game sein.");
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
 
             var options = new BuildPlayerOptions

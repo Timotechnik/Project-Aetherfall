@@ -15,8 +15,20 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_APK = ROOT / "build/Android/ProjectAetherfall.apk"
-UNITY_SDK = Path.home() / "Unity/Hub/Editor/2022.3.40f1/Editor/Data/PlaybackEngines/AndroidPlayer/SDK"
+UNITY_VERSION = re.search(r"^m_EditorVersion:\s*(\S+)",
+                          (ROOT / "ProjectSettings/ProjectVersion.txt").read_text(), re.MULTILINE).group(1)
+UNITY_SDK = Path.home() / "Unity/Hub/Editor" / UNITY_VERSION / "Editor/Data/PlaybackEngines/AndroidPlayer/SDK"
+ANDROID_MIN_API = 25
+ANDROID_17_API = 37
+ANDROID_GAME_CATEGORY = 0
 PASSWORD_ENV = "AETHERFALL_TEST_KEYSTORE_PASSWORD"
+SENSITIVE_PERMISSIONS = {
+    "ACCESS_BACKGROUND_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION",
+    "ACCESS_LOCAL_NETWORK", "BODY_SENSORS", "CAMERA", "READ_CALENDAR", "READ_CONTACTS",
+    "READ_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO",
+    "READ_PHONE_STATE", "READ_SMS", "RECORD_AUDIO", "SEND_SMS", "WRITE_CALENDAR",
+    "WRITE_CONTACTS", "WRITE_EXTERNAL_STORAGE",
+}
 
 
 def command(args, env=None):
@@ -67,12 +79,35 @@ def validate_package(apk):
             raise RuntimeError("APK contains a corrupt ZIP member")
 
 
-def minimum_sdk(apk, aapt):
+def android_sdk_versions(apk, aapt):
     badging = command([str(aapt), "dump", "badging", str(apk)])
-    match = re.search(r"^sdkVersion:'(\d+)'$", badging, re.MULTILINE)
-    if not match:
-        raise RuntimeError("Could not read the APK minimum SDK version")
-    return int(match.group(1))
+    manifest = command([str(aapt), "dump", "xmltree", str(apk), "AndroidManifest.xml"])
+    minimum = re.search(r"^sdkVersion:'(\d+)'$", badging, re.MULTILINE)
+    target = re.search(r"^targetSdkVersion:'(\d+)'$", badging, re.MULTILINE)
+    compile_sdk = re.search(r"^package:.*\bcompileSdkVersion='(\d+)'", badging, re.MULTILINE)
+    if not minimum or not target or not compile_sdk:
+        raise RuntimeError("Could not read minimum, target, and compile SDK versions from APK")
+    levels = int(minimum.group(1)), int(target.group(1)), int(compile_sdk.group(1))
+    if levels[0] != ANDROID_MIN_API:
+        raise RuntimeError(f"APK minimum SDK is {levels[0]}, expected supported API {ANDROID_MIN_API}")
+    if levels[1] != ANDROID_17_API:
+        raise RuntimeError(f"APK target SDK is {levels[1]}, expected Android 17 API {ANDROID_17_API}")
+    if levels[2] < ANDROID_17_API:
+        raise RuntimeError(f"APK compile SDK is {levels[2]}, below target API {ANDROID_17_API}")
+    category = re.search(
+        r"^\s+A: android:appCategory\(0x[0-9a-f]+\)=\(type 0x10\)0x([0-9a-f]+)$",
+        manifest, re.MULTILINE | re.IGNORECASE,
+    )
+    if not category or int(category.group(1), 16) != ANDROID_GAME_CATEGORY:
+        raise RuntimeError("APK manifest must declare android:appCategory=game")
+    permissions = command([str(aapt), "dump", "permissions", str(apk)])
+    requested = set(re.findall(
+        r"uses-permission(?:-sdk-\d+)?: name='android\.permission\.([A-Z0-9_]+)'", permissions
+    ))
+    sensitive = sorted(requested & SENSITIVE_PERMISSIONS)
+    if sensitive:
+        raise RuntimeError(f"APK requests unapproved sensitive Android permissions: {', '.join(sensitive)}")
+    return *levels, sorted(requested)
 
 
 def signature_valid(apk, apksigner, min_sdk):
@@ -91,8 +126,9 @@ def signature_valid(apk, apksigner, min_sdk):
 
 def validate_signed_apk(apk, apksigner, zipalign, aapt):
     validate_package(apk)
+    min_sdk, _, _, _ = android_sdk_versions(apk, aapt)
     command([str(zipalign), "-c", "4", str(apk)])
-    if not signature_valid(apk, apksigner, minimum_sdk(apk, aapt)):
+    if not signature_valid(apk, apksigner, min_sdk):
         raise RuntimeError("APK signature verification failed")
 
 
@@ -100,7 +136,9 @@ def test_sign(apk, apksigner, zipalign, aapt, keytool):
     if not apk.is_file() or apk.stat().st_size == 0:
         raise RuntimeError(f"APK is missing or empty: {apk}")
     validate_package(apk)
-    min_sdk = minimum_sdk(apk, aapt)
+    min_sdk, target_sdk, compile_sdk, permissions = android_sdk_versions(apk, aapt)
+    print(f"Android manifest verified: minSdk={min_sdk}, targetSdk={target_sdk}, compileSdk={compile_sdk}, "
+          f"permissions={','.join(permissions) or 'none'}")
     if signature_valid(apk, apksigner, min_sdk):
         command([str(zipalign), "-c", "4", str(apk)])
         print(f"Already signed and verified: {apk}")

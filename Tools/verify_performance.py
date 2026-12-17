@@ -155,10 +155,41 @@ def check_android_dynamic_resolution_api():
     root = Path(__file__).resolve().parents[1]
     monitor = (root / "Assets/Scripts/AndroidPerformanceMonitor.cs").read_text()
     version = (root / "ProjectSettings/ProjectVersion.txt").read_text()
-    assert "m_EditorVersion: 2022.3." in version
+    settings = (root / "ProjectSettings/ProjectSettings.asset").read_text()
+    connect_settings = (root / "ProjectSettings/UnityConnectSettings.asset").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    apk_validator = (root / "Tools/sign_test_apk.py").read_text()
+    assert "m_EditorVersion: 6000.3." in version
+    assert "AndroidMinSdkVersion: 25" in settings and "AndroidTargetSdkVersion: 37" in settings
+    assert "submitAnalytics: 0" in settings
+    assert "AndroidIsGame: 1" in settings and "androidAppCategory: 3" in settings
+    assert "useAndroidAppCategory: 1" in settings
+    assert "AndroidMinimumApi = 25" in builder and "Android17TargetApi = 37" in builder
+    assert 'AndroidAppCategory = "game"' in builder and "PlayerSettings.Android.appCategory = AndroidAppCategory" in builder
+    assert "(AndroidSdkVersions)AndroidMinimumApi" in builder
+    assert "(AndroidSdkVersions)Android17TargetApi" in builder
+    assert "ANDROID_MIN_API = 25" in apk_validator and "ANDROID_17_API = 37" in apk_validator
+    assert "ANDROID_GAME_CATEGORY = 0" in apk_validator and "android:appCategory" in apk_validator
+    assert "ACCESS_LOCAL_NETWORK" in apk_validator
+    assert "UnityAnalyticsSettings:\n    m_Enabled: 0" in connect_settings
     assert "SystemInfo.supportsDynamicResolution" not in monitor
     assert "SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan" in monitor
     assert "ScalableBufferManager.ResizeBuffers" in monitor
+
+
+def check_android_privacy_surface():
+    root = Path(__file__).resolve().parents[1]
+    markers = (
+        "unitywebrequest", "httpclient", "webrequest", "system.net", "websocket", "socket(",
+        "unityservices", "analytics", "advertisement", "locationservice", "microphone", "webcamtexture",
+    )
+    found = []
+    for source in (root / "Assets").rglob("*.cs"):
+        content = source.read_text().lower()
+        found.extend(f"{source.relative_to(root)}:{marker}" for marker in markers if marker in content)
+    manifest = (root / "Packages/manifest.json").read_text().lower()
+    found.extend(name for name in ("com.unity.services.analytics", "com.unity.ads") if name in manifest)
+    assert not found, f"Unexpected app networking or tracking surface: {', '.join(found)}"
 
 
 if __name__ == "__main__":
@@ -171,9 +202,11 @@ if __name__ == "__main__":
     check_weather_driven_foliage()
     check_regional_tree_variants()
     check_android_dynamic_resolution_api()
+    check_android_privacy_surface()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
     print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
-    print("Android-Auflösungsskalierung nutzt die Unity-2022.3-API; Gerätefähigkeit und Laufzeit-FPS bleiben ungemessen.")
+    print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")
+    print("Android-App-Quellen enthalten keine Netzwerk-/Tracking-APIs; APK-Manifest wird separat auf Berechtigungen geprüft.")

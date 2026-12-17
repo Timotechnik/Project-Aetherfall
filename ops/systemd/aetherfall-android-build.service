@@ -4,7 +4,7 @@ Description=Aetherfall Android ARM64 test build
 [Service]
 Type=oneshot
 WorkingDirectory=%h/development/grafikprojekt/Project-Aetherfall
-Environment=ANDROID_HOME=%h/Unity/Hub/Editor/2022.3.40f1/Editor/Data/PlaybackEngines/AndroidPlayer/SDK
+Environment=ANDROID_HOME=%h/Unity/Hub/Editor/6000.3.31f1/Editor/Data/PlaybackEngines/AndroidPlayer/SDK
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
 Environment=PATH=/usr/bin:/bin
 Environment=PYTHONDONTWRITEBYTECODE=1
@@ -19,5 +19,5 @@ ExecStartPre=/usr/bin/python3 Tools/verify_campaign.py
 ExecStartPre=/usr/bin/python3 Tools/verify_performance.py
 ExecStartPre=/usr/bin/python3 Tools/verify_combat_budget.py
 ExecStartPre=/usr/bin/python3 Tools/verify_mission_routes.py
-ExecStart=%h/Unity/Hub/Editor/2022.3.40f1/Editor/Unity -batchmode -nographics -quit -projectPath %h/development/grafikprojekt/Project-Aetherfall -buildTarget Android -executeMethod Aetherfall.Editor.ProjectBuilder.BuildFromCI -logFile %h/.local/state/aetherfall/Unity-AndroidBuild.log
+ExecStart=%h/Unity/Hub/Editor/6000.3.31f1/Editor/Unity -batchmode -nographics -job-worker-count 2 -quit -projectPath %h/development/grafikprojekt/Project-Aetherfall -buildTarget Android -executeMethod Aetherfall.Editor.ProjectBuilder.BuildFromCI -logFile %h/.local/state/aetherfall/Unity-AndroidBuild.log
 ExecStartPost=/usr/bin/python3 Tools/sign_test_apk.py build/Android/ProjectAetherfall.apk

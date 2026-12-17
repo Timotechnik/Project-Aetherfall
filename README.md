@@ -11,12 +11,13 @@ einen Buggy. Lore-Terminals, Tresore und Relais ergänzen die Kampagne.
 
 ## Lokal mit Unity starten und bauen
 
-1. Im Unity Hub **2022.3.40f1** installieren und dieses Repository als Projekt öffnen.
+1. Im Unity Hub **6000.3.31f1 (Unity 6.3 LTS)** installieren und dieses Repository als Projekt öffnen.
 2. **Assets/Scenes/MainWorld.unity** laden und **Play** drücken. Die Szene
    erzeugt die Welt beim Start.
 3. Für einen lokalen Build **File → Build Settings** öffnen, **Windows x86_64**
    oder **Android** wählen und **Build** anklicken. Die entsprechenden Module
-   im Unity Hub ergänzen. Android benötigt zusätzlich SDK, NDK und OpenJDK.
+   im Unity Hub ergänzen. Android verwendet SDK/Target API 37, NDK r27c und OpenJDK 17;
+   Unity 6.3 benötigt mindestens Android 7.1 (API 25).
 4. Zum Neuanlegen der Startszene steht **Aetherfall → 1. Generate Complete
    Playable Scene** zur Verfügung. Die eingecheckte Startszene ist bereits
    unter den Build-Szenen registriert.
