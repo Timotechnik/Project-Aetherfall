@@ -218,7 +218,19 @@ namespace Aetherfall.Campaign
                 normals[first]=normals[last]=n;
                 if(j==0||j==rings)for(int i=0;i<=sides;i++)normals[first+i]=j==0?Vector3.up:Vector3.down;
             }
-            cached.normals=normals;cached.RecalculateBounds();
+            cached.normals=normals;
+            // Supply a stable tangent basis for the shared normal-mapped surface materials.
+            var tangents=new Vector4[vertices.Count];
+            for(int j=0;j<=rings;j++)
+            for(int i=0;i<=sides;i++)
+            {
+                int index=j*(sides+1)+i;
+                float angle=(float)(i%sides)/sides*Mathf.PI*2f;
+                Vector3 tangent=Vector3.ProjectOnPlane(new Vector3(-Mathf.Sin(angle),0f,Mathf.Cos(angle)),normals[index]).normalized;
+                tangents[index]=new Vector4(tangent.x,tangent.y,tangent.z,1f);
+            }
+            cached.tangents=tangents;
+            cached.RecalculateBounds();
             if(crown)landscapeCrown=cached;else landscapeRock=cached;
             return cached;
         }
