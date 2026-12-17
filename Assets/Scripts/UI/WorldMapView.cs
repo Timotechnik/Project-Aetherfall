@@ -413,9 +413,11 @@ namespace Aetherfall.UI
             Line(new Vector2(map.x+25,map.y+28),new Vector2(map.x+20,map.y+23),InterfaceSurface.Accent,2);
             foreach(var route in atlas.Routes)
             {
-                if(!visible.Contains(route.A)||!visible.Contains(route.B)||!Inside(route.A.Site.Position)||!Inside(route.B.Site.Position))continue;
+                if(!visible.Contains(route.A)||!visible.Contains(route.B))continue;
+                Vector2 start=Point(route.A.Site.Position),end=Point(route.B.Site.Position);
+                if(!ClipSegment(map,ref start,ref end))continue;
                 bool inter=route.A.Site.Chapter!=route.B.Site.Chapter;
-                Line(Point(route.A.Site.Position),Point(route.B.Site.Position),inter?new Color(.82f,.72f,.43f):new Color(.65f,.7f,.7f),inter?1.8f:1.1f);
+                Line(start,end,inter?new Color(.82f,.72f,.43f):new Color(.65f,.7f,.7f),inter?1.8f:1.1f);
             }
             foreach(var town in towns)
             {
@@ -661,6 +663,21 @@ namespace Aetherfall.UI
             Vector2 d=b-a;var old=GUI.matrix;
             GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,a);
             Fill(new Rect(a.x,a.y-width/2,d.magnitude,width),color);GUI.matrix=old;
+        }
+        private static bool ClipSegment(Rect bounds,ref Vector2 a,ref Vector2 b)
+        {
+            Vector2 origin=a,delta=b-a;
+            float lo=0f,hi=1f;
+            bool Edge(float p,float q)
+            {
+                if(Mathf.Abs(p)<.00001f)return q>=0f;
+                float t=q/p;
+                if(p<0f)lo=Mathf.Max(lo,t);else hi=Mathf.Min(hi,t);
+                return lo<=hi;
+            }
+            if(!Edge(-delta.x,origin.x-bounds.xMin)||!Edge(delta.x,bounds.xMax-origin.x)||
+               !Edge(-delta.y,origin.y-bounds.yMin)||!Edge(delta.y,bounds.yMax-origin.y))return false;
+            a=origin+delta*lo;b=origin+delta*hi;return true;
         }
     }
 }
