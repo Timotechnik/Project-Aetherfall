@@ -41,6 +41,14 @@ namespace Aetherfall.Editor
         public static void BuildFromCI()
         {
             DialogueVoice.ValidatePackagedVoices();
+            foreach (string shaderName in new[] { "GroundSurface", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
+            {
+                var shader = Resources.Load<Shader>(shaderName);
+                if (!shader)
+                    throw new InvalidOperationException($"Pflichtshader fehlt: {shaderName}");
+                if (ShaderUtil.ShaderHasError(shader))
+                    throw new InvalidOperationException($"Shader-Importfehler: {shaderName}");
+            }
             if (!File.Exists(ScenePath)) GenerateScene();
 
             BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
@@ -49,6 +57,8 @@ namespace Aetherfall.Editor
 
             string output = Path.Combine("build", target.ToString());
             Directory.CreateDirectory(output);
+            string apkPath = Path.Combine(output, "ProjectAetherfall.apk");
+            if (File.Exists(apkPath)) File.Delete(apkPath);
             EditorUserBuildSettings.buildAppBundle = false;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -56,7 +66,7 @@ namespace Aetherfall.Editor
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = Path.Combine(output, "ProjectAetherfall.apk"),
+                locationPathName = apkPath,
                 target = target,
                 options = BuildOptions.None
             };
@@ -64,6 +74,8 @@ namespace Aetherfall.Editor
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException($"Build für {target} fehlgeschlagen: {report.summary.result}");
+            if (!File.Exists(apkPath) || new FileInfo(apkPath).Length == 0)
+                throw new IOException("Build meldet Erfolg, aber APK fehlt oder ist leer.");
         }
     }
 }
