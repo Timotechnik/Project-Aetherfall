@@ -9,6 +9,8 @@ namespace Aetherfall.UI
     internal sealed class WorldMapView
     {
         private int chapter;
+        private float zoom=1f;
+        private Vector2 pan;
         private WorldAtlas.Place selected;
         private Vector2 detailScroll,placeScroll;
         private static readonly string[] Regions={"Alle","Hafen","Brüche","Industrie","Oberstadt","Monolith"};
@@ -20,7 +22,10 @@ namespace Aetherfall.UI
             int next=chapter;
             if(pad.dpad.left.wasPressedThisFrame)next=(chapter+5)%6;
             if(pad.dpad.right.wasPressedThisFrame)next=(chapter+1)%6;
-            if(next!=chapter){chapter=next;selected=null;detailScroll=placeScroll=Vector2.zero;}
+            if(next!=chapter){chapter=next;selected=null;detailScroll=placeScroll=Vector2.zero;zoom=1f;pan=Vector2.zero;}
+            if(pad.leftStickButton.wasPressedThisFrame){zoom=1f;pan=Vector2.zero;}
+            if(pad.rightStickButton.wasPressedThisFrame)zoom=zoom>=3f?1f:Mathf.Min(3f,zoom+.5f);
+            pan+=pad.leftStick.ReadValue()*Time.unscaledDeltaTime*450f;
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
             if(visible.Length==0)return;
             int index=System.Array.IndexOf(visible,selected);
@@ -43,7 +48,7 @@ namespace Aetherfall.UI
             if(atlas==null || !director) return;
             for(int i=0;i<6;i++)
                 if(InterfaceSurface.Tab(new Rect(x+i*76,y,73,27),Regions[i],chapter==i)&&chapter!=i)
-                { chapter=i;selected=null;detailScroll=Vector2.zero;placeScroll=Vector2.zero; }
+                { chapter=i;selected=null;detailScroll=Vector2.zero;placeScroll=Vector2.zero;zoom=1f;pan=Vector2.zero; }
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
             var towns=atlas.Settlements.Where(t=>chapter==0||t.Chapter==chapter).ToArray();
             if(visible.Length==0){GUI.Label(new Rect(x,y+40,440,40),"Keine Orte in diesem Sektor",InterfaceSurface.Text());return;}
@@ -52,6 +57,16 @@ namespace Aetherfall.UI
             float maxX=chapter==0?WorldAtlas.MaxX:Mathf.Min(WorldAtlas.MaxX,visible.Max(p=>p.Site.Position.x)+90);
             float minZ=chapter==0?WorldAtlas.MinZ:Mathf.Max(WorldAtlas.MinZ,visible.Min(p=>p.Site.Position.z)-90);
             float maxZ=chapter==0?WorldAtlas.MaxZ:Mathf.Min(WorldAtlas.MaxZ,Mathf.Max(visible.Max(p=>p.Site.Position.z),towns.Length>0?towns.Max(t=>t.Center.z):visible.Max(p=>p.Site.Position.z))+90);
+            if(Event.current.type==EventType.ScrollWheel&&map.Contains(Event.current.mousePosition))
+            {zoom=Mathf.Clamp(zoom-Event.current.delta.y*.12f,1f,3f);Event.current.Use();}
+            if(Event.current.type==EventType.MouseDrag&&Event.current.button==0&&map.Contains(Event.current.mousePosition))
+            {pan+=new Vector2(-Event.current.delta.x,Event.current.delta.y)*Mathf.Max(maxX-minX,maxZ-minZ)/map.width/zoom;Event.current.Use();}
+            float baseWidth=maxX-minX,baseHeight=maxZ-minZ;
+            float halfX=baseWidth/(2f*zoom),halfZ=baseHeight/(2f*zoom);
+            pan.x=Mathf.Clamp(pan.x,-baseWidth*.5f+halfX,baseWidth*.5f-halfX);
+            pan.y=Mathf.Clamp(pan.y,-baseHeight*.5f+halfZ,baseHeight*.5f-halfZ);
+            float cx=(minX+maxX)*.5f+pan.x,cz=(minZ+maxZ)*.5f+pan.y;
+            minX=cx-halfX;maxX=cx+halfX;minZ=cz-halfZ;maxZ=cz+halfZ;
             float scale=Mathf.Min((map.width-16)/(maxX-minX),(map.height-16)/(maxZ-minZ));
             Vector2 Point(Vector3 v)=>new Vector2(map.center.x+(v.x-(minX+maxX)/2)*scale,map.center.y-(v.z-(minZ+maxZ)/2)*scale);
             bool Inside(Vector3 v)=>v.x>=minX&&v.x<=maxX&&v.z>=minZ&&v.z<=maxZ;
@@ -82,7 +97,7 @@ namespace Aetherfall.UI
             Line(new Vector2(map.x+25,map.y+28),new Vector2(map.x+20,map.y+23),InterfaceSurface.Accent,2);
             foreach(var route in atlas.Routes)
             {
-                if(!visible.Contains(route.A)||!visible.Contains(route.B))continue;
+                if(!visible.Contains(route.A)||!visible.Contains(route.B)||!Inside(route.A.Site.Position)||!Inside(route.B.Site.Position))continue;
                 bool inter=route.A.Site.Chapter!=route.B.Site.Chapter;
                 Line(Point(route.A.Site.Position),Point(route.B.Site.Position),inter?new Color(.82f,.72f,.43f):new Color(.65f,.7f,.7f),inter?1.8f:1.1f);
             }
@@ -90,7 +105,7 @@ namespace Aetherfall.UI
             {
                 var anchor=visible.FirstOrDefault(p=>p.Site.Chapter==town.Chapter&&Vector3.Distance(p.Site.Position,town.Center)<60f&&
                     (p.Site.Name.Contains("Siedlung")||p.Site.Name=="Schichthaus"||p.Site.Name=="Wintergarten"||p.Site.Name=="Atemgarten"));
-                if(anchor==null||!Inside(town.Center))continue;
+                if(anchor==null||!Inside(town.Center)||!Inside(anchor.Site.Position))continue;
                 Vector2 pos=Point(town.Center);
                 Line(Point(anchor.Site.Position),pos,new Color(.45f,.85f,.55f),1.2f);
                 Fill(new Rect(pos.x-3,pos.y-3,6,6),new Color(.45f,.85f,.55f));
@@ -99,6 +114,7 @@ namespace Aetherfall.UI
             for(int i=0;i<visible.Length;i++)
             {
                 var place=visible[i];
+                if(!Inside(place.Site.Position))continue;
                 Vector2 pos=Point(place.Site.Position);
                 bool target=objective?.Site==place.Site;
                 GUI.color=target?Color.yellow:place==selected?Color.white:place.IsOutpost?Color.Lerp(WorldAtlas.Palette[place.Site.Chapter-1],Color.white,.4f):WorldAtlas.Palette[place.Site.Chapter-1];
@@ -140,6 +156,7 @@ namespace Aetherfall.UI
                 Line(p,p+heading*13f,Color.white,2f);
             }
             GUI.color=old;
+            GUI.Label(new Rect(map.xMax-100,map.y+4,95,22),$"Zoom {zoom:F1}×",InterfaceSurface.Text(13,TextAnchor.MiddleRight));
             float hundred=100f*scale;
             Line(new Vector2(map.x+10,map.yMax-10),new Vector2(map.x+10+hundred,map.yMax-10),Color.white,2);
             GUI.Label(new Rect(map.x+10,map.yMax-32,80,22),"100 m");
