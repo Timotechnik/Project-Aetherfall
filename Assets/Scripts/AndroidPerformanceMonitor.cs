@@ -12,6 +12,8 @@ namespace Aetherfall
         private int slowWindows;
         private int fastWindows;
         private float renderScale = 1f;
+        private const float MinimumScale = 0.85f;
+        private const float MaximumScale = 1f;
         private bool adaptiveSupported;
         private Camera activeCamera;
         private bool previousCameraSetting;
@@ -51,7 +53,7 @@ namespace Aetherfall
             previousCameraSetting = camera.allowDynamicResolution;
             camera.allowDynamicResolution = true;
             eligible = true;
-            renderScale = Mathf.Min(originalWidth, originalHeight);
+            renderScale = Mathf.Clamp(Mathf.Min(originalWidth, originalHeight), MinimumScale, MaximumScale);
         }
         private void OnDisable() { ReleaseCamera(); }
         private void OnDestroy() { ReleaseCamera(); }
@@ -68,9 +70,14 @@ namespace Aetherfall
             slowWindows = fps < 28f && p95 > 36f ? slowWindows + 1 : 0;
             fastWindows = fps >= 29.5f && p95 <= 35f ? fastWindows + 1 : 0;
             float next = renderScale;
-            if (slowWindows >= 2) next = Mathf.Max(0.85f, renderScale - 0.05f);
-            else if (fastWindows >= 3) next = Mathf.Min(1f, renderScale + 0.05f);
-            if (Mathf.Approximately(next, renderScale)) return;
+            if (slowWindows >= 2) next = Mathf.Max(MinimumScale, renderScale - 0.05f);
+            else if (fastWindows >= 3) next = Mathf.Min(MaximumScale, renderScale + 0.05f);
+            if (Mathf.Approximately(next, renderScale))
+            {
+                slowWindows = Mathf.Min(slowWindows, 2);
+                fastWindows = Mathf.Min(fastWindows, 3);
+                return;
+            }
             ScalableBufferManager.ResizeBuffers(next, next);
             renderScale = next;
             slowWindows = fastWindows = 0;
@@ -81,6 +88,7 @@ namespace Aetherfall
             if (suspended || Time.timeScale == 0f) { ResetWindow(); return; }
             float dt = Time.unscaledDeltaTime;
             if (dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt)) return;
+            if (dt > 1f) { ResetWindow(); return; }
             elapsed += dt;
             if (count < samples.Length) samples[count++] = dt * 1000f;
             if (elapsed < 20f && count < samples.Length) return;
