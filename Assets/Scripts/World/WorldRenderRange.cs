@@ -38,8 +38,22 @@ namespace Aetherfall.World
             foreach(var group in groups)if(group.Root==root)return;
             MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>(true);
             if (renderers.Length == 0) return;
-            Bounds bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            // Inactive renderers may report empty world bounds. Transform their mesh bounds explicitly.
+            Bounds MeshBounds(MeshRenderer renderer)
+            {
+                var filter=renderer.GetComponent<MeshFilter>();
+                if(!filter||!filter.sharedMesh)return renderer.bounds;
+                var local=filter.sharedMesh.bounds;
+                var matrix=renderer.localToWorldMatrix;
+                Vector3 e=local.extents;
+                Vector3 x=matrix.MultiplyVector(new Vector3(e.x,0,0));
+                Vector3 y=matrix.MultiplyVector(new Vector3(0,e.y,0));
+                Vector3 z=matrix.MultiplyVector(new Vector3(0,0,e.z));
+                Vector3 ext=new Vector3(Mathf.Abs(x.x)+Mathf.Abs(y.x)+Mathf.Abs(z.x),Mathf.Abs(x.y)+Mathf.Abs(y.y)+Mathf.Abs(z.y),Mathf.Abs(x.z)+Mathf.Abs(y.z)+Mathf.Abs(z.z));
+                return new Bounds(matrix.MultiplyPoint3x4(local.center),ext*2f);
+            }
+            Bounds bounds = MeshBounds(renderers[0]);
+            for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(MeshBounds(renderers[i]));
             var modes = new UnityEngine.Rendering.ShadowCastingMode[renderers.Length];
             for(int i=0;i<renderers.Length;i++) modes[i]=renderers[i].shadowCastingMode;
             groups.Add(new Group { Root = root, Bounds = bounds, Renderers = renderers, Visible = true, Radius = radius, ShadowModes=modes });
