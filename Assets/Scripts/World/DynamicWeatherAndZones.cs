@@ -28,6 +28,9 @@ namespace Aetherfall.World
         private float nextShelterCheck;
         private readonly RaycastHit[] shelterHits=new RaycastHit[16];
         private float originalShadowStrength;
+        private float smoothedStorm;
+        private static readonly float[] Wind={3.5f,.8f,2.4f,5.5f,1.1f};
+        private static readonly float[] Vertical={-1.1f,.08f,.35f,-.5f,-.08f};
         private const float DaySeconds=1440f;
         public static float WorldHour => GameManager.Instance && GameManager.Instance.CurrentSave!=null ? Mathf.Repeat(8f+GameManager.Instance.CurrentSave.playTimeSeconds/DaySeconds*24f,24f):8f;
         public static string Clock => $"{Mathf.FloorToInt(WorldHour):00}:{Mathf.FloorToInt((WorldHour%1)*60):00}";
@@ -117,10 +120,8 @@ namespace Aetherfall.World
                 Color color=Color.Lerp(Weather[currentZone].Fog,Color.white,.45f);
                 color.a=.65f;main.startColor=color;
                 var velocity=weatherParticles.velocityOverLifetime;
-                float[] wind={3.5f,.8f,2.4f,5.5f,1.1f};
-                float[] vertical={-1.1f,.08f,.35f,-.5f,-.08f};
-                velocity.x=wind[currentZone];
-                velocity.y=vertical[currentZone];
+                velocity.x=Wind[currentZone];
+                velocity.y=Vertical[currentZone];
                 main.startSize=currentZone==1||currentZone==4?new ParticleSystem.MinMaxCurve(.07f,.18f):new ParticleSystem.MinMaxCurve(.025f,.09f);
             }
             if(Time.unscaledTime>=nextShelterCheck)
@@ -157,23 +158,28 @@ namespace Aetherfall.World
             float dusk=Mathf.Clamp01(1f-Mathf.Min(Mathf.Abs(hour-6f),Mathf.Abs(hour-18f))/1.5f);
             // Weather varies continuously, deterministically with saved play time and region.
             float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
+            smoothedStorm=Mathf.Lerp(smoothedStorm,storm,1f-Mathf.Exp(-Time.deltaTime*.65f));
+            storm=smoothedStorm;
             UpdateWeatherParticles(storm);
             WeatherLabel=storm>.62f?StormNames[currentZone]:storm>.24f?"Bewölkt":"Ruhig";
             float speed=1-Mathf.Exp(-Time.unscaledDeltaTime*1.1f);
             Color night=new Color(.065f,.082f,.14f);
             Color fog=Color.Lerp(night,weather.Fog,.25f+.75f*daylight);
             fog=Color.Lerp(fog,new Color(.42f,.27f,.19f),dusk*.16f);
+            fog=Color.Lerp(fog,Color.Lerp(weather.Fog,new Color(.31f,.34f,.37f),.35f),storm*daylight*.32f);
             RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,fog,speed);
             RenderSettings.fogDensity=Mathf.Lerp(RenderSettings.fogDensity,weather.Density*(1f+storm*.9f+(1-daylight)*.25f),speed);
             RenderSettings.ambientLight=Color.Lerp(RenderSettings.ambientLight,Color.Lerp(new Color(.16f,.19f,.29f),weather.Sun*.57f,daylight),speed);
             if(sun)
             {
-                sun.color=Color.Lerp(sun.color,Color.Lerp(new Color(.42f,.53f,.78f),weather.Sun,daylight),speed);
+                Color sunlight=Color.Lerp(new Color(.42f,.53f,.78f),weather.Sun,daylight);
+                sunlight=Color.Lerp(sunlight,new Color(1f,.68f,.42f),dusk*daylight*.38f);
+                sun.color=Color.Lerp(sun.color,sunlight,speed);
                 sun.intensity=Mathf.Lerp(sun.intensity,intensity*(.16f+.84f*daylight)*(1-storm*.28f),speed);
                 float solarElevation=Mathf.Sin((hour-6f)*Mathf.PI/12f);
                 sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(8f,68f,Mathf.Clamp01(solarElevation)),Mathf.Repeat(hour/24f*360f+35f,360f),0);
                 sun.shadowStrength=Mathf.Lerp(sun.shadowStrength,originalShadowStrength*(.35f+.65f*daylight)*(1f-storm*.55f),speed);
-                sun.color=Color.Lerp(sun.color,new Color(1f,.68f,.42f),dusk*daylight*.22f*speed);
+
             }
         }
     }
