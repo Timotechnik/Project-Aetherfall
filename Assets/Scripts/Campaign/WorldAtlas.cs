@@ -366,7 +366,7 @@ namespace Aetherfall.Campaign
                 float delta=Mathf.Sqrt(squared)-distance;
                 float weight=1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(delta/120f));
                 weightedHeight+=ReliefHeights[place.Site.Chapter-1]*weight;
-                weightedColor+=Palette[place.Site.Chapter-1]*weight;
+                weightedColor+=RegionalGroundColor(place.Site.Chapter-1,x,z)*weight;
                 totalWeight+=weight;
             }
             float amplitude=totalWeight>0f?weightedHeight/totalWeight:ReliefHeights[c];
@@ -399,6 +399,34 @@ namespace Aetherfall.Campaign
             ridge=Mathf.Lerp(ridge,crest,Mathf.Clamp01((amplitude-7f)/18f)*.55f);
             return Mathf.SmoothStep(0f,1f,clearance)*amplitude*(.08f+.42f*broad+.30f*n+.15f*ridge+.05f*detail);
         }
+        // World-space regional patterns are blended with the same weights as relief.
+        // No hard material boundary or per-tile random seed is introduced.
+        private static Color RegionalGroundColor(int region,float x,float z)
+        {
+            Color baseColor=Palette[region];
+            float broad=Mathf.PerlinNoise(x*.018f+region*19f+101f,z*.018f+43f);
+            float grain=Mathf.PerlinNoise(x*.055f+region*23f+67f,z*.055f+91f);
+            float pattern;
+            Color accent;
+            switch(region)
+            {
+                case 0:
+                    pattern=1f-Mathf.Abs(Mathf.Sin(z*.045f+broad*4f));
+                    accent=new Color(.42f,.43f,.35f);break;
+                case 1:
+                    pattern=1f-Mathf.Abs(Mathf.Sin((x+z)*.065f+broad*5f));
+                    accent=new Color(.66f,.45f,.82f);break;
+                case 2:
+                    pattern=grain;accent=new Color(.46f,.28f,.16f);break;
+                case 3:
+                    pattern=broad;accent=new Color(.25f,.39f,.27f);break;
+                default:
+                    pattern=1f-Mathf.Abs(Mathf.Sin((x-z)*.045f+broad*4f));
+                    accent=new Color(.41f,.34f,.45f);break;
+            }
+            return Color.Lerp(baseColor,accent,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.48f,.9f,pattern))*.65f);
+        }
+
         private sealed class ReliefTile
         {
             internal Mesh Mesh;
