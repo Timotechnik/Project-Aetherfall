@@ -9,6 +9,8 @@ namespace Aetherfall.UI
     internal sealed class WorldMapView
     {
         private int chapter;
+        private int floorOffset;
+        private bool interiorMode;
         private RenderTexture overhead;
         private int capturedScene=-1;
         private float zoom=1f;
@@ -66,6 +68,8 @@ namespace Aetherfall.UI
             if(pad.dpad.left.wasPressedThisFrame)next=(chapter+5)%6;
             if(pad.dpad.right.wasPressedThisFrame)next=(chapter+1)%6;
             if(next!=chapter){chapter=next;selected=null;detailScroll=placeScroll=Vector2.zero;zoom=1f;pan=Vector2.zero;}
+            if(pad.buttonWest.wasPressedThisFrame){interiorMode=!interiorMode;floorOffset=0;ReleaseOverhead();}
+            if(interiorMode&&pad.buttonNorth.wasPressedThisFrame){floorOffset=floorOffset>=3?-3:floorOffset+1;ReleaseOverhead();}
             if(pad.leftStickButton.wasPressedThisFrame){zoom=1f;pan=Vector2.zero;}
             if(pad.rightStickButton.wasPressedThisFrame)zoom=zoom>=3f?1f:Mathf.Min(3f,zoom+.5f);
             pan+=pad.leftStick.ReadValue()*Time.unscaledDeltaTime*450f;
@@ -89,6 +93,8 @@ namespace Aetherfall.UI
             var atlas=WorldAtlas.Current;
             var director=CampaignDirector.Instance;
             if(atlas==null || !director) return;
+            if(GUI.Button(new Rect(x+460,y,205,27),interiorMode?"Weltkarte":"Innenansicht · Quadrat")){interiorMode=!interiorMode;floorOffset=0;ReleaseOverhead();}
+            if(interiorMode){DrawInterior(x,y+34);return;}
             for(int i=0;i<6;i++)
                 if(InterfaceSurface.Tab(new Rect(x+i*76,y,73,27),Regions[i],chapter==i)&&chapter!=i)
                 { chapter=i;selected=null;detailScroll=Vector2.zero;placeScroll=Vector2.zero;zoom=1f;pan=Vector2.zero; }
@@ -244,6 +250,39 @@ namespace Aetherfall.UI
                 if(GUI.Button(new Rect(0,height+i*30,178,28),open[i].Title))director.Select(open[i]);
             GUI.EndScrollView();
         }
+        private void DrawInterior(float x,float y)
+        {
+            var player=PlayerController.Instance;
+            if(!player)return;
+            Rect map=new Rect(x,y,440,230);
+            InterfaceSurface.Panel(map,"LOKALE EBENE");
+            float baseY=player.transform.position.y;
+            float elevation=baseY+floorOffset*3f;
+            const int cells=40;
+            const float spacing=1.5f;
+            float cell=4.8f;
+            Vector3 center=player.transform.position;
+            if(Event.current.type==EventType.Repaint)
+            {
+                for(int iz=0;iz<cells;iz++)
+                for(int ix=0;ix<cells;ix++)
+                {
+                    Vector3 origin=new Vector3(center.x+(ix-cells/2)*spacing,elevation+1.4f,center.z+(iz-cells/2)*spacing);
+                    if(!Physics.Raycast(origin,Vector3.down,out RaycastHit hit,2.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(hit.normal.y<.65f||hit.collider.transform.IsChildOf(player.transform))continue;
+                    bool blocked=Physics.CheckSphere(hit.point+Vector3.up*.85f,.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                    Fill(new Rect(map.center.x+(ix-cells/2)*cell,map.center.y-(iz-cells/2)*cell,cell,cell),blocked?new Color(.25f,.31f,.34f):new Color(.34f,.57f,.55f));
+                }
+                if(floorOffset==0)Fill(new Rect(map.center.x-3,map.center.y-3,6,6),Color.white);
+            }
+            InterfaceSurface.Panel(new Rect(x+452,y,215,230),"EBENEN");
+            GUI.Label(new Rect(x+464,y+30,190,40),$"Relativ zur Position: {floorOffset:+0;-0;0} · {elevation:F1} m",InterfaceSurface.Text());
+            if(GUI.Button(new Rect(x+464,y+78,190,32),"Ebene höher"))floorOffset=Mathf.Min(3,floorOffset+1);
+            if(GUI.Button(new Rect(x+464,y+118,190,32),"Ebene tiefer"))floorOffset=Mathf.Max(-3,floorOffset-1);
+            if(GUI.Button(new Rect(x+464,y+158,190,32),"Aktuelle Ebene"))floorOffset=0;
+            GUI.Label(new Rect(x,y+233,440,30),"Lokaler Kollisionsscan · Dreieck: Ebene wechseln",InterfaceSurface.Text(13));
+        }
+
         private static void Fill(Rect r,Color color)
         { var previous=GUI.color;GUI.color=color;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=previous; }
         private static void Line(Vector2 a,Vector2 b,Color color,float width)
