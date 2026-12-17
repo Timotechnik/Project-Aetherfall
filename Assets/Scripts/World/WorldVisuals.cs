@@ -92,7 +92,7 @@ namespace Aetherfall.World
             }
         }
 
-        private static Texture2D SurfaceTexture(Surface surface)
+        internal static Texture2D SurfaceTexture(Surface surface)
         {
             if(Textures.TryGetValue(surface,out Texture2D existing)&&existing)return existing;
             int size=WorldRenderRange.LegacyMode?128:256;
