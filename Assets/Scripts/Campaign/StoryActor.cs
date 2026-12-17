@@ -38,8 +38,14 @@ namespace Aetherfall.Campaign
             if (name == "Imani" || name == "Vex" || name == "Yara")
                 Add(root, PrimitiveType.Cylinder, "Kopfschutz", new Vector3(0, 1.36f, 0),
                     new Vector3(0.43f, 0.10f, 0.43f), clothing * 1.12f);
-            Add(root, PrimitiveType.Sphere, "Linkes Auge", new Vector3(-.073f,1.25f,-.163f), new Vector3(.048f,.035f,.023f), boots);
-            Add(root, PrimitiveType.Sphere, "Rechtes Auge", new Vector3(.073f,1.25f,-.163f), new Vector3(.048f,.035f,.023f), boots);
+            Add(root, PrimitiveType.Sphere, "Linkes Auge", new Vector3(-.073f,1.25f,-.163f), new Vector3(.048f,.035f,.023f), new Color(.78f,.76f,.70f));
+            Add(root, PrimitiveType.Sphere, "Rechtes Auge", new Vector3(.073f,1.25f,-.163f), new Vector3(.048f,.035f,.023f), new Color(.78f,.76f,.70f));
+            Color iris=Color.Lerp(new Color(.19f,.32f,.28f),new Color(.38f,.24f,.13f),(identity%11)/10f);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Add(root,PrimitiveType.Sphere,side<0?"Linke Iris":"Rechte Iris",new Vector3(side*.073f,1.25f,-.175f),new Vector3(.021f,.024f,.008f),iris);
+                Add(root,PrimitiveType.Sphere,side<0?"Linke Pupille":"Rechte Pupille",new Vector3(side*.073f,1.25f,-.180f),new Vector3(.010f,.013f,.005f),new Color(.025f,.025f,.025f));
+            }
             var mouth=Add(root,PrimitiveType.Sphere,"Mund",new Vector3(0,1.13f,-.169f),new Vector3(.095f,.014f,.019f),new Color(.19f,.065f,.052f));
             if(name!="Imani"&&name!="Vex"&&name!="Yara")
                 Add(root,PrimitiveType.Sphere,"Haar",new Vector3(0,1.34f,.025f),new Vector3(.37f,.19f,.35f),Color.Lerp(new Color(.09f,.065f,.045f),new Color(.42f,.29f,.16f),(identity%17)/16f));
