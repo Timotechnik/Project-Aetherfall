@@ -15,27 +15,46 @@ namespace Aetherfall
         private bool adaptiveSupported;
         private Camera activeCamera;
         private bool previousCameraSetting;
-        private void LateUpdate()
+        private bool suspended;
+        private bool eligible;
+        private float originalWidth = 1f;
+        private float originalHeight = 1f;
+        private void ResetWindow()
         {
-            if (!adaptiveSupported) return;
-            var camera = Camera.main;
-            if (camera == activeCamera && camera != null && camera.allowDynamicResolution) return;
-            if (activeCamera != null && activeCamera != camera) activeCamera.allowDynamicResolution = previousCameraSetting;
-            activeCamera = camera;
-            if (activeCamera != null)
-            {
-                previousCameraSetting = activeCamera.allowDynamicResolution;
-                activeCamera.allowDynamicResolution = true;
-            }
             count = 0;
             elapsed = 0f;
             slowWindows = fastWindows = 0;
         }
-        private void OnDestroy()
+        private void ReleaseCamera()
         {
-            if (activeCamera != null) activeCamera.allowDynamicResolution = previousCameraSetting;
-            if (adaptiveSupported) ScalableBufferManager.ResizeBuffers(1f, 1f);
+            if (activeCamera != null && eligible)
+                activeCamera.allowDynamicResolution = previousCameraSetting;
+            if (eligible)
+                ScalableBufferManager.ResizeBuffers(originalWidth, originalHeight);
+            activeCamera = null;
+            eligible = false;
+            renderScale = 1f;
+            ResetWindow();
         }
+        private void LateUpdate()
+        {
+            if (!adaptiveSupported || suspended) return;
+            var camera = Camera.main;
+            bool compatible = camera != null && camera.isActiveAndEnabled &&
+                (camera.targetTexture == null || camera.targetTexture.useDynamicScale);
+            if (camera == activeCamera && compatible == eligible) return;
+            ReleaseCamera();
+            activeCamera = camera;
+            if (!compatible) return;
+            originalWidth = ScalableBufferManager.widthScaleFactor;
+            originalHeight = ScalableBufferManager.heightScaleFactor;
+            previousCameraSetting = camera.allowDynamicResolution;
+            camera.allowDynamicResolution = true;
+            eligible = true;
+            renderScale = Mathf.Min(originalWidth, originalHeight);
+        }
+        private void OnDisable() { ReleaseCamera(); }
+        private void OnDestroy() { ReleaseCamera(); }
         private void Start()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -44,7 +63,7 @@ namespace Aetherfall
         }
         private void AdjustResolution(float fps, float p95)
         {
-            if (!adaptiveSupported || activeCamera == null || !activeCamera.allowDynamicResolution) return;
+            if (!adaptiveSupported || !eligible || activeCamera == null || !activeCamera.allowDynamicResolution) return;
             if (activeCamera.targetTexture != null && !activeCamera.targetTexture.useDynamicScale) return;
             slowWindows = fps < 28f && p95 > 36f ? slowWindows + 1 : 0;
             fastWindows = fps >= 29.5f && p95 <= 35f ? fastWindows + 1 : 0;
@@ -55,10 +74,11 @@ namespace Aetherfall
             ScalableBufferManager.ResizeBuffers(next, next);
             renderScale = next;
             slowWindows = fastWindows = 0;
-            Debug.LogFormat("AETHERFALL_PERF requestedRenderScale={0:F2}", next);
+            Debug.LogFormat("AETHERFALL_PERF requestedRenderScale={0:F2}; actualWidth={1:F2}; actualHeight={2:F2}", next, ScalableBufferManager.widthScaleFactor, ScalableBufferManager.heightScaleFactor);
         }
         private void Update()
         {
+            if (suspended || Time.timeScale == 0f) { ResetWindow(); return; }
             float dt = Time.unscaledDeltaTime;
             if (dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt)) return;
             elapsed += dt;
@@ -77,9 +97,9 @@ namespace Aetherfall
         }
         private void OnApplicationPause(bool paused)
         {
-            slowWindows = fastWindows = 0;
-            count = 0;
-            elapsed = 0f;
+            suspended = paused;
+            if (paused) ReleaseCamera();
+            else ResetWindow();
         }
     }
 }
