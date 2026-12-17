@@ -404,14 +404,14 @@ namespace Aetherfall.Campaign
                     // Low vegetation shares the existing cluster visibility budget.
                     if(region==0||region==3)
                     {
-                        int blades=WorldRenderRange.LegacyMode?3:Mathf.Clamp(Mathf.RoundToInt(2f+localHabitat*6f*slopeSuitability),2,7);
+                        int blades=WorldRenderRange.LegacyMode?4:Mathf.Clamp(Mathf.RoundToInt(5f+localHabitat*12f*slopeSuitability),5,16);
                         for(int blade=0;blade<blades;blade++)
                         {
                             float angle=blade*2.399963f+i;
-                            float radius=.3f+blade*.12f+(float)sampleRandom.NextDouble()*.22f;
+                            float radius=.25f+blade*.18f+(float)sampleRandom.NextDouble()*.35f;
                             Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
                             float height=.18f+.52f*(float)sampleRandom.NextDouble();
-                            Part(PrimitiveType.Cube,"Grashalm",offset+Vector3.up*height*.5f,new Vector3(.055f,height,.12f),region==0?new Color(.39f,.43f,.24f):new Color(.23f,.39f,.19f),WorldVisuals.Surface.Soil);
+                            Part(PrimitiveType.Cube,"Grashalm",offset+Vector3.up*height*.5f,new Vector3(.055f,height,.12f),Color.Lerp(region==0?new Color(.30f,.35f,.17f):new Color(.16f,.29f,.12f),region==0?new Color(.54f,.56f,.29f):new Color(.37f,.49f,.22f),(float)sampleRandom.NextDouble()),WorldVisuals.Surface.Soil);
                             var grass=root.GetChild(root.childCount-1);
                             grass.GetComponent<MeshFilter>().sharedMesh=GrassMesh();
                             grass.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(8f+blade*3f,angle*Mathf.Rad2Deg,12f);
