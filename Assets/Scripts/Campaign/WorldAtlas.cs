@@ -357,7 +357,7 @@ namespace Aetherfall.Campaign
             color = Color.Lerp(new Color(.22f,.25f,.26f),Palette[c],.36f);
             // Blend elevation amplitudes across regional boundaries without moving mission sites.
             float weightedHeight=0f,totalWeight=0f;
-            Color weightedColor=Color.black;
+            float w0=0f,w1=0f,w2=0f,w3=0f,w4=0f;
             foreach(var place in Places)
             {
                 float dx=x-place.Site.Position.x,dz=z-place.Site.Position.z;
@@ -366,11 +366,27 @@ namespace Aetherfall.Campaign
                 float delta=Mathf.Sqrt(squared)-distance;
                 float weight=1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(delta/120f));
                 weightedHeight+=ReliefHeights[place.Site.Chapter-1]*weight;
-                weightedColor+=RegionalGroundColor(place.Site.Chapter-1,x,z)*weight;
+                switch(place.Site.Chapter-1)
+                {
+                    case 0:w0+=weight;break;
+                    case 1:w1+=weight;break;
+                    case 2:w2+=weight;break;
+                    case 3:w3+=weight;break;
+                    case 4:w4+=weight;break;
+                }
                 totalWeight+=weight;
             }
             float amplitude=totalWeight>0f?weightedHeight/totalWeight:ReliefHeights[c];
-            if(totalWeight>0f)color=Color.Lerp(new Color(.22f,.25f,.26f),weightedColor/totalWeight,.36f);
+            if(totalWeight>0f)
+            {
+                Color weightedColor=Color.black;
+                if(w0>0f)weightedColor+=RegionalGroundColor(0,x,z)*w0;
+                if(w1>0f)weightedColor+=RegionalGroundColor(1,x,z)*w1;
+                if(w2>0f)weightedColor+=RegionalGroundColor(2,x,z)*w2;
+                if(w3>0f)weightedColor+=RegionalGroundColor(3,x,z)*w3;
+                if(w4>0f)weightedColor+=RegionalGroundColor(4,x,z)*w4;
+                color=Color.Lerp(new Color(.22f,.25f,.26f),weightedColor/totalWeight,.36f);
+            }
             // Keep mission stations, settlements, old props and all travel lanes at their existing height.
             if (distance < 66f) return 0;
             float clearance = Mathf.Clamp01((distance-66f)/32f);
@@ -496,15 +512,14 @@ namespace Aetherfall.Campaign
             var vertices = new Vector3[width * (rows + 1)];
             var colors = new Color[vertices.Length];
             var normals = new Vector3[vertices.Length];
-            var zones = new int[vertices.Length];
-            var mapPixels = new Color[vertices.Length];
+                        var mapPixels = new Color[vertices.Length];
             for (int z = 0; z <= rows; z++)
             for (int x = 0; x <= columns; x++)
             {
                 int index = z * width + x;
                 float wx = MinX + x * grid;
                 float wz = MinZ + z * grid;
-                float height = Relief(wx, wz, out Color color, out int zone);
+                float height = Relief(wx, wz, out Color color, out _);
                 vertices[index] = new Vector3(wx, .5f + height, wz);
                 // Continuous macro-scale erosion and vegetation tint, independent of tile boundaries.
                 float macro = Mathf.PerlinNoise(wx*.021f+71f,wz*.021f+39f);
@@ -514,8 +529,7 @@ namespace Aetherfall.Campaign
                 Color stone = Color.Lerp(color,new Color(.37f,.35f,.32f),.32f);
                 colors[index] = Color.Lerp(soil,stone,exposed*Mathf.SmoothStep(0f,1f,fine)*.55f);
                 colors[index].a = 1f;
-                zones[index] = zone;
-                float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
+                                float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
                 mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
                 mapPixels[index].a = 1f;
             }
