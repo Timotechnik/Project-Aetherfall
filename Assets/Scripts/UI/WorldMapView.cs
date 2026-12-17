@@ -9,7 +9,7 @@ namespace Aetherfall.UI
     internal sealed class WorldMapView
     {
         private int chapter;
-        private readonly System.Collections.Generic.List<Vector3> trail=new System.Collections.Generic.List<Vector3>();
+        private System.Collections.Generic.List<Vector3> trail=new System.Collections.Generic.List<Vector3>();
         private int returnIndex=-1;
         private bool returning;
         private Aetherfall.Core.SaveData trailSave;
@@ -38,8 +38,7 @@ namespace Aetherfall.UI
             int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
             if(scene!=trailScene||!object.ReferenceEquals(state,trailSave))
             {
-                trail.Clear();trailScene=scene;trailSave=state;
-                if(state.mapTrail!=null)trail.AddRange(state.mapTrail);
+                trail=new System.Collections.Generic.List<Vector3>(state.mapTrail??new System.Collections.Generic.List<Vector3>());trailScene=scene;trailSave=state;
                 entranceIndex=state.mapEntrance>=0&&state.mapEntrance<trail.Count?state.mapEntrance:-1;
                 underCover=entranceIndex>=0;returning=false;returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
             }
@@ -347,6 +346,13 @@ namespace Aetherfall.UI
                 if(GUI.Button(new Rect(0,height+i*30,178,28),open[i].Title))director.Select(open[i]);
             GUI.EndScrollView();
         }
+        internal bool TryReturnTarget(out Vector3 target)
+        {
+            target=Vector3.zero;
+            if(!returning||returnIndex<0||returnIndex>=trail.Count)return false;
+            target=trail[returnIndex];return true;
+        }
+
         private void ToggleReturn()
         {
             if(returning){returning=false;returnIndex=-1;return;}
