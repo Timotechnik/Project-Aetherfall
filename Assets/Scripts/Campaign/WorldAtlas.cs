@@ -264,7 +264,7 @@ namespace Aetherfall.Campaign
                     {
                         Vector3 position=hit.point+offset;
                         // Ground-level props follow the mesh at their own footprint, not the cluster centre.
-                        if(name=="Grashalm"||name=="Bodengebüsch"||name=="Verwitterter Fels")
+                        if(name=="Grashalm"||name=="Bodengebüsch"||name=="Verwitterter Fels"||name=="Mineralsplitter")
                         {
                             if(Physics.Raycast(new Vector3(position.x,70f,position.z),Vector3.down,out var groundHit,70f,
                                 Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
@@ -310,7 +310,20 @@ namespace Aetherfall.Campaign
                         Part(PrimitiveType.Sphere,"Gipfellaub",Vector3.up*size*2.1f,new Vector3(size*.85f,size*.75f,size*.8f),foliage,WorldVisuals.Surface.Soil);
                     }
                     else if(region==1)
-                        Part(PrimitiveType.Cube,"Mineralsplitter",Vector3.up*size*.65f,new Vector3(size*.6f,size*1.6f,size*.6f),Palette[region],WorldVisuals.Surface.Crystal);
+                    {
+                        int shards=WorldRenderRange.LegacyMode?2:4;
+                        for(int shard=0;shard<shards;shard++)
+                        {
+                            float angle=shard*2.399963f+i;
+                            float factor=shard==0?1f:.35f+localHabitat*.3f;
+                            float radius=shard==0?0f:size*.38f;
+                            Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,size*.65f*factor,Mathf.Sin(angle)*radius);
+                            Color mineral=Color.Lerp(Palette[region]*.75f,Palette[region],factor);
+                            Part(PrimitiveType.Cube,"Mineralsplitter",offset,new Vector3(size*.6f,size*1.6f,size*.6f)*factor,mineral,WorldVisuals.Surface.Crystal);
+                            root.GetChild(root.childCount-1).rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*
+                                Quaternion.Euler(shard==0?5f:22f,angle*Mathf.Rad2Deg,shard==0?0f:12f);
+                        }
+                    }
                     else
                     {
                         int pieces=WorldRenderRange.LegacyMode?2:4;
