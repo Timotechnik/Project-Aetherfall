@@ -784,7 +784,7 @@ namespace Aetherfall.Campaign
                 if(name=="Resonanzsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                 WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),name=="Resonanzsplitter"?WorldVisuals.Surface.Crystal:
                     name=="Pflanzenkrone"?WorldVisuals.Surface.Grass:
-                    name.StartsWith("Mauerbruch")||name=="Schutzbau"||name=="Tankfundament"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
+                    name.StartsWith("Mauerbruch")||name=="Schutzbau"||name=="Tankfundament"||name=="Torfuß"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal);
                 obj.GetComponent<Collider>().enabled=false;
                 obj.transform.SetParent(root,true);
             }
@@ -825,7 +825,9 @@ namespace Aetherfall.Campaign
                 case "Tower":
                     Part(PrimitiveType.Cube,"Turmschaft",0,10,0,4,20,4,.65f);
                     Part(PrimitiveType.Cylinder,"Signalring",0,20,0,8,.35f,8,1.4f);
-                    Part(PrimitiveType.Cube,"Antennenspitze",0,24,0,.4f,7,.4f);break;
+                    Part(PrimitiveType.Cube,"Antennenspitze",0,24,0,.4f,7,.4f);
+                    for(int i=0;i<5;i++)Part(PrimitiveType.Cube,"Turmwartungsring",0,3+i*3.4f,0,4.4f,.22f,4.4f,.48f);
+                    break;
                 case "Dock":
                     for(int i=0;i<5;i++)Part(PrimitiveType.Cylinder,"Dalbe",-14+i*7,2,0,1,2,1,.6f);
                     Part(PrimitiveType.Cube,"Fährsteg",0,4,0,29,.6f,3);
@@ -834,7 +836,13 @@ namespace Aetherfall.Campaign
                 case "Gate":
                     Part(PrimitiveType.Cube,"Torpfosten",-11,6,0,3,12,3,.65f);
                     Part(PrimitiveType.Cube,"Torpfosten",11,6,0,3,12,3,.65f);
-                    Part(PrimitiveType.Cube,"Querträger",0,12,0,25,2,3);break;
+                    Part(PrimitiveType.Cube,"Querträger",0,12,0,25,2,3);
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        Part(PrimitiveType.Cube,"Torverstärkung",side*11,5,1.65f,.4f,9,.35f,.48f);
+                        Part(PrimitiveType.Cube,"Torfuß",side*11,.5f,0,4.5f,1,4.5f,.5f);
+                    }
+                    break;
                 case "Crystal":
                     for(int i=0;i<6;i++)Part(PrimitiveType.Cube,"Resonanzsplitter",-15+i*6,4+i%3,0,2,8+i%3*3,2,.8f+i*.11f,(i-2)*13);
                     break;
