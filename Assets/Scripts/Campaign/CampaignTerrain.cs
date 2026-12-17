@@ -50,6 +50,7 @@ namespace Aetherfall.Campaign
                         renderer.name=="Vorplatz"||renderer.name=="Rückwand"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal;
                     WorldVisuals.ApplySurface(renderer,surface);
                 }
+                if(profile.IsOutpost) AddOutpostCladding(root.transform,site,profile.Style,color);
                 AddRegionalDetails(root.transform, site, color, profile.IsOutpost);
                 AddFunctionalDetails(root.transform, site, profile.Style, color, profile.IsOutpost);
                 AddNightMarker(root.transform,site,color);
@@ -287,6 +288,54 @@ namespace Aetherfall.Campaign
                 case "Rail":
                     for(int i=0;i<6;i++)Box("Gleisschwelle",-12+i*4,.12f,rear,.4f,.24f,3.2f,steel);
                     for(int i=-1;i<=1;i+=2)Box("Abstellgleis",0,.28f,rear+i,25,.15f,.14f,mark);
+                    break;
+            }
+        }
+
+        private static void AddOutpostCladding(Transform parent, CampaignSite site, string style, Color tint)
+        {
+            Color steel=Color.Lerp(tint,new Color(.19f,.22f,.24f),.65f);
+            Color warning=new Color(.73f,.48f,.16f);
+            void Panel(string name,Vector3 offset,Vector3 scale,Color color,float roll=0f)
+            {
+                var obj=WorldGenerator.Primitive(PrimitiveType.Cube,name,site.Position+offset,scale,color);
+                obj.transform.rotation=Quaternion.Euler(0,0,roll);
+                obj.transform.SetParent(parent,true);
+                obj.GetComponent<Collider>().enabled=false;
+                WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),WorldVisuals.Surface.Metal);
+            }
+            // Cladding and reinforcement follow existing structures; no new collision footprint.
+            for(int i=0;i<8;i++)
+            {
+                float x=-14f+i*4f;
+                Panel("Rückwandsegment",new Vector3(x,2.4f,-22.46f),new Vector3(3.75f,3.8f,.08f),Color.Lerp(steel,tint,.12f+(i%3)*.07f));
+                Panel("Verstärkungsprofil",new Vector3(x-1.9f,2.4f,-22.38f),new Vector3(.16f,4.4f,.12f),steel);
+            }
+            switch(style)
+            {
+                case "Rail":
+                    for(int i=0;i<3;i++)
+                    {
+                        float x=-12+i*12;
+                        for(int j=0;j<4;j++)Panel("Wagenfenster",new Vector3(x-3.3f+j*2.2f,2.8f,-22.45f),new Vector3(1.45f,.85f,.08f),steel*.45f);
+                        Panel("Wagenzierstreifen",new Vector3(x,1.8f,-22.43f),new Vector3(9.6f,.18f,.08f),warning);
+                    }
+                    break;
+                case "Tower":
+                    for(int i=0;i<5;i++)
+                    {
+                        float y=2.4f+i*4.5f;
+                        Panel("Gerüstquerprofil",new Vector3(0,y,-23.45f),new Vector3(5.2f,.22f,.16f),tint);
+                        Panel("Gerüstdiagonale",new Vector3(0,y,-23.35f),new Vector3(5.8f,.18f,.14f),steel,i%2==0?40f:-40f);
+                    }
+                    break;
+                case "Bridge": case "Gate":
+                    for(int side=-1;side<=1;side+=2)
+                        for(int i=0;i<4;i++)Panel("Stützenverstärkung",new Vector3(side*13,1.5f+i*3f,-21.45f),new Vector3(2.05f,.24f,.12f),tint);
+                    break;
+                case "Pump": case "Factory":
+                    for(int i=0;i<3;i++)
+                        Panel("Tankkennfeld",new Vector3(-12+i*12,6.8f,-21.96f),new Vector3(1.4f,.65f,.08f),warning);
                     break;
             }
         }
