@@ -252,7 +252,14 @@ namespace Aetherfall.Campaign
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     if(hit.normal.y<.72f||!hit.collider.GetComponent<MeshCollider>()||!hit.collider.name.StartsWith("Geländekachel"))continue;
                     float size=1f+(float)random.NextDouble()*2f;
-                    bool tree=(region==0||region==3)&&random.NextDouble()<.35+habitat*.6;
+                    // Validate individual cluster samples as well as their centre.
+                    var samplePosition=new Vector2(sx,sz);
+                    if(Places.Any(p=>Vector2.Distance(samplePosition,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
+                       Settlements.Any(t=>Vector2.Distance(samplePosition,new Vector2(t.Center.x,t.Center.z))<70f)||
+                       Routes.Any(r=>DistanceToRoute(samplePosition,r)<45f))continue;
+                    float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
+                    float slopeSuitability=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,.96f,hit.normal.y));
+                    bool tree=(region==0||region==3)&&random.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
                     void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
                     {
                         var obj=WorldGenerator.Primitive(shape,name,hit.point+offset,scale,color);
@@ -308,7 +315,7 @@ namespace Aetherfall.Campaign
                     // Low vegetation shares the existing cluster visibility budget.
                     if(region==0||region==3)
                     {
-                        int blades=WorldRenderRange.LegacyMode?3:7;
+                        int blades=WorldRenderRange.LegacyMode?3:Mathf.Clamp(Mathf.RoundToInt(2f+localHabitat*6f*slopeSuitability),2,7);
                         for(int blade=0;blade<blades;blade++)
                         {
                             float angle=blade*2.399963f+i;
@@ -318,7 +325,7 @@ namespace Aetherfall.Campaign
                             Part(PrimitiveType.Cube,"Grashalm",offset+Vector3.up*height*.5f,new Vector3(.055f,height,.12f),region==0?new Color(.39f,.43f,.24f):new Color(.23f,.39f,.19f),WorldVisuals.Surface.Soil);
                             root.GetChild(root.childCount-1).rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(8f+blade*3f,angle*Mathf.Rad2Deg,12f);
                         }
-                        if(!WorldRenderRange.LegacyMode)
+                        if(!WorldRenderRange.LegacyMode && localHabitat>.42f && slopeSuitability>.35f)
                         {
                             Part(PrimitiveType.Sphere,"Bodengebüsch",new Vector3(.9f,.32f,.6f),new Vector3(.95f,.65f,.85f),new Color(.24f,.34f,.18f),WorldVisuals.Surface.Soil);
                         }
