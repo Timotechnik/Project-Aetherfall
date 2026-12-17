@@ -661,6 +661,7 @@ namespace Aetherfall.Campaign
                 colors[index].a = 1f;
                                 float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
                 mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
+                mapPixels[index] = Color.Lerp(mapPixels[index],new Color(.42f,.39f,.33f),disturbance*.35f);
                 mapPixels[index].a = 1f;
             }
 
