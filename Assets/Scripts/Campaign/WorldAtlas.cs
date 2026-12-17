@@ -200,7 +200,7 @@ namespace Aetherfall.Campaign
                         var obj=WorldGenerator.Primitive(shape,name,hit.point+offset,scale,color);
                         obj.GetComponent<Collider>().enabled=false;
                         obj.transform.SetParent(root,true);
-                        if(name=="Grashalm"||name=="Bodengebüsch")
+                        if(name=="Grashalm"||name=="Bodengebüsch"||name=="Ast")
                             obj.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                         WorldVisuals.ApplySurface(obj.GetComponent<Renderer>(),surface);
@@ -266,10 +266,7 @@ namespace Aetherfall.Campaign
                 if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
                 else
                 {
-                    // Static batching preserves individual property blocks and culling bounds.
-                    // Keep the legacy profile unbatched to avoid extra mesh memory.
-                    if(!WorldRenderRange.LegacyMode)
-                        StaticBatchingUtility.Combine(root.gameObject);
+                    // Avoid duplicating procedural meshes in memory for distant scenery.
                     WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
                 }
             }
