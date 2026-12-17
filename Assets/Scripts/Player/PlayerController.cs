@@ -40,6 +40,8 @@ namespace Aetherfall.Player
         private ParticleSystem muzzleParticles;
         private float visualShotTime=float.NegativeInfinity;
         private Transform muzzle;
+        private Vector3 muzzleRest;
+        private Transform muzzleEffect;
         private KineticGlove kineticGlove;
         private Transform gloveModel,gloveCore;
         private Vector3 gloveRest,coreRest;
@@ -118,6 +120,8 @@ namespace Aetherfall.Player
                 if(muzzle)
                 {
                     var flash=new GameObject("Shot flash");
+                    muzzleRest=muzzle.localPosition;
+                    muzzleEffect=flash.transform;
                     flash.transform.SetParent(rifle,false);
                     flash.transform.localPosition=muzzle.localPosition+Vector3.forward*.04f;
                     muzzleFlash=flash.AddComponent<Light>();
@@ -253,6 +257,11 @@ namespace Aetherfall.Player
                     float[] lengths={.65f,1f,1.15f,1.25f,1.35f};
                     float[] widths={.85f,1f,1.25f,.9f,1.8f};
                     if(barrel)barrel.localScale=Vector3.Scale(barrelScale,new Vector3(widths[selected],lengths[selected],widths[selected]));
+                    if(muzzle&&barrel)
+                    {
+                        muzzle.localPosition=muzzleRest+Vector3.forward*(barrelScale.y*(lengths[selected]-1f));
+                        if(muzzleEffect)muzzleEffect.localPosition=muzzle.localPosition+Vector3.forward*.04f;
+                    }
                     if(handguard)handguard.localScale=Vector3.Scale(guardScale,new Vector3(widths[selected],widths[selected],lengths[selected]));
                     if(magazine)magazine.gameObject.SetActive(selected!=4);
                 }
