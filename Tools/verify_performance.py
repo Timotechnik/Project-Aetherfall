@@ -46,6 +46,33 @@ def check_clearance(routes):
     return old_projections, new_projections
 
 
+def check_disturbance(routes):
+    def smooth(distance, inner, outer):
+        t = min(1., max(0., (distance-inner)/(outer-inner)))
+        return 1.-t*t*(3.-2.*t)
+
+    def distance(x,z,route):
+        ax,az,bx,bz=route
+        dx,dz=bx-ax,bz-az
+        length=dx*dx+dz*dz
+        t=min(1.,max(0.,((x-ax)*dx+(z-az)*dz)/length)) if length else 0.
+        return math.hypot(x-ax-t*dx,z-az-t*dz)
+
+    for row in range(121):
+        for col in range(161):
+            x,z=-1150+15*col,-850+15*row
+            old=max(smooth(distance(x,z,r),5,18) for r in routes)
+            new=0.
+            for r in routes:
+                if new>=1.: break
+                ax,az,bx,bz=r
+                if not (min(ax,bx)-18<=x<=max(ax,bx)+18 and min(az,bz)-18<=z<=max(az,bz)+18):
+                    continue
+                new=max(new,smooth(distance(x,z,r),5,18))
+            assert abs(old-new)<1e-10,(x,z,old,new)
+    print("Bodenübergänge: 19.481 Rasterpunkte, identische optimierte Routengewichtung.")
+
+
 def check_tiles():
     for columns, rows, size in ((160,120,40),(320,240,80)):
         cells = Counter(
@@ -79,6 +106,7 @@ def check_zone_cache(sites):
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
+    check_disturbance(atlas_routes(registered_sites))
     tiles, triangles, normal_triangles = check_tiles()
     check_zone_cache(registered_sites)
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
