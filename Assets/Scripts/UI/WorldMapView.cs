@@ -336,14 +336,39 @@ namespace Aetherfall.UI
                     Vector2 pa=LocalPoint(a),pb=LocalPoint(b);
                     if(map.Contains(pa)&&map.Contains(pb))Line(pa,pb,InterfaceSurface.Accent,2f);
                 }
-                if(floorOffset==0)Fill(new Rect(map.center.x-3,map.center.y-3,6,6),Color.white);
+                // Mark observed elevation transitions, not hypothetical stairs.
+                for(int i=1;i<trail.Count;i++)
+                {
+                    Vector3 a=trail[i-1],b=trail[i];
+                    float dy=b.y-a.y;
+                    if(Mathf.Abs(dy)<.65f||(a-b).sqrMagnitude>36f)continue;
+                    float reference=detectedFloors.Count>0?detectedFloors[current]:baseY;
+                    if(Mathf.Abs(a.y-baseY+reference-elevation)>1.5f)continue;
+                    Vector2 p=LocalPoint(a);
+                    if(!map.Contains(p))continue;
+                    Fill(new Rect(p.x-5,p.y-5,10,10),new Color(.82f,.64f,.25f));
+                    GUI.Label(new Rect(p.x-7,p.y-10,15,20),dy>0?"↑":"↓",InterfaceSurface.Text(12,TextAnchor.MiddleCenter));
+                }
+                if(chosen==current)Fill(new Rect(map.center.x-3,map.center.y-3,6,6),Color.white);
+                // Oldest retained waypoint is a return reference, not a certified exit.
+                if(trail.Count>0)
+                {
+                    Vector3 start=trail[0];
+                    Vector2 p=LocalPoint(start);
+                    float reference=detectedFloors.Count>0?detectedFloors[current]:baseY;
+                    if(map.Contains(p)&&Mathf.Abs(start.y-baseY+reference-elevation)<1.5f)
+                    {
+                        Fill(new Rect(p.x-5,p.y-5,10,10),new Color(.4f,.9f,.55f));
+                        GUI.Label(new Rect(p.x+7,p.y-10,100,20),"Wegbeginn",InterfaceSurface.Text(12));
+                    }
+                }
             }
             InterfaceSurface.Panel(new Rect(x+452,y,215,230),"EBENEN");
             GUI.Label(new Rect(x+464,y+30,190,40),$"Erkannte Höhen: {detectedFloors.Count} · {elevation:F1} m",InterfaceSurface.Text());
             if(GUI.Button(new Rect(x+464,y+78,190,32),"Ebene höher"))floorOffset=Mathf.Min(3,floorOffset+1);
             if(GUI.Button(new Rect(x+464,y+118,190,32),"Ebene tiefer"))floorOffset=Mathf.Max(-3,floorOffset-1);
             if(GUI.Button(new Rect(x+464,y+158,190,32),"Aktuelle Ebene"))floorOffset=0;
-            GUI.Label(new Rect(x,y+233,440,30),"Cyan: zurückgelegter Weg · Dreieck: Ebene wechseln",InterfaceSurface.Text(13));
+            GUI.Label(new Rect(x,y+233,440,30),"Cyan: Laufweg · Gold: Höhenwechsel · Grün: Wegbeginn",InterfaceSurface.Text(13));
         }
 
         private static void Fill(Rect r,Color color)
