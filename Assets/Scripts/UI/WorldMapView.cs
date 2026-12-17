@@ -10,13 +10,21 @@ namespace Aetherfall.UI
     {
         private int chapter;
         private readonly System.Collections.Generic.List<Vector3> trail=new System.Collections.Generic.List<Vector3>();
+        private int returnIndex=-1;
+        private bool returning;
         private int trailScene=-1;
         internal void RecordPosition()
         {
             var player=PlayerController.Instance;
             if(!player)return;
             int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
-            if(scene!=trailScene){trail.Clear();trailScene=scene;}
+            if(scene!=trailScene){trail.Clear();trailScene=scene;returning=false;returnIndex=-1;}
+            if(returning)
+            {
+                while(returnIndex>=0&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
+                if(returnIndex<0)returning=false;
+                return;
+            }
             Vector3 position=player.transform.position;
             if(trail.Count>0&&(trail[trail.Count-1]-position).sqrMagnitude<2.25f)return;
             if(trail.Count>=4096)trail.RemoveRange(0,256);
@@ -107,6 +115,7 @@ namespace Aetherfall.UI
             if(pad.dpad.right.wasPressedThisFrame)next=(chapter+1)%6;
             if(next!=chapter){chapter=next;selected=null;detailScroll=placeScroll=Vector2.zero;zoom=1f;pan=Vector2.zero;}
             if(pad.buttonWest.wasPressedThisFrame){interiorMode=!interiorMode;floorOffset=0;ReleaseOverhead();}
+            if(interiorMode&&pad.buttonSouth.wasPressedThisFrame)ToggleReturn();
             if(interiorMode&&pad.buttonNorth.wasPressedThisFrame){floorOffset=floorOffset>=3?-3:floorOffset+1;ReleaseOverhead();}
             if(pad.leftStickButton.wasPressedThisFrame){zoom=1f;pan=Vector2.zero;}
             if(pad.rightStickButton.wasPressedThisFrame)zoom=zoom>=3f?1f:Mathf.Min(3f,zoom+.5f);
@@ -288,6 +297,14 @@ namespace Aetherfall.UI
                 if(GUI.Button(new Rect(0,height+i*30,178,28),open[i].Title))director.Select(open[i]);
             GUI.EndScrollView();
         }
+        private void ToggleReturn()
+        {
+            if(returning){returning=false;returnIndex=-1;return;}
+            if(trail.Count<2)return;
+            returnIndex=trail.Count-1;
+            returning=true;
+        }
+
         private void DrawInterior(float x,float y)
         {
             var player=PlayerController.Instance;
@@ -368,7 +385,16 @@ namespace Aetherfall.UI
             if(GUI.Button(new Rect(x+464,y+78,190,32),"Ebene höher"))floorOffset=Mathf.Min(3,floorOffset+1);
             if(GUI.Button(new Rect(x+464,y+118,190,32),"Ebene tiefer"))floorOffset=Mathf.Max(-3,floorOffset-1);
             if(GUI.Button(new Rect(x+464,y+158,190,32),"Aktuelle Ebene"))floorOffset=0;
-            GUI.Label(new Rect(x,y+233,440,30),"Cyan: Laufweg · Gold: Höhenwechsel · Grün: Wegbeginn",InterfaceSurface.Text(13));
+            if(GUI.Button(new Rect(x+464,y+194,190,28),returning?"Rückweg beenden":"Rückweg starten · X"))ToggleReturn();
+            string hint="Cyan: Laufweg · Gold: Höhenwechsel · Grün: Wegbeginn";
+            if(returning&&returnIndex>=0&&returnIndex<trail.Count)
+            {
+                Vector3 target=trail[returnIndex],delta=target-player.transform.position;
+                hint=$"Rückweg: {delta.magnitude:F1} m zum Wegpunkt · "+(delta.y>1.5f?"höher":delta.y< -1.5f?"tiefer":"gleiche Höhe");
+                Vector2 p=map.center+new Vector2(delta.x,-delta.z)*(cell/spacing);
+                if(map.Contains(p))Fill(new Rect(p.x-5,p.y-5,10,10),Color.yellow);
+            }
+            GUI.Label(new Rect(x,y+233,440,30),hint,InterfaceSurface.Text(13));
         }
 
         private static void Fill(Rect r,Color color)
