@@ -461,3 +461,25 @@ Für die Übergabe die Fracht von Handschuh und Winde lösen und 0,4 Sekunden
 ruhig auf dem Boden der Aufnahme liegen lassen. Im Buggy zieht R1, die
 Handschuhtaste oder ein Rechtsklick eine freie Last vor dem Fahrzeug heran.
 Erneutes Drücken, Aussteigen oder ein Hindernis löst die Verbindung.
+
+## Begleitung, Verteidigung und Plattformen
+
+Bei einer Trennung ab 24 m oder einer Fahrt im Buggy wartet die Begleitperson.
+Die Markierung führt zu ihr zurück. Zu Fuß in höchstens 4 m Entfernung mit
+freier Sicht die Aktionstaste drücken, um die Begleitung fortzusetzen.
+Bei einem Missionswechsel startet die Begleitung erneut.
+
+Verteidigungswellen starten erst bei freien Plätzen für die gesamte Gruppe.
+Nach jeder abgeschlossenen Welle wird gespeichert. Der Spielstand enthält
+auch die bisherige Übertragungszeit. Eine beim Laden noch laufende Welle
+beginnt erneut. Für die letzte Bestätigung zu Fuß zum Posten zurückkehren.
+
+Aufzug und Zug lassen sich nach einer verpassten Fahrt an der Abfahrt
+zurückrufen. Den Schacht und das Gleis freihalten. Die Plattform wartet,
+wenn sie die Spielfigur sonst treffen würde. Die Prüfung deckt zu Fuß
+gehende Spieler ab. Fahrzeugkollisionen sind separat zu prüfen.
+
+`python3 Tools/verify_mission_routes.py` modelliert die Koordinaten der
+Einsätze und die Plattformgeometrie. Die Editorprüfungen 4 und 9 kontrollieren
+Spielstände und Aufstellflächen. Die tatsächlichen Wege und Fahrten brauchen
+noch einen Durchlauf in MainWorld.

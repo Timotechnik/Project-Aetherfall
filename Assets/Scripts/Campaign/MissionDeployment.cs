@@ -42,5 +42,53 @@ namespace Aetherfall.Campaign
             }
             return true;
         }
+
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("Aetherfall/9. Aufstellung von Gegnergruppen prüfen")]
+        public static void CheckDeployment()
+        {
+            if (UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new System.InvalidOperationException("Bitte den Play-Modus beenden.");
+            Vector3 center = new Vector3(1100f,1.25f,850f);
+            Physics.SyncTransforms();
+            if (Physics.CheckBox(center, new Vector3(26,4,26)))
+                throw new System.InvalidOperationException("Testbereich bereits belegt.");
+            var fixture = new GameObject("Temporary deployment test");
+            fixture.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                fixture.transform.position = center - Vector3.up * 1.25f;
+                var floor = fixture.AddComponent<BoxCollider>();
+                floor.size = new Vector3(50,1,50);
+                var slots = new Vector3[3];
+                if (!Plan(center, center, 1, 3, slots))
+                    throw new System.InvalidOperationException("Freie Gruppe abgelehnt.");
+                Vector3 player = slots[0];
+                if (!Plan(center, player, 1, 3, slots))
+                    throw new System.InvalidOperationException("Keine Ausweichposition gefunden.");
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    if (Vector3.Distance(slots[i], player) < 6f)
+                        throw new System.InvalidOperationException("Spielerabstand unterschritten.");
+                    for (int j = 0; j < i; j++)
+                        if (Vector3.Distance(slots[i], slots[j]) < 3f)
+                            throw new System.InvalidOperationException("Aufstellung überlappt.");
+                }
+                floor.enabled = false;
+                if (Plan(center, center, 2, 2, slots))
+                    throw new System.InvalidOperationException("Aufstellung ohne Boden.");
+                floor.enabled = true;
+                floor.size = new Vector3(50,4,50);
+                if (Plan(center, center, 2, 2, slots))
+                    throw new System.InvalidOperationException("Dach als Straße erkannt.");
+                Debug.Log("Aetherfall DEPLOYMENT PASS");
+            }
+            finally
+            {
+                Object.DestroyImmediate(fixture);
+                Physics.SyncTransforms();
+            }
+        }
+#endif
     }
 }

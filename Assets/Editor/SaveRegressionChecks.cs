@@ -24,12 +24,17 @@ namespace Aetherfall.Editor
                 first.investigationProgress.Add(new InvestigationProgress { id = "evidence", mask = 3 });
                 first.fieldworkProgress.Add(new FieldworkProgress { id = "stage", stage = 2 });
                 first.fieldArchiveIds.Add("archive");
+                first.defenses.Add(new DefenseProgress { id = "H02/1", cleared = 1, seconds = 4.5f });
+                first.defenses.Add(new DefenseProgress { id = "bad", cleared = 5, seconds = 12f });
                 first.inspectedFreight.Add("N03/1");
                 first.weaponAmmo = new[] { 10, 4, 3, 2, 1 };
                 first.weaponReserve = new[] { 999, 20, 15, 5, 0 };
                 first.selectedWeapon = 3;
                 Require(SaveSystem.SaveAt(path, first), "Erster Speicherstand");
                 var loaded = Load(path);
+                Require(loaded.defenses.Count == 1 && loaded.defenses[0].id == "H02/1" &&
+                    loaded.defenses[0].cleared == 1 && loaded.defenses[0].seconds == 4.5f,
+                    "Wellen und Übertragung wiederhergestellt, ungültige Daten verworfen");
                 Require(loaded.missionProgress[0].completedSteps == 2 &&
                     loaded.storyDecisions[0].value == "yes" && loaded.investigationProgress[0].mask == 3 &&
                     loaded.fieldworkProgress[0].stage == 2 && loaded.fieldArchiveIds[0] == "archive" &&
