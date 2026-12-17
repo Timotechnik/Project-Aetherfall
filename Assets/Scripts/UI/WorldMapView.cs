@@ -67,14 +67,15 @@ namespace Aetherfall.UI
                 entranceIndex=state.mapEntrance>=0&&state.mapEntrance<trail.Count?state.mapEntrance:-1;
                 state.exploredMapCells ??= new System.Collections.Generic.List<Vector3>();
                 explored.Clear();foreach(var cell in state.exploredMapCells)explored.Add(cell);
+                exploreRevision++;nextExplore=0f;
                 underCover=entranceIndex>=0;returning=false;returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
             }
             if(underCover)ExploreNearby(player.transform.position,player.transform);
             if(returning)
             {
                 while(returnIndex>=returnStopIndex&&(trail[returnIndex]-player.transform.position).sqrMagnitude<4f)returnIndex--;
-                if(returnIndex<returnStopIndex)returning=false;
-                return;
+                if(returnIndex<returnStopIndex){returning=false;returnIndex=-1;}
+                else return;
             }
             Vector3 position=player.transform.position;
             bool moved=trail.Count==0||(trail[trail.Count-1]-position).sqrMagnitude>=2.25f;
@@ -114,7 +115,14 @@ namespace Aetherfall.UI
         {
             if(trailSave==null)return;
             var key=CellKey(p);
-            if(explored.Count>=16384||!explored.Add(key))return;
+            if(explored.Contains(key))return;
+            if(explored.Count>=16384)
+            {
+                int count=Mathf.Min(256,trailSave.exploredMapCells.Count);
+                for(int i=0;i<count;i++)explored.Remove(trailSave.exploredMapCells[i]);
+                trailSave.exploredMapCells.RemoveRange(0,count);
+            }
+            if(!explored.Add(key))return;
             trailSave.exploredMapCells.Add(key);exploreRevision++;
         }
         private Texture2D interiorTexture;
@@ -501,7 +509,10 @@ namespace Aetherfall.UI
             if(GUI.Button(new Rect(x+464,y+78,190,32),"Ebene höher"))floorOffset=Mathf.Min(12,floorOffset+1);
             if(GUI.Button(new Rect(x+464,y+118,190,32),"Ebene tiefer"))floorOffset=Mathf.Max(-12,floorOffset-1);
             if(GUI.Button(new Rect(x+464,y+158,190,32),"Aktuelle Ebene"))floorOffset=0;
+            bool previousEnabled=GUI.enabled;
+            GUI.enabled=previousEnabled&&(returning||entranceIndex>=0&&trail.Count>=2);
             if(GUI.Button(new Rect(x+464,y+194,190,28),returning?"Rückweg beenden":"Rückweg starten · X"))ToggleReturn();
+            GUI.enabled=previousEnabled;
             string hint="Cyan: Laufweg · Gold: Höhenwechsel · Grün: Wegbeginn";
             if(returning&&returnIndex>=0&&returnIndex<trail.Count)
             {
