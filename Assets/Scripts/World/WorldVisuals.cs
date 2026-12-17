@@ -18,7 +18,7 @@ namespace Aetherfall.World
             return instance;
         }
 
-        internal enum Surface { Concrete, Metal, Soil, Crystal, Wood }
+        internal enum Surface { Concrete, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark }
         private static readonly System.Collections.Generic.Dictionary<Surface,Texture2D> Textures =
             new System.Collections.Generic.Dictionary<Surface,Texture2D>();
         private static readonly System.Collections.Generic.Dictionary<(Material,Surface),Material> Surfaces =
@@ -77,6 +77,14 @@ namespace Aetherfall.World
                     return .65f+fine*.035f-.18f*Mathf.Pow(Mathf.Abs(Mathf.Cos(tau*v*2f)),90f);
                 case Surface.Soil:
                     return .28f+broad*.35f+fine*.27f;
+                case Surface.Rock:
+                    return .35f+broad*.35f+fine*.16f-.14f*Mathf.Pow(Mathf.Abs(Mathf.Cos(tau*(v*5f+TileNoise(u,v,4f,seed+23f)*.7f))),18f);
+                case Surface.Sand:
+                    return .45f+broad*.12f+fine*.09f+.07f*Mathf.Sin(tau*(v*9f+TileNoise(u,v,3f,seed+23f)*.4f));
+                case Surface.Grass:
+                    return .32f+broad*.18f+fine*.35f;
+                case Surface.Bark:
+                    return .38f+broad*.15f+fine*.12f+.22f*Mathf.Pow(Mathf.Abs(Mathf.Sin(tau*(u*11f+TileNoise(u,v,4f,seed+23f)*.35f))),3f);
                 case Surface.Crystal:
                     return .55f+.22f*Mathf.Sin(tau*(u*2f+v*3f+broad*.25f))+fine*.06f;
                 default:
@@ -103,6 +111,10 @@ namespace Aetherfall.World
                     case Surface.Metal:tint=Color.Lerp(new Color(.78f,.84f,.88f),Color.white,variation);break;
                     case Surface.Soil:tint=Color.Lerp(new Color(.82f,.72f,.60f),Color.white,variation);break;
                     case Surface.Crystal:tint=Color.Lerp(new Color(.76f,.86f,1f),Color.white,variation);break;
+                    case Surface.Rock:tint=Color.Lerp(new Color(.66f,.69f,.70f),Color.white,variation);break;
+                    case Surface.Sand:tint=Color.Lerp(new Color(.85f,.74f,.56f),Color.white,variation);break;
+                    case Surface.Grass:tint=Color.Lerp(new Color(.55f,.70f,.38f),new Color(.92f,.98f,.77f),variation);break;
+                    case Surface.Bark:tint=Color.Lerp(new Color(.49f,.39f,.29f),new Color(.88f,.79f,.65f),variation);break;
                     case Surface.Wood:tint=Color.Lerp(new Color(.86f,.72f,.57f),Color.white,variation);break;
                 }
                 pixels[y*size+x]=new Color32((byte)Mathf.RoundToInt(value*tint.r),(byte)Mathf.RoundToInt(value*tint.g),(byte)Mathf.RoundToInt(value*tint.b),255);
