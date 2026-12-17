@@ -1,0 +1,44 @@
+Shader "Aetherfall/RegionalSky"
+{
+ Properties {
+ _SkyTint ("Sky", Color) = (.35,.55,.8,1)
+ _GroundColor ("Horizon", Color) = (.3,.35,.4,1)
+ _Exposure ("Exposure", Float) = 1
+ _CloudCover ("Cloud cover", Range(0,1)) = .3
+ _CloudOffset ("Cloud offset", Vector) = (0,0,0,0)
+ _SunDirection ("Sun direction", Vector) = (0,1,0,0)
+ }
+ SubShader {
+ Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" }
+ Cull Off ZWrite Off
+ Pass {
+ CGPROGRAM
+ #pragma vertex vert
+ #pragma fragment frag
+ #include "UnityCG.cginc"
+ struct v2f { float4 pos:SV_POSITION; float3 dir:TEXCOORD0; };
+ float4 _SkyTint,_GroundColor,_CloudOffset,_SunDirection;
+ float _Exposure,_CloudCover;
+ v2f vert(appdata_base v) { v2f o; o.pos=UnityObjectToClipPos(v.vertex); o.dir=v.vertex.xyz; return o; }
+ float hash(float2 p) { return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453); }
+ float noise2(float2 p) {
+ float2 i=floor(p), f=frac(p); f=f*f*(3-2*f);
+ return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);
+ }
+ fixed4 frag(v2f i):SV_Target {
+ float3 d=normalize(i.dir);
+ float h=saturate(d.y);
+ float3 sky=lerp(_GroundColor.rgb,_SkyTint.rgb,pow(h,.55));
+ float2 p=d.xz/max(.16,d.y+.2)*3+_CloudOffset.xy;
+ float n=noise2(p)*.57+noise2(p*2.03)*.28+noise2(p*4.07)*.15;
+ float cloud=smoothstep(.72-_CloudCover*.38,.87-_CloudCover*.38,n)*smoothstep(.02,.23,h);
+ float sun=pow(saturate(dot(d,normalize(_SunDirection.xyz))),256);
+ sky=lerp(sky,lerp(float3(.3,.34,.4),float3(.88,.9,.94),n),cloud*.85);
+ sky+=sun*float3(1,.8,.55)*(1-cloud);
+ return float4(sky*_Exposure,1);
+ }
+ ENDCG
+ }
+ }
+ Fallback Off
+}
