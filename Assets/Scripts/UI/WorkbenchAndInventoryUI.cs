@@ -57,6 +57,7 @@ namespace Aetherfall.UI
         {
             IsOpen = !IsOpen;
             if(!IsOpen)worldMap.ReleaseOverhead();
+            else worldMap.PrepareOpen();
             MainMenuAndPauseUI.SetOverlayState(IsOpen);
         }
 
