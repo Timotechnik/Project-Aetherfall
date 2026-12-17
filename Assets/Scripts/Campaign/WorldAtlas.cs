@@ -350,27 +350,7 @@ namespace Aetherfall.Campaign
                     }
                     if(tree)
                     {
-                        Color foliage=Color.Lerp(new Color(.19f,.30f,.17f),new Color(.36f,.45f,.24f),(float)sampleRandom.NextDouble());
-                        Color bark=new Color(.25f,.19f,.13f);
-                        Part(PrimitiveType.Cylinder,"Stamm",Vector3.up*size,new Vector3(.35f,size,.35f),bark,WorldVisuals.Surface.Wood);
-                        bool coastal=region==0;
-                        float crownVariation=.8f+(float)sampleRandom.NextDouble()*.4f;
-                        foliage=Color.Lerp(foliage,new Color(.48f,.49f,.25f),localHabitat*.3f);
-                        int branches=WorldRenderRange.LegacyMode?3:6;
-                        for(int branch=0;branch<branches;branch++)
-                        {
-                            float angle=(WorldRenderRange.LegacyMode?branch*2:branch)*2.399963f+i;
-                            float level=(WorldRenderRange.LegacyMode?branch*2:branch)/6f;
-                            Vector3 direction=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                            float spread=size*crownVariation*(coastal ? .65f : .85f)*(1f-level*.55f);
-                            Vector3 start=Vector3.up*size*(.85f+level*.85f);
-                            Vector3 end=start+direction*spread+Vector3.up*size*.48f;
-                            Vector3 axis=end-start;
-                            Part(PrimitiveType.Cylinder,"Ast",(start+end)*.5f,new Vector3(.12f,axis.magnitude*.5f,.12f),bark,WorldVisuals.Surface.Wood);
-                            root.GetChild(root.childCount-1).rotation=Quaternion.FromToRotation(Vector3.up,axis);
-                            Part(PrimitiveType.Sphere,"Laubgruppe",end,new Vector3(spread*1.35f,size*(coastal ? .48f : .72f),spread*1.15f),foliage*(.85f+level*.15f),WorldVisuals.Surface.Soil);
-                        }
-                        Part(PrimitiveType.Sphere,"Gipfellaub",Vector3.up*size*2.1f,new Vector3(size*.85f,size*.75f,size*.8f),foliage,WorldVisuals.Surface.Soil);
+                        VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region == 0);
                     }
                     else if(region==1)
                     {

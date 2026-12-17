@@ -1,0 +1,130 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Aetherfall.World
+{
+    internal sealed class VegetationGeometry
+    {
+        private readonly List<Vector3> vertices = new List<Vector3>();
+        private readonly List<Color32> colors = new List<Color32>();
+        private readonly List<int> indices = new List<int>();
+        private static readonly Dictionary<int, Mesh> models = new Dictionary<int, Mesh>();
+        private static Material material;
+        internal static Material Material => material ? material :
+            (material = new Material(Resources.Load<Shader>("Vegetation")));
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Reset()
+        {
+            foreach (var mesh in models.Values) Object.Destroy(mesh);
+            models.Clear();
+            if (material) Object.Destroy(material);
+            material = null;
+        }
+
+        internal Mesh Finish(string name)
+        {
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(vertices);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); }
+
+        internal void Leaf(Vector3 basePoint, Vector3 axis, Vector3 halfWidth, Color color)
+        {
+            int k = vertices.Count;
+            Vector3 mid = basePoint + axis * .48f;
+            Vertex(basePoint, color * .74f);
+            Vertex(mid + halfWidth, color);
+            Vertex(mid + Vector3.up * halfWidth.magnitude * .28f, color * 1.12f);
+            Vertex(mid - halfWidth, color * .91f);
+            Vertex(basePoint + axis, color);
+            indices.AddRange(new[] { k,k+1,k+2, k,k+2,k+3, k+1,k+4,k+2, k+2,k+4,k+3 });
+        }
+
+        private void Stem(Vector3 a, Vector3 b, float bottom, float top, int sides, Color color)
+        {
+            int k = vertices.Count;
+            Vector3 axis = (b-a).normalized;
+            Vector3 s = Vector3.Cross(axis, Mathf.Abs(axis.y) > .85f ? Vector3.forward : Vector3.up).normalized;
+            Vector3 t = Vector3.Cross(axis, s);
+            for (int i=0; i<sides; i++)
+            {
+                float angle = 2f*Mathf.PI*i/sides;
+                Vector3 radial = s*Mathf.Cos(angle) + t*Mathf.Sin(angle);
+                Color bark = color * (.84f + .16f*Mathf.Cos(i*2.4f));
+                Vertex(a+radial*bottom, bark);
+                Vertex(b+radial*top, bark);
+                int j = k+i*2, next = k+((i+1)%sides)*2;
+                indices.AddRange(new[] { j,next,j+1, next,next+1,j+1 });
+            }
+        }
+
+        private static Vector3 Direction(float angle) => new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+
+        internal static void Tree(Transform parent, RaycastHit ground, float size, int variant, bool coastal)
+        {
+            int key = variant + (coastal ? 8 : 0);
+            if (!models.TryGetValue(key, out Mesh mesh))
+            {
+                var g = new VegetationGeometry();
+                Color wood = coastal ? new Color(.36f,.28f,.20f) : new Color(.29f,.21f,.14f);
+                Color green = coastal ? new Color(.41f,.49f,.24f) : new Color(.26f,.43f,.16f);
+                Vector3 lean = Direction(variant) * (coastal ? .30f : .11f);
+                Vector3 crown = Vector3.up*2.45f + lean;
+                Vector3 fork = Vector3.up*1.05f + lean*.16f;
+                g.Stem(Vector3.down*.14f, fork, .19f,.11f,9,wood);
+                g.Stem(fork,crown,.12f,.023f,8,wood);
+                for (int i=0; i<7; i++)
+                {
+                    Vector3 dir = Direction(i*2.39996f + variant*.57f);
+                    Vector3 knee = dir*.23f + Vector3.up*.085f;
+                    g.Stem(Vector3.up*.18f,knee,.12f,.07f,6,wood);
+                    g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,5,wood);
+                    float level = i/7f;
+                    Vector3 basePoint = Vector3.Lerp(fork,crown,level);
+                    Vector3 elbow = basePoint + dir*(.31f-.14f*level) + Vector3.up*.18f;
+                    g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,6,wood);
+                    for (int j=0; j<3; j++)
+                    {
+                        Vector3 side = Quaternion.Euler(0,(j-1)*38f,0)*dir;
+                        Vector3 tip = elbow + side*(.52f-.22f*level) + Vector3.up*(.31f+.08f*j);
+                        g.Stem(elbow,tip,.042f,.013f,5,wood);
+                        for (int n=0; n<4; n++)
+                        {
+                            Vector3 spray = Quaternion.Euler(0,(n%2==0?1:-1)*56f,0)*side;
+                            Vector3 start = Vector3.Lerp(elbow,tip,.27f+n*.21f);
+                            Vector3 end = start + spray*.25f + Vector3.up*.11f;
+                            g.Stem(start,end,.014f,.004f,4,wood);
+                            for(int l=0;l<6;l++)
+                            {
+                                Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
+                                g.Leaf(Vector3.Lerp(start,end,(l+1)/6f),outwards*.19f + Vector3.up*(.06f-.02f*l),
+                                    Vector3.Cross(Vector3.up,outwards)*.052f,green*(.79f+.065f*((l+i)%6)));
+                            }
+                        }
+                    }
+                }
+                models[key] = mesh = g.Finish("Verzweigter Laubbaum");
+            }
+            var tree = Place(parent, mesh, ground.point, size, Quaternion.FromToRotation(Vector3.up,ground.normal));
+            var trunk = tree.AddComponent<CapsuleCollider>();
+            trunk.center = Vector3.up; trunk.height = 2f; trunk.radius = .14f;
+        }
+
+        private static GameObject Place(Transform parent, Mesh mesh, Vector3 position, float scale, Quaternion rotation)
+        {
+            var item = new GameObject(mesh.name);
+            item.transform.SetParent(parent,false);
+            item.transform.SetPositionAndRotation(position,rotation);
+            item.transform.localScale = Vector3.one*scale;
+            item.AddComponent<MeshFilter>().sharedMesh = mesh;
+            item.AddComponent<MeshRenderer>().sharedMaterial = Material;
+            return item;
+        }
+    }
+}
