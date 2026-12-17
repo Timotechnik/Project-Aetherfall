@@ -659,7 +659,7 @@ namespace Aetherfall.Campaign
                 colors[index] = Color.Lerp(soil,stone,exposed*Mathf.SmoothStep(0f,1f,fine)*.55f);
                 colors[index] = Color.Lerp(colors[index],new Color(.30f,.29f,.26f),developed[index]*.55f);
                 colors[index].a = 1f;
-                                float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
+                float contour = height > .5f && height % 4f < .7f ? .82f : 1f;
                 mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
                 mapPixels[index] = Color.Lerp(mapPixels[index],new Color(.42f,.39f,.33f),disturbance*.35f);
                 mapPixels[index].a = 1f;
@@ -704,6 +704,9 @@ namespace Aetherfall.Campaign
             {
                 float shade=Mathf.Lerp(.62f,1.22f,Mathf.Clamp01(Vector3.Dot(normals[i],mapLight)*.5f+.5f));
                 Color baseColor=shore[i]<0f ? Color.Lerp(new Color(.12f,.40f,.43f),new Color(.06f,.23f,.31f),Mathf.Clamp01(-shore[i]/18f)) : mapPixels[i];
+                if(shore[i]<0f) shade=1f;
+                else if(shore[i]<9f)
+                    baseColor=Color.Lerp(new Color(.54f,.48f,.34f),baseColor,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,9f,shore[i])));
                 Color ink=Color.Lerp(baseColor,new Color(.10f,.19f,.22f),.18f);
                 mapPixels[i]=new Color(Mathf.Clamp01(ink.r*shade),Mathf.Clamp01(ink.g*shade),Mathf.Clamp01(ink.b*shade),1f);
             }
