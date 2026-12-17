@@ -22,6 +22,9 @@ namespace Aetherfall.UI
             if(trail.Count>=4096)trail.RemoveRange(0,256);
             trail.Add(position);
         }
+        private Texture2D interiorTexture;
+        private int cachedFloor=int.MinValue;
+        private Vector3 cachedCenter;
         private int floorOffset;
         private bool interiorMode;
         private RenderTexture overhead;
@@ -67,6 +70,8 @@ namespace Aetherfall.UI
         {
             if(overhead){overhead.Release();UnityEngine.Object.Destroy(overhead);}
             overhead=null;capturedScene=-1;
+            if(interiorTexture)UnityEngine.Object.Destroy(interiorTexture);
+            interiorTexture=null;cachedFloor=int.MinValue;
         }
         private Vector2 pan;
         private WorldAtlas.Place selected;
@@ -277,15 +282,23 @@ namespace Aetherfall.UI
             Vector3 center=player.transform.position;
             if(Event.current.type==EventType.Repaint)
             {
-                for(int iz=0;iz<cells;iz++)
-                for(int ix=0;ix<cells;ix++)
+                if(!interiorTexture||cachedFloor!=floorOffset||(cachedCenter-center).sqrMagnitude>1f)
                 {
-                    Vector3 origin=new Vector3(center.x+(ix-cells/2)*spacing,elevation+1.4f,center.z+(iz-cells/2)*spacing);
-                    if(!Physics.Raycast(origin,Vector3.down,out RaycastHit hit,2.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                    if(hit.normal.y<.65f||hit.collider.transform.IsChildOf(player.transform))continue;
-                    bool blocked=Physics.CheckSphere(hit.point+Vector3.up*.85f,.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-                    Fill(new Rect(map.center.x+(ix-cells/2)*cell,map.center.y-(iz-cells/2)*cell,cell,cell),blocked?new Color(.25f,.31f,.34f):new Color(.34f,.57f,.55f));
+                    if(!interiorTexture)interiorTexture=new Texture2D(cells,cells,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+                    var pixels=new Color32[cells*cells];
+                    for(int iz=0;iz<cells;iz++)
+                    for(int ix=0;ix<cells;ix++)
+                    {
+                        Vector3 origin=new Vector3(center.x+(ix-cells/2)*spacing,elevation+1.4f,center.z+(iz-cells/2)*spacing);
+                        if(!Physics.Raycast(origin,Vector3.down,out RaycastHit hit,2.6f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                        if(hit.normal.y<.65f||hit.collider.transform.IsChildOf(player.transform))continue;
+                        bool blocked=Physics.CheckCapsule(hit.point+Vector3.up*.35f,hit.point+Vector3.up*1.55f,.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                        pixels[iz*cells+ix]=blocked?new Color32(64,79,87,255):new Color32(87,145,140,255);
+                    }
+                    interiorTexture.SetPixels32(pixels);interiorTexture.Apply(false,false);
+                    cachedFloor=floorOffset;cachedCenter=center;
                 }
+                GUI.DrawTexture(new Rect(map.center.x-cells*.5f*cell,map.center.y-(cells*.5f-1)*cell,cells*cell,cells*cell),interiorTexture);
                 Vector2 LocalPoint(Vector3 p)=>map.center+new Vector2(p.x-center.x,center.z-p.z)*(cell/spacing);
                 for(int i=1;i<trail.Count;i++)
                 {
