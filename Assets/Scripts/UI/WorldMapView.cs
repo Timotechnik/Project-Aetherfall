@@ -9,6 +9,19 @@ namespace Aetherfall.UI
     internal sealed class WorldMapView
     {
         private int chapter;
+        private readonly System.Collections.Generic.List<Vector3> trail=new System.Collections.Generic.List<Vector3>();
+        private int trailScene=-1;
+        internal void RecordPosition()
+        {
+            var player=PlayerController.Instance;
+            if(!player)return;
+            int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
+            if(scene!=trailScene){trail.Clear();trailScene=scene;}
+            Vector3 position=player.transform.position;
+            if(trail.Count>0&&(trail[trail.Count-1]-position).sqrMagnitude<2.25f)return;
+            if(trail.Count>=4096)trail.RemoveRange(0,256);
+            trail.Add(position);
+        }
         private int floorOffset;
         private bool interiorMode;
         private RenderTexture overhead;
@@ -273,6 +286,14 @@ namespace Aetherfall.UI
                     bool blocked=Physics.CheckSphere(hit.point+Vector3.up*.85f,.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
                     Fill(new Rect(map.center.x+(ix-cells/2)*cell,map.center.y-(iz-cells/2)*cell,cell,cell),blocked?new Color(.25f,.31f,.34f):new Color(.34f,.57f,.55f));
                 }
+                Vector2 LocalPoint(Vector3 p)=>map.center+new Vector2(p.x-center.x,center.z-p.z)*(cell/spacing);
+                for(int i=1;i<trail.Count;i++)
+                {
+                    Vector3 a=trail[i-1],b=trail[i];
+                    if(Mathf.Abs(a.y-elevation)>1.5f||Mathf.Abs(b.y-elevation)>1.5f||(a-b).sqrMagnitude>36f)continue;
+                    Vector2 pa=LocalPoint(a),pb=LocalPoint(b);
+                    if(map.Contains(pa)&&map.Contains(pb))Line(pa,pb,InterfaceSurface.Accent,2f);
+                }
                 if(floorOffset==0)Fill(new Rect(map.center.x-3,map.center.y-3,6,6),Color.white);
             }
             InterfaceSurface.Panel(new Rect(x+452,y,215,230),"EBENEN");
@@ -280,7 +301,7 @@ namespace Aetherfall.UI
             if(GUI.Button(new Rect(x+464,y+78,190,32),"Ebene höher"))floorOffset=Mathf.Min(3,floorOffset+1);
             if(GUI.Button(new Rect(x+464,y+118,190,32),"Ebene tiefer"))floorOffset=Mathf.Max(-3,floorOffset-1);
             if(GUI.Button(new Rect(x+464,y+158,190,32),"Aktuelle Ebene"))floorOffset=0;
-            GUI.Label(new Rect(x,y+233,440,30),"Lokaler Kollisionsscan · Dreieck: Ebene wechseln",InterfaceSurface.Text(13));
+            GUI.Label(new Rect(x,y+233,440,30),"Cyan: zurückgelegter Weg · Dreieck: Ebene wechseln",InterfaceSurface.Text(13));
         }
 
         private static void Fill(Rect r,Color color)
