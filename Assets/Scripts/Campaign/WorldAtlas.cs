@@ -618,11 +618,16 @@ namespace Aetherfall.Campaign
                 var groundPoint=new Vector2(wx,wz);
                 foreach(var town in Settlements)
                 {
-                    float distance=Vector2.Distance(groundPoint,new Vector2(town.Center.x,town.Center.z));
+                    if(disturbance>=1f)break;
+                    float dx=wx-town.Center.x,dz=wz-town.Center.z;
+                    float squared=dx*dx+dz*dz;
+                    if(squared>=44f*44f)continue;
+                    float distance=Mathf.Sqrt(squared);
                     disturbance=Mathf.Max(disturbance,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(24f,44f,distance)));
                 }
                 foreach(var route in Routes)
                 {
+                    if(disturbance>=1f)break;
                     if(wx<route.Minimum.x-18f||wx>route.Maximum.x+18f||
                        wz<route.Minimum.y-18f||wz>route.Maximum.y+18f)continue;
                     float distance=DistanceToRoute(groundPoint,route);
