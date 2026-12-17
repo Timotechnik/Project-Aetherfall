@@ -74,6 +74,7 @@ namespace Aetherfall.UI
             if (!IsMenuOpen) return;
 
             var game = GameManager.Instance;
+            if(!game)return;
             controlIndex=0;
             var pad=Gamepad.current;
             if(pad!=null&&handledFrame!=Time.frameCount&&Event.current.type==EventType.Repaint)
@@ -90,6 +91,7 @@ namespace Aetherfall.UI
 
             if (confirmNew)
             {
+                InterfaceSurface.Fill(new Rect(x+25,y+42,440,3),new Color(1f,.55f,.3f));
                 GUI.Label(new Rect(x + 45, y + 68, 400, 50), "Den vorhandenen Spielstand durch eine neue Kampagne ersetzen?", InterfaceSurface.Text(18));
                 if (MenuButton(new Rect(x + 45, y + 126, 180, 38), "Neue Kampagne beginnen")) game.NewCampaign();
                 if (MenuButton(new Rect(x + 240, y + 126, 180, 38), "Abbrechen")) {confirmNew = false;selected=0;}
@@ -120,6 +122,7 @@ namespace Aetherfall.UI
                 OpenMenu(false);
             }
 
+            InterfaceSurface.Fill(new Rect(left,y+166,inner,1),InterfaceSurface.Accent);
             GUI.Label(new Rect(left, y + 173, inner, 21), $"Blickempfindlichkeit {sensitivity:F1}");
             float newSensitivity = MenuSlider(new Rect(left, y + 196, inner, 20), sensitivity, 0.5f, 6f);
             GUI.Label(new Rect(left, y + 228, inner, 21), $"Lautstärke {Mathf.RoundToInt(volume * 100f)} %");
@@ -147,8 +150,11 @@ namespace Aetherfall.UI
             DrawPreference(new Rect(left + 170f, y + 384, 178, 30), InterfaceSurface.LargeSubtitlesKey, "Große Untertitel");
             string controls = Gamepad.current!=null ? "Steuerkreuz · X Bestätigen · Options Pause" : Application.isMobilePlatform ? "Touch: Aktion · Datapad · Pause" : "E  Aktion      Tab  Datapad      Esc  Pause";
             GUI.Label(new Rect(left, y + 421, inner, 24), controls, InterfaceSurface.Text());
-            if (game.HasStarted)
-                GUI.Label(new Rect(left, y + 446, inner, 22), $"Tode · {game.CurrentSave.deathsCount}", InterfaceSurface.Text());
+            if(game.HasStarted||SaveSystem.HasSave)
+            {
+                float minutes=Mathf.Max(0f,(float)game.CurrentSave.playTimeSeconds/60f);
+                GUI.Label(new Rect(left,y+446,inner,22),$"Spielzeit {Mathf.FloorToInt(minutes/60f):00}:{Mathf.FloorToInt(minutes%60f):00} h · Tode {game.CurrentSave.deathsCount}",InterfaceSurface.Text());
+            }
             if (MenuButton(new Rect(left, y + 470, inner, 34), "Beenden"))
             {
                 PlayerPrefs.Save();
@@ -174,7 +180,11 @@ namespace Aetherfall.UI
         private bool MenuButton(Rect area,string label)
         {
             bool focused=Focus(area);
-            return GUI.Button(area,label)||Confirm(focused);
+            var style=new GUIStyle(GUI.skin.button){fontSize=16,fontStyle=focused?FontStyle.Bold:FontStyle.Normal,wordWrap=true};
+            style.normal.textColor=focused?InterfaceSurface.Accent:InterfaceSurface.Readable;
+            style.hover.textColor=InterfaceSurface.Accent;
+            if(focused)InterfaceSurface.Fill(new Rect(area.x-2,area.y-2,area.width+4,area.height+4),InterfaceSurface.Accent);
+            return GUI.Button(area,label,style)||Confirm(focused);
         }
 
         private bool MenuToggle(Rect area,bool value,string label)
