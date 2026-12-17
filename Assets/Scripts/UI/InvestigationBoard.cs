@@ -16,6 +16,7 @@ namespace Aetherfall.UI
         private Vector2 notesScroll;
         private int openedFrame;
         private int choice;
+        private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
 
         internal void Open(InvestigationCase investigation, Action completed)
         {
@@ -28,6 +29,7 @@ namespace Aetherfall.UI
             openedFrame = Time.frameCount;
             choice=0;
             MainMenuAndPauseUI.SetOverlayState(true);
+            menuNavigation.Reset(Gamepad.current);
         }
 
         private void Update()
@@ -40,13 +42,14 @@ namespace Aetherfall.UI
                 return;
             }
             var pad=Gamepad.current;
+            var menuInput=menuNavigation.Read(pad);
             if(pad!=null)
             {
                 notesScroll.y=Mathf.Max(0,notesScroll.y-pad.rightStick.ReadValue().y*220f*Time.unscaledDeltaTime);
                 if(selected==null)
                 {
-                    if(pad.dpad.up.wasPressedThisFrame)choice=Mathf.Max(0,choice-1);
-                    if(pad.dpad.down.wasPressedThisFrame)choice=Mathf.Min(file.Conclusions.Count-1,choice+1);
+                    if(menuInput.Up)choice=Mathf.Max(0,choice-1);
+                    if(menuInput.Down)choice=Mathf.Min(file.Conclusions.Count-1,choice+1);
                     if(pad.buttonSouth.wasPressedThisFrame)Select(choice);
                 }
                 else if(pad.buttonSouth.wasPressedThisFrame)Confirm();

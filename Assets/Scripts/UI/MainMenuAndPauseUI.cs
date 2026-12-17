@@ -18,6 +18,8 @@ namespace Aetherfall.UI
         private int handledFrame=-1;
         private int controlIndex;
         private int previousCount=1;
+        private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
+        private GamepadMenuInput menuInput;
 
         private void Start()
         {
@@ -32,6 +34,8 @@ namespace Aetherfall.UI
         private void Update()
         {
             var input = GameInput.Current;
+            var pad = Gamepad.current;
+            menuInput = menuNavigation.Read(pad);
             if(IsMenuOpen&&Gamepad.current!=null&&Gamepad.current.buttonEast.wasPressedThisFrame)
             {
                 if(confirmNew){confirmNew=false;selected=0;}
@@ -48,6 +52,7 @@ namespace Aetherfall.UI
 
         public void OpenMenu(bool open)
         {
+            menuNavigation.Reset(Gamepad.current);
             IsMenuOpen = open;
             confirmNew = false;
             selected=0;
@@ -80,8 +85,8 @@ namespace Aetherfall.UI
             var pad=Gamepad.current;
             if(pad!=null&&handledFrame!=Time.frameCount&&Event.current.type==EventType.Repaint)
             {
-                if(pad.dpad.up.wasPressedThisFrame)selected=(selected+previousCount-1)%previousCount;
-                if(pad.dpad.down.wasPressedThisFrame)selected=(selected+1)%previousCount;
+                if(menuInput.Up)selected=(selected+previousCount-1)%previousCount;
+                if(menuInput.Down)selected=(selected+1)%previousCount;
             }
             InterfaceSurface.ShadeScreen();
             using var surface = new InterfaceSurface(610f, 555f);
@@ -212,8 +217,8 @@ namespace Aetherfall.UI
             {
                 var pad=Gamepad.current;
                 float step=(max-min)/20f;
-                if(pad.dpad.left.wasPressedThisFrame)next-=step;
-                if(pad.dpad.right.wasPressedThisFrame)next+=step;
+                if(menuInput.Left)next-=step;
+                if(menuInput.Right)next+=step;
             }
             return Mathf.Clamp(next,min,max);
         }
