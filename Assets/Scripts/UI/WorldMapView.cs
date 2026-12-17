@@ -53,7 +53,7 @@ namespace Aetherfall.UI
             return true;
         }
         private readonly Collider[] walkHits=new Collider[24];
-        private readonly System.Collections.Generic.List<Vector3> observedExits=new System.Collections.Generic.List<Vector3>();
+        private System.Collections.Generic.List<Vector3> observedExits=new System.Collections.Generic.List<Vector3>();
         private void RememberExit(Vector3 position)
         {
             if(observedExits.Exists(p=>(p-position).sqrMagnitude<9f))return;
@@ -71,10 +71,44 @@ namespace Aetherfall.UI
             }
             return found;
         }
+        private bool TryExploredRoute(Vector3 position)
+        {
+            var player=PlayerController.Instance;
+            if(!player||!TryGround(position+Vector3.up*.3f,4f,player.transform,out var ground))return false;
+            float offset=position.y-ground.point.y;
+            Vector3 start=CellKey(ground.point);
+            var queue=new System.Collections.Generic.Queue<Vector3>();
+            var parent=new System.Collections.Generic.Dictionary<Vector3,Vector3>();
+            queue.Enqueue(start);parent[start]=start;
+            Vector3[] directions={Vector3.right*1.5f,Vector3.left*1.5f,Vector3.forward*1.5f,Vector3.back*1.5f};
+            int budget=512;
+            while(queue.Count>0&&budget-->0)
+            {
+                Vector3 node=queue.Dequeue(),world=node+Vector3.up*offset;
+                foreach(var exit in observedExits)
+                {
+                    if((exit-world).sqrMagnitude>9f||!ClearWalk(world,exit))continue;
+                    var route=new System.Collections.Generic.List<Vector3>{exit};
+                    while(node!=start){route.Add(node+Vector3.up*offset);node=parent[node];}
+                    route.Reverse();exitRoute.AddRange(route);return true;
+                }
+                foreach(var direction in directions)
+                for(int dy=-1;dy<=1;dy++)
+                {
+                    Vector3 next=node+direction+Vector3.up*dy;
+                    if(parent.ContainsKey(next)||!explored.Contains(next))continue;
+                    if(!ClearWalk(world,next+Vector3.up*offset))continue;
+                    parent[next]=node;queue.Enqueue(next);
+                }
+            }
+            return false;
+        }
+
         private bool BuildAlternativeRoute(Vector3 position)
         {
             exitRoute.Clear();exitRouteIndex=0;
             if(TryNearbyExit(position,out var nearby)){exitRoute.Add(nearby);return true;}
+            if(TryExploredRoute(position))return true;
             if(entranceIndex<0)return false;
             // Only shortcut along previously traversed waypoints, never through unknown geometry.
             int cursor=trail.Count-1;
@@ -127,9 +161,9 @@ namespace Aetherfall.UI
                 entranceIndex=state.mapEntrance>=0&&state.mapEntrance<trail.Count?state.mapEntrance:-1;
                 state.exploredMapCells ??= new System.Collections.Generic.List<Vector3>();
                 explored.Clear();foreach(var cell in state.exploredMapCells)explored.Add(cell);
-                exploreRevision++;nextExplore=0f;observedExits.Clear();
+                exploreRevision++;nextExplore=0f;
                 state.mapKnownExits ??= new System.Collections.Generic.List<Vector3>();
-                observedExits.AddRange(state.mapKnownExits);
+                observedExits=new System.Collections.Generic.List<Vector3>(state.mapKnownExits);
                 underCover=entranceIndex>=0;returning=false;alternativeReturn=false;exitRoute.Clear();returnIndex=-1;nextCoverCheck=0f;coverVotes=0;pendingEntrance=-1;
             }
             if(underCover)ExploreNearby(player.transform.position,player.transform);
@@ -139,7 +173,7 @@ namespace Aetherfall.UI
             }
             if(returning&&alternativeReturn)
             {
-                while(exitRouteIndex<exitRoute.Count&&(exitRoute[exitRouteIndex]-player.transform.position).sqrMagnitude<2.25f)exitRouteIndex++;
+                while(exitRouteIndex<exitRoute.Count&&(exitRoute[exitRouteIndex]-player.transform.position).sqrMagnitude<.64f)exitRouteIndex++;
                 if(exitRouteIndex<exitRoute.Count)return;
                 returning=false;alternativeReturn=false;
             }
