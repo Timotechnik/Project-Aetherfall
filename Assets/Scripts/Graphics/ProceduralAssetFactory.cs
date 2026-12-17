@@ -63,6 +63,31 @@ noise, 1f);
                 Part(rifle,PrimitiveType.Cube,"Rail notch",new Vector3(0,.087f,-.11f+i*.045f),new Vector3(.065f,.012f,.018f),steel,Vector3.zero);
             for(int side=-1;side<=1;side+=2)
                 Part(rifle,PrimitiveType.Cube,"Energy strip",new Vector3(side*.048f,.025f,.045f),new Vector3(.009f,.018f,.13f),accent,Vector3.zero);
+            // Distinct visual shells share the existing weapon animation anchors.
+            for(int index=0;index<5;index++)
+            {
+                var shell=new GameObject("WeaponStyle"+index).transform;
+                shell.SetParent(rifle,false);
+                Color finish=Color.Lerp(steel,accent,index*.09f);
+                for(int side=-1;side<=1;side+=2)
+                {
+                    Part(shell,PrimitiveType.Cube,"Receiver panel",new Vector3(side*.049f,.0f,-.08f),new Vector3(.012f,.075f,.15f),finish,Vector3.zero);
+                    for(int slot=0;slot<3;slot++)
+                        Part(shell,PrimitiveType.Cube,"Cooling inset",new Vector3(side*.056f,.025f,.08f+slot*.045f),new Vector3(.009f,.025f,.022f),dark,Vector3.zero);
+                }
+                if(index==0)
+                    Part(shell,PrimitiveType.Cube,"Pulse housing",new Vector3(0,.045f,.17f),new Vector3(.085f,.065f,.16f),finish,Vector3.zero);
+                else if(index==1)
+                    Part(shell,PrimitiveType.Cube,"Rifle optic",new Vector3(0,.115f,-.035f),new Vector3(.052f,.055f,.095f),dark,Vector3.zero);
+                else if(index==2)
+                    Part(shell,PrimitiveType.Cylinder,"Scatter housing",new Vector3(0,-.045f,.19f),new Vector3(.065f,.105f,.065f),finish,new Vector3(90,0,0));
+                else if(index==3)
+                    for(int side=-1;side<=1;side+=2)
+                        Part(shell,PrimitiveType.Cube,"Bolt guide",new Vector3(side*.075f,.02f,.19f),new Vector3(.035f,.055f,.25f),finish,Vector3.zero);
+                else
+                    Part(shell,PrimitiveType.Cylinder,"Launcher shroud",new Vector3(0,.018f,.23f),new Vector3(.14f,.15f,.14f),finish,new Vector3(90,0,0));
+                shell.gameObject.SetActive(index==0);
+            }
             var glove=new GameObject("KineticGloveEmitter").transform;
             glove.SetParent(root.transform,false);
             glove.localPosition=new Vector3(-.34f,-.28f,.48f);
@@ -73,6 +98,11 @@ noise, 1f);
             for(int i=0;i<4;i++)
                 Part(glove,PrimitiveType.Capsule,"Finger armor",new Vector3(-.045f+i*.03f,0,.115f),new Vector3(.025f,.045f,.025f),steel,new Vector3(90,0,0));
 
+            for(int side=-1;side<=1;side+=2)
+            {
+                Part(glove,PrimitiveType.Cube,"Wrist armor",new Vector3(side*.062f,.015f,-.055f),new Vector3(.035f,.075f,.12f),steel,Vector3.zero);
+                Part(glove,PrimitiveType.Cube,"Energy conduit",new Vector3(side*.046f,.075f,-.035f),new Vector3(.018f,.015f,.075f),new Color(.12f,.65f,.85f),Vector3.zero);
+            }
             return root;
         }
     }
