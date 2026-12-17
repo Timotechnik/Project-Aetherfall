@@ -9,6 +9,30 @@ namespace Aetherfall
         private readonly float[] samples = new float[8192];
         private int count;
         private float elapsed;
+        private int slowWindows;
+        private int fastWindows;
+        private float renderScale = 1f;
+        private bool adaptiveSupported;
+        private void Start()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            adaptiveSupported = SystemInfo.supportsDynamicResolution;
+#endif
+        }
+        private void AdjustResolution(float fps, float p95)
+        {
+            if (!adaptiveSupported) return;
+            slowWindows = fps < 28f && p95 > 36f ? slowWindows + 1 : 0;
+            fastWindows = fps >= 29.5f && p95 <= 35f ? fastWindows + 1 : 0;
+            float next = renderScale;
+            if (slowWindows >= 2) next = Mathf.Max(0.85f, renderScale - 0.05f);
+            else if (fastWindows >= 3) next = Mathf.Min(1f, renderScale + 0.05f);
+            if (Mathf.Approximately(next, renderScale)) return;
+            ScalableBufferManager.ResizeBuffers(next, next);
+            renderScale = next;
+            slowWindows = fastWindows = 0;
+            Debug.LogFormat("AETHERFALL_PERF requestedRenderScale={0:F2}", next);
+        }
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
@@ -23,11 +47,13 @@ namespace Aetherfall
                 Profiler.GetTotalAllocatedMemoryLong() / 1048576.0,
                 Profiler.GetTotalReservedMemoryLong() / 1048576.0,
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            AdjustResolution(count / elapsed, p95);
             count = 0;
             elapsed = 0f;
         }
         private void OnApplicationPause(bool paused)
         {
+            slowWindows = fastWindows = 0;
             count = 0;
             elapsed = 0f;
         }
