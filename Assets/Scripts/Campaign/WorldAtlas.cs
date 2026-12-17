@@ -285,7 +285,7 @@ namespace Aetherfall.Campaign
                     float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
                     float slopeSuitability=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,.96f,hit.normal.y));
                     bool tree=(region==0||region==3)&&sampleRandom.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
-                    void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
+                    Transform Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
                     {
                         Vector3 position=hit.point+offset;
                         // Ground-level props follow the mesh at their own footprint, not the cluster centre.
@@ -296,6 +296,8 @@ namespace Aetherfall.Campaign
                                 groundHit.collider.GetComponent<MeshCollider>() &&
                                 groundHit.collider.name.StartsWith("Geländekachel"))
                                 position.y=groundHit.point.y+offset.y;
+                            else return null;
+                            if(WaterLandscape.Shore(position.x,position.z)<10f)return null;
                         }
                         var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
                         var collider=obj.GetComponent<Collider>();
@@ -329,6 +331,7 @@ namespace Aetherfall.Campaign
                             else WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Rock);
                         }
                         else WorldVisuals.ApplySurface(renderer,surface);
+                        return obj.transform;
                     }
                     if(tree)
                     {
@@ -344,8 +347,9 @@ namespace Aetherfall.Campaign
                             float radius=shard==0?0f:size*.38f;
                             Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,size*.65f*factor,Mathf.Sin(angle)*radius);
                             Color mineral=Color.Lerp(Palette[region]*.75f,Palette[region],factor);
-                            Part(PrimitiveType.Cube,"Mineralsplitter",offset,new Vector3(size*.6f,size*1.6f,size*.6f)*factor,mineral,WorldVisuals.Surface.Crystal);
-                            root.GetChild(root.childCount-1).rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*
+                            var crystal=Part(PrimitiveType.Cube,"Mineralsplitter",offset,new Vector3(size*.6f,size*1.6f,size*.6f)*factor,mineral,WorldVisuals.Surface.Crystal);
+                            if(!crystal)continue;
+                            crystal.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*
                                 Quaternion.Euler(shard==0?5f:22f,angle*Mathf.Rad2Deg,shard==0?0f:12f);
                         }
                     }
@@ -358,8 +362,8 @@ namespace Aetherfall.Campaign
                             float factor=rock==0?1f:.28f+(float)sampleRandom.NextDouble()*.35f;
                             Vector3 offset=new Vector3(Mathf.Cos(angle)*size*.55f*rock,size*.23f*factor,Mathf.Sin(angle)*size*.55f*rock);
                             Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)sampleRandom.NextDouble());
-                            Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Rock);
-                            var piece=root.GetChild(root.childCount-1);
+                            var piece=Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Rock);
+                            if(!piece)continue;
                             float yaw=Mathf.Repeat(piece.position.x*17.31f+piece.position.z*9.73f,360f);
                             piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,yaw,rock*13f);
                         }
