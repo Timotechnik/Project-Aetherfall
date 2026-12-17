@@ -15,12 +15,15 @@ namespace Aetherfall.Campaign
         private Transform bootA,bootB;
         private Vector3 bootPositionA,bootPositionB,previousPosition;
         private float gait,walkBlend;
+        private Transform jacket;
+        private Vector3 jacketScale;
         private Transform legA,legB,soleA,soleB;
         private Vector3 legRestA,legRestB,soleRestA,soleRestB;
         internal void Initialize(Transform lip,Transform a,Transform b)
         {
             mouth=lip;left=a;right=b;phase=transform.position.x*.031f+transform.position.z*.017f;
             previousPosition=transform.position;
+            jacket=transform.Find("Jacke");if(jacket)jacketScale=jacket.localScale;
             bootA=transform.Find("Linker Stiefel");bootB=transform.Find("Rechter Stiefel");
             legA=transform.Find("Linkes Hosenbein");legB=transform.Find("Rechtes Hosenbein");
             soleA=transform.Find("Linke Stiefelsohle");soleB=transform.Find("Rechte Stiefelsohle");
@@ -54,6 +57,7 @@ namespace Aetherfall.Campaign
             walkBlend=Mathf.MoveTowards(walkBlend,target,Time.unscaledDeltaTime*5f);
             if(distance<2f&&dt>0f)gait=Mathf.Repeat(gait+distance*7f,Mathf.PI*2f);
             float stride=Mathf.Sin(gait)*walkBlend;
+            if(jacket)jacket.localScale=Vector3.Scale(jacketScale,new Vector3(1f+Mathf.Sin(now*1.8f+phase)*.012f*(1f-walkBlend),1f,1f+Mathf.Sin(now*1.8f+phase)*.018f*(1f-walkBlend)));
             Vector3 stepA=new Vector3(0,Mathf.Max(0,stride)*.09f,stride*.12f);
             Vector3 stepB=new Vector3(0,Mathf.Max(0,-stride)*.09f,-stride*.12f);
             if(bootA)bootA.localPosition=bootPositionA+stepA;
@@ -77,6 +81,9 @@ namespace Aetherfall.Campaign
         internal void ResetPose()
         {
             openness=gesture=walkBlend=0;
+            previousPosition=transform.position;gait=0f;
+            if(jacket)jacket.localScale=jacketScale;
+            if(eyeA)eyeA.localScale=eyeScaleA;if(eyeB)eyeB.localScale=eyeScaleB;
             if(bootA)bootA.localPosition=bootPositionA;if(bootB)bootB.localPosition=bootPositionB;
             if(soleA)soleA.localPosition=soleRestA;if(soleB)soleB.localPosition=soleRestB;
             if(legA){legA.localPosition=legRestA;legA.localRotation=Quaternion.identity;}
