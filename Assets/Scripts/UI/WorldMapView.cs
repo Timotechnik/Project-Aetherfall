@@ -127,9 +127,11 @@ namespace Aetherfall.UI
             overhead=new RenderTexture(1024,768,24,RenderTextureFormat.ARGB32);
             overhead.name="Atlas actual world overhead";overhead.wrapMode=TextureWrapMode.Clamp;
             camera.targetTexture=overhead;
+            camera.aspect=(float)overhead.width/overhead.height;
             try
             {
-                camera.Render();
+                var range=Aetherfall.World.WorldRenderRange.Instance;
+                if(range)range.RenderAtlas(camera);else camera.Render();
                 capturedScene=scene;
             }
             catch(System.Exception ex)
@@ -143,6 +145,7 @@ namespace Aetherfall.UI
                 UnityEngine.Object.Destroy(cameraObject);
             }
         }
+        internal void PrepareOpen(){interiorMode=underCover;floorOffset=0;}
         internal void ReleaseOverhead()
         {
             if(overhead){overhead.Release();UnityEngine.Object.Destroy(overhead);}
