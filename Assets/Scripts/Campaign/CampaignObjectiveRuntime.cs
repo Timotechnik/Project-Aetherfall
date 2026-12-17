@@ -22,7 +22,10 @@ namespace Aetherfall.Campaign
         private string freightKey;
         private KineticGlove glove;
         private Transform escort;
-        private Collider escortCollider;
+        private EnemyCollisionProbe escortProbe;
+        private bool escortWaiting;
+        private float nextAmbushTry;
+        private Vector3 EscortGoal => escortWaypoint < escortWaypoints.Count ? escortWaypoints[escortWaypoint] : destination;
         private bool escortMoving;
         private readonly List<EnemyAI> enemies = new List<EnemyAI>();
         private readonly Vector3[] deployment = new Vector3[3];
@@ -69,7 +72,15 @@ namespace Aetherfall.Campaign
                 if (landmark != null) return landmark.Marker;
                 if (investigation != null && PlayerController.Instance)
                     return investigation.Marker(PlayerController.Instance.transform.position);
-                if(escortMoving) return escortWaypoint<escortWaypoints.Count?escortWaypoints[escortWaypoint]:destination;
+                if (escortMoving)
+                {
+                    if (escortWaiting) return escort.position;
+                    if (enemies.Count > 0 && enemies[0]) return enemies[0].transform.position;
+                    return EscortGoal;
+                }
+                if (objective?.Kind == ObjectiveKind.Defense && enemies.Count == 1 && enemies[0] &&
+                    FlatDistance(enemies[0].transform.position, station) > 12f)
+                    return enemies[0].transform.position;
                 if(cargo&&glove&&glove.HeldBody==cargo)return inspectionRequired&&!inspectionPassed?inspectionPad:destination;
                 if (cargo) return cargo.position;
                 if (objective?.Kind == ObjectiveKind.Repair && mission.IsMain && !powered)
@@ -165,9 +176,16 @@ namespace Aetherfall.Campaign
                     nextWave = wave == 0 ? 0f : Time.time + 4f;
                     break;
                 case ObjectiveKind.Escort:
-                    escort = Person("Begleitperson", station);
-                    escortCollider = escort.GetComponent<Collider>();
-                    destination = station + Vector3.forward * 17f;
+                    escort = new GameObject("Begleitperson").transform;
+                    escort.SetParent(transform, false);
+                    escort.position = station + Vector3.up * .35f;
+                    var actor = StoryActor.Create(escort, "Begleitperson", escort.position - Vector3.up * .32f, false);
+                    actor.localRotation = Quaternion.Euler(0,180,0);
+                    escortProbe = new EnemyCollisionProbe(escort);
+                    Physics.SyncTransforms();
+                    if (!FindAccessiblePoint(station, Vector3.forward * 17f, out destination) &&
+                        !FindAccessiblePoint(station, Vector3.back * 17f, out destination))
+                        destination = station + Vector3.forward * 17f;
                     if(fieldwork!=null&&fieldwork.Mode=="E")
                     {
                         Physics.SyncTransforms();
@@ -175,7 +193,7 @@ namespace Aetherfall.Campaign
                         if(FindAccessiblePoint(station,new Vector3(6,0,6),out var first))escortWaypoints.Add(first);
                         if(FindAccessiblePoint(station,new Vector3(-3,0,12),out var second)&&
                             (escortWaypoints.Count==0||FlatDistance(first,second)>4f))escortWaypoints.Add(second);
-                        if(FindAccessiblePoint(station,new Vector3(0,0,17),out var end))destination=end;
+
                         foreach(var point in escortWaypoints)Pad(point,"Geschützter Zwischenpunkt");
                     }
                     Pad(destination, "Sammelpunkt");
@@ -448,22 +466,27 @@ namespace Aetherfall.Campaign
         {
             if (!escortMoving)
             {
-                if (Vector3.Distance(position, station) > 4f || player.IsInVehicle) return;
+                if (Vector3.Distance(position, escort.position) > 4f || player.IsInVehicle || !player.Controller.isGrounded ||
+                    !escortProbe.ClearSight(escort.position, position, player.transform)) return;
                 Prompt = "Aktion · Begleitung beginnen";
                 if (!input.Interact) return;
                 input.ConsumeInteraction();
                 escortMoving = true;
                 escortTrail.Clear();
                 escortTrail.Add(escort.position);
-                escortCollider.enabled = false;
+                escortWaiting = false;
                 return;
             }
 
             if (mission.IsMain && director.TrackedStep % 2 == 1 && !escortAmbush &&
                 FlatDistance(escort.position, station) > 6f)
             {
+                Prompt = "Begleitung wartet · Zugang zum Sammelpunkt freihalten.";
+                if (Time.time < nextAmbushTry) return;
+                nextAmbushTry = Time.time + 1f;
+                if (!MissionDeployment.Plan(destination, position, spawnAttempt++, 1, deployment)) return;
                 escortAmbush = true;
-                var guard = WorldGenerator.CreateEnemy(destination + Vector3.right * 7f + Vector3.up * 0.3f, false);
+                var guard = WorldGenerator.CreateEnemy(deployment[0], false);
                 guard.transform.SetParent(transform, true);
                 enemies.Add(guard);
                 GameManager.Instance.ShowStoryBanner("Die Begleitperson wartet. Sichern wir den Sammelpunkt.", 6f);
@@ -475,12 +498,28 @@ namespace Aetherfall.Campaign
                 return;
             }
 
-            Vector3 goal=escortWaypoint<escortWaypoints.Count?escortWaypoints[escortWaypoint]:destination;
+            float separation = Vector3.Distance(position, escort.position);
+            if (player.IsInVehicle || separation >= 24f) escortWaiting = true;
+            if (escortWaiting)
+            {
+                Prompt = player.IsInVehicle ? "Begleitung wartet · Aussteigen und zu Fuß zurückkehren." :
+                    separation > 4f ? $"Zur Begleitperson zurückkehren · {separation:0} m" :
+                    "Aktion · Begleitung auf neuem Weg fortsetzen";
+                if (player.IsInVehicle || separation > 4f || !player.Controller.isGrounded || !input.Interact ||
+                    !escortProbe.ClearSight(escort.position, position, player.transform)) return;
+                input.ConsumeInteraction();
+                escortWaiting = false;
+                escortBlockedTime = 0f;
+                escortTrail.Clear();
+                escortTrail.Add(escort.position);
+                return;
+            }
+            Vector3 goal = EscortGoal;
             Prompt=escortWaypoint<escortWaypoints.Count?
                 $"Begleitung · geschützter Zwischenpunkt {escortWaypoint+1}/{escortWaypoints.Count}":
                 "Die Begleitperson folgt zu Fuß. Bleib bis zum Sammelpunkt bei ihr.";
             Vector3 target=new Vector3(position.x,escort.position.y,position.z);
-            if(escortWaypoints.Count>0&&FlatDistance(position,goal)<4f)
+            if(Vector3.Distance(position,goal)<4f)
                 target=new Vector3(goal.x,escort.position.y,goal.z);
             if(!player.IsInVehicle&&player.Controller.isGrounded&&FlatDistance(position,escortTrail[escortTrail.Count-1])>2f&&FlatDistance(position,escort.position)<16f)
             {
@@ -490,7 +529,7 @@ namespace Aetherfall.Campaign
             while(escortTrail.Count>1&&FlatDistance(escort.position,escortTrail[0])<2f)escortTrail.RemoveAt(0);
             if(escortTrail.Count>1)
                 target=new Vector3(escortTrail[0].x,escort.position.y,escortTrail[0].z);
-            float separation=FlatDistance(position,escort.position);
+
             if(!player.IsInVehicle&&separation<24f&&FlatDistance(target,escort.position)>1.75f)
             {
                 Vector3 next=Vector3.MoveTowards(escort.position,target,4.7f*Time.deltaTime);
@@ -513,12 +552,17 @@ namespace Aetherfall.Campaign
                         {
                             escortDetourSide=-escortDetourSide;
                             escortBlockedTime=0;
-                            GameManager.Instance.ShowStoryBanner("Begleitperson blockiert. Führe sie über einen freien Weg.",3f);
+                            escortWaiting = true;
+                            GameManager.Instance.ShowStoryBanner("Begleitperson blockiert. Kehre zurück und führe sie über einen freien Weg.",3f);
+                            return;
                         }
                     }
                 }
             }
-            if(!player.IsInVehicle&&FlatDistance(escort.position,goal)<3.5f&&FlatDistance(position,goal)<4f)
+            if (player.Controller.isGrounded && Vector3.Distance(escort.position,goal)<3.5f &&
+                Vector3.Distance(position,goal)<4f && Mathf.Abs(position.y-goal.y)<1.5f &&
+                escortProbe.ClearSight(escort.position,goal,null) &&
+                escortProbe.ClearSight(position,goal,player.transform))
             {
                 if(escortWaypoint<escortWaypoints.Count)
                 {
@@ -532,12 +576,8 @@ namespace Aetherfall.Campaign
 
         private bool TryEscortMove(Vector3 direction,float distance)
         {
-            if(Physics.SphereCast(escort.position+direction*.4f,.24f,direction,out _,distance+.15f,~(1<<2),QueryTriggerInteraction.Ignore))return false;
-            Vector3 next=escort.position+direction*distance;
-            if(!Physics.Raycast(next+Vector3.up*.5f,Vector3.down,out var ground,2.5f,~(1<<2),QueryTriggerInteraction.Ignore)||ground.normal.y<.8f)return false;
-            float y=ground.point.y+1f;
-            if(Mathf.Abs(y-escort.position.y)>.65f)return false;
-            next.y=y;
+            if (!escortProbe.TryStep(escort.position + direction * distance, .4f, 2.1f, out var next))
+                return false;
             escort.position=next;
             escort.rotation=Quaternion.RotateTowards(escort.rotation,Quaternion.LookRotation(direction),180f*Time.deltaTime);
             return true;
