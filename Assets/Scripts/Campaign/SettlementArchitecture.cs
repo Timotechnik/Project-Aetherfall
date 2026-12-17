@@ -5,6 +5,20 @@ using UnityEngine;
 
 namespace Aetherfall.Campaign
 {
+    internal sealed class SettlementRoomLight : MonoBehaviour
+    {
+        private Light fixture;
+        private float nextCheck;
+        private void Awake(){fixture=GetComponent<Light>();}
+        private void Update()
+        {
+            if(Time.unscaledTime<nextCheck)return;
+            nextCheck=Time.unscaledTime+.3f;
+            var player=Aetherfall.Player.PlayerController.Instance;
+            if(fixture)fixture.enabled=player&&(player.transform.position-transform.position).sqrMagnitude<225f;
+        }
+    }
+
     internal sealed class SettlementArchitecture
     {
         private static readonly Color Steel = new Color(0.35f, 0.39f, 0.41f);
@@ -198,6 +212,15 @@ namespace Aetherfall.Campaign
                 for(int slat=0;slat<4;slat++)
                     Trim("Lüftungslamelle",side*4.57f,2.9f+slat*.1f,2.9f,.06f,.035f,1.35f,roof);
             }
+            // One shadowless interior light per existing room, enabled only nearby.
+            var lamp=new GameObject(name+" Innenbeleuchtung");
+            lamp.transform.SetParent(root,false);
+            lamp.transform.position=center+new Vector3(x,3.55f,z);
+            var light=lamp.AddComponent<Light>();
+            light.type=LightType.Point;light.color=Color.Lerp(Pale,Color.white,.65f);
+            light.range=8f;light.intensity=.85f;light.shadows=LightShadows.None;
+            light.enabled=false;
+            lamp.AddComponent<SettlementRoomLight>();
             // Room identity and low-cost baked-looking fixtures; no new collision.
             var sign=new GameObject(name+" Beschriftung");
             sign.transform.SetParent(root,false);
