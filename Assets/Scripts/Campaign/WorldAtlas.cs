@@ -617,7 +617,21 @@ namespace Aetherfall.Campaign
                     float dx=wx-place.Site.Position.x,dz=wz-place.Site.Position.z;
                     nearestSite=Mathf.Min(nearestSite,dx*dx+dz*dz);
                 }
-                developed[index]=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(30f,62f,Mathf.Sqrt(nearestSite)));
+                float disturbance=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(30f,62f,Mathf.Sqrt(nearestSite)));
+                var groundPoint=new Vector2(wx,wz);
+                foreach(var town in Settlements)
+                {
+                    float distance=Vector2.Distance(groundPoint,new Vector2(town.Center.x,town.Center.z));
+                    disturbance=Mathf.Max(disturbance,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(24f,44f,distance)));
+                }
+                foreach(var route in Routes)
+                {
+                    if(wx<route.Minimum.x-18f||wx>route.Maximum.x+18f||
+                       wz<route.Minimum.y-18f||wz>route.Maximum.y+18f)continue;
+                    float distance=DistanceToRoute(groundPoint,route);
+                    disturbance=Mathf.Max(disturbance,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(5f,18f,distance)));
+                }
+                developed[index]=disturbance;
                 shore[index] = WaterLandscape.Shore(wx,wz);
                 height = WaterLandscape.Bed(height+.5f,WaterLandscape.Level(wx),shore[index])-.5f;
                 vertices[index] = new Vector3(wx, .5f + height, wz);
