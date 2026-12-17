@@ -32,8 +32,16 @@ Shader "Aetherfall/RegionalSky"
  float2 p=d.xz/max(.16,d.y+.2)*3+_CloudOffset.xy;
  float n=noise2(p)*.57+noise2(p*2.03)*.28+noise2(p*4.07)*.15;
  float cloud=smoothstep(.72-_CloudCover*.38,.87-_CloudCover*.38,n)*smoothstep(.02,.23,h);
- float sun=pow(saturate(dot(d,normalize(_SunDirection.xyz))),256);
- sky=lerp(sky,lerp(float3(.3,.34,.4),float3(.88,.9,.94),n),cloud*.85);
+ float3 sunDir=normalize(_SunDirection.xyz);
+ float alignment=saturate(dot(d,sunDir));
+ float daylight=smoothstep(-.12,.12,sunDir.y);
+ float twilight=1-smoothstep(.02,.30,abs(sunDir.y));
+ float sun=pow(alignment,256)*daylight;
+ float halo=pow(alignment,12)*daylight;
+ sky+=float3(.32,.13,.045)*halo*twilight*(1-h);
+ float3 cloudColor=lerp(float3(.055,.065,.09),lerp(float3(.3,.34,.4),float3(.88,.9,.94),n),daylight);
+ cloudColor+=float3(.25,.10,.035)*halo*twilight;
+ sky=lerp(sky,cloudColor,cloud*.85);
  sky+=sun*float3(1,.8,.55)*(1-cloud);
  return float4(sky*_Exposure,1);
  }
