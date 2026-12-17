@@ -14,16 +14,26 @@ namespace Aetherfall
         private float renderScale = 1f;
         private bool adaptiveSupported;
         private Camera activeCamera;
+        private bool previousCameraSetting;
         private void LateUpdate()
         {
             if (!adaptiveSupported) return;
             var camera = Camera.main;
-            if (camera == activeCamera) return;
+            if (camera == activeCamera && camera != null && camera.allowDynamicResolution) return;
+            if (activeCamera != null && activeCamera != camera) activeCamera.allowDynamicResolution = previousCameraSetting;
             activeCamera = camera;
-            if (activeCamera != null) activeCamera.allowDynamicResolution = true;
+            if (activeCamera != null)
+            {
+                previousCameraSetting = activeCamera.allowDynamicResolution;
+                activeCamera.allowDynamicResolution = true;
+            }
+            count = 0;
+            elapsed = 0f;
+            slowWindows = fastWindows = 0;
         }
         private void OnDestroy()
         {
+            if (activeCamera != null) activeCamera.allowDynamicResolution = previousCameraSetting;
             if (adaptiveSupported) ScalableBufferManager.ResizeBuffers(1f, 1f);
         }
         private void Start()
@@ -35,6 +45,7 @@ namespace Aetherfall
         private void AdjustResolution(float fps, float p95)
         {
             if (!adaptiveSupported || activeCamera == null || !activeCamera.allowDynamicResolution) return;
+            if (activeCamera.targetTexture != null && !activeCamera.targetTexture.useDynamicScale) return;
             slowWindows = fps < 28f && p95 > 36f ? slowWindows + 1 : 0;
             fastWindows = fps >= 29.5f && p95 <= 35f ? fastWindows + 1 : 0;
             float next = renderScale;
