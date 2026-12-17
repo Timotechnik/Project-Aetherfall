@@ -38,7 +38,10 @@ Shader "Aetherfall/SurfaceWater"
                 float2 p=i.world.xz;
                 half a=cos(dot(p,float2(.91,.42))+_Time.y*2.7);
                 half b=cos(dot(p,float2(-.52,1.31))-_Time.y*1.9);
-                half3 n=normalize(half3(-.12*a+.055*b,1,-.059*a-.13*b));
+                half ripple=cos(dot(p,float2(2.7,-1.8))+_Time.y*3.1);
+                half ripple2=cos(dot(p,float2(1.9,3.2))-_Time.y*2.4);
+                half shoreFade=smoothstep(.02,.35,i.depth);
+                half3 n=normalize(half3(-.12*a+.055*b+.026*ripple,1,-.059*a-.13*b+.022*ripple2)*half3(shoreFade,1,shoreFade));
                 half3 view=normalize(_WorldSpaceCameraPos-i.world);
                 half3 reflection=reflect(-view,n);
                 half3 sky=DecodeHDR(UNITY_SAMPLE_TEXCUBE(unity_SpecCube0,reflection),unity_SpecCube0_HDR);
@@ -47,7 +50,10 @@ Shader "Aetherfall/SurfaceWater"
                 half3 lighting=max(.12h,ShadeSH9(half4(0,1,0,1))+.4*_LightColor0.rgb);
                 half3 color=lerp(body*lighting,sky,fresnel);
                 color+=_LightColor0.rgb*pow(saturate(dot(reflection,normalize(_WorldSpaceLightPos0.xyz))),72)*.75;
-                half foam=(1-smoothstep(.02,.23,i.depth))*smoothstep(.0,.8,a*b);
+                half edge=1-smoothstep(.025,.25,i.depth);
+                half crest=smoothstep(.42,.88,.5+.28*a+.22*b);
+                half broken=smoothstep(-.35,.65,ripple*ripple2);
+                half foam=edge*crest*lerp(.35,1,broken);
                 fixed4 result=fixed4(lerp(color,lighting*.76,foam*.55),lerp(.48,.90,saturate(i.depth+fresnel)));
                 UNITY_APPLY_FOG(i.fogCoord,result);
                 return result;
