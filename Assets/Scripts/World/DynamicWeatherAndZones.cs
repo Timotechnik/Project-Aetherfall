@@ -18,6 +18,9 @@ namespace Aetherfall.World
         };
 
         private Light sun;
+        private Material regionalSky, previousSky;
+        private float nextReflectionUpdate;
+        private static readonly int SkyTint=Shader.PropertyToID("_SkyTint"), GroundTint=Shader.PropertyToID("_GroundColor"), Exposure=Shader.PropertyToID("_Exposure");
         private ParticleSystem weatherParticles;
         private Material weatherMaterial;
         private int particleZone=-1;
@@ -82,6 +85,13 @@ namespace Aetherfall.World
             if(sun){intensity=sun.intensity;originalShadowStrength=sun.shadowStrength;}
             RenderSettings.fog=true;
             CreateWeatherParticles();
+            previousSky=RenderSettings.skybox;
+            var skyShader=Shader.Find("Skybox/Procedural");
+            if(skyShader)
+            {
+                regionalSky=new Material(skyShader){name="Regional procedural sky"};
+                RenderSettings.skybox=regionalSky;
+            }
         }
 
         private void CreateWeatherParticles()
@@ -158,6 +168,11 @@ namespace Aetherfall.World
         {
             if(weatherParticles)Destroy(weatherParticles.gameObject);
             if(weatherMaterial)Destroy(weatherMaterial);
+            if(regionalSky)
+            {
+                if(RenderSettings.skybox==regionalSky)RenderSettings.skybox=previousSky;
+                Destroy(regionalSky);
+            }
         }
 
         private void Update()
@@ -187,6 +202,17 @@ namespace Aetherfall.World
             RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,fog,speed);
             RenderSettings.fogDensity=Mathf.Lerp(RenderSettings.fogDensity,weather.Density*(1f+storm*.9f+(1-daylight)*.25f),speed);
             RenderSettings.ambientLight=Color.Lerp(RenderSettings.ambientLight,Color.Lerp(new Color(.16f,.19f,.29f),weather.Sun*.57f,daylight),speed);
+            if(regionalSky)
+            {
+                regionalSky.SetColor(SkyTint,Color.Lerp(new Color(.12f,.17f,.29f),Color.Lerp(weather.Sun,new Color(.48f,.51f,.56f),storm*.65f),daylight));
+                regionalSky.SetColor(GroundTint,RenderSettings.fogColor);
+                regionalSky.SetFloat(Exposure,Mathf.Lerp(.25f,1.15f,daylight)*(1f-storm*.25f));
+                if(!WorldRenderRange.LegacyMode&&Time.unscaledTime>=nextReflectionUpdate)
+                {
+                    nextReflectionUpdate=Time.unscaledTime+30f;
+                    DynamicGI.UpdateEnvironment();
+                }
+            }
             if(sun)
             {
                 Color sunlight=Color.Lerp(new Color(.42f,.53f,.78f),weather.Sun,daylight);
