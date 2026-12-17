@@ -38,6 +38,17 @@ namespace Aetherfall.Vehicles
         private int displayedSpeed=-1;
         private Vector3 seatOffset = new Vector3(0f, 0.75f, 0.25f);
 
+        internal bool HasDriver(PlayerController player) => driver==player;
+        internal void ReturnToWorld(Vector3 position)
+        {
+            body.velocity=Vector3.zero;
+            body.angularVelocity=Vector3.zero;
+            body.position=position;
+            transform.position=position;
+            if(driver)driver.ReturnToWorld(transform.TransformPoint(seatOffset));
+            Physics.SyncTransforms();
+        }
+
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
