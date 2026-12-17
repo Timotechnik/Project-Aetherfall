@@ -184,22 +184,9 @@ namespace Aetherfall.Campaign
         }
         private static void BuildWorldBoundary(Transform parent)
         {
-            var root=new GameObject("Physische Weltgrenze").transform;
-            root.SetParent(parent,false);
-            const float thickness=2f, height=240f;
-            float midX=(MinX+MaxX)*.5f,midZ=(MinZ+MaxZ)*.5f;
-            void Wall(string name,Vector3 center,Vector3 size)
-            {
-                var wall=new GameObject(name);
-                wall.transform.SetParent(root,false);
-                wall.transform.position=center;
-                wall.AddComponent<BoxCollider>().size=size;
-            }
-            Wall("West",new Vector3(MinX-thickness*.5f,0,midZ),new Vector3(thickness,height,MaxZ-MinZ+2*thickness));
-            Wall("Ost",new Vector3(MaxX+thickness*.5f,0,midZ),new Vector3(thickness,height,MaxZ-MinZ+2*thickness));
-            Wall("Süd",new Vector3(midX,0,MinZ-thickness*.5f),new Vector3(MaxX-MinX,height,thickness));
-            Wall("Nord",new Vector3(midX,0,MaxZ+thickness*.5f),new Vector3(MaxX-MinX,height,thickness));
+            parent.gameObject.AddComponent<WorldBoundaryReturn>();
         }
+
         private static Material rockMaterial;
         private static Mesh landscapeRock;
         private static Mesh LandscapeRock()
@@ -843,4 +830,46 @@ namespace Aetherfall.Campaign
             WorldRenderRange.Instance?.Register(root);
         }
     }
+    internal sealed class WorldBoundaryReturn : MonoBehaviour
+    {
+        private bool warned;
+        private void LateUpdate()
+        {
+            var player=Aetherfall.Player.PlayerController.Instance;
+            var game=Aetherfall.Core.GameManager.Instance;
+            if(!player || !game || !game.HasStarted || Time.timeScale==0f || player.currentHealth<=0f) return;
+            Vector3 p=player.transform.position;
+            float edge=Mathf.Min(Mathf.Min(p.x-WorldAtlas.MinX,WorldAtlas.MaxX-p.x),
+                Mathf.Min(p.z-WorldAtlas.MinZ,WorldAtlas.MaxZ-p.z));
+            if(edge>55f){warned=false;return;}
+            if(!warned){game.ShowStoryBanner("Du verlässt das Spielgebiet. Kehre um oder du wirst zur nächsten Siedlung zurückgebracht.",6f);warned=true;}
+            if(edge>3f)return;
+            var atlas=WorldAtlas.Current;
+            if(atlas==null)return;
+            var town=atlas.Settlements.OrderBy(t=>(t.Center-p).sqrMagnitude).FirstOrDefault();
+            if(town==null)return;
+            // Search the outskirts for a clear, level landing footprint.
+            for(int ring=0;ring<3;ring++)
+            for(int i=0;i<24;i++)
+            {
+                float angle=i*Mathf.PI/12f;
+                Vector3 q=town.Center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(46f+ring*8f);
+                if(WaterLandscape.Shore(q.x,q.z)<5f)continue;
+                if(!Physics.Raycast(q+Vector3.up*100f,Vector3.down,out var hit,150f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(!hit.collider.name.StartsWith("Geländekachel") || hit.normal.y<.92f)continue;
+                if(Physics.CheckBox(hit.point+Vector3.up*2.1f,new Vector3(2f,1.9f,3f),Quaternion.identity,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(player.IsInVehicle)
+                {
+                    var buggy=FindObjectsOfType<Aetherfall.Vehicles.BuggyController>().FirstOrDefault(v=>v.HasDriver(player));
+                    if(!buggy)return;
+                    buggy.ReturnToWorld(hit.point+Vector3.up*1.2f);
+                }
+                else player.ReturnToWorld(hit.point+Vector3.up*(player.Controller.height*.5f-player.Controller.center.y+.1f));
+                warned=false;
+                game.ShowStoryBanner("Zurück bei "+town.Name,4f);
+                return;
+            }
+        }
+    }
+
 }
