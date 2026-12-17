@@ -34,7 +34,9 @@ namespace Aetherfall.World
 
         internal void Register(Transform root, float radius = 0f)
         {
-            MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>();
+            if(!root)return;
+            foreach(var group in groups)if(group.Root==root)return;
+            MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>(true);
             if (renderers.Length == 0) return;
             Bounds bounds = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
@@ -45,6 +47,7 @@ namespace Aetherfall.World
 
         internal void RenderAtlas(Camera camera)
         {
+            if(!camera)return;
             var changed=new List<MeshRenderer>();
             try
             {
@@ -78,7 +81,8 @@ namespace Aetherfall.World
                 if (!group.Root) { groups.RemoveAt(index); continue; }
                 float groupRadius=group.Radius>0f?Mathf.Min(radius,group.Radius):radius;
                 float limit = group.Visible ? groupRadius + 65f : groupRadius;
-                bool visible = group.Bounds.SqrDistance(eye) <= limit * limit;
+                float distanceSquared=group.Bounds.SqrDistance(eye);
+                bool visible = distanceSquared <= limit * limit;
                 if (visible != group.Visible)
                 {
                     group.Visible = visible;
@@ -87,7 +91,7 @@ namespace Aetherfall.World
                 }
                 float shadowRadius=LegacyMode?75f:160f;
                 if(group.ShadowsVisible)shadowRadius+=20f;
-                bool shadows=visible && group.Bounds.SqrDistance(eye)<=shadowRadius*shadowRadius;
+                bool shadows=visible && distanceSquared<=shadowRadius*shadowRadius;
                 if(shadows!=group.ShadowsVisible)
                 {
                     group.ShadowsVisible=shadows;
