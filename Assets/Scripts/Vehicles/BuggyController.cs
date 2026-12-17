@@ -32,6 +32,7 @@ namespace Aetherfall.Vehicles
         private readonly System.Collections.Generic.List<Renderer> brakeLamps=new System.Collections.Generic.List<Renderer>();
         private MaterialPropertyBlock lampProperties;
         private float dustBudget;
+        private int dustSide;
         private TextMesh speedDisplay;
         private Light boostGlow;
         private int displayedSpeed=-1;
@@ -174,8 +175,16 @@ namespace Aetherfall.Vehicles
                     int count=Mathf.Min(4,Mathf.FloorToInt(dustBudget));dustBudget-=count;
                     for(int i=0;i<count;i++)
                     {
-                        Vector3 origin=transform.TransformPoint(new Vector3(i%2==0?-1.2f:1.2f,.1f,-1.4f));
-                        if(!Physics.Raycast(origin,Vector3.down,out var ground,1.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||ground.rigidbody==body)continue;
+                        Vector3 origin=transform.TransformPoint(new Vector3((dustSide++&1)==0?-1.2f:1.2f,.1f,-1.4f));
+                        int hits=Physics.RaycastNonAlloc(origin,Vector3.down,suspensionHits,1.3f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                        RaycastHit ground=default;float nearest=float.PositiveInfinity;
+                        for(int h=0;h<hits;h++)
+                        {
+                            var hit=suspensionHits[h];
+                            if(!hit.collider||hit.rigidbody==body||hit.collider.transform.IsChildOf(transform)||hit.distance>=nearest)continue;
+                            nearest=hit.distance;ground=hit;
+                        }
+                        if(!ground.collider)continue;
                         var p=new ParticleSystem.EmitParams();p.position=ground.point+Vector3.up*.08f;
                         p.velocity=-transform.forward*Mathf.Sign(speed)*1.2f+Vector3.up*.7f;dust.Emit(p,1);
                     }
