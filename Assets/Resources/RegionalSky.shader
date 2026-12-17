@@ -43,6 +43,13 @@ Shader "Aetherfall/RegionalSky"
  cloudColor+=float3(.25,.10,.035)*halo*twilight;
  sky=lerp(sky,cloudColor,cloud*.85);
  sky+=sun*float3(1,.8,.55)*(1-cloud);
+ // Stable sparse stars, faded by daylight, horizon haze and clouds.
+ float2 starUV=float2(atan2(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1,1))*.31830989+.5)*float2(512,256);
+ float2 cell=floor(starUV);
+ float seed=hash(cell);
+ float2 center=float2(hash(cell+17),hash(cell+39))*.6+.2;
+ float star=(1-smoothstep(.025,.12,length(frac(starUV)-center)))*step(.985,seed);
+ sky+=star*(1-daylight)*(1-cloud)*smoothstep(.05,.35,h)*float3(.65,.75,.9);
  return float4(sky*_Exposure,1);
  }
  ENDCG
