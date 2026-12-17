@@ -380,7 +380,9 @@ namespace Aetherfall.Campaign
         private static readonly float[] ReliefHeights = { 7f,25f,11f,17f,15f };
         private float Relief(float x,float z,out Color color,out int c) => Relief(x,z,out color,out c,out _);
 
-        private float Relief(float x,float z,out Color color,out int c,out float coastal)
+        private float Relief(float x,float z,out Color color,out int c,out float coastal) => Relief(x,z,out color,out c,out coastal,out _);
+
+        private float Relief(float x,float z,out Color color,out int c,out float coastal,out float nearestSite)
         {
             Vector2 p = new Vector2(x,z);
             var nearest = Places[0];
@@ -393,6 +395,7 @@ namespace Aetherfall.Campaign
                 if (squared < closestSquared) { closestSquared = squared; nearest = place; }
             }
             float distance = Mathf.Sqrt(closestSquared);
+            nearestSite = distance;
             c = nearest.Site.Chapter-1;
             color = Color.Lerp(new Color(.22f,.25f,.26f),Palette[c],.36f);
             // Blend elevation amplitudes across regional boundaries without moving mission sites.
@@ -609,15 +612,9 @@ namespace Aetherfall.Campaign
                 int index = z * width + x;
                 float wx = MinX + x * grid;
                 float wz = MinZ + z * grid;
-                float height = Relief(wx, wz, out Color color, out _, out coastal[index]);
+                float height = Relief(wx, wz, out Color color, out _, out coastal[index], out float nearestSite);
                 // Fade meadow growth and tint around developed sites without changing relief.
-                float nearestSite=float.PositiveInfinity;
-                foreach(var place in Places)
-                {
-                    float dx=wx-place.Site.Position.x,dz=wz-place.Site.Position.z;
-                    nearestSite=Mathf.Min(nearestSite,dx*dx+dz*dz);
-                }
-                float disturbance=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(30f,62f,Mathf.Sqrt(nearestSite)));
+                float disturbance=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(30f,62f,nearestSite));
                 var groundPoint=new Vector2(wx,wz);
                 foreach(var town in Settlements)
                 {
