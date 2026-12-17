@@ -25,7 +25,27 @@ namespace Aetherfall.UI
         private Texture2D interiorTexture;
         private int cachedFloor=int.MinValue;
         private Vector3 cachedCenter;
+        private readonly System.Collections.Generic.List<float> detectedFloors=new System.Collections.Generic.List<float>();
+        private Vector3 floorScanCenter;
+        private bool floorScanValid;
         private int floorOffset;
+        private void DetectFloors(Vector3 center)
+        {
+            if(floorScanValid&&(floorScanCenter-center).sqrMagnitude<1f)return;
+            floorScanValid=true;floorScanCenter=center;detectedFloors.Clear();
+            for(int z=-2;z<=2;z++)
+            for(int x=-2;x<=2;x++)
+            {
+                var origin=center+new Vector3(x*4f,15f,z*4f);
+                foreach(var hit in Physics.RaycastAll(origin,Vector3.down,30f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                {
+                    if(hit.normal.y<.8f||hit.collider.transform.IsChildOf(PlayerController.Instance.transform))continue;
+                    float h=hit.point.y;
+                    if(!detectedFloors.Exists(v=>Mathf.Abs(v-h)<1.4f))detectedFloors.Add(h);
+                }
+            }
+            detectedFloors.Sort();
+        }
         private bool interiorMode;
         private RenderTexture overhead;
         private int capturedScene=-1;
@@ -71,7 +91,7 @@ namespace Aetherfall.UI
             if(overhead){overhead.Release();UnityEngine.Object.Destroy(overhead);}
             overhead=null;capturedScene=-1;
             if(interiorTexture)UnityEngine.Object.Destroy(interiorTexture);
-            interiorTexture=null;cachedFloor=int.MinValue;
+            interiorTexture=null;cachedFloor=int.MinValue;floorScanValid=false;
         }
         private Vector2 pan;
         private WorldAtlas.Place selected;
@@ -275,7 +295,16 @@ namespace Aetherfall.UI
             Rect map=new Rect(x,y,440,230);
             InterfaceSurface.Panel(map,"LOKALE EBENE");
             float baseY=player.transform.position.y;
-            float elevation=baseY+floorOffset*3f;
+            DetectFloors(player.transform.position);
+            int current=0;
+            float best=float.PositiveInfinity;
+            for(int i=0;i<detectedFloors.Count;i++)
+            {
+                float distance=Mathf.Abs(detectedFloors[i]-baseY);
+                if(distance<best){best=distance;current=i;}
+            }
+            int chosen=Mathf.Clamp(current+floorOffset,0,Mathf.Max(0,detectedFloors.Count-1));
+            float elevation=detectedFloors.Count>0?detectedFloors[chosen]:baseY+floorOffset*3f;
             const int cells=40;
             const float spacing=1.5f;
             float cell=4.8f;
@@ -303,14 +332,14 @@ namespace Aetherfall.UI
                 for(int i=1;i<trail.Count;i++)
                 {
                     Vector3 a=trail[i-1],b=trail[i];
-                    if(Mathf.Abs(a.y-elevation)>1.5f||Mathf.Abs(b.y-elevation)>1.5f||(a-b).sqrMagnitude>36f)continue;
+                    if(Mathf.Abs(a.y-baseY+detectedFloors.ElementAtOrDefault(current)-elevation)>1.5f||Mathf.Abs(b.y-baseY+detectedFloors.ElementAtOrDefault(current)-elevation)>1.5f||(a-b).sqrMagnitude>36f)continue;
                     Vector2 pa=LocalPoint(a),pb=LocalPoint(b);
                     if(map.Contains(pa)&&map.Contains(pb))Line(pa,pb,InterfaceSurface.Accent,2f);
                 }
                 if(floorOffset==0)Fill(new Rect(map.center.x-3,map.center.y-3,6,6),Color.white);
             }
             InterfaceSurface.Panel(new Rect(x+452,y,215,230),"EBENEN");
-            GUI.Label(new Rect(x+464,y+30,190,40),$"Relativ zur Position: {floorOffset:+0;-0;0} · {elevation:F1} m",InterfaceSurface.Text());
+            GUI.Label(new Rect(x+464,y+30,190,40),$"Erkannte Höhen: {detectedFloors.Count} · {elevation:F1} m",InterfaceSurface.Text());
             if(GUI.Button(new Rect(x+464,y+78,190,32),"Ebene höher"))floorOffset=Mathf.Min(3,floorOffset+1);
             if(GUI.Button(new Rect(x+464,y+118,190,32),"Ebene tiefer"))floorOffset=Mathf.Max(-3,floorOffset-1);
             if(GUI.Button(new Rect(x+464,y+158,190,32),"Aktuelle Ebene"))floorOffset=0;
