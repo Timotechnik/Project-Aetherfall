@@ -46,6 +46,9 @@ namespace Aetherfall.Campaign
         private bool passedGate;
         private bool transporting;
         private bool recalling;
+        private bool deckBlocked;
+        private Collider[] deckParts;
+        private readonly RaycastHit[] riderHits = new RaycastHit[16];
         private bool hazard;
         private float hazardStart;
         private float lastDamage;
@@ -61,7 +64,15 @@ namespace Aetherfall.Campaign
             {
                 if (complete) return center;
                 LandmarkStep step = route[index];
-                if (step.Kind == ActionKind.Board || step.Kind == ActionKind.Arrive) return deck.transform.position + Vector3.up;
+                if (step.Kind == ActionKind.Board) return deckStart + Vector3.up;
+                if (step.Kind == ActionKind.Arrive)
+                {
+                    if (recalling) return deckStart + Vector3.up;
+                    var rider = PlayerController.Instance;
+                    if (!transporting && rider && Vector3.Distance(rider.transform.position,deckStart) <
+                        Vector3.Distance(rider.transform.position,deckEnd)) return deckStart + Vector3.up;
+                    return deckEnd + Vector3.up;
+                }
                 if (step.Kind == ActionKind.Cross && !passedGate) return new Vector3(gateClosed.x, 1.4f, gateClosed.z);
                 if (step.Kind == ActionKind.Carry && payload)
                 {
@@ -103,7 +114,7 @@ namespace Aetherfall.Campaign
             wantsWaterLow = finished;
             passedGate = finished;
             transporting = false;
-            recalling = false;
+            recalling = deckBlocked = false;
             hazard = false;
             lastDamage = float.NegativeInfinity;
             if (gate) gate.transform.position = gateClosed + Vector3.up * (finished ? 7f : 0f);
@@ -154,23 +165,27 @@ namespace Aetherfall.Campaign
                     done = CheckPayload(step.Position);
                     break;
                 case ActionKind.Board:
-                    done = !player.IsInVehicle && input.Interact && OnDeck(position);
-                    if (done) transporting = true;
+                    done = !player.IsInVehicle && player.Controller.isGrounded && input.Interact && OnDeck(position);
+                    if (done) { input.ConsumeInteraction(); transporting = true; }
                     break;
                 case ActionKind.Arrive:
                     // Arrival requires the player to reach the destination, not just
                     // the unattended platform. The maintenance route remains valid.
-                    done = !transporting && !player.IsInVehicle &&
+                    done = !transporting && !player.IsInVehicle && player.Controller.isGrounded &&
+                        Mathf.Abs(position.y - deckEnd.y - 1f) < 1.25f &&
                         Vector3.Distance(position, deckEnd + Vector3.up) < 6f;
+                    if (deckBlocked) Prompt = "Fahrweg blockiert · Plattform und Schacht freihalten.";
+                    else if (recalling) Prompt = "Plattform kehrt zurück · Neben der Abfahrt warten.";
                     if (!transporting && !done)
                     {
                         bool atDeparture = !player.IsInVehicle &&
-                            Vector3.Distance(position, deckStart + Vector3.up) < 4f;
+                            Vector3.Distance(position, deckStart + Vector3.up) < 6f;
                         Prompt = atDeparture
                             ? $"{index + 1}/{route.Count} · Aktion: Plattform zurückrufen."
                             : $"{index + 1}/{route.Count} · Ziel erreichen oder zur Abfahrt zurückkehren.";
                         if (atDeparture && input.Interact)
                         {
+                            input.ConsumeInteraction();
                             recalling = true;
                             transporting = true;
                         }
@@ -181,6 +196,7 @@ namespace Aetherfall.Campaign
             }
             if (!done) return;
 
+            if (step.Kind == ActionKind.Use) input.ConsumeInteraction();
             step.Effect?.Invoke();
             index++;
             if (index >= route.Count) Restore(true);
@@ -197,8 +213,13 @@ namespace Aetherfall.Campaign
             Vector3 previous = deck.transform.position;
             bool rider = !player.IsInVehicle && OnDeck(player.transform.position);
             Vector3 destination = recalling ? deckStart : deckEnd;
-            deck.transform.position = Vector3.MoveTowards(previous, destination, Time.deltaTime * (deckEnd.y > deckStart.y ? 1.65f : 7f));
-            if (rider) player.transform.position += deck.transform.position - previous;
+            Vector3 next = Vector3.MoveTowards(previous, destination,
+                Time.deltaTime * (deckEnd.y > deckStart.y ? 1.65f : 7f));
+            Vector3 movement = next - previous;
+            deckBlocked = !player.IsInVehicle && !CanMoveDeck(player, rider, movement);
+            if (deckBlocked) return;
+            deck.transform.position = next;
+            if (rider) player.transform.position += movement;
             transporting = deck.transform.position != destination;
             if (recalling && !transporting)
             {
@@ -207,11 +228,45 @@ namespace Aetherfall.Campaign
             }
         }
 
+        private bool CanMoveDeck(PlayerController player, bool rider, Vector3 movement)
+        {
+            if (movement.sqrMagnitude < 1e-10f) return true;
+            var controller = player.Controller;
+            if (!rider)
+            {
+                // Check the whole swept deck and cab against a bystander, including
+                // someone standing in the shaft when the lift is called back.
+                deckParts ??= deck.GetComponentsInChildren<Collider>();
+                foreach (var part in deckParts)
+                {
+                    if (!part || !part.enabled) continue;
+                    Bounds swept = part.bounds;
+                    swept.Encapsulate(new Bounds(swept.center + movement, swept.size));
+                    if (swept.Intersects(controller.bounds)) return false;
+                }
+                return true;
+            }
+            Vector3 centerPoint = player.transform.TransformPoint(controller.center);
+            Vector3 axis = Vector3.up * Mathf.Max(0f, controller.height * .5f - controller.radius);
+            int count = Physics.CapsuleCastNonAlloc(centerPoint - axis, centerPoint + axis,
+                controller.radius - .025f, movement.normalized, riderHits, movement.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == riderHits.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                Transform part = riderHits[i].collider.transform;
+                if (part != deck.transform && !part.IsChildOf(deck.transform)) return false;
+            }
+            return true;
+        }
+
         private bool OnDeck(Vector3 position)
         {
             Vector3 offset = position - deck.transform.position;
-            return Mathf.Abs(offset.x) < deck.transform.localScale.x * 0.48f &&
-                Mathf.Abs(offset.z) < deck.transform.localScale.z * 0.48f && offset.y > 0.65f && offset.y < 1.75f;
+            float foot = offset.y - CheckpointPlacement.StandingHeight * .5f;
+            return Mathf.Abs(offset.x) <= deck.transform.localScale.x * .5f + .1f &&
+                Mathf.Abs(offset.z) <= deck.transform.localScale.z * .5f + .1f &&
+                Mathf.Abs(foot - deck.transform.localScale.y * .5f) < .22f;
         }
 
         private bool CheckPayload(Vector3 target)
@@ -270,9 +325,9 @@ namespace Aetherfall.Campaign
 
         private void ConfigureLift()
         {
-            Box("Linkes Führungsgestell", -4.7f, 4.7f, -4, 0.85f, 8.4f, 0.85f, Steel);
-            Box("Rechtes Führungsgestell", 4.7f, 4.7f, -4, 0.85f, 8.4f, 0.85f, Steel);
-            Box("Kopfträger", 0, 9.15f, -4, 11, 0.9f, 2, Dark);
+            Box("Linkes Führungsgestell", -4.7f, 5.5f, -4, 0.85f, 10f, 0.85f, Steel);
+            Box("Rechtes Führungsgestell", 4.7f, 5.5f, -4, 0.85f, 10f, 0.85f, Steel);
+            Box("Kopfträger", 0, 10.95f, -4, 11, 0.9f, 2, Dark);
             Box("Oberes Lastlager", 0, 7.45f, 9, 15, 0.7f, 19, Steel);
             CreateDeck(At(0, 0.72f, -4), At(0, 7.58f, -4), new Vector3(7, 0.45f, 7));
             var ramp = Box("Wartungsrampe zum Lastlager", 12, 4.12f, 8, 5.8f, 0.5f, 29, Steel);
