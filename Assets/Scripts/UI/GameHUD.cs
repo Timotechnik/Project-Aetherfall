@@ -159,7 +159,13 @@ namespace Aetherfall.UI
         private static void DrawNavigation(InterfaceSurface surface,PlayerController player,Vector3 target)
         {
             Vector3 delta=target-player.transform.position;
-            Vector3 local=player.transform.InverseTransformDirection(delta);
+            var camera=Camera.main;
+            Vector3 forward=Vector3.ProjectOnPlane(camera?camera.transform.forward:player.transform.forward,Vector3.up);
+            if(forward.sqrMagnitude<.001f)forward=Vector3.ProjectOnPlane(player.transform.forward,Vector3.up);
+            if(forward.sqrMagnitude<.001f)forward=Vector3.forward;
+            forward.Normalize();
+            Vector3 right=Vector3.Cross(Vector3.up,forward);
+            Vector3 local=new Vector3(Vector3.Dot(delta,right),delta.y,Vector3.Dot(delta,forward));
             float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
             Vector2 center=new Vector2(surface.Width*.5f,surface.Height-95f);
             var matrix=GUI.matrix;
