@@ -1,5 +1,9 @@
 # Project Aetherfall
 
+## Verbindliches Release-Ziel (17.12.2026)
+
+Android ARM64 ist das einzige aktuelle Release-Ziel. Die tatsächliche Hardware des Ziel-Smartphones bestimmt die Leistungsbudgets; Laptop-VRAM ist keine Grenze. Keine pauschale Detailreduktion für den Acer. PC-Builds und deren Optimierung sind separate spätere Aufgaben. Ältere Desktop-Build-Anleitungen sind nur Referenz und keine Freigabebedingung. Die vollständige signierte APK muss auf dem Zielgerät installiert und mit Touch, PS5-Bluetooth-Controller und Screen Mirroring praktisch geprüft werden. Ziel sind mindestens 30 FPS unter repräsentativer Last; Grafikqualität, Kampagne, Audio und Stabilität bleiben Abnahmebedingungen. Gerätespezifikationen und Messwerte sind vor Freigabe zu belegen. Ein Testbuild ist keine Vollversion. Siehe [Masterauftrag #10](https://github.com/Timotechnik/Project-Aetherfall/issues/10).
+
 First-Person-Sci-Fi-Prototyp um die Gemeinden von Sektor 09. Kaelen verfolgt
 den Ursprung des Absturzes durch Hafen, Kristall-Brüche, Industrie, Oberstadt
 und Monolith. Die Ausrüstung umfasst den Kinetik-Handschuh, fünf Waffen und
