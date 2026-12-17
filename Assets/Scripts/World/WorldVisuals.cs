@@ -40,13 +40,13 @@ namespace Aetherfall.World
             {
                 material=new Material(original){name="World "+surface,enableInstancing=true};
                 material.mainTexture=SurfaceTexture(surface);
-                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.65f:surface==Surface.Metal?.38f:surface==Surface.Wood?.19f:surface==Surface.Soil?.06f:.12f);
-                if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.35f:0f);
+                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:.15f);
+                if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.55f:0f);
                 if(!WorldRenderRange.LegacyMode&&material.HasProperty("_BumpMap"))
                 {
                     material.SetTexture("_BumpMap",SurfaceNormal(surface));
                     material.EnableKeyword("_NORMALMAP");
-                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil?.7f:.35f);
+                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:.35f);
                 }
                 Surfaces[key]=material;
                 BaseMaterials[material]=original;
