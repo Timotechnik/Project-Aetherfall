@@ -238,10 +238,13 @@ namespace Aetherfall.Campaign
         private void BuildWildLandscape(Transform parent)
         {
             // Deterministic clusters outside mission, settlement and road clearance areas.
-            var random=new System.Random(90217);
             for(float z=MinZ+45f;z<MaxZ-45f;z+=90f)
             for(float x=MinX+45f;x<MaxX-45f;x+=90f)
             {
+                // Independent cell seeds keep neighbouring clusters stable across quality settings.
+                int cellX=Mathf.RoundToInt((x-MinX-45f)/90f);
+                int cellZ=Mathf.RoundToInt((z-MinZ-45f)/90f);
+                var random=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663)));
                 float px=x+(float)(random.NextDouble()-.5)*35f;
                 float pz=z+(float)(random.NextDouble()-.5)*35f;
                 var q=new Vector2(px,pz);
@@ -258,12 +261,13 @@ namespace Aetherfall.Campaign
                 root.SetParent(parent,false);
                 for(int i=0;i<samples;i++)
                 {
-                    float sx=px+(float)(random.NextDouble()-.5)*12f;
-                    float sz=pz+(float)(random.NextDouble()-.5)*12f;
+                    var sampleRandom=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((i+1)*83492791)));
+                    float sx=px+(float)(sampleRandom.NextDouble()-.5)*12f;
+                    float sz=pz+(float)(sampleRandom.NextDouble()-.5)*12f;
                     // Sample the actual terrain mesh rather than the continuous height function.
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     if(hit.normal.y<.72f||!hit.collider.GetComponent<MeshCollider>()||!hit.collider.name.StartsWith("Geländekachel"))continue;
-                    float size=1f+(float)random.NextDouble()*2f;
+                    float size=1f+(float)sampleRandom.NextDouble()*2f;
                     // Validate individual cluster samples as well as their centre.
                     var samplePosition=new Vector2(sx,sz);
                     if(Places.Any(p=>Vector2.Distance(samplePosition,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
@@ -271,7 +275,7 @@ namespace Aetherfall.Campaign
                        Routes.Any(r=>DistanceToRoute(samplePosition,r)<45f))continue;
                     float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
                     float slopeSuitability=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,.96f,hit.normal.y));
-                    bool tree=(region==0||region==3)&&random.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
+                    bool tree=(region==0||region==3)&&sampleRandom.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
                     void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
                     {
                         Vector3 position=hit.point+offset;
@@ -300,11 +304,11 @@ namespace Aetherfall.Campaign
                     }
                     if(tree)
                     {
-                        Color foliage=Color.Lerp(new Color(.19f,.30f,.17f),new Color(.36f,.45f,.24f),(float)random.NextDouble());
+                        Color foliage=Color.Lerp(new Color(.19f,.30f,.17f),new Color(.36f,.45f,.24f),(float)sampleRandom.NextDouble());
                         Color bark=new Color(.25f,.19f,.13f);
                         Part(PrimitiveType.Cylinder,"Stamm",Vector3.up*size,new Vector3(.35f,size,.35f),bark,WorldVisuals.Surface.Wood);
                         bool coastal=region==0;
-                        float crownVariation=.8f+(float)random.NextDouble()*.4f;
+                        float crownVariation=.8f+(float)sampleRandom.NextDouble()*.4f;
                         int branches=WorldRenderRange.LegacyMode?3:6;
                         for(int branch=0;branch<branches;branch++)
                         {
@@ -342,9 +346,9 @@ namespace Aetherfall.Campaign
                         for(int rock=0;rock<pieces;rock++)
                         {
                             float angle=rock*2.399963f+i;
-                            float factor=rock==0?1f:.28f+(float)random.NextDouble()*.35f;
+                            float factor=rock==0?1f:.28f+(float)sampleRandom.NextDouble()*.35f;
                             Vector3 offset=new Vector3(Mathf.Cos(angle)*size*.55f*rock,size*.23f*factor,Mathf.Sin(angle)*size*.55f*rock);
-                            Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)random.NextDouble());
+                            Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)sampleRandom.NextDouble());
                             Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Soil);
                             var piece=root.GetChild(root.childCount-1);
                             piece.GetComponent<MeshFilter>().sharedMesh=LandscapeMesh(false);
@@ -358,9 +362,9 @@ namespace Aetherfall.Campaign
                         for(int blade=0;blade<blades;blade++)
                         {
                             float angle=blade*2.399963f+i;
-                            float radius=.3f+blade*.12f+(float)random.NextDouble()*.22f;
+                            float radius=.3f+blade*.12f+(float)sampleRandom.NextDouble()*.22f;
                             Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-                            float height=.18f+.52f*(float)random.NextDouble();
+                            float height=.18f+.52f*(float)sampleRandom.NextDouble();
                             Part(PrimitiveType.Cube,"Grashalm",offset+Vector3.up*height*.5f,new Vector3(.055f,height,.12f),region==0?new Color(.39f,.43f,.24f):new Color(.23f,.39f,.19f),WorldVisuals.Surface.Soil);
                             root.GetChild(root.childCount-1).rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(8f+blade*3f,angle*Mathf.Rad2Deg,12f);
                         }
