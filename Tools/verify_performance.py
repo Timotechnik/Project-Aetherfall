@@ -73,6 +73,27 @@ def check_disturbance(routes):
     print("Bodenübergänge: 19.481 Rasterpunkte, identische optimierte Routengewichtung.")
 
 
+def check_rock_topology():
+    sides, rings = 9, 5
+    def welded(j,i):
+        return (j, 0 if j in (0,rings) else i%sides)
+    edges=Counter()
+    faces=0
+    for j in range(rings):
+        for i in range(sides):
+            a,b,c,d=welded(j,i),welded(j,i+1),welded(j+1,i),welded(j+1,i+1)
+            triangles=[]
+            if j>0: triangles.append((a,b,c))
+            if j<rings-1: triangles.append((b,d,c))
+            for triangle in triangles:
+                assert len(set(triangle))==3
+                faces+=1
+                for u,v in zip(triangle,triangle[1:]+triangle[:1]):
+                    edges[tuple(sorted((u,v)))]+=1
+    assert faces==72 and all(n==2 for n in edges.values())
+    print("Felsmodell: 72 Dreiecke, geschlossene verschweißte Topologie im Modelltest.")
+
+
 def check_tiles():
     for columns, rows, size in ((160,120,40),(320,240,80)):
         cells = Counter(
@@ -109,6 +130,7 @@ if __name__ == "__main__":
     check_disturbance(atlas_routes(registered_sites))
     tiles, triangles, normal_triangles = check_tiles()
     check_zone_cache(registered_sites)
+    check_rock_topology()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
