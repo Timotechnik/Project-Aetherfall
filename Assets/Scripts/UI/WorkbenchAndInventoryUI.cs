@@ -20,6 +20,7 @@ namespace Aetherfall.UI
 
         private void Update()
         {
+            if(!IsOpen&&Time.timeScale>0f)worldMap.RecordPosition();
             var input = GameInput.Current;
             if (!input || CampaignConversation.ConsumesInput || GetComponent<MainMenuAndPauseUI>().IsMenuOpen) return;
             var pad=Gamepad.current;
