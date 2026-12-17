@@ -29,6 +29,10 @@ namespace Aetherfall.World
             Light sun = new GameObject("SunLight").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 1.25f;
+            sun.shadows = WorldRenderRange.LegacyMode ? LightShadows.None : LightShadows.Soft;
+            sun.shadowStrength = .72f;
+            sun.shadowBias = .045f;
+            sun.shadowNormalBias = .35f;
             sun.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
             RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.65f);
             RenderSettings.fog = true;
