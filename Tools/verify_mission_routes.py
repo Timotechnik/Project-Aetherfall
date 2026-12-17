@@ -25,6 +25,7 @@ def check_platforms(source):
         for fps in (15, 30, 60, 120):
             for start, end in ((deck[:3], deck[3:6]), (deck[3:6], deck[:3])):
                 length = dist(start, end)
+                require(length > 0, 'Plattformfahrweg darf nicht leer sein')
                 step = (1.65 if deck is lift else 7) / fps
                 travelled = 0
                 for frame in range(12 * fps):
