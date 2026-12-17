@@ -49,6 +49,8 @@ namespace Aetherfall.UI
             }
         }
 
+        internal bool TryReturnTarget(out Vector3 target)=>worldMap.TryReturnTarget(out target);
+
         private void OnDestroy(){worldMap.ReleaseOverhead();}
 
         private void Toggle()
@@ -60,25 +62,7 @@ namespace Aetherfall.UI
 
         private void OnGUI()
         {
-            if (!IsOpen)
-            {
-                var player=PlayerController.Instance;
-                var activeGame=GameManager.Instance;
-                if(player&&activeGame&&activeGame.HasStarted&&Time.timeScale>0f&&worldMap.TryReturnTarget(out Vector3 target))
-                {
-                    using var navigationSurface=new InterfaceSurface(960f,540f);
-                    Vector3 delta=target-player.transform.position;
-                    Vector3 local=player.transform.InverseTransformDirection(delta);
-                    float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
-                    Vector2 center=new Vector2(navigationSurface.Width*.5f,navigationSurface.Height-95f);
-                    var matrix=GUI.matrix;
-                    GUIUtility.RotateAroundPivot(angle,center);
-                    GUI.Label(new Rect(center.x-18,center.y-18,36,36),"▲",InterfaceSurface.Text(30,TextAnchor.MiddleCenter));
-                    GUI.matrix=matrix;
-                    GUI.Label(new Rect(center.x-55,center.y+18,110,24),$"{delta.magnitude:F0} m",InterfaceSurface.Text(16,TextAnchor.MiddleCenter));
-                }
-                return;
-            }
+            if (!IsOpen) return;
 
             var game = GameManager.Instance;
             var state = game.CurrentSave;
