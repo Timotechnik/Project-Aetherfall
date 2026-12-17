@@ -20,6 +20,7 @@ namespace Aetherfall.Campaign
         private Transform[] faceParts;
         private Vector3[] facePositions;
         private Quaternion[] faceRotations;
+        private Vector3[] faceScales;
         private static readonly Vector3 HeadCenter=new Vector3(0,1.20f,0);
         private Transform legA,legB,soleA,soleB;
         private Vector3 legRestA,legRestB,soleRestA,soleRestB;
@@ -40,9 +41,9 @@ namespace Aetherfall.Campaign
             if(eyeB)eyeScaleB=eyeB.localScale;
             var parts=new System.Collections.Generic.List<Transform>();
             foreach(Transform child in transform)
-                if(child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Augenbraue"||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
-            faceParts=parts.ToArray();facePositions=new Vector3[faceParts.Length];faceRotations=new Quaternion[faceParts.Length];
-            for(int i=0;i<faceParts.Length;i++){facePositions[i]=faceParts[i].localPosition;faceRotations[i]=faceParts[i].localRotation;}
+                if(child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Augenbraue"||child.name.EndsWith(" Iris")||child.name.EndsWith(" Pupille")||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
+            faceParts=parts.ToArray();facePositions=new Vector3[faceParts.Length];faceRotations=new Quaternion[faceParts.Length];faceScales=new Vector3[faceParts.Length];
+            for(int i=0;i<faceParts.Length;i++){facePositions[i]=faceParts[i].localPosition;faceRotations[i]=faceParts[i].localRotation;faceScales[i]=faceParts[i].localScale;}
         }
         internal void Perform(float amplitude,bool speaking,float dt)
         {
@@ -86,6 +87,10 @@ namespace Aetherfall.Campaign
             }
             float cycle=Mathf.Repeat(now+phase,4.7f);
             float blink=cycle<.16f?1f-Mathf.Sin(cycle/.16f*Mathf.PI)*.92f:1f;
+            if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i]&&(faceParts[i].name.EndsWith(" Iris")||faceParts[i].name.EndsWith(" Pupille")))
+            {
+                var scale=faceScales[i];scale.y*=blink;faceParts[i].localScale=scale;
+            }
             if(eyeA)eyeA.localScale=new Vector3(eyeScaleA.x,eyeScaleA.y*blink,eyeScaleA.z);
             if(eyeB)eyeB.localScale=new Vector3(eyeScaleB.x,eyeScaleB.y*blink,eyeScaleB.z);
             if(now-lastPerformance>.15f)
@@ -100,7 +105,7 @@ namespace Aetherfall.Campaign
         {
             openness=gesture=walkBlend=0;
             lastPerformance=-100f;
-            if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i]){faceParts[i].localPosition=facePositions[i];faceParts[i].localRotation=faceRotations[i];}
+            if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i]){faceParts[i].localPosition=facePositions[i];faceParts[i].localRotation=faceRotations[i];faceParts[i].localScale=faceScales[i];}
             previousPosition=transform.position;gait=0f;
             if(jacket)jacket.localScale=jacketScale;
             if(eyeA)eyeA.localScale=eyeScaleA;if(eyeB)eyeB.localScale=eyeScaleB;
