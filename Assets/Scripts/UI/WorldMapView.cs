@@ -46,11 +46,12 @@ namespace Aetherfall.UI
                 { chapter=i;selected=null;detailScroll=Vector2.zero;placeScroll=Vector2.zero; }
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
             var towns=atlas.Settlements.Where(t=>chapter==0||t.Chapter==chapter).ToArray();
+            if(visible.Length==0){GUI.Label(new Rect(x,y+40,440,40),"Keine Orte in diesem Sektor",InterfaceSurface.Text());return;}
             Rect map=new Rect(x,y+34,440,230);
             float minX=chapter==0?WorldAtlas.MinX:Mathf.Max(WorldAtlas.MinX,visible.Min(p=>p.Site.Position.x)-90);
             float maxX=chapter==0?WorldAtlas.MaxX:Mathf.Min(WorldAtlas.MaxX,visible.Max(p=>p.Site.Position.x)+90);
             float minZ=chapter==0?WorldAtlas.MinZ:Mathf.Max(WorldAtlas.MinZ,visible.Min(p=>p.Site.Position.z)-90);
-            float maxZ=chapter==0?WorldAtlas.MaxZ:Mathf.Min(WorldAtlas.MaxZ,Mathf.Max(visible.Max(p=>p.Site.Position.z),towns.Max(t=>t.Center.z))+90);
+            float maxZ=chapter==0?WorldAtlas.MaxZ:Mathf.Min(WorldAtlas.MaxZ,Mathf.Max(visible.Max(p=>p.Site.Position.z),towns.Length>0?towns.Max(t=>t.Center.z):visible.Max(p=>p.Site.Position.z))+90);
             float scale=Mathf.Min((map.width-16)/(maxX-minX),(map.height-16)/(maxZ-minZ));
             Vector2 Point(Vector3 v)=>new Vector2(map.center.x+(v.x-(minX+maxX)/2)*scale,map.center.y-(v.z-(minZ+maxZ)/2)*scale);
             bool Inside(Vector3 v)=>v.x>=minX&&v.x<=maxX&&v.z>=minZ&&v.z<=maxZ;
@@ -109,7 +110,11 @@ namespace Aetherfall.UI
             if(PlayerController.Instance&&Inside(PlayerController.Instance.transform.position))
             {
                 Vector2 p=Point(PlayerController.Instance.transform.position);
-                Fill(new Rect(p.x-3,p.y-3,6,6),Color.white);
+                Vector3 forward=PlayerController.Instance.transform.forward;
+                Vector2 heading=new Vector2(forward.x,-forward.z).normalized;
+                Fill(new Rect(p.x-4,p.y-4,8,8),new Color(.05f,.1f,.14f));
+                Fill(new Rect(p.x-2,p.y-2,4,4),Color.white);
+                Line(p,p+heading*13f,Color.white,2f);
             }
             GUI.color=old;
             float hundred=100f*scale;
@@ -117,7 +122,7 @@ namespace Aetherfall.UI
             GUI.Label(new Rect(map.x+10,map.yMax-32,80,22),"100 m");
             GUI.Label(new Rect(x,y+266,440,24),"Weiß: Spieler · Gelb: Ziel · Grün: Siedlung · Cyan: Fund");
             Rect panel=new Rect(x+452,y+34,215,230);
-            GUI.Box(panel,EnvironmentStoryWorld.Instance?$"Orte · Spuren {EnvironmentStoryWorld.Instance.DiscoveredCount}/70":"Ortsverzeichnis");
+            InterfaceSurface.Panel(panel,EnvironmentStoryWorld.Instance?$"Orte · Spuren {EnvironmentStoryWorld.Instance.DiscoveredCount}/70":"Ortsverzeichnis");
             placeScroll=GUI.BeginScrollView(new Rect(panel.x+7,panel.y+25,201,88),placeScroll,
                 new Rect(0,0,180,Mathf.Max(87,visible.Length*27)));
             for(int i=0;i<visible.Length;i++)
