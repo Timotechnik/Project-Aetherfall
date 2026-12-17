@@ -60,7 +60,24 @@ namespace Aetherfall.UI
 
         private void OnGUI()
         {
-            if (!IsOpen) return;
+            if (!IsOpen)
+            {
+                var player=PlayerController.Instance;
+                var activeGame=GameManager.Instance;
+                if(player&&activeGame&&activeGame.HasStarted&&Time.timeScale>0f&&worldMap.TryReturnTarget(out Vector3 target))
+                {
+                    using var navigationSurface=new InterfaceSurface(960f,540f);
+                    Vector3 delta=target-player.transform.position;
+                    Vector3 local=player.transform.InverseTransformDirection(delta);
+                    float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
+                    string direction=Mathf.Abs(angle)<25f?"Geradeaus":Mathf.Abs(angle)>155f?"Umkehren":angle>0?"Rechts":"Links";
+                    string height=delta.y>1.5f?" · höher":delta.y< -1.5f?" · tiefer":"";
+                    Rect hint=new Rect((navigationSurface.Width-280f)*.5f,navigationSurface.Height-95f,280f,58f);
+                    InterfaceSurface.Panel(hint,"RÜCKWEG");
+                    GUI.Label(new Rect(hint.x+12,hint.y+26,256,26),$"{direction} · {delta.magnitude:F1} m{height}",InterfaceSurface.Text(15,TextAnchor.MiddleCenter));
+                }
+                return;
+            }
 
             var game = GameManager.Instance;
             var state = game.CurrentSave;
