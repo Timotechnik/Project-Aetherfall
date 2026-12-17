@@ -328,7 +328,12 @@ namespace Aetherfall.Campaign
                                 position.y=groundHit.point.y+offset.y;
                         }
                         var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
-                        obj.GetComponent<Collider>().enabled=false;
+                        var collider=obj.GetComponent<Collider>();
+                        collider.enabled=name=="Stamm"||name=="Verwitterter Fels"||name=="Mineralsplitter";
+                        if(name=="Stamm" && collider is CapsuleCollider trunk)
+                            trunk.radius=.38f;
+                        if((name=="Verwitterter Fels"||name=="Mineralsplitter") && collider is BoxCollider box)
+                            box.size=new Vector3(.65f,.85f,.65f);
                         obj.transform.SetParent(root,true);
                         var renderer=obj.GetComponent<Renderer>();
                         if(name=="Grashalm"||name=="Bodengebüsch"||name=="Ast"||
