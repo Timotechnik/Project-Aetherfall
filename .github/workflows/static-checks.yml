@@ -1,0 +1,25 @@
+name: Source regression checks
+on:
+  push:
+    paths:
+      - 'Assets/**'
+      - 'Tools/**'
+      - 'ProjectSettings/**'
+      - '.github/workflows/static-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Static campaign and gameplay checks
+        run: |
+          python3 Tools/verify_campaign.py
+          python3 Tools/verify_performance.py
+          python3 Tools/verify_combat_budget.py
+          python3 Tools/verify_mission_routes.py
