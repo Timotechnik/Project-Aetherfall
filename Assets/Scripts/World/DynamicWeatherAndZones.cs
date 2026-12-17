@@ -26,9 +26,8 @@ namespace Aetherfall.World
         private float nextZoneCheck;
         private float intensity=1f;
         private float originalShadowStrength;
-        private LightShadows originalShadows;
         private const float DaySeconds=1440f;
-        public static float WorldHour => GameManager.Instance ? Mathf.Repeat(8f+GameManager.Instance.CurrentSave.playTimeSeconds/DaySeconds*24f,24f):8f;
+        public static float WorldHour => GameManager.Instance && GameManager.Instance.CurrentSave!=null ? Mathf.Repeat(8f+GameManager.Instance.CurrentSave.playTimeSeconds/DaySeconds*24f,24f):8f;
         public static string Clock => $"{Mathf.FloorToInt(WorldHour):00}:{Mathf.FloorToInt((WorldHour%1)*60):00}";
         public static string WeatherLabel {get;private set;}="Ruhig";
         private static readonly string[] StormNames={"Seewind","Resonanznebel","Schlackestaub","Höhenwind","Kühlnebel"};
@@ -72,7 +71,7 @@ namespace Aetherfall.World
         private void Start()
         {
             sun = FindObjectsOfType<Light>().FirstOrDefault(light=>light.type==LightType.Directional);
-            if(sun){intensity=sun.intensity;originalShadowStrength=sun.shadowStrength;originalShadows=sun.shadows;}
+            if(sun){intensity=sun.intensity;originalShadowStrength=sun.shadowStrength;}
             RenderSettings.fog=true;
             CreateWeatherParticles();
             if (Camera.main) ProceduralAssetFactory.BuildViewmodelWeapon(Camera.main.transform);
@@ -137,11 +136,11 @@ namespace Aetherfall.World
             if (!PlayerController.Instance) return;
             if(currentZone<0||Time.unscaledTime>=nextZoneCheck)
             {
-                currentZone=GetZone(PlayerController.Instance.transform.position);
+                currentZone=Mathf.Clamp(GetZone(PlayerController.Instance.transform.position),0,Weather.Length-1);
                 nextZoneCheck=Time.unscaledTime+.5f;
             }
             var weather=Weather[currentZone];
-            float elapsed=GameManager.Instance?GameManager.Instance.CurrentSave.playTimeSeconds:0;
+            float elapsed=GameManager.Instance&&GameManager.Instance.CurrentSave!=null?GameManager.Instance.CurrentSave.playTimeSeconds:0;
             float hour=WorldHour;
             float daylight=Mathf.Clamp01((Mathf.Sin((hour-6f)*Mathf.PI/12f)+.13f)*1.45f);
             float dusk=1-Mathf.Clamp01(Mathf.Abs(daylight-.45f)*3.2f);
@@ -163,7 +162,6 @@ namespace Aetherfall.World
                 float solarElevation=Mathf.Sin((hour-6f)*Mathf.PI/12f);
                 sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(8f,68f,Mathf.Clamp01(solarElevation)),Mathf.Repeat(hour/24f*360f+35f,360f),0);
                 sun.shadowStrength=Mathf.Lerp(sun.shadowStrength,originalShadowStrength*(.35f+.65f*daylight)*(1f-storm*.55f),speed);
-                sun.shadows=originalShadows;
                 sun.color=Color.Lerp(sun.color,new Color(1f,.68f,.42f),dusk*daylight*.22f*speed);
             }
         }
