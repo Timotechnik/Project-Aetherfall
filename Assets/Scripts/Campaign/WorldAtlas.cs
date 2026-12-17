@@ -185,9 +185,12 @@ namespace Aetherfall.Campaign
                 if(px> -100f&&px<235f&&pz> -100f&&pz<235f)continue;
                 float h=Relief(px,pz,out _,out int region);
                 if(h<2f)continue;
+                // Cluster density follows broad ecological patches rather than a uniform grid.
+                float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
+                int samples=WorldRenderRange.LegacyMode?3:Mathf.Clamp(Mathf.RoundToInt(2f+habitat*5f),2,6);
                 var root=new GameObject("Wildlandschaft "+region).transform;
                 root.SetParent(parent,false);
-                for(int i=0;i<4;i++)
+                for(int i=0;i<samples;i++)
                 {
                     float sx=px+(float)(random.NextDouble()-.5)*12f;
                     float sz=pz+(float)(random.NextDouble()-.5)*12f;
@@ -195,7 +198,7 @@ namespace Aetherfall.Campaign
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     if(hit.normal.y<.72f)continue;
                     float size=1f+(float)random.NextDouble()*2f;
-                    bool tree=region==0||region==3;
+                    bool tree=(region==0||region==3)&&random.NextDouble()<.35+habitat*.6;
                     void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
                     {
                         var obj=WorldGenerator.Primitive(shape,name,hit.point+offset,scale,color);
@@ -212,13 +215,14 @@ namespace Aetherfall.Campaign
                         Color bark=new Color(.25f,.19f,.13f);
                         Part(PrimitiveType.Cylinder,"Stamm",Vector3.up*size,new Vector3(.35f,size,.35f),bark,WorldVisuals.Surface.Wood);
                         bool coastal=region==0;
+                        float crownVariation=.8f+(float)random.NextDouble()*.4f;
                         int branches=WorldRenderRange.LegacyMode?3:6;
                         for(int branch=0;branch<branches;branch++)
                         {
                             float angle=branch*2.399963f+i;
                             float level=(float)branch/branches;
                             Vector3 direction=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                            float spread=size*(coastal ? .65f : .85f)*(1f-level*.55f);
+                            float spread=size*crownVariation*(coastal ? .65f : .85f)*(1f-level*.55f);
                             Vector3 start=Vector3.up*size*(.85f+level*.85f);
                             Vector3 end=start+direction*spread+Vector3.up*size*.48f;
                             Vector3 axis=end-start;
