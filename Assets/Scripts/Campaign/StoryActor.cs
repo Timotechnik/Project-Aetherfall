@@ -89,7 +89,10 @@ namespace Aetherfall.Campaign
             Color color, bool hasCollider = false)
         {
             var part = WorldGenerator.Primitive(type, name, root.position + offset, scale, color);
-            part.transform.SetParent(root, true);
+            part.transform.SetParent(root, false);
+            part.transform.localPosition=offset;
+            part.transform.localRotation=Quaternion.identity;
+            part.transform.localScale=scale;
             if (!hasCollider) part.GetComponent<Collider>().enabled = false;
             return part.transform;
         }
