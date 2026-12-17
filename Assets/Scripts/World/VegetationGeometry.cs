@@ -12,8 +12,16 @@ namespace Aetherfall.World
         private readonly List<Vector2> surfaceMask = new List<Vector2>();
         private static readonly Dictionary<int, Mesh> models = new Dictionary<int, Mesh>();
         private static Material material;
-        internal static Material Material => material ? material :
-            (material = new Material(Resources.Load<Shader>("Vegetation")));
+        internal static Material Material
+        {
+            get
+            {
+                if(material) return material;
+                material = new Material(Resources.Load<Shader>("Vegetation"));
+                material.SetTexture("_BarkTex", WorldVisuals.SurfaceTexture(WorldVisuals.Surface.Bark));
+                return material;
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
