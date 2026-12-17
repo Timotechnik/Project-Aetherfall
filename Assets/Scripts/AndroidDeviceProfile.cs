@@ -1,5 +1,6 @@
 using UnityEngine;
-using UnityEngine.Rendering;
+using UnityEngine.Profiling;
+using System;
 
 namespace Aetherfall
 {
@@ -19,6 +20,9 @@ namespace Aetherfall
                 SystemInfo.maxTextureSize, Screen.width, Screen.height);
             Application.lowMemory -= OnLowMemory;
             Application.lowMemory += OnLowMemory;
+            var monitor = new GameObject("AndroidPerformanceMonitor");
+            UnityEngine.Object.DontDestroyOnLoad(monitor);
+            monitor.AddComponent<AndroidPerformanceMonitor>();
 #endif
         }
 
