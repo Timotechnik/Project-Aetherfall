@@ -63,10 +63,11 @@ namespace Aetherfall.UI
         private bool TryNearbyExit(Vector3 position,out Vector3 target)
         {
             target=Vector3.zero;float best=64f;bool found=false;
+            var player=PlayerController.Instance;if(!player)return false;
             foreach(var exit in observedExits)
             {
                 float distance=(exit-position).sqrMagnitude;
-                if(distance>=best||!ClearWalk(position,exit))continue;
+                if(distance>=best||HasOverhead(exit+Vector3.up*.5f,player.transform)||!ClearWalk(position,exit))continue;
                 best=distance;target=exit;found=true;
             }
             return found;
@@ -79,6 +80,7 @@ namespace Aetherfall.UI
             Vector3 start=CellKey(ground.point);
             var queue=new System.Collections.Generic.Queue<Vector3>();
             var parent=new System.Collections.Generic.Dictionary<Vector3,Vector3>();
+            if(!ClearWalk(position,start+Vector3.up*offset))return false;
             queue.Enqueue(start);parent[start]=start;
             Vector3[] directions={Vector3.right*1.5f,Vector3.left*1.5f,Vector3.forward*1.5f,Vector3.back*1.5f};
             int budget=512;
@@ -87,10 +89,10 @@ namespace Aetherfall.UI
                 Vector3 node=queue.Dequeue(),world=node+Vector3.up*offset;
                 foreach(var exit in observedExits)
                 {
-                    if((exit-world).sqrMagnitude>9f||!ClearWalk(world,exit))continue;
+                    if((exit-world).sqrMagnitude>9f||HasOverhead(exit+Vector3.up*.5f,player.transform)||!ClearWalk(world,exit))continue;
                     var route=new System.Collections.Generic.List<Vector3>{exit};
                     while(node!=start){route.Add(node+Vector3.up*offset);node=parent[node];}
-                    route.Reverse();exitRoute.AddRange(route);return true;
+                    route.Reverse();exitRoute.Add(start+Vector3.up*offset);exitRoute.AddRange(route);return true;
                 }
                 foreach(var direction in directions)
                 for(int dy=-1;dy<=1;dy++)
@@ -206,7 +208,8 @@ namespace Aetherfall.UI
                     coverVotes++;
                     if(coverVotes>=3)
                     {
-                        if(pendingEntrance>=0&&pendingEntrance<trail.Count)RememberExit(trail[pendingEntrance]);
+                        if(!covered)RememberExit(position);
+                        else if(pendingEntrance>=0&&pendingEntrance<trail.Count)RememberExit(trail[pendingEntrance]);
                         underCover=covered;
                         entranceIndex=covered?pendingEntrance:-1;
                         coverVotes=0;pendingEntrance=-1;
