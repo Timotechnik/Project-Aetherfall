@@ -355,6 +355,7 @@ namespace Aetherfall.Campaign
                         Part(PrimitiveType.Cylinder,"Stamm",Vector3.up*size,new Vector3(.35f,size,.35f),bark,WorldVisuals.Surface.Wood);
                         bool coastal=region==0;
                         float crownVariation=.8f+(float)sampleRandom.NextDouble()*.4f;
+                        foliage=Color.Lerp(foliage,new Color(.48f,.49f,.25f),localHabitat*.3f);
                         int branches=WorldRenderRange.LegacyMode?3:6;
                         for(int branch=0;branch<branches;branch++)
                         {
@@ -418,7 +419,16 @@ namespace Aetherfall.Campaign
                         }
                         if(!WorldRenderRange.LegacyMode && localHabitat>.42f && slopeSuitability>.35f)
                         {
-                            Part(PrimitiveType.Sphere,"Bodengebüsch",new Vector3(.9f,.32f,.6f),new Vector3(.95f,.65f,.85f),new Color(.24f,.34f,.18f),WorldVisuals.Surface.Soil);
+                            for(int leaf=0;leaf<5;leaf++)
+                            {
+                                float angle=leaf*2.399963f+i;
+                                float spread=leaf==0?0f:.34f;
+                                float height=leaf==0?.48f:.27f;
+                                Vector3 offset=new Vector3(.9f+Mathf.Cos(angle)*spread,height,.6f+Mathf.Sin(angle)*spread);
+                                Color green=Color.Lerp(new Color(.16f,.26f,.12f),new Color(.38f,.46f,.23f),leaf/4f);
+                                Part(PrimitiveType.Sphere,"Bodengebüsch",offset,new Vector3(.62f,.48f,.57f),green,WorldVisuals.Surface.Soil);
+                                root.GetChild(root.childCount-1).rotation=Quaternion.Euler(12f,angle*Mathf.Rad2Deg,18f);
+                            }
                         }
                     }
                 }
