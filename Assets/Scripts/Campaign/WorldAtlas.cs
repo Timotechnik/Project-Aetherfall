@@ -291,12 +291,12 @@ namespace Aetherfall.Campaign
                    Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
                    Routes.Any(r=>DistanceToRoute(q,r)<45f))continue;
                 if(px> -106f&&px<241f&&pz> -106f&&pz<241f)continue;
-                float h=Relief(px,pz,out _,out int region);
+                float h=Relief(px,pz,out _,out _);
                 if(h<2f)continue;
                 // Cluster density follows broad ecological patches rather than a uniform grid.
                 float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
                 int samples=Mathf.Clamp(Mathf.RoundToInt(2f+habitat*5f),2,6);
-                var root=new GameObject("Wildlandschaft "+region).transform;
+                var root=new GameObject("Wildlandschaft "+cellX+"_"+cellZ).transform;
                 root.SetParent(parent,false);
                 for(int i=0;i<samples;i++)
                 {
@@ -307,6 +307,7 @@ namespace Aetherfall.Campaign
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     if(hit.normal.y<.72f||!hit.collider.GetComponent<MeshCollider>()||!hit.collider.name.StartsWith("Geländekachel"))continue;
                     float size=1f+(float)sampleRandom.NextDouble()*2f;
+                    Relief(sx,sz,out _,out int region);
                     // Validate individual cluster samples as well as their centre.
                     var samplePosition=new Vector2(sx,sz);
                     if(Places.Any(p=>Vector2.Distance(samplePosition,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
@@ -357,8 +358,8 @@ namespace Aetherfall.Campaign
                         int branches=WorldRenderRange.LegacyMode?3:6;
                         for(int branch=0;branch<branches;branch++)
                         {
-                            float angle=branch*2.399963f+i;
-                            float level=(float)branch/branches;
+                            float angle=(WorldRenderRange.LegacyMode?branch*2:branch)*2.399963f+i;
+                            float level=(WorldRenderRange.LegacyMode?branch*2:branch)/6f;
                             Vector3 direction=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                             float spread=size*crownVariation*(coastal ? .65f : .85f)*(1f-level*.55f);
                             Vector3 start=Vector3.up*size*(.85f+level*.85f);
