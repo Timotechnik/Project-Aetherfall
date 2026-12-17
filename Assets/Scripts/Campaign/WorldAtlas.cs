@@ -833,6 +833,16 @@ namespace Aetherfall.Campaign
     internal sealed class WorldBoundaryReturn : MonoBehaviour
     {
         private bool warned;
+        private readonly Dictionary<string,(Vector3 foot,Vector3 parking)> points=new Dictionary<string,(Vector3,Vector3)>();
+        private static bool Ground(Vector3 q,out Vector3 point)
+        {
+            point=Vector3.zero;
+            if(WaterLandscape.Shore(q.x,q.z)<5f)return false;
+            if(!Physics.Raycast(q+Vector3.up*100f,Vector3.down,out var hit,150f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
+            if(!hit.collider.name.StartsWith("Geländekachel")||hit.normal.y<.92f)return false;
+            if(Physics.CheckBox(hit.point+Vector3.up*2.1f,new Vector3(2f,1.9f,3f),Quaternion.identity,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return false;
+            point=hit.point;return true;
+        }
         private void LateUpdate()
         {
             var player=Aetherfall.Player.PlayerController.Instance;
@@ -848,27 +858,32 @@ namespace Aetherfall.Campaign
             if(atlas==null)return;
             var town=atlas.Settlements.OrderBy(t=>(t.Center-p).sqrMagnitude).FirstOrDefault();
             if(town==null)return;
-            // Search the outskirts for a clear, level landing footprint.
-            for(int ring=0;ring<3;ring++)
-            for(int i=0;i<24;i++)
+            if(!points.TryGetValue(town.Id,out var spawn))
             {
-                float angle=i*Mathf.PI/12f;
-                Vector3 q=town.Center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(46f+ring*8f);
-                if(WaterLandscape.Shore(q.x,q.z)<5f)continue;
-                if(!Physics.Raycast(q+Vector3.up*100f,Vector3.down,out var hit,150f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                if(!hit.collider.name.StartsWith("Geländekachel") || hit.normal.y<.92f)continue;
-                if(Physics.CheckBox(hit.point+Vector3.up*2.1f,new Vector3(2f,1.9f,3f),Quaternion.identity,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                if(player.IsInVehicle)
+                // Resolve once per world, then reuse the same designated pair.
+                for(int ring=0;ring<3;ring++)
+                for(int i=0;i<24;i++)
                 {
-                    var buggy=FindObjectsOfType<Aetherfall.Vehicles.BuggyController>().FirstOrDefault(v=>v.HasDriver(player));
-                    if(!buggy)return;
-                    buggy.ReturnToWorld(hit.point+Vector3.up*1.2f);
+                    float angle=i*Mathf.PI/12f;
+                    Vector3 direction=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                    Vector3 q=town.Center+direction*(46f+ring*8f);
+                    if(!Ground(q,out var foot)||!Ground(q+direction*8f,out var parking))continue;
+                    spawn=(foot,parking);
+                    points[town.Id]=spawn;
+                    goto Found;
                 }
-                else player.ReturnToWorld(hit.point+Vector3.up*(player.Controller.height*.5f-player.Controller.center.y+.1f));
-                warned=false;
-                game.ShowStoryBanner("Zurück bei "+town.Name,4f);
                 return;
             }
+            Found:
+            if(player.IsInVehicle)
+            {
+                var buggy=FindObjectsOfType<Aetherfall.Vehicles.BuggyController>().FirstOrDefault(v=>v.HasDriver(player));
+                if(!buggy)return;
+                buggy.ParkForBoundaryReturn(spawn.parking+Vector3.up*1.2f);
+            }
+            player.ReturnToWorld(spawn.foot+Vector3.up*(player.Controller.height*.5f-player.Controller.center.y+.1f));
+            warned=false;
+            game.ShowStoryBanner("Zurück bei "+town.Name,4f);
         }
     }
 
