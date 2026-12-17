@@ -204,7 +204,7 @@ namespace Aetherfall.Player
         private void LateUpdate()
         {
             if(!viewmodel)return;
-            bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.Campaign.CampaignConversation.ConsumesInput;
+            bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.UI.CampaignConversation.ConsumesInput;
             if(viewmodel.gameObject.activeSelf!=visible)viewmodel.gameObject.SetActive(visible);
             if(!visible||Time.deltaTime<=0f){if(muzzleFlash)muzzleFlash.enabled=false;if(gloveBeam)gloveBeam.enabled=false;return;}
             var input=GameInput.Current;
