@@ -308,6 +308,7 @@ namespace Aetherfall.Editor
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
+            CaptureTerrainRelief(camera,output);
             CaptureView(camera, new Vector3(20f, 2.4f, 4f), new Vector3(25f, 1.5f, 20f), Path.Combine(output, "synthetic-guardian.png"));
             Vector3 guardTarget = guard.transform.position + Vector3.up * .05f;
             Vector3 guardCamera = guardTarget + Vector3.forward * 4.5f + Vector3.up * .75f;
@@ -800,7 +801,49 @@ namespace Aetherfall.Editor
             }
         }
 
-        private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path, Vector3? viewUp = null)
+        private static void CaptureTerrainRelief(Camera camera,string output)
+        {
+            const BindingFlags staticPrivate=BindingFlags.Static|BindingFlags.NonPublic;
+            const BindingFlags instancePrivate=BindingFlags.Instance|BindingFlags.NonPublic;
+            Type atlasType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.WorldAtlas");
+            object atlas=atlasType?.GetProperty("Current",staticPrivate)?.GetValue(null);
+            Type[] signature={typeof(float),typeof(float),typeof(Color).MakeByRefType(),typeof(int).MakeByRefType(),typeof(float).MakeByRefType(),typeof(float).MakeByRefType()};
+            MethodInfo relief=atlasType?.GetMethod("Relief",instancePrivate,null,signature,null);
+            FieldInfo minXField=atlasType?.GetField("MinX",staticPrivate),maxXField=atlasType?.GetField("MaxX",staticPrivate);
+            FieldInfo minZField=atlasType?.GetField("MinZ",staticPrivate),maxZField=atlasType?.GetField("MaxZ",staticPrivate);
+            if(atlas==null||relief==null||minXField==null||maxXField==null||minZField==null||maxZField==null)
+                throw new InvalidOperationException("The authored campaign relief is unavailable for its terrain capture.");
+            float minX=(float)minXField.GetRawConstantValue(),maxX=(float)maxXField.GetRawConstantValue();
+            float minZ=(float)minZField.GetRawConstantValue(),maxZ=(float)maxZField.GetRawConstantValue();
+            Vector3 peak=Vector3.zero;
+            float highest=float.NegativeInfinity;
+            for(float z=minZ+120f;z<=maxZ-120f;z+=30f)
+            for(float x=minX+120f;x<=maxX-120f;x+=30f)
+            {
+                object[] arguments={x,z,Color.clear,0,0f,0f};
+                float height=(float)relief.Invoke(atlas,arguments);
+                if(height<=highest)continue;
+                highest=height;
+                peak=new Vector3(x,.5f+height,z);
+            }
+            if(highest<2f)throw new InvalidOperationException($"No inland relief feature found for landscape capture: {highest:F2} m.");
+            Vector3 target=peak+Vector3.up*4f;
+            Vector3 position=peak+new Vector3(75f,34f,-118f);
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                CaptureView(camera,position,target,Path.Combine(output,"terrain-relief.png"),includeCulledWorld:true);
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+            }
+            Debug.Log($"Authored terrain relief captured at {peak.x:F0}/{peak.y:F1}/{peak.z:F0}, elevation={highest:F1} m.");
+        }
+
+        private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path, Vector3? viewUp = null, bool includeCulledWorld = false)
         {
             var previousPosition = camera.transform.position;
             var previousRotation = camera.transform.rotation;
@@ -815,7 +858,8 @@ namespace Aetherfall.Editor
                 if(path.EndsWith("night-sky.png",StringComparison.Ordinal))
                     Debug.Log($"Night sky camera alignment dot={Vector3.Dot(camera.transform.forward,lookDirection):F4}, requested={lookDirection}, forward={camera.transform.forward}.");
                 camera.targetTexture = capture;
-                camera.Render();
+                if(includeCulledWorld)RenderWorldIncludingCulledGroups(camera);
+                else camera.Render();
                 RenderTexture previousActive = RenderTexture.active;
                 RenderTexture.active = capture;
                 image.ReadPixels(new Rect(0f, 0f, capture.width, capture.height), 0, 0);
@@ -840,6 +884,18 @@ namespace Aetherfall.Editor
                 UnityEngine.Object.DestroyImmediate(capture);
                 UnityEngine.Object.DestroyImmediate(image);
             }
+        }
+
+        private static void RenderWorldIncludingCulledGroups(Camera camera)
+        {
+            const BindingFlags staticPrivate=BindingFlags.Static|BindingFlags.NonPublic;
+            const BindingFlags instancePrivate=BindingFlags.Instance|BindingFlags.NonPublic;
+            Type rangeType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.WorldRenderRange");
+            PropertyInfo instanceProperty=rangeType?.GetProperty("Instance",staticPrivate);
+            MethodInfo render=rangeType?.GetMethod("RenderAtlas",instancePrivate);
+            object range=instanceProperty?.GetValue(null);
+            if(range==null||render==null)throw new InvalidOperationException("World-render capture scope is unavailable.");
+            render.Invoke(range,new object[]{camera});
         }
     }
 }

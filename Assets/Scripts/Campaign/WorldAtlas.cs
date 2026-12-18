@@ -487,7 +487,9 @@ namespace Aetherfall.Campaign
             float highland = Mathf.InverseLerp(7f, 25f, amplitude);
             float foothill = floor * (.62f + .54f * massif + .18f * weathering);
             float rockFace = cliff * (.38f + .66f * highland);
-            return amplitude * (.025f + foothill + rockFace);
+            float ridgeNoise=1f-Mathf.Abs(2f*Mathf.PerlinNoise(x*.018f+74f,z*.018f+29f)-1f);
+            float ruggedness=highland*ridgeNoise*.16f;
+            return amplitude * (.025f + foothill + rockFace + floor*ruggedness);
         }
         // World-space regional patterns are blended with the same weights as relief.
         // No hard material boundary or per-tile random seed is introduced.

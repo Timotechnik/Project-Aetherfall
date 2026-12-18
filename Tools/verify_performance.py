@@ -337,6 +337,9 @@ def check_regional_tree_variants():
     world_generator = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
+    assert 'float ridgeNoise=1f-Mathf.Abs(2f*Mathf.PerlinNoise(x*.018f+74f,z*.018f+29f)-1f)' in atlas
+    assert 'float ruggedness=highland*ridgeNoise*.16f' in atlas
+    assert 'floor*ruggedness' in atlas and 'if (distance < 66f) return 0' in atlas
     assert 'int key = region * 8 + variant;' in trees
     assert 'RegionalBark[region]' in trees and 'RegionalFoliage[region]' in trees
     assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
@@ -378,6 +381,10 @@ def check_regional_tree_variants():
     assert 'facade-emission.png' in builder and 'WorldVisuals.SetFacadeEmission(1f)' in builder
     assert 'WorldVisuals.SetFacadeEmission(previousEmission)' in builder
     assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
+    assert 'CaptureTerrainRelief(camera,output)' in builder and 'terrain-relief.png' in builder
+    assert 'GetMethod("Relief",instancePrivate,null,signature,null)' in builder
+    assert 'RenderWorldIncludingCulledGroups(camera)' in builder and '"RenderAtlas",instancePrivate' in builder
+    assert 'includeCulledWorld:true' in builder and 'render.Invoke(range,new object[]{camera})' in builder
     assert 'lodGroup.GetLODs()' in builder and 'filters[1].sharedMesh.vertexCount>=filters[0].sharedMesh.vertexCount' in builder
     assert 'lodGroup.ForceLOD(1)' in builder and 'tree-low-lod-closeup.png' in builder
     assert 'CaptureProceduralTreePreview' in builder and 'buildTree.Invoke(null' in builder
@@ -483,6 +490,7 @@ if __name__ == "__main__":
     print("Weltprops: Sektorstrukturen, Monolith, Kristalle, Lore-Terminals und Vaults statisch gruppiert; bewegliche Props bleiben unverändert.")
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
+    print("Geländerelief: kleine Hochlandrücken sind in bestehenden route-/missionsfreien Flächen aktiviert; Fahrkorridore bleiben flach.")
     print("Wiesen: Qualitätsringe nutzen 19×19/15×15/12×12 Sampling und 8/6/4 Pflanzen; Legacy bleibt 10×10.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")
