@@ -25,6 +25,8 @@ def asset_rows():
     voice_entries = voice_catalog["collect"]()
     voice_key = voice_catalog["key"]
     voice_output = ROOT / "Assets/Resources/Voice"
+    music_generator = ROOT / "Tools/generate_soundtrack.py"
+    music_source = "Tools/generate_soundtrack.py SHA-256 " + sha256(music_generator)
     engine_path = voice_output / "engine.txt"
     engine_description = engine_path.read_text(encoding="utf-8").strip() if engine_path.is_file() else "voice-v2 espeak"
 
@@ -52,13 +54,22 @@ def asset_rows():
             ".unity": "Unity scene",
             ".xml": "Unity linker configuration",
         }.get(suffix, "Project asset")
+        source_evidence = "Repository copy inventoried; original author/source not evidenced in repository"
+        rights_status = "Unverified; no license or attribution evidence recorded, owner review required"
+        if relative.startswith("Assets/Resources/Music/"):
+            source_evidence = music_source + "; manifest and LICENSE.txt declare original offline generation under CC0-1.0, without third-party samples"
+            rights_status = "CC0-1.0 declared in repository; owner confirmation of authorship and redistribution scope remains required"
+            if suffix == ".wav":
+                content_type = "Original generated soundtrack audio"
+            elif path.name in {"manifest.json", "LICENSE.txt"}:
+                content_type = "Soundtrack provenance or license declaration"
         rows.append({
             "path": relative,
             "evidence_sha256": sha256(path),
             "evidence_type": "file-bytes-sha256",
             "content_type": content_type,
-            "source_evidence": "Repository copy inventoried; original author/source not evidenced in repository",
-            "rights_attribution_status": "Unverified; no license or attribution evidence recorded, owner review required",
+            "source_evidence": source_evidence,
+            "rights_attribution_status": rights_status,
         })
 
     package_manifest = ROOT / "Packages/manifest.json"

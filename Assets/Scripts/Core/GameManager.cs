@@ -181,7 +181,7 @@ namespace Aetherfall.Core
             {
                 foreach (string key in new[]
                 {
-                    "mouseSensitivity", "volume", "speechVolume", "environmentVolume", "dialogueAuto",
+                    "mouseSensitivity", "volume", "speechVolume", "environmentVolume", "musicVolume", "dialogueAuto",
                     "aetherfall.compactHud", "aetherfall.largeSubtitles"
                 })
                     PlayerPrefs.DeleteKey(key);

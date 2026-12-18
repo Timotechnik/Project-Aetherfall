@@ -12,7 +12,7 @@ namespace Aetherfall.UI
         public bool IsMenuOpen { get; private set; }
         private float sensitivity;
         private float volume;
-        private float speech,environment;
+        private float speech,environment,music;
         private bool confirmNew;
         private bool showPrivacy;
         private bool confirmDelete;
@@ -30,6 +30,7 @@ namespace Aetherfall.UI
             volume = ReadSetting("volume", .7f, 0f, 1f);
             speech=ReadSetting("speechVolume",1f,0f,1f);
             environment=ReadSetting("environmentVolume",.8f,0f,1f);
+            music=ReadSetting("musicVolume",.55f,0f,1f);
             ApplySettings();
             OpenMenu(!GameManager.Instance.HasStarted);
         }
@@ -81,6 +82,7 @@ namespace Aetherfall.UI
             if (ProceduralAudioManager.Instance) ProceduralAudioManager.Instance.SetVolume(volume);
             if(DialogueVoice.Instance)DialogueVoice.Instance.SetVolume(volume,speech);
             if(RegionalSoundscape.Instance)RegionalSoundscape.Instance.SetVolume(volume,environment);
+            if(MusicDirector.Instance)MusicDirector.Instance.SetVolume(volume,music);
         }
 
         private void OnGUI()
@@ -97,8 +99,8 @@ namespace Aetherfall.UI
                 if(menuInput.Down)selected=(selected+1)%previousCount;
             }
             InterfaceSurface.ShadeScreen();
-            using var surface = new InterfaceSurface(610f, 610f);
-            Rect panel = surface.Centered(490f, 570f);
+            using var surface = new InterfaceSurface(610f, 650f);
+            Rect panel = surface.Centered(490f, 610f);
             float x = panel.x;
             float y = panel.y;
             InterfaceSurface.Panel(panel, showPrivacy ? "AETHERFALL  /  DATENSCHUTZ UND LIZENZEN" :
@@ -161,37 +163,41 @@ namespace Aetherfall.UI
             float newSpeech=MenuSlider(new Rect(left,y+302,inner,20),speech,0,1);
             GUI.Label(new Rect(left,y+331,inner,21),$"Umgebung {Mathf.RoundToInt(environment*100)} %");
             float newEnvironment=MenuSlider(new Rect(left,y+354,inner,20),environment,0,1);
+            GUI.Label(new Rect(left,y+383,inner,21),$"Musik {Mathf.RoundToInt(music*100)} %");
+            float newMusic=MenuSlider(new Rect(left,y+406,inner,20),music,0,1);
             if (!Mathf.Approximately(newSensitivity, sensitivity) || !Mathf.Approximately(newVolume, volume)
-                || !Mathf.Approximately(newSpeech,speech)||!Mathf.Approximately(newEnvironment,environment))
+                || !Mathf.Approximately(newSpeech,speech)||!Mathf.Approximately(newEnvironment,environment)
+                ||!Mathf.Approximately(newMusic,music))
             {
                 sensitivity = newSensitivity;
                 volume = newVolume;
-                speech=newSpeech;environment=newEnvironment;
+                speech=newSpeech;environment=newEnvironment;music=newMusic;
                 ApplySettings();
                 PlayerPrefs.SetFloat("mouseSensitivity", sensitivity);
                 PlayerPrefs.SetFloat("volume", volume);
                 PlayerPrefs.SetFloat("speechVolume",speech);
                 PlayerPrefs.SetFloat("environmentVolume",environment);
+                PlayerPrefs.SetFloat("musicVolume",music);
                 PlayerPrefs.Save();
             }
 
-            DrawPreference(new Rect(left, y + 384, 160, 30), InterfaceSurface.CompactHudKey, "Kompaktes HUD");
-            DrawPreference(new Rect(left + 170f, y + 384, 178, 30), InterfaceSurface.LargeSubtitlesKey, "Große Untertitel");
+            DrawPreference(new Rect(left, y + 433, 160, 30), InterfaceSurface.CompactHudKey, "Kompaktes HUD");
+            DrawPreference(new Rect(left + 170f, y + 433, 178, 30), InterfaceSurface.LargeSubtitlesKey, "Große Untertitel");
             string controls = Gamepad.current!=null ? "Steuerkreuz · X Bestätigen · Options Pause" : Application.isMobilePlatform ? "Touch: Aktion · Datapad · Pause" : "E  Aktion      Tab  Datapad      Esc  Pause";
-            GUI.Label(new Rect(left, y + 421, inner, 24), controls, InterfaceSurface.Text());
+            GUI.Label(new Rect(left, y + 470, inner, 24), controls, InterfaceSurface.Text());
             if (game.SaveFailed)
-                DrawSaveError(new Rect(left, y + 440, inner, 28));
+                DrawSaveError(new Rect(left, y + 489, inner, 28));
             else if(game.HasStarted||game.HasSavedCampaign)
             {
                 float minutes=Mathf.Max(0f,(float)game.CurrentSave.playTimeSeconds/60f);
-                GUI.Label(new Rect(left,y+446,inner,22),$"Spielzeit {Mathf.FloorToInt(minutes/60f):00}:{Mathf.FloorToInt(minutes%60f):00} h · Tode {game.CurrentSave.deathsCount}",InterfaceSurface.Text());
+                GUI.Label(new Rect(left,y+495,inner,22),$"Spielzeit {Mathf.FloorToInt(minutes/60f):00}:{Mathf.FloorToInt(minutes%60f):00} h · Tode {game.CurrentSave.deathsCount}",InterfaceSurface.Text());
             }
-            if (MenuButton(new Rect(left, y + 470, inner, 34), "Beenden"))
+            if (MenuButton(new Rect(left, y + 519, inner, 34), "Beenden"))
             {
                 PlayerPrefs.Save();
                 if (!game.HasStarted || game.SaveProgress()) Application.Quit();
             }
-            if (MenuButton(new Rect(left, y + 510, inner, 34), "Datenschutz & Rechte"))
+            if (MenuButton(new Rect(left, y + 559, inner, 34), "Datenschutz & Rechte"))
             {
                 showPrivacy=true;
                 confirmDelete=false;
@@ -234,7 +240,7 @@ namespace Aetherfall.UI
                     new Rect(0,0,width-18f,600f));
                 GUI.Label(new Rect(0,0,width-18f,590f),
                     "Offline-Einzelspiel: Das Spiel fordert keine persönlichen Angaben an und verwendet keine Konten, Werbung oder Telemetrie. Der Quellstand enthält keine Runtime-Netzwerkdienste; das Quellmanifest entfernt INTERNET, doch die vorhandene Test-APK enthält diese Berechtigung weiterhin. Ein neuer Manifest-Merge wurde noch nicht geprüft.\n\n"+
-                    "Lokal gespeichert werden Kampagnenfortschritt, Position, Spielzeit, Upgrades, Munition und Einstellungen für Empfindlichkeit, Lautstärke, Dialogfluss, HUD und Untertitel. Android-Spielstände sind mit AES-GCM verschlüsselt; der nicht exportierbare Schlüssel liegt im Android Keystore. Der Unity-Editor nutzt für Teststände weiterhin Klartextformat 2.\n\n"+
+                    "Lokal gespeichert werden Kampagnenfortschritt, Position, Spielzeit, Upgrades, Munition und Einstellungen für Empfindlichkeit, Gesamt-, Sprach-, Musik- und Umgebungslautstärke, HUD und Untertitel. Android-Spielstände sind mit AES-GCM verschlüsselt; der nicht exportierbare Schlüssel liegt im Android Keystore. Der Unity-Editor nutzt für Teststände weiterhin Klartextformat 2.\n\n"+
                     "Komponentenhinweis: Unity Input System 1.7.0 steht unter der Unity Companion License. eSpeak NG und FFmpeg sind Buildwerkzeuge; die Lizenz dieser Werkzeuge klärt nicht die Weitergaberechte an den erzeugten Stimmen. Für Terraintextur, Projekttexte und generierte Clips ist die Herkunft/Freigabe noch nicht belegt.\n\n"+
                     "Dieser Teststand enthält Science-Fiction-Kampf- und Schusswaffendarstellungen. Eine offizielle Altersfreigabe sowie die vollständige Rechte- und Herkunftsbestätigung aller Projektinhalte stehen noch aus.",
                     InterfaceSurface.Text(15));

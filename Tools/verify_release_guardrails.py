@@ -15,7 +15,7 @@ ACTION_PINS = {
     "game-ci/unity-builder": "1d4ee0697f193f54668e98961d79907911f4b4f2",
 }
 PREFERENCE_KEYS = {
-    "mouseSensitivity", "volume", "speechVolume", "environmentVolume", "dialogueAuto",
+    "mouseSensitivity", "volume", "speechVolume", "environmentVolume", "musicVolume", "dialogueAuto",
     "aetherfall.compactHud", "aetherfall.largeSubtitles",
 }
 
