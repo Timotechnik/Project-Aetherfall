@@ -74,7 +74,10 @@ def check_disturbance(routes):
 
 
 def check_rock_topology():
-    sides, rings = 9, 5
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    assert 'const int sides=8,rings=4;' in atlas
+    sides, rings = 8, 4
     def welded(j,i):
         return (j, 0 if j in (0,rings) else i%sides)
     edges=Counter()
@@ -92,11 +95,109 @@ def check_rock_topology():
                 for u,v in zip(triangle,triangle[1:]+triangle[:1]):
                     edges[tuple(sorted((u,v)))]+=1
                     directed[u,v]+=1
-    assert faces==72 and all(n==2 for n in edges.values())
+    assert faces==48 and all(n==2 for n in edges.values())
     assert all(n==1 and directed[v,u]==1 for (u,v),n in directed.items())
     vertices={v for edge in edges for v in edge}
     assert len(vertices)-len(edges)+faces==2
-    print("Felsmodell: 72 Dreiecke, geschlossene verschweißte Topologie im Modelltest.")
+    print("Felsmodell: 48 Dreiecke, geschlossene verschweißte Topologie im Modelltest.")
+
+
+def check_regional_rock_outcrops():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "private static Mesh LandscapeRock(int variant)" in atlas
+    assert "int tangentIndex=j*(sides+1)+i;" in atlas
+    assert "for(int i=0;i<landscapeRocks.Length;i++)" in atlas
+    assert "landscapeRocks[i]=null;" in atlas
+    assert "if(landscapeRock)" not in atlas
+    assert "WorldVisuals.Surface surface,int rockVariant=0)" in atlas
+    assert "LandscapeRock(rockVariant)" in atlas
+    assert "int rockVariant=(region*3+cellX*5+cellZ*7+i*2+rock)&3;" in atlas
+    assert "float regionalWidth=region==2?1.28f:region==4?.82f:region==0?.94f:1f;" in atlas
+    assert "float regionalHeight=region==2?1.15f:region==4?.72f:1f;" in atlas
+    assert "solid.sharedMesh=obj.GetComponent<MeshFilter>().sharedMesh;" in atlas
+    assert "float radius=.7f*scale.magnitude;" in atlas
+    assert "90f+radius" in atlas and "70f+radius" in atlas and "45f+radius" in atlas
+    assert "CaptureWildRockOutcrops(camera,output)" in builder
+    assert '"rock-outcrop-variant-{variant}.png"' in builder
+    assert "collider.sharedMesh!=filter.sharedMesh||collider.convex" in builder
+    for region in range(5):
+        variants = {
+            (region * 3 + cell_x * 5 + cell_z * 7 + sample * 2 + rock) & 3
+            for cell_x, cell_z, sample in ((0, 0, 0), (1, 2, 1), (3, 1, 2))
+            for rock in range(4)
+        }
+        assert variants == {0, 1, 2, 3}, (region, variants)
+    assert len({(region * 3) & 3 for region in range(5)}) == 4
+    print("Felsaufschlüsse: vier deterministische Meshvarianten je Region, identischer MeshCollider und erweiterte Freihaltezonen.")
+
+
+def check_regional_undergrowth():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    geometry = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "private static readonly float[] UndergrowthDensity={.90f,.42f,.28f,.82f,.92f};" in atlas
+    assert "BuildWildUndergrowth(root,cellX,cellZ,px,pz);" in atlas
+    assert "bool centerClear=!Places.Any" in atlas and "if(!centerClear)" in atlas
+    assert "const int candidates=64;" in atlas
+    assert "float scale=.82f+(float)random.NextDouble()*.60f;" in atlas
+    assert "unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791)" in atlas
+    assert "WaterLandscape.Shore(sx,sz)<10f||hit.normal.y<.72f" in atlas
+    assert "<90f)||" in atlas and "<70f)||" in atlas and "DistanceToRoute(footprint,route)<45f" in atlas
+    assert "geometry.Shrub(local,scale,angle,localHabitat>.50f)" in atlas
+    assert "geometry.Fern(local,scale,angle)" in atlas and "geometry.Flowers(local,scale,angle" in atlas
+    assert "landscapeUndergrowthMeshes.Add(mesh);" in atlas
+    assert "foreach(Mesh mesh in landscapeUndergrowthMeshes)if(mesh)UnityEngine.Object.Destroy(mesh);" in atlas
+    assert "internal void Fern(Vector3 p, float scale, float angle)" in geometry
+    assert "internal void Flowers(Vector3 p, float scale, float angle, bool golden)" in geometry
+    assert "internal void Shrub(Vector3 p, float scale, float angle, bool upright)" in geometry
+    assert "CaptureWildUndergrowth(camera,output)" in builder
+    assert '"undergrowth-region-{region}.png"' in builder
+    assert '"wildland-undergrowth.png"' in builder
+    assert "filter.sharedMesh.vertexCount<100||filter.sharedMesh.vertexCount>=65000||filter.GetComponent<Collider>()" in builder
+    assert "if(!representatives[region]||filter.sharedMesh.vertexCount>representatives[region].sharedMesh.vertexCount)" in builder
+    assert "Regionaler Unterwuchs Region " in builder
+    densities = (.90, .42, .28, .82, .92)
+    assert len(set(densities)) == 5 and all(0 < density <= 1 for density in densities)
+    print("Umweltdetails: fünf deterministische regionale Unterwuchsverteilungen, gebündelte kollisionsfreie Meshes und Gelände-/Routenfilter.")
+
+
+def check_regional_detail_integration():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    terrain = (root / "Assets/Scripts/Campaign/CampaignTerrain.cs").read_text()
+    settlement = (root / "Assets/Scripts/Campaign/SettlementArchitecture.cs").read_text()
+    corridor = (root / "Assets/Scripts/Campaign/RegionalCorridorWorld.cs").read_text()
+    story = (root / "Assets/Scripts/Campaign/EnvironmentStoryWorld.cs").read_text()
+    assert "const int worldCap = 30;" in atlas and "const int perRegionCap = 6;" in atlas
+    assert "Current.BuildRegionalDetails(parent);" in atlas
+    assert "WaterLandscape.Shore(wx,wz)<10f" in atlas
+    assert "if(!Physics.Raycast(new Vector3(wx,70f,wz),Vector3.down,out var groundHit,70f," in atlas
+    assert "!groundHit.collider.name.StartsWith(\"Geländekachel\")||groundHit.normal.y<.72f" in atlas
+    assert "Vector3 pos = groundHit.point;" in atlas
+    assert "minRouteDist > 180f" in atlas and "obj.transform.localScale *= 0.5f;" in atlas
+    assert "WorldRenderRange.Instance?.Register(obj.transform);" in atlas
+    assert 'obj.name = $"Regionaldetail_{zone}_{worldPlaced}_{name}";' in atlas
+    assert "s_GroundTextures" not in atlas and "s_GroundMaterials" not in atlas
+    assert "bool collidable=true" in terrain and "bool collidable = true" in terrain
+    assert "if (!collidable) structure.GetComponent<Collider>().enabled = false;" in terrain
+    assert settlement.count("nonBlockingDetails = true;") == 5
+    assert settlement.count("nonBlockingDetails = false;") == 5
+    assert "if (nonBlockingDetails)" in settlement and "if (collider) collider.enabled = false;" in settlement
+    assert "light.enabled = false;" in settlement and "lightObj.AddComponent<SettlementRoomLight>();" in settlement
+    assert "seed=unchecked(seed*31+ch);" in corridor
+    assert 'item.GetComponent<Collider>().enabled=false;' in corridor
+    assert "WorldRenderRange.DetailRadius" in story
+    assert "bool detailActive=distSq<50f*50f;" in story
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "CaptureRegionalDetails(camera,output)" in builder
+    assert "using System.Collections.Generic;" in builder
+    assert '"regional-detail-zone-{region}.png"' in builder
+    assert "placements[region].Count==0" in builder and "totalPlacements>30" in builder
+    assert "placementBounds[region,placement].Encapsulate(renderer.bounds)" in builder
+    print("Regionale Welt-/Gebäudedetails: kollisionsfrei, terraingeprüft, deterministisch und per Einzel-LOD begrenzt.")
 
 
 def check_tiles():
@@ -522,6 +623,9 @@ if __name__ == "__main__":
     check_terrain_resolution()
     check_zone_cache(registered_sites)
     check_rock_topology()
+    check_regional_rock_outcrops()
+    check_regional_undergrowth()
+    check_regional_detail_integration()
     check_weather_driven_foliage()
     check_weather_driven_ground()
     check_weathered_rock_pbr()
@@ -549,6 +653,7 @@ if __name__ == "__main__":
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
     print("Geländerelief: kleine Hochlandrücken sind in bestehenden route-/missionsfreien Flächen aktiviert; Fahrkorridore bleiben flach.")
     print("Wiesen: Qualitätsringe nutzen 19×19/15×15/12×12 Sampling und 8/6/4 Pflanzen; Legacy bleibt 10×10.")
+    print("Landschafts-Unterwuchs: regionale Farne, Sträucher und Blüten in gebündelten, kollisionsfreien Meshes.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")

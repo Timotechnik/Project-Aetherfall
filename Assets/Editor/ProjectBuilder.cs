@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using Aetherfall.Core;
@@ -309,6 +310,9 @@ namespace Aetherfall.Editor
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
             CaptureTerrainRelief(camera,output);
+            CaptureWildRockOutcrops(camera,output);
+            CaptureWildUndergrowth(camera,output);
+            CaptureRegionalDetails(camera,output);
             CaptureView(camera, new Vector3(20f, 2.4f, 4f), new Vector3(25f, 1.5f, 20f), Path.Combine(output, "synthetic-guardian.png"));
             Vector3 guardTarget = guard.transform.position + Vector3.up * .05f;
             Vector3 guardCamera = guardTarget + Vector3.forward * 4.5f + Vector3.up * .75f;
@@ -858,6 +862,177 @@ namespace Aetherfall.Editor
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
             }
             Debug.Log($"Authored terrain relief captured at {peak.x:F0}/{peak.y:F1}/{peak.z:F0}, elevation={highest:F1} m.");
+        }
+
+        private static void CaptureWildRockOutcrops(Camera camera,string output)
+        {
+            const string meshPrefix="Verwitterter Landschaftsfels ";
+            var variants=new MeshFilter[4];
+            foreach(var filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            {
+                if(!filter||!filter.sharedMesh||!filter.sharedMesh.name.StartsWith(meshPrefix,StringComparison.Ordinal))continue;
+                string suffix=filter.sharedMesh.name.Substring(meshPrefix.Length);
+                if(!int.TryParse(suffix,out int variant)||variant<0||variant>=variants.Length)
+                    throw new InvalidOperationException($"Unexpected wildland rock mesh identity: {filter.sharedMesh.name}.");
+                var collider=filter.GetComponent<MeshCollider>();
+                if(!collider||collider.sharedMesh!=filter.sharedMesh||collider.convex)
+                    throw new InvalidOperationException($"Wildland rock renderer/collider mesh mismatch: {filter.name}.");
+                if(!variants[variant])variants[variant]=filter;
+            }
+            for(int variant=0;variant<variants.Length;variant++)
+            {
+                MeshFilter filter=variants[variant];
+                if(!filter)throw new InvalidOperationException($"Wildland rock variant {variant} was not generated in the live world.");
+                Renderer renderer=filter.GetComponent<Renderer>();
+                if(!renderer)throw new InvalidOperationException($"Wildland rock variant {variant} has no renderer.");
+            }
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                for(int variant=0;variant<variants.Length;variant++)
+                {
+                    MeshFilter filter=variants[variant];
+                    Bounds bounds=filter.GetComponent<Renderer>().bounds;
+                    float distance=Mathf.Max(8f,bounds.extents.magnitude*4f);
+                    Vector3 target=bounds.center;
+                    Vector3 position=target+new Vector3(distance*.55f,distance*.45f,-distance);
+                    string path=Path.Combine(output,$"rock-outcrop-variant-{variant}.png");
+                    CaptureView(camera,position,target,path,includeCulledWorld:true);
+                    Debug.Log($"Wildland rock variant {variant} captured with {filter.sharedMesh.triangles.Length/3} triangles and a matching MeshCollider.");
+                }
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+            }
+        }
+
+        private static void CaptureWildUndergrowth(Camera camera,string output)
+        {
+            const string meshPrefix="Regionaler Unterwuchs Region ";
+            var representatives=new MeshFilter[5];
+            var counts=new int[representatives.Length];
+            foreach(var filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            {
+                if(!filter||!filter.sharedMesh||!filter.sharedMesh.name.StartsWith(meshPrefix,StringComparison.Ordinal))continue;
+                string suffix=filter.sharedMesh.name.Substring(meshPrefix.Length);
+                if(!int.TryParse(suffix,out int region)||region<0||region>=representatives.Length)
+                    throw new InvalidOperationException($"Unexpected regional undergrowth mesh identity: {filter.sharedMesh.name}.");
+                if(filter.sharedMesh.vertexCount<100||filter.sharedMesh.vertexCount>=65000||filter.GetComponent<Collider>())
+                    throw new InvalidOperationException($"Regional undergrowth mesh is empty or unexpectedly collidable: {filter.name}.");
+                counts[region]++;
+                if(!representatives[region]||filter.sharedMesh.vertexCount>representatives[region].sharedMesh.vertexCount)
+                    representatives[region]=filter;
+            }
+            for(int region=0;region<representatives.Length;region++)
+            {
+                MeshFilter filter=representatives[region];
+                if(!filter)throw new InvalidOperationException($"Regional undergrowth was not generated in biome {region}.");
+                Renderer renderer=filter.GetComponent<Renderer>();
+                if(!renderer)throw new InvalidOperationException($"Regional undergrowth biome {region} has no renderer.");
+                Debug.Log($"Regional undergrowth biome {region}: {counts[region]} batched meshes, {filter.sharedMesh.vertexCount} vertices in captured representative.");
+            }
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                for(int region=0;region<representatives.Length;region++)
+                {
+                    MeshFilter filter=representatives[region];
+                    Bounds bounds=filter.GetComponent<Renderer>().bounds;
+                    float distance=Mathf.Max(6f,bounds.extents.magnitude*.38f);
+                    Vector3 target=bounds.center;
+                    Vector3 position=target+new Vector3(distance*.45f,distance*.25f,-distance);
+                    CaptureView(camera,position,target,Path.Combine(output,$"undergrowth-region-{region}.png"),includeCulledWorld:true);
+                }
+                MeshFilter densest=representatives[0];
+                for(int region=1;region<representatives.Length;region++)
+                    if(representatives[region].sharedMesh.vertexCount>densest.sharedMesh.vertexCount)densest=representatives[region];
+                Bounds landscape=densest.GetComponent<Renderer>().bounds;
+                float landscapeDistance=Mathf.Max(45f,landscape.extents.magnitude*.72f);
+                Vector3 landscapeTarget=landscape.center;
+                Vector3 landscapeCamera=landscapeTarget+new Vector3(landscapeDistance*.45f,landscapeDistance*.3f,-landscapeDistance);
+                CaptureView(camera,landscapeCamera,landscapeTarget,Path.Combine(output,"wildland-undergrowth.png"),includeCulledWorld:true);
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+            }
+        }
+
+        private static void CaptureRegionalDetails(Camera camera,string output)
+        {
+            const string namePrefix="Regionaldetail_";
+            const int regionCount=5;
+            var placements=new HashSet<int>[regionCount];
+            var placementBounds=new Bounds[regionCount,30];
+            var hasPlacementBounds=new bool[regionCount,30];
+            for(int region=0;region<placements.Length;region++)placements[region]=new HashSet<int>();
+            foreach(var renderer in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if(!renderer||!renderer.gameObject.name.StartsWith(namePrefix,StringComparison.Ordinal))continue;
+                string[] parts=renderer.gameObject.name.Split('_');
+                if(parts.Length<4||!int.TryParse(parts[1],out int region)||region<0||region>=placements.Length||
+                   !int.TryParse(parts[2],out int placement)||placement<0||placement>=30)
+                    throw new InvalidOperationException($"Unexpected regional detail identity: {renderer.gameObject.name}.");
+                Collider collider=renderer.GetComponent<Collider>();
+                if(collider&&collider.enabled)
+                    throw new InvalidOperationException($"Regional detail unexpectedly has an active collider: {renderer.gameObject.name}.");
+                placements[region].Add(placement);
+                if(hasPlacementBounds[region,placement])placementBounds[region,placement].Encapsulate(renderer.bounds);
+                else
+                {
+                    placementBounds[region,placement]=renderer.bounds;
+                    hasPlacementBounds[region,placement]=true;
+                }
+            }
+            var captureBounds=new Bounds[regionCount];
+            var capturePlacements=new int[regionCount];
+            var captureSizes=new float[regionCount];
+            for(int region=0;region<regionCount;region++)
+            {
+                capturePlacements[region]=-1;
+                for(int placement=0;placement<30;placement++)
+                {
+                    if(!hasPlacementBounds[region,placement])continue;
+                    float size=placementBounds[region,placement].extents.sqrMagnitude;
+                    if(capturePlacements[region]>=0&&size<=captureSizes[region])continue;
+                    capturePlacements[region]=placement;
+                    captureBounds[region]=placementBounds[region,placement];
+                    captureSizes[region]=size;
+                }
+            }
+            int totalPlacements=0;
+            for(int region=0;region<regionCount;region++)
+            {
+                if(placements[region].Count==0||capturePlacements[region]<0)
+                    throw new InvalidOperationException($"No safe regional details were generated in biome {region}.");
+                totalPlacements+=placements[region].Count;
+                Debug.Log($"Regional details biome {region}: {placements[region].Count} safe placements; " +
+                    $"capturing grouped placement {capturePlacements[region]}.");
+            }
+            if(totalPlacements>30)throw new InvalidOperationException($"Regional details exceeded the world cap: {totalPlacements}.");
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                for(int region=0;region<regionCount;region++)
+                {
+                    Bounds bounds=captureBounds[region];
+                    float distance=Mathf.Max(6f,bounds.extents.magnitude*3.2f);
+                    Vector3 target=bounds.center;
+                    Vector3 position=target+new Vector3(distance*.45f,distance*.25f,-distance);
+                    CaptureView(camera,position,target,Path.Combine(output,$"regional-detail-zone-{region}.png"),includeCulledWorld:true);
+                }
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+            }
         }
 
         private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path, Vector3? viewUp = null, bool includeCulledWorld = false)

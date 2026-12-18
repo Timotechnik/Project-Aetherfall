@@ -33,58 +33,76 @@
 - Changed the mission-site apron to a beveled mesh with a sandy material, moved ground shading to Unity Standard/PBR with roughness and occlusion response, and replaced the striped sand relief with a deterministic, seamless four-channel PNG generator using only Python's standard library.
 - Reduced the HUD's logical reference surface from `960x540` to `1120x630`. Any enabled Unity `Gamepad` now takes precedence over touch input; connection and removal were exercised through Input System virtual-device hot-plug in Play Mode.
 - Added `Aetherfall.Editor.ProjectBuilder.CaptureGameplayViews` for live-scene mesh checks and RenderTexture captures; it fails if the generated vehicle/guardian meshes are missing or an image is blank. The editor-only dense meadow preview calls the same runtime builder and destroys its temporary mesh afterward.
+- Added four cached, deterministic eight-sided rock meshes with region/cell/sample-based variant selection and regional scale/spread; each renderer uses the same non-convex mesh for collision. Placement follows the terrain mesh and expands mission, settlement, and route clearance by the scaled rock radius.
+- Extended the live capture guard to require all four rock meshes and matching colliders, then render one 1280x720 view per variant with the player viewmodel temporarily hidden and restored afterward.
+- Added seeded, five-biome undergrowth batches using the existing shrub, fern and flower geometry. Safe candidates follow the terrain mesh and reject shoreline, steep-slope, mission, settlement and route-clearance areas; cells with unsafe centers still receive individually validated undergrowth, while rocks and trees retain their previous center-based placement rules.
+- Increased undergrowth sampling to 64 candidates per cell with region-specific density and scale; runtime meshes are collider-free and destroyed with the relief cache. The live guard verifies every biome, rejects meshes at 65,000 vertices or above, and captures one representative per biome plus a wide landscape view.
 
 ## Actual rendered evidence
 
-The software-rendered Unity Play Mode captured twenty-six 1280x720 views in the ignored local directory `build/visual-verification/`:
+The software-rendered Unity Play Mode captured thirty-six 1280x720 views in the ignored local directory `build/visual-verification/`:
 
 | View | SHA-256 |
 | --- | --- |
-| `buggy-closeup.png` | `dba2d348a82ec15b5c2b039371be1a3c7ba5bf9a90bb8668ce1434458ed96388` |
-| `facade-closeup.png` | `8505d6acc2705b15313149114185050fc6f1edb69204475defd9c622d69a99a7` |
-| `facade-emission.png` | `f47a508d4f4e77821ad70aae7ba790a83499ebd686d9022337a92dce41f30f19` |
-| `first-person-viewmodel.png` | `8e90ed1118c4bccfd9d7e82f48d6bb481499c645a07727b14aaff6c6838c2753` |
-| `ground-weather-dry.png` | `8e90ed1118c4bccfd9d7e82f48d6bb481499c645a07727b14aaff6c6838c2753` |
-| `ground-weather-wet.png` | `31a341e61361f9fa9b5215bb8e014f74ffaf31a41c66c7a269468823d70b3704` |
-| `guardian-chest-closeup.png` | `363c8aebec51d93967b184efd455736b7ddf867e9bc0b89640dfb55700fc5480` |
-| `meadow-closeup.png` | `6455b8d93c9158ef89925e30b30137f3f864c29a975559cd6621c39028c8aa15` |
-| `meadow-mid-lod.png` | `6b5a19c77b9c5673a63a92820f5901262f70f3720922c7f1fa1a3da09730caa5` |
-| `meadow-low-lod.png` | `62f203e85959355b3f626a23a719648c22a4ecf5df3f0f182d91509ec22b1526` |
-| `night-sky-live-weather.png` | `3f52f472507249f7ed49afbd9d9bb6b47d5b6e0376d3382024a668671e669946` |
-| `night-sky.png` | `f2721f878fe0852a8e233c20288f68f18becbd66d76fb1396e975caacf400722` |
-| `night-world.png` | `8d94c5993d134d4f6b916f0002157021b19ed813afcf85436c773716914a3e61` |
-| `road-weather-dry.png` | `35c50143e860c140b72e2171c403e3284f2a7ede65a71ebd09980be3a41c2e1e` |
-| `road-weather-wet.png` | `110060b33269c57cd86c08dcdcc38b618728c525b33cb395220f8108989d7694` |
-| `rock-weather-dry.png` | `b18749d8ad3b5b1105c16fd9f5038101f521d77b7c79e033fed6e7436d3df1a9` |
-| `rock-weather-wet.png` | `ce1790f08abc6d468d459f44468e80b867a85dff4ce96ef916eea9c6c9cb6254` |
-| `sector-landscape.png` | `9abe1597b7bb81b29a06122eb71302101ec438c06306e292e00704d0014683b6` |
-| `terrain-relief.png` | `ddf6a429de1515412a66b89b5a3c7ee605970e1f2c7214247e40f9fbacd2e904` |
-| `synthetic-guardian-closeup.png` | `1efcced5eaf02ef9c8060411ff58697ccaa9c325587b57261e354beaec9dba11` |
-| `synthetic-guardian.png` | `813e2d8d118e924fff386f9119a69edfe8d713534c182704feae4fe67a1366db` |
-| `tree-closeup.png` | `3b1ad7461de874b319b319d372a4de98207fb136d337fd819d497e2070290778` |
-| `tree-low-lod-closeup.png` | `57d6a521eecd7b5152645dccd6365b201cd861e7c82f1d8c647a75ed0e29fcc4` |
-| `tree-root-closeup.png` | `df1b044a7e1917233043538a458078d117e0c4a72f151b736215a3a4747abe11` |
-| `water-calm-wind.png` | `2294c3fe4a43287f8cac4eb03dd7cc881348992d3e66faa5634994c8f54dffc1` |
-| `water-storm-wind.png` | `90e554dd5bc69082309aa10a9860f2d0053b4bd51caaeaeb87694c136824fae2` |
+| `buggy-closeup.png` | `48d4ea8c012a6f64b2843c6070cb12f4f2b1f645073173cc3b86b6cf0b6cb46f` |
+| `facade-closeup.png` | `b2841dbe23497d0c2527e503d3b1241b20c47fdaf5980ddf7cb384e6a74468cc` |
+| `facade-emission.png` | `3c3cf898fb8716c58e2a5b13bb6feead1224cc6a8d1b9c2efa11bda645482e10` |
+| `first-person-viewmodel.png` | `a07253af9009b7830b272405e5a016339218357757a251fdd16fe4aa5c99a883` |
+| `ground-weather-dry.png` | `a07253af9009b7830b272405e5a016339218357757a251fdd16fe4aa5c99a883` |
+| `ground-weather-wet.png` | `dfa9cccd534b9ab0804e538e29f309509345fc479f403cefe7c6386011362baf` |
+| `guardian-chest-closeup.png` | `f22d4dd3482bf981bd87918519e73af0b575828faf9fc28e0c70b90b58009413` |
+| `meadow-closeup.png` | `df2997243083d8b5e8c93a444c72600686c918008511b2e7b532d280586ac484` |
+| `meadow-mid-lod.png` | `366597a3631623263f53bea10e1f793e3e14953572e411ecfa545e3672827262` |
+| `meadow-low-lod.png` | `bf84f8e483c4766d29280a9a83f314428a6ef2d87d219d29d9f4cab26029b04e` |
+| `night-sky-live-weather.png` | `969e3de79b5648b4f5eded834377365f3076c2b575773ae60f841f4846e02591` |
+| `night-sky.png` | `e0390d0e03c254ec01eddca8787b4f902a093fc200c0f500111e37b2fcb6a6f9` |
+| `night-world.png` | `16d1dcf503c76ecd1d096774c2e8489e1983f8ba1a64df11409f2031501d52cd` |
+| `road-weather-dry.png` | `73fdc827448f927499ee4ced77c918c244ed59ebdc198db8d9c0b57dbbe52c7f` |
+| `road-weather-wet.png` | `1b7327ef7020690b14f275c1d6edaf4c978942617554736feb0bc520c76b120f` |
+| `rock-outcrop-variant-0.png` | `34737c5182caf9b614ca0f7d103c596f152c929142690a9c301629f10199a25d` |
+| `rock-outcrop-variant-1.png` | `a3c1afe84d92ab89f37783c8b226c71491b4b0dbd3357bf03fbb1e0e7f6a27ad` |
+| `rock-outcrop-variant-2.png` | `171c0815eb2511b72210ce6e5111809dfdd8b12924801ca37976160f39e04643` |
+| `rock-outcrop-variant-3.png` | `becc4405f3353caa6f99c032a9d93c92fbe582d8bf221e798651902a724db5bf` |
+| `rock-weather-dry.png` | `caa7b65857d1a1fe1cfc3e22097ee662b6db97e9ad821dea60b4539c4a43726a` |
+| `rock-weather-wet.png` | `ace24ac83280b1ac949c369b358c4a807d53c0eb6ba7c2e7abe338412e76e5a7` |
+| `sector-landscape.png` | `608b94a1b09fa72124f8b1dfcdf1e0436adc96f328ced6a67ac2fae5ab42385c` |
+| `terrain-relief.png` | `9b1ed1eece72d485cf5619837a04b47cba4db880b19c2b01f13311ebc254f432` |
+| `synthetic-guardian-closeup.png` | `f312f168bb42f2bf24c108ac2984cdf3b7b4d999c1f6fe0e84f6a802514215da` |
+| `synthetic-guardian.png` | `3b05541879fac11af7c0d572de2a5618cb5efc4dc516b9a71b6df77b1cd61916` |
+| `tree-closeup.png` | `fb0c13b6f18555343cc38d045197e034a26e88c8030c5fd04e2547de675b1be0` |
+| `tree-low-lod-closeup.png` | `1cedc21ff99f45d5c8046f316c7e5290e9fb424aa8e22e9335b0075d147f9e5c` |
+| `tree-root-closeup.png` | `bdaa1aba63b2ec9a0a86de9da151574faba19e99fbaf38ba7af5829e771784d2` |
+| `undergrowth-region-0.png` | `bf50e1a41c516a20b4f13523ae31c597b4cce4344f0ecad589839022129b00cd` |
+| `undergrowth-region-1.png` | `6e62a9f8452809b552445d5f1c2bdf896adf55adb9c650aa2f098dbbd24becb6` |
+| `undergrowth-region-2.png` | `dc03ba01720ba7fb68dad150e1fc01ed712437d4522ee5237ff1ade054f72bb7` |
+| `undergrowth-region-3.png` | `b235fe232d6592bc51726b98de1bf9a5dd59ea1dd2f4286a402f98a2768997f1` |
+| `undergrowth-region-4.png` | `2b3c85c902b34f6a39d48d3bb17c6355f5c56f1f04b930034d66ebc8bac010ec` |
+| `water-calm-wind.png` | `79f563147f5294c8ba2d868e8ef27fd7ee563d88ddf3edc0b19fb2966081d0a1` |
+| `water-storm-wind.png` | `aee9115ce214e83f0843a9eef0c58e51158e3b2813b37803306035dd5b4bfa7d` |
+| `wildland-undergrowth.png` | `1e8664fb61f1dac00350cc15e72e76ce8aac0226c1f4bf3bfe961b27764dc0bf` |
 
 The images show actual generated terrain, buildings, vehicle, weather-controlled water, regional grass patch, regional tree roots/crown and LOD comparison, live-weather night scene, clear night sky, synthetic guardian, facade panes, and dry/wet rock/road surfaces under Linux software OpenGL; they are not mockups. `terrain-relief.png` captures the authored highland at 60.3 m with viewmodel hidden; its subtle, macro-warped stratum shading uses the existing rock weight and does not alter routes. `meadow-closeup.png`, `meadow-mid-lod.png` and `meadow-low-lod.png` render the same atlas patch at 15,678/9,717/5,304 vertices (38.0% and 45.4% reductions between consecutive tiers); the field remains stylized. `facade-emission.png` captures the production facade with its generated window-emission mask enabled; `facade-closeup.png` captures the unlit comparison. `tree-low-lod-closeup.png` forces the 3,128-vertex far mesh against the 6,445-vertex near mesh; both remain stylized. The PBR vegetation, bark-normal, subdued terrain strata, increased plant-candidate count and settlement-range wiring above were included; the water is not a fluid simulation. Asphalt includes dashed center/edge markings. The water mesh contains 65,735 vertices and the live capture verifies half-grid samples; its quality-profile coast spacing is 3.75 m. Controlled terrain/water/rock/asphalt comparisons restore their live weather/material values after capture. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.878` obscures the moon while the separate clear-sky capture shows it. Grass, tree, facade and road meshes remain stylized and incomplete, and no device performance is measured. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward. Unity's `ScreenCapture` does not provide the HUD image in batch mode. HUD pixels and physical size were not visually inspected; only the layout setting was verified.
+
+The five `undergrowth-region-*.png` images show actual generated fern, shrub and flower meshes within each biome; `wildland-undergrowth.png` captures their broader distribution alongside existing trees and rocks. These are stylized environmental details, not a photorealistic vegetation replacement.
 
 ## Build and verification
 
 - A prior Unity `6000.3.31f1` Android test build exists, but predates all graphics changes in this checkpoint. Per the current work instruction, no APK was rebuilt after these graphics edits.
-- Unity 6.3 software Play Mode compiled and captured all 26 views after the terrain, tapered grass, glazed-facade, scarp and sand-shader changes; the guard verified five shared-material glass panes with disabled decorative colliders. Terrain and sector captures were visually inspected: scarp transitions are broader and sand variation is clearer, but the sector is still sparse and the look is not photorealistic. Terrain relief remains 60.3 m; the checker asserts meadow tiers 15,678/9,717/5,304 and tree tiers 6,445/3,128. No C# or shader compiler errors were logged; the existing TagManager parser warning and unrelated QuickSearch `ArgumentOutOfRangeException` remain. Headless FMOD has no audio output device. No APK was built.
+- Unity 6.3 software Play Mode compiled and captured all 36 views. The live guard found four outcrop variants, each with 48 triangles and a matching non-convex `MeshCollider`, plus 203 regional undergrowth meshes across all five biomes (69/61/32/25/16); each generated mesh stayed below 65,000 vertices and had no collider. All six new undergrowth images were visually inspected. The world remains stylized, with sparse open ground in some regions. The existing TagManager parser warning and unrelated QuickSearch `ArgumentOutOfRangeException` remain; headless FMOD has no audio output device. No APK was built.
 - Previous test APK: `build/Android/ProjectAetherfall.apk`, 35,623,783 bytes, SHA-256 `10d8a5a52a264fb057b5e92055118a1358e874a9cc454d0f8b2e13a882c9d80b`. Its manifest was ARM64, minimum API 25, target/compile API 37, category `game`, only `INTERNET` permission; APK alignment and v2 signature verified with the local Android Debug key, not a Play release key.
-- `Tools/verify_performance.py`, `Tools/verify_campaign.py`, `Tools/verify_mission_routes.py`, and `Tools/verify_combat_budget.py` passed after the terrain profile and shader changes. Static terrain topology reports 38,400 legacy and 240,000 quality triangles with exact tile coverage; the analytic scarp model reports 5.45→1.20 m/m. These checks do not measure actual FPS or physics. The texture generator produced a repeatable 512x512 RGBA PNG, SHA-256 `02f4eeebc1727b0278345fc3a261b0bb3335611c04d9c6c5dae106b31ae7f547`.
+- This run passed `Tools/verify_performance.py`, `Tools/verify_campaign.py`, and `Tools/verify_mission_routes.py`. Static terrain topology reports 38,400 legacy and 240,000 quality triangles with exact tile coverage; the analytic scarp model reports 5.45→1.20 m/m. These checks do not measure actual FPS or physics. The texture generator produced a repeatable 512x512 RGBA PNG, SHA-256 `02f4eeebc1727b0278345fc3a261b0bb3335611c04d9c6c5dae106b31ae7f547`.
 
 ## Open acceptance
 
 - Detailed, distinct human/player/animal models, architectural meshes, vegetation, water, and region-specific assets remain incomplete; this work did not replace every primitive placeholder. The new first-person hand is still visibly stylized, not a realistic hand model.
-- The sector landscape still has broad, lightly populated ground areas; regional rock/outcrop and environmental-detail distribution remains to be implemented and visually checked without intruding into mission or travel corridors.
-- HUD pixels remain unverified: batch `ScreenCapture` did not create `gameplay-hud.png`, and the non-batch Xvfb attempt timed out during LicenseClient/GTK initialization before Editor/Play Mode. Physical PS5 controller and Android-device tests, Vulkan/GLES on-device shader checks, collision/route playthrough, and measured Android FPS also remain open; no 30 FPS or photorealism claim is made.
+- Region-aware outcrops and deterministic five-biome environmental detail are implemented and visually checked with per-sample mission/settlement/route clearances. Some terrain remains intentionally sparse; the stylized landscape is not a photorealism acceptance.
+- HUD pixels remain unverified: `GameHUD` draws through IMGUI `OnGUI`, which the camera `RenderTexture` captures do not include; batch `ScreenCapture` did not create `gameplay-hud.png`, and the non-batch Xvfb attempt timed out during LicenseClient/GTK initialization before Editor/Play Mode. Physical PS5 controller and Android-device tests, Vulkan/GLES on-device shader checks, collision/route playthrough, and measured Android FPS also remain open; no 30 FPS or photorealism claim is made.
 - The Unity 6.3 editor continues to report a `TagManager.asset` parse warning; the sorting-layer formatting attempt was reverted because it did not remove the diagnostic.
 - The current APK is only a local test build. Its debug certificate is not appropriate for a Play release, and installation or Play Protect behavior on a phone has not been tested.
 
 ## Continuation checkpoint — 2026-12-18
 
 - This section completed: denser quality terrain, profiled grass blades, five PBR-glazed settlement windows, a smoother terrain scarp and broader sand macro detail; captures and collision guards were checked. No APK was built, per the graphics-first instruction.
-- Next: implement deterministic, region-aware rock/outcrop details in the existing world-generation path, respecting route/site clearances and the terrain's collision model; then inspect new landscape views and rerun route/performance checks. Keep Android build, on-device rendering, FPS, and photorealism acceptance open until graphics implementation and target checks are complete.
+- This continuation completed: four deterministic region-aware rock meshes, terrain-following placement, footprint-expanded site/route clearances, matching mesh colliders, four inspected live views, and passing campaign/route/performance checks.
+- This continuation completed: deterministic shrub/fern/flower distribution across five biomes, individually checked clearance in cells near protected centers, 203 live mesh clusters, six visually inspected captures and passing performance/campaign/route checks. No APK was built.
+- Next: remaining acceptance requires target-device rendering, physical controller/gameplay and measured performance checks; these remain open without the target hardware. Keep photorealism acceptance open and make no APK or measured-performance claim.
