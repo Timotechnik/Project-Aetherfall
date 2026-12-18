@@ -23,6 +23,14 @@ Shader "Aetherfall/GroundSurface"
             float3 worldPos;
             fixed4 color : COLOR;
         };
+        // Continuous, world-aligned soil relief; the same sampling is used for color and normals.
+        half SoilHeight(float2 uv)
+        {
+            half fine = tex2D(_DetailTex, uv * 2.73 + float2(.17,.43)).r;
+            half clods = tex2D(_DetailTex, uv * .63 + float2(.61,.23)).r;
+            half pores = tex2D(_DetailTex, uv * 5.19 + float2(.37,.79)).r;
+            return saturate(.50h*clods + .34h*fine + .16h*pores);
+        }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half4 weights = saturate(IN.color);
@@ -35,7 +43,11 @@ Shader "Aetherfall/GroundSurface"
             half3 sand = half3(.70,.61,.43);
             half3 grass = half3(.28,.39,.19);
             half3 rock = half3(.43,.42,.40);
+            half soilHeight = SoilHeight(uv);
+            detail.r = soilHeight;
             half4 tone = weights * (.45h + detail * 1.15h);
+            half soilMoisture = saturate(_AetherfallWeatherWetness) * smoothstep(.25h,.75h,macro.r);
+            soil = lerp(soil,half3(.22,.15,.095),soilMoisture*.35h);
             // Low-frequency variation breaks up repeating detail without extra samplers.
             half ripple = .98h + .04h * sin(uv.y * 7.0 + uv.x * 2.7 + macro.g * 4.0);
             half duneColor=.80h+.40h*smoothstep(.28h,.76h,macro.r);
@@ -61,11 +73,18 @@ Shader "Aetherfall/GroundSurface"
             half asphaltSmoothness=.12h+surfaceWetness*.50h;
             o.Smoothness=lerp(terrainSmoothness,asphaltSmoothness,roadMask);
             half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
+            terrainOcclusion *= lerp(1.0h, .86h + .14h*soilHeight, weights.r);
             o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
             #ifdef GROUND_BUMP
             half h = dot(detail, weights);
-            half dx = dot(tex2D(_DetailTex, uv + float2(_DetailTex_TexelSize.x,0)), weights) - h;
-            half dy = dot(tex2D(_DetailTex, uv + float2(0,_DetailTex_TexelSize.y)), weights) - h;
+            float2 stepX = float2(_DetailTex_TexelSize.x,0);
+            float2 stepY = float2(0,_DetailTex_TexelSize.y);
+            half4 nextX = tex2D(_DetailTex, uv + stepX);
+            half4 nextY = tex2D(_DetailTex, uv + stepY);
+            nextX.r = SoilHeight(uv + stepX);
+            nextY.r = SoilHeight(uv + stepY);
+            half dx = dot(nextX, weights) - h;
+            half dy = dot(nextY, weights) - h;
             half relief=dot(weights,half4(1.3, .65, .9, 2.2));
             o.Normal = normalize(half3(-dx*relief,-dy*relief,1));
             #endif
