@@ -77,6 +77,14 @@ Shader "Aetherfall/GroundSurface"
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
             // Fine-scale deposits are restricted to existing material masks.
+            // Broken erosion channels and dry soil fissures, masked away from vegetation.
+            float2 erosionUV=world*float2(.42,1.35);
+            half erosionField=groundNoise(erosionUV+float2(patch*1.7,grain*.24));
+            half erosion=(1.0h-smoothstep(.025h,.105h,abs(erosionField-.5h)))*weights.r;
+            half crackField=groundNoise(world*2.1+float2(macro.r,macro.g));
+            half fissure=(1.0h-smoothstep(.012h,.045h,abs(crackField-.5h)))
+                *smoothstep(.48h,.78h,macro.r)*weights.r*(1.0h-saturate(_AetherfallWeatherWetness));
+            surface*=1.0h-erosion*.15h-fissure*.26h;
             half dust=smoothstep(.55h,.82h,macro.g)*weights.r;
             surface=lerp(surface,half3(.38h,.29h,.19h),dust*.22h);
             half litter=smoothstep(.64h,.88h,fine.r)*weights.b;
@@ -97,7 +105,7 @@ Shader "Aetherfall/GroundSurface"
             half asphaltSmoothness=lerp(.12h+surfaceWetness*.50h,.90h,film*.75h);
             o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,roadMask));
             half cavity=dot(detail,weights);
-            half terrainOcclusion=lerp(.70h,1.0h,smoothstep(.12h,.65h,cavity))*lerp(1.0h,.90h,surfaceWetness);
+            half terrainOcclusion=lerp(.70h,1.0h,smoothstep(.12h,.65h,cavity))*lerp(1.0h,.90h,surfaceWetness)*(1.0h-fissure*.25h-erosion*.12h);
             o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
             #ifdef GROUND_BUMP
             half4 bumpWeights=lerp(weights,half4(.8h,0,0,.2h),roadMask);
