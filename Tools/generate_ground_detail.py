@@ -92,4 +92,6 @@ header += png_chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
 header += png_chunk(b"IDAT", zlib.compress(scanlines, 9))
 header += png_chunk(b"IEND", b"")
 output = Path(__file__).resolve().parents[1] / "Assets/Resources/GroundDetail.png"
+assert all(max(pixels[channel::4])-min(pixels[channel::4])>32 for channel in range(4)), "Collapsed relief channel"
 output.write_bytes(header)
+print(f"Generated {size}x{size} four-channel ground relief: {output}")
