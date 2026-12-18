@@ -866,7 +866,20 @@ namespace Aetherfall.Campaign
             var material = new Material(Resources.Load<Shader>("GroundSurface"));
             material.mainTexture = ground;
             material.SetTexture("_DetailTex", Resources.Load<Texture2D>("GroundDetail"));
-            if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
+            if (!WorldRenderRange.LegacyMode)
+            {
+                material.EnableKeyword("GROUND_BUMP");
+                var bakedAlbedo=Resources.Load<Texture2D>("GroundBakedAlbedo");
+                var bakedSurface=Resources.Load<Texture2D>("GroundBakedSurface");
+                if(bakedAlbedo!=null && bakedSurface!=null &&
+                    bakedAlbedo.width==bakedSurface.width && bakedAlbedo.height==bakedSurface.height &&
+                    bakedAlbedo.width==4*bakedAlbedo.height)
+                {
+                    material.SetTexture("_BakedAlbedo",bakedAlbedo);
+                    material.SetTexture("_BakedSurface",bakedSurface);
+                    material.EnableKeyword("GROUND_BAKED");
+                }
+            }
             assets.Materials[0] = material;
             if (!WorldRenderRange.LegacyMode)
                 assets.Materials[1] = new Material(Resources.Load<Shader>("GroundDebris")) { name="Bodensteinmaterial" };
