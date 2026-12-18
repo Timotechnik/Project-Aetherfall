@@ -960,7 +960,7 @@ namespace Aetherfall.Campaign
                     Color w=weights[i]*wa+weights[j]*wb+weights[k]*wc;
                     float road=surface[i].x*wa+surface[j].x*wb+surface[k].x*wc;
                     if(road>.05f || n.y<.85f || WaterLandscape.Shore(p.x,p.z)<3f)continue;
-                    if(points.Count>=120000)break;
+                    if(points.Count+15>120000)break;
                     if(rng.NextDouble()>Mathf.Clamp01(w.r*.65f+w.a*.85f+w.g*.12f+w.b*.15f))continue;
                     bool clump=w.r>w.a && rng.NextDouble()<.55;
                     float sizeSample=(float)rng.NextDouble();
