@@ -437,14 +437,28 @@ namespace Aetherfall.Editor
             Debug.Log("Dry/wet terrain material comparison captured; the live weather scalar was restored.");
         }
 
+        private static bool IsHalfGridCoordinate(float value,float origin)
+        {
+            float grid=(value-origin)/7.5f;
+            return Mathf.Abs(grid-Mathf.Round(grid))>.001f&&Mathf.Abs(grid*2f-Mathf.Round(grid*2f))<.001f;
+        }
+
+        private static bool HasHalfGridWaterSample(Mesh mesh)
+        {
+            if(!mesh)return false;
+            foreach(Vector3 vertex in mesh.vertices)
+                if(IsHalfGridCoordinate(vertex.x,-1150f)||IsHalfGridCoordinate(vertex.z,-850f))return true;
+            return false;
+        }
+
         private static void CaptureWaterMaterialComparison(Camera camera,string output)
         {
-            GameObject water=GameObject.Find("Südliches Gewässernetz");
+            GameObject water=GameObject.Find("Südliches Gewässernetz – verfeinerte Ufer");
             MeshFilter filter=water?water.GetComponent<MeshFilter>():null;
             MeshRenderer renderer=water?water.GetComponent<MeshRenderer>():null;
-            if(!filter||!filter.sharedMesh||filter.sharedMesh.vertexCount<6||!renderer||
+            if(!filter||!filter.sharedMesh||filter.sharedMesh.vertexCount<6||!HasHalfGridWaterSample(filter.sharedMesh)||!renderer||
                 !renderer.sharedMaterial||renderer.sharedMaterial.shader.name!="Aetherfall/SurfaceWater")
-                throw new InvalidOperationException("The world water mesh or weathered-water material is missing.");
+                throw new InvalidOperationException("The refined world-water mesh, half-grid shoreline samples, or water material is missing.");
 
             float x=-700f;
             float z=-725f+32f*Mathf.Sin(x*.009f)+10f*Mathf.Sin(x*.022f);
@@ -467,7 +481,7 @@ namespace Aetherfall.Editor
                 Shader.SetGlobalVector("_AetherfallWind",previous);
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
             }
-            Debug.Log("Water surface captured with calm and storm wind; the live foliage/water wind vector was restored.");
+            Debug.Log($"Refined water surface captured with calm and storm wind: {filter.sharedMesh.vertexCount} vertices; the live foliage/water wind vector was restored.");
         }
 
         private static void CaptureRockWeatherComparison(Camera camera,string output)

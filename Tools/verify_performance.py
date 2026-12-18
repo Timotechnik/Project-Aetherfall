@@ -240,8 +240,17 @@ def check_weather_driven_water():
     assert 'Resources.Load<Shader>("SurfaceWater")' in atlas
     assert 'water-calm-wind.png' in builder and 'water-storm-wind.png' in builder
     geometry = (root / "Assets/Scripts/Campaign/WaterLandscape.cs").read_text()
-    assert 'float t=shore[from]/(shore[from]-shore[to]);' in geometry
+    assert 'private const int HighQualityCoastSubdivisions=2;' in geometry
+    assert 'int subdivisions=WorldRenderRange.LegacyMode?1:HighQualityCoastSubdivisions;' in geometry
+    assert 'point.y=tx+tz<=1f' in geometry
+    assert 'ground[d].y*(tx+tz-1f)+ground[b].y*(1f-tz)+ground[c].y*(1f-tx)' in geometry
+    assert 'fineGround[index]=point;' in geometry
+    assert 'fineShore[index]=Mathf.Lerp(nearShore,farShore,tz);' in geometry
+    assert 'for(int z=0;z<fineRows;z++)' in geometry and 'for(int x=0;x<fineWidth-1;x++)' in geometry
+    assert 'float t=fineShore[from]/(fineShore[from]-fineShore[to]);' in geometry
     assert 'Vector4.Lerp(Sample(from),Sample(to),t)' in geometry
+    assert 'HasHalfGridWaterSample(filter.sharedMesh)' in builder
+    assert 'GameObject.Find("Südliches Gewässernetz – verfeinerte Ufer")' in builder
     for shore_from, shore_to, expected in ((-4.0, 8.0, 1/3), (4.0, -8.0, 1/3), (0.0, -8.0, 0.0), (-8.0, 0.0, 1.0)):
         assert math.isclose(shore_from / (shore_from - shore_to), expected, abs_tol=1e-9)
 
@@ -399,7 +408,7 @@ if __name__ == "__main__":
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
     print("Architektur: Fassadenmaterial erzeugt Fenster-/Rahmendetails ohne zusätzliche Mesh-Renderer.")
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
-    print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam.")
+    print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
     print("Wiesen: zonenspezifische Farb-/Halmvarianten bleiben im gebündelten Patchmesh.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")

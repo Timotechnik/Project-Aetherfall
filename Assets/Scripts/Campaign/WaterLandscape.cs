@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using Aetherfall.World;
 using UnityEngine;
 
 namespace Aetherfall.Campaign
 {
     internal static class WaterLandscape
     {
+        private const int HighQualityCoastSubdivisions=2;
         private static float MainChannel(float x) =>
             -725f + 32f*Mathf.Sin(x*.009f) + 10f*Mathf.Sin(x*.022f);
 
@@ -38,18 +40,40 @@ namespace Aetherfall.Campaign
 
         internal static Mesh Build(Vector3[] ground,float[] shore,int width,int rows)
         {
+            int subdivisions=WorldRenderRange.LegacyMode?1:HighQualityCoastSubdivisions;
+            int fineWidth=(width-1)*subdivisions+1;
+            int fineRows=rows*subdivisions;
+            var fineGround=new Vector3[fineWidth*(fineRows+1)];
+            var fineShore=new float[fineGround.Length];
+            for(int z=0;z<=fineRows;z++)
+            for(int x=0;x<fineWidth;x++)
+            {
+                float sourceX=(float)x/subdivisions,sourceZ=(float)z/subdivisions;
+                int x0=Mathf.Min(Mathf.FloorToInt(sourceX),width-2),z0=Mathf.Min(Mathf.FloorToInt(sourceZ),rows-1);
+                float tx=sourceX-x0,tz=sourceZ-z0;
+                int a=z0*width+x0,b=a+1,c=a+width,d=c+1;
+                int index=z*fineWidth+x;
+                Vector3 near=Vector3.Lerp(ground[a],ground[b],tx),far=Vector3.Lerp(ground[c],ground[d],tx);
+                Vector3 point=Vector3.Lerp(near,far,tz);
+                point.y=tx+tz<=1f
+                    ? ground[a].y*(1f-tx-tz)+ground[b].y*tx+ground[c].y*tz
+                    : ground[d].y*(tx+tz-1f)+ground[b].y*(1f-tz)+ground[c].y*(1f-tx);
+                fineGround[index]=point;
+                float nearShore=Mathf.Lerp(shore[a],shore[b],tx),farShore=Mathf.Lerp(shore[c],shore[d],tx);
+                fineShore[index]=Mathf.Lerp(nearShore,farShore,tz);
+            }
             var vertices = new List<Vector3>();
             var depth = new List<Vector2>();
             var indices = new List<int>();
             var polygon = new Vector4[4];
-            for(int z=0;z<rows;z++)
-            for(int x=0;x<width-1;x++)
+            for(int z=0;z<fineRows;z++)
+            for(int x=0;x<fineWidth-1;x++)
             {
-                int a=z*width+x,b=a+1,c=a+width,d=c+1;
+                int a=z*fineWidth+x,b=a+1,c=a+fineWidth,d=c+1;
                 Triangle(a,c,b);
                 Triangle(b,c,d);
             }
-            var mesh = new Mesh { name="Südliches Gewässernetz" };
+            var mesh = new Mesh { name=subdivisions>1?"Südliches Gewässernetz – verfeinerte Ufer":"Südliches Gewässernetz" };
             if(vertices.Count>65535) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(vertices); mesh.SetUVs(0,depth); mesh.SetTriangles(indices,0);
             mesh.RecalculateBounds();
@@ -57,21 +81,21 @@ namespace Aetherfall.Campaign
 
             Vector4 Sample(int i)
             {
-                Vector3 p=ground[i];
+                Vector3 p=fineGround[i];
                 float level=Level(p.x);
                 return new Vector4(p.x,level,p.z,level-p.y);
             }
 
             void Triangle(int a,int b,int c)
             {
-                if(shore[a]>=0 && shore[b]>=0 && shore[c]>=0) return;
+                if(fineShore[a]>=0 && fineShore[b]>=0 && fineShore[c]>=0) return;
                 int count=0;
                 void Edge(int from,int to)
                 {
-                    bool wet=shore[from]<0;
+                    bool wet=fineShore[from]<0;
                     if(wet) polygon[count++]=Sample(from);
-                    if(wet==(shore[to]<0)) return;
-                    float t=shore[from]/(shore[from]-shore[to]);
+                    if(wet==(fineShore[to]<0)) return;
+                    float t=fineShore[from]/(fineShore[from]-fineShore[to]);
                     polygon[count++]=Vector4.Lerp(Sample(from),Sample(to),t);
                 }
                 Edge(a,b); Edge(b,c); Edge(c,a);
