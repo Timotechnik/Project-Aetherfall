@@ -111,7 +111,7 @@ Shader "Aetherfall/GroundSurface"
             half litter=smoothstep(.64h,.88h,fine.r)*weights.b;
             surface=lerp(surface,half3(.23h,.16h,.075h),litter*.45h);
             half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
-            half aggregate=saturate(detail.r*.45h+fine.a*.40h+macro.r*.15h);
+            half aggregate=saturate(detail.r*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,roadMask);
             o.Metallic=0;
