@@ -153,6 +153,11 @@ def check_weather_driven_ground():
     assert '_AetherfallWeatherWetness (' not in ground.split("SubShader", 1)[0]
     assert 'saturate(_AetherfallWeatherWetness)*moistureResponse' in ground
     assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
+    assert 'float3 worldPos;' in ground
+    assert 'half strataPhase=sin(IN.worldPos.y*(.88h+macro.g*.52h)+macro.b*3.0h)' in ground
+    assert 'half strataNoise=saturate(.5h+.5h*strataPhase+(macro.r-.5h)*.7h)' in ground
+    assert 'half rockStrata=lerp(1.0h,.88h+.14h*strataNoise,smoothstep(.12h,.64h,weights.a))' in ground
+    assert 'tone.a*(.87h+.26h*macro.a)*rockStrata' in ground
 
 
 def check_weathered_rock_pbr():

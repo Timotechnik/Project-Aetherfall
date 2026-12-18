@@ -20,6 +20,7 @@ Shader "Aetherfall/GroundSurface"
             float2 uv_MainTex;
             float2 uv2_DetailTex;
             float2 uv3_SurfaceData;
+            float3 worldPos;
             fixed4 color : COLOR;
         };
         void surf(Input IN, inout SurfaceOutputStandard o)
@@ -37,13 +38,16 @@ Shader "Aetherfall/GroundSurface"
             half4 tone = weights * (.45h + detail * 1.15h);
             // Low-frequency variation breaks up repeating detail without extra samplers.
             half ripple = .985h + .015h * sin(uv.y * 7.0 + uv.x * 2.7 + macro.g * 4.0);
+            half strataPhase=sin(IN.worldPos.y*(.88h+macro.g*.52h)+macro.b*3.0h);
+            half strataNoise=saturate(.5h+.5h*strataPhase+(macro.r-.5h)*.7h);
+            half rockStrata=lerp(1.0h,.88h+.14h*strataNoise,smoothstep(.12h,.64h,weights.a));
             half dry=smoothstep(.35h,.72h,macro.r);
             grass=lerp(grass,half3(.39,.40,.22),dry*.35h);
             soil=lerp(soil,half3(.26,.19,.13),smoothstep(.45h,.8h,macro.a)*.28h);
             half3 surface = soil*tone.r*(.88h+.24h*macro.r)
                 + sand*tone.g*ripple
                 + grass*tone.b*(.78h+.44h*macro.b)
-                + rock*tone.a*(.87h+.26h*macro.a);
+                + rock*tone.a*(.87h+.26h*macro.a)*rockStrata;
             half roadMask=saturate(IN.uv3_SurfaceData.x);
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
