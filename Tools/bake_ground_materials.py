@@ -54,7 +54,12 @@ def bake(name, size, seed, output):
         cracks=np.exp(-(edge/(.025+.025*fine))**2)*np.clip((compact-.55)*4,0,1)
         del nearest,second,edge,center,d
 
-        height = np.clip(.28*broad+.20*medium+.12*fine+.06*grain+
+        # Embedded gravel: irregular rounded inclusions with a buried base.
+        gravelField=noise(96)
+        gravel=np.clip((gravelField-.78)/.19,0,1)
+        gravel=gravel*gravel*(3-2*gravel)
+        gravel*=np.clip((compact-.25)*2,0,1)
+        height = np.clip(.28*broad+.20*medium+.12*fine+.06*grain+.20*gravel+
                          .34*clumps*exposed-.13*cracks,0,1)
     if name == "sand":
         phase = np.arange(size,dtype=np.float32)[:,None]*2*np.pi*12/size
@@ -67,11 +72,11 @@ def bake(name, size, seed, output):
     roughness = np.clip(rough+(fine-.5)*.16,.05,1)
     if name == "soil":
         organic = np.clip((noise(64)-.65)*3,0,1)
-        mineral = np.clip((aggregate-.78)*5,0,1)*exposed
+        mineral = np.maximum(np.clip((aggregate-.78)*5,0,1)*exposed,gravel)
         rgb = rgb*(1-organic[:,:,None]*.32)
         rgb = rgb*(1-mineral[:,:,None]*.42)+np.array([.48,.44,.37],dtype=np.float32)*mineral[:,:,None]*.42
         rgb *= 1-cracks[:,:,None]*.28
-        roughness = np.clip(.77+.17*exposed+.06*fine-.08*organic,.05,1)
+        roughness = np.clip(.77+.17*exposed+.06*fine-.08*organic-.12*gravel,.05,1)
     # Metric central differences on a seamless 2m material tile.
     dx=(np.roll(height,-1,1)-np.roll(height,1,1))*amplitude*size/4
     dy=(np.roll(height,-1,0)-np.roll(height,1,0))*amplitude*size/4
