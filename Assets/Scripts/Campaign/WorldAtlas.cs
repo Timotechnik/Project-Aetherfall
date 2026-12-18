@@ -482,14 +482,17 @@ namespace Aetherfall.Campaign
             float floor = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.08f, .94f, distance));
             float weathering = Mathf.PerlinNoise(x * .009f + 61f, z * .009f + 42f);
             float rockLine = .55f + .18f * weathering;
-            float cliff = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(rockLine, rockLine + .09f, bank));
+            float scarpWidth=Mathf.Min(.34f,1f-rockLine);
+            float cliff = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(rockLine, rockLine + scarpWidth, bank));
+            float talus=Mathf.SmoothStep(rockLine-.18f,rockLine,bank)*(1f-cliff);
             float massif = Mathf.PerlinNoise(x * .0035f + 14f, z * .0035f + 53f);
             float highland = Mathf.InverseLerp(7f, 25f, amplitude);
             float foothill = floor * (.62f + .54f * massif + .18f * weathering);
             float rockFace = cliff * (.38f + .66f * highland);
             float ridgeNoise=1f-Mathf.Abs(2f*Mathf.PerlinNoise(x*.018f+74f,z*.018f+29f)-1f);
             float ruggedness=highland*ridgeNoise*.16f;
-            return amplitude * (.025f + foothill + rockFace + floor*ruggedness);
+            float scree=highland*talus*.06f;
+            return amplitude * (.025f + foothill + rockFace + floor*(ruggedness+scree));
         }
         // World-space regional patterns are blended with the same weights as relief.
         // No hard material boundary or per-tile random seed is introduced.

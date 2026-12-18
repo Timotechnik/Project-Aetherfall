@@ -116,11 +116,37 @@ def check_tiles():
 def check_terrain_resolution():
     root = Path(__file__).resolve().parents[1]
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    ground_shader = (root / "Assets/Resources/GroundSurface.shader").read_text()
     assert 'WorldRenderRange.LegacyMode?160:400' in atlas
     assert 'WorldRenderRange.LegacyMode?120:300' in atlas
     assert 'WorldRenderRange.LegacyMode?40:100' in atlas
     assert 'WorldRenderRange.LegacyMode?15f:6f' in atlas
     assert 400 * 6 == 2400 and 300 * 6 == 1800
+    assert 'float scarpWidth=Mathf.Min(.34f,1f-rockLine)' in atlas
+    assert 'rockLine + scarpWidth, bank' in atlas
+    assert 'float talus=Mathf.SmoothStep(rockLine-.18f,rockLine,bank)*(1f-cliff)' in atlas
+    assert 'half duneColor=.80h+.40h*smoothstep(.28h,.76h,macro.r)' in ground_shader
+    assert 'sand*tone.g*ripple*duneColor' in ground_shader
+
+    def peak_slope(rock_line, width):
+        steps = 12000
+        step = 210.0 / steps
+        previous = None
+        peak = 0.0
+        for sample in range(steps + 1):
+            across = sample * step
+            bank = math.sin(across * math.pi / 420.0)
+            t = max(0.0, min(1.0, (bank - rock_line) / width))
+            height = 60.0 * t * t * (3.0 - 2.0 * t)
+            if previous is not None:
+                peak = max(peak, abs(height - previous) / step)
+            previous = height
+        return peak
+
+    old_slope = peak_slope(.64, .09)
+    new_slope = peak_slope(.64, .34)
+    assert new_slope < old_slope * .55
+    print(f"Terrain scarp gradient: {old_slope:.2f} -> {new_slope:.2f} m/m in the cross-section model.")
 
 
 def check_zone_cache(sites):
@@ -361,7 +387,7 @@ def check_regional_tree_variants():
     assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
     assert 'float ridgeNoise=1f-Mathf.Abs(2f*Mathf.PerlinNoise(x*.018f+74f,z*.018f+29f)-1f)' in atlas
     assert 'float ruggedness=highland*ridgeNoise*.16f' in atlas
-    assert 'floor*ruggedness' in atlas and 'if (distance < 66f) return 0' in atlas
+    assert 'floor*(ruggedness+scree)' in atlas and 'if (distance < 66f) return 0' in atlas
     assert 'int key = region * 8 + variant;' in trees
     assert 'RegionalBark[region]' in trees and 'RegionalFoliage[region]' in trees
     assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
