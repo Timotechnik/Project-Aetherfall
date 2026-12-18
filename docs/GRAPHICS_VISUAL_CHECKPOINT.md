@@ -13,6 +13,7 @@
 - Added a reusable rough asphalt surface and a separate per-vertex route mask; existing road renderers change color/smoothness with zone moisture without new colliders or render objects.
 - Added five-zone grass palettes, blade heights and coverage in the existing combined meadow patch mesh; the renderer keeps one mesh per patch and does not add collision objects.
 - Doubled deterministic non-grass plant candidates per meadow patch and reject shrub, fern or flower placements whose per-species radii overlap; grass placement, terrain and mission geometry are unchanged.
+- Registered each settlement architecture root for renderer-only distance culling at 900 m in quality mode and 620 m in legacy mode; mission colliders and interaction actors remain active.
 - Curved each procedural leaf across its own surface normal and widened regional crowns/leaves, avoiding the previous world-up-only bulge and narrow canopy; the existing shared tree mesh, leaf count and triangle count are retained.
 - Changed vegetation to Unity Standard PBR, using the existing UV2 stem mask for distinct bark/leaf roughness and the shared regional wetness value for rain-darkened, glossier surfaces; geometry and wind motion are unchanged.
 - Connected the shared periodic bark normal map to woody tree surfaces and generate mesh tangents for the Standard shader; leaves retain a flat normal. The material reuses the existing 256px bark texture and adds no source asset.
@@ -29,36 +30,36 @@ The software-rendered Unity Play Mode captured twenty-three 1280x720 views in th
 
 | View | SHA-256 |
 | --- | --- |
-| `buggy-closeup.png` | `242bb26a9133e1d02e19457640f7514686f676525a85cb887a5932d1087bb621` |
-| `facade-closeup.png` | `1a1d18fab9b52ba9f728973789de956119a84b762fb386df2300d2ba731a54a1` |
-| `facade-emission.png` | `5001a8ba5e389ebadc7bfff2f461ec46b93c304a03039033602f882bd3c68bbf` |
-| `first-person-viewmodel.png` | `e8a5d0233b78127b8dabb0536c9c5a3359d5321cae6036797afb78b873b6dc55` |
-| `ground-weather-dry.png` | `e8a5d0233b78127b8dabb0536c9c5a3359d5321cae6036797afb78b873b6dc55` |
-| `ground-weather-wet.png` | `05300a86c17d55eacd1ab9c13c1a02eff44bb24ae9669c9a6c0f3df8d5d34072` |
-| `guardian-chest-closeup.png` | `97cafb3a33ba15a1bec21086cd1cac086442b9ec2b5cccce817f1c082bfb74b2` |
-| `meadow-closeup.png` | `f18172e4a1b8f1966f5708ea7b1f86113c3c3f1e0a8f69bde0e608e4cb9faa44` |
-| `night-sky-live-weather.png` | `a634f13077b210dcbe386e3c4fa76f23867401316e70cc2fb0b2aa9fd4dffcf2` |
-| `night-sky.png` | `139418715d7bcd4641c8b603fb824e20c17659ab14f58d3820bc88c45e981848` |
-| `night-world.png` | `09275a6c34f00de3973fcb1493b0872b7cca6af9dbaa4a1cd0d0cebc7be87c50` |
-| `road-weather-dry.png` | `7ce1c970839c3a3535a22a16eb4dd9f8d20cd47d036829e172bdef2b7a688931` |
-| `road-weather-wet.png` | `6eabc04497fca5288fbb54f4c3440aa14ec09a5ab3abadbb7bbd83cd5b7e987f` |
-| `rock-weather-dry.png` | `984fbdceee6ac096f31bfb0260689f1fd11d91390d18aba363d6a9f622f84630` |
-| `rock-weather-wet.png` | `696902e09005116f1e2fc6684c632a97774e82b13de7d7645bb968fbafd47f12` |
-| `sector-landscape.png` | `9c06094d329e479dba7b928ec8d8022c51977e6975b87e97852421a3eb2798ad` |
-| `synthetic-guardian-closeup.png` | `69e8e1bd1c4b379b7ae59643b52ed969ce51cc314bc25a44ea322dc37a82a880` |
-| `synthetic-guardian.png` | `7505d7bd2f00e671618cf98a5d83d7fd7a069f1078cf226672102d0f216a4231` |
-| `tree-closeup.png` | `8b26ff370d8fd5cbc781870badf97feb3b8000fcc8e5632364f76228f9f214cc` |
-| `tree-low-lod-closeup.png` | `ccf4405870643b9dd51264ff7d76b82a90b3d158a2c15520b79c31097c872e03` |
-| `tree-root-closeup.png` | `e313078c92ba8cc698d31f93fa39be72375a9426551457b81f9e7466ac69a809` |
-| `water-calm-wind.png` | `a295f11a5624f03e9e09048f36953a27ee7722066c996993de8504cb5e4be1e9` |
-| `water-storm-wind.png` | `42cefa846559ecc8fc16c31f91f8f16a7eb2391b1d3274c8c1c68b0d997c90bd` |
+| `buggy-closeup.png` | `59277202daab99756e3e31b8c5fc5d8fcc5f55731d42d9711d57a81e94de8ba9` |
+| `facade-closeup.png` | `85496a170501be5e47f36f24a2a6f514626a680e75d851316c2e349dc8703d1c` |
+| `facade-emission.png` | `7cfb29ad6aa5fd4937eadf18867aa3a7ecb68d9aa7749ac4bcb25e0dfb48e0e8` |
+| `first-person-viewmodel.png` | `8878903b7da7f5bc79924c53b0c5ee6602af20fda223d03f60b87a30e470019c` |
+| `ground-weather-dry.png` | `8878903b7da7f5bc79924c53b0c5ee6602af20fda223d03f60b87a30e470019c` |
+| `ground-weather-wet.png` | `429444f87f3b77a0262aa42044b38ef844fd04fa488ccba55b7e2e2f380043b0` |
+| `guardian-chest-closeup.png` | `cd23214b1367912bbdd9315e0fff65f75d8a2673768101958017bdf53837901e` |
+| `meadow-closeup.png` | `dfc66aa260ca9072533945e3d1ec96fca943e838560e81f11cebf1a2a74efdc2` |
+| `night-sky-live-weather.png` | `b214c96da93acba8a349fa4c576e7019ef31fc16c91f8928d565da2f4cb763a8` |
+| `night-sky.png` | `db20b6e7dca5c439a1ea93b9f8c04b33325770dbf9b27ba6177edb4a714dfa2f` |
+| `night-world.png` | `1a662502d659004898873a46a1b944270ab632979ac1a124b3c3b9fa685984cc` |
+| `road-weather-dry.png` | `7724995e0992c76f8a195ca99c5139a17fb397dc2a86c21e7a5f0bd29200e1fd` |
+| `road-weather-wet.png` | `4b540db516ca4e1e29e51d8b28945894c7263d5e80ff9010a3358c3d2ea97335` |
+| `rock-weather-dry.png` | `1dd2ce4ea13e276989bd2215332e05d55be295e8a869c228886fc95161d9770c` |
+| `rock-weather-wet.png` | `15af7c7be9b286c2a3d7329a8208c31fcc946c61e79f67b44c415913982083c6` |
+| `sector-landscape.png` | `4d63c159783e59c72775b01a66812ebe7f2116c0c425cf81bbfba98a21bba8de` |
+| `synthetic-guardian-closeup.png` | `47dd194f094fff8d1cf7510a3b9e6be5a9782746e464b7bd583f9d48ad3f9574` |
+| `synthetic-guardian.png` | `ea89abbb599d530580d92fe2113aa1b24da2c3ffc82490ce7b843859cacbfb26` |
+| `tree-closeup.png` | `3bf44ef9abfa51ea96ed5eb7c0fa69fc2015a8b6487bf588dbe083669d3c3b93` |
+| `tree-low-lod-closeup.png` | `6af5b16a42f4198486d77710df66d70fd4fa59a7e023d263903d2cc125f16a1d` |
+| `tree-root-closeup.png` | `ee1409ba5ee1496f5e1d42398f30d714f7072cb5a52910de5dcad32547d06d0d` |
+| `water-calm-wind.png` | `4360e1ccc2f02ac4fc60c7f35d706a46da069a9a8f6baffbaf4528dc4550e58e` |
+| `water-storm-wind.png` | `dbb8711e79f47b5a4fadf3937936e5bf4d760177cb57ad0bc494c3af7165b8ec` |
 
-The images show actual generated terrain, buildings, vehicle, weapon viewmodel, weather-controlled water, regional grass patch, regional tree roots/crown and LOD comparison, live-weather night scene, clear night sky, synthetic guardian with a layered chest panel, facade panes, and dry/wet rock/road surfaces under Linux software OpenGL; they are not mockups. `facade-emission.png` captures the production facade with its generated window-emission mask enabled; `facade-closeup.png` captures the unlit comparison. `tree-low-lod-closeup.png` forces the 2,174-vertex far mesh against the 4,450-vertex near mesh; both are visibly stylized. The PBR vegetation, bark-normal and increased plant-candidate count above were included; the water is not a fluid simulation. Asphalt includes dashed center/edge markings. The water mesh contains 65,735 vertices and the live capture verifies half-grid samples; its quality-profile coast spacing is 3.75 m. Controlled terrain/water/rock/asphalt comparisons restore their live weather/material values after capture. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.878` obscures the moon while the separate clear-sky capture shows it. Grass, tree, facade and road meshes remain stylized and incomplete, and no device performance is measured. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward. Unity's `ScreenCapture` does not provide the HUD image in batch mode. HUD pixels and physical size were not visually inspected; only the layout setting was verified.
+The images show actual generated terrain, buildings, vehicle, weapon viewmodel, weather-controlled water, regional grass patch, regional tree roots/crown and LOD comparison, live-weather night scene, clear night sky, synthetic guardian with a layered chest panel, facade panes, and dry/wet rock/road surfaces under Linux software OpenGL; they are not mockups. `facade-emission.png` captures the production facade with its generated window-emission mask enabled; `facade-closeup.png` captures the unlit comparison. `tree-low-lod-closeup.png` forces the 2,174-vertex far mesh against the 4,450-vertex near mesh; both are visibly stylized. The PBR vegetation, bark-normal, increased plant-candidate count and settlement-range wiring above were included; the water is not a fluid simulation. Asphalt includes dashed center/edge markings. The water mesh contains 65,735 vertices and the live capture verifies half-grid samples; its quality-profile coast spacing is 3.75 m. Controlled terrain/water/rock/asphalt comparisons restore their live weather/material values after capture. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.878` obscures the moon while the separate clear-sky capture shows it. Grass, tree, facade and road meshes remain stylized and incomplete, and no device performance is measured. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward. Unity's `ScreenCapture` does not provide the HUD image in batch mode. HUD pixels and physical size were not visually inspected; only the layout setting was verified.
 
 ## Build and verification
 
 - A prior Unity `6000.3.31f1` Android test build exists, but predates all graphics changes in this checkpoint. Per the current work instruction, no APK was rebuilt after these graphics edits.
-- Unity 6.3 software Play Mode completed after vegetation PBR, bark-normal, plant-density, facade-emission, instancing and LOD changes; the capture asserted two LODs and 4,450/2,174 vertices, and all 23 images were rehashed. Live checks verified solar elevations `0.927/-0.927`, full/quarter/new moon alignments `-1.000/0.000/1.000`, and night ambient error `0.002`. Unity still reports the `ProjectSettings/TagManager.asset` parser failure at line 41 and an unrelated QuickSearch startup `ArgumentOutOfRangeException`; neither stopped capture, and both remain unresolved. No APK was built.
+- Unity 6.3 software Play Mode completed after vegetation PBR, bark-normal, plant-density, facade-emission, instancing, tree LOD and settlement-range wiring; the capture asserted two LODs and 4,450/2,174 vertices, and all 23 images were rehashed. Live checks verified solar elevations `0.927/-0.927`, full/quarter/new moon alignments `-1.000/0.000/1.000`, and night ambient error `0.002`. Unity still reports the `ProjectSettings/TagManager.asset` parser failure at line 41 and an unrelated QuickSearch startup `ArgumentOutOfRangeException`; neither stopped capture, and both remain unresolved. No APK was built.
 - Previous test APK: `build/Android/ProjectAetherfall.apk`, 35,623,783 bytes, SHA-256 `10d8a5a52a264fb057b5e92055118a1358e874a9cc454d0f8b2e13a882c9d80b`. Its manifest was ARM64, minimum API 25, target/compile API 37, category `game`, only `INTERNET` permission; APK alignment and v2 signature verified with the local Android Debug key, not a Play release key.
 - `Tools/verify_performance.py`, `Tools/verify_campaign.py`, `Tools/verify_mission_routes.py`, and `Tools/verify_combat_budget.py` passed. The texture generator produced a repeatable 512x512 RGBA PNG, SHA-256 `02f4eeebc1727b0278345fc3a261b0bb3335611c04d9c6c5dae106b31ae7f547`.
 

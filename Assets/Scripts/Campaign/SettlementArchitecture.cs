@@ -31,6 +31,7 @@ namespace Aetherfall.Campaign
         private readonly Transform root;
         private readonly Vector3 center;
         private readonly List<Action<CampaignDirector>> changes = new List<Action<CampaignDirector>>();
+        internal Transform Root => root;
 
         internal SettlementArchitecture(SettlementDefinition town, Transform parent)
         {
