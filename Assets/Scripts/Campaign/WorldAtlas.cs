@@ -481,6 +481,40 @@ namespace Aetherfall.Campaign
                 footprints.Add(new Vector3(sx,radius,sz));
                 placed++;
             }
+            // Continuous meadow coverage, independently sampled from the larger plants.
+            // Each accepted sample is grounded on the actual terrain mesh.
+            const int meadowGrid=64;
+            for(int gz=0;gz<meadowGrid;gz++)
+            for(int gx=0;gx<meadowGrid;gx++)
+            {
+                float sx=px+((gx+(float)random.NextDouble())/meadowGrid-.5f)*82f;
+                float sz=pz+((gz+(float)random.NextDouble())/meadowGrid-.5f)*82f;
+                if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ||WaterLandscape.Shore(sx,sz)<4f)continue;
+                Relief(sx,sz,out _,out int region);
+                float habitat=Mathf.PerlinNoise(sx*.009f+37f,sz*.009f+19f);
+                float patch=Mathf.PerlinNoise(sx*.065f+81f,sz*.065f+31f);
+                float coverage=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.3f,1.8f,habitat)*Mathf.Lerp(.5f,1.3f,patch));
+                if(random.NextDouble()>coverage)continue;
+                var q=new Vector2(sx,sz);
+                if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
+                   Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
+                   Routes.Any(route=>q.x>=route.Minimum.x-9f&&q.x<=route.Maximum.x+9f&&
+                       q.y>=route.Minimum.y-9f&&q.y<=route.Maximum.y+9f&&DistanceToRoute(q,route)<9f))continue;
+                if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||
+                    hit.normal.y<.78f||!hit.collider.name.StartsWith("Geländekachel"))continue;
+                Color grassColor=Color.Lerp(new Color(.35f,.34f,.16f),new Color(.23f,.43f,.12f),habitat);
+                Vector3 local=new Vector3(sx-px,hit.point.y-.015f,sz-pz);
+                for(int blade=0;blade<5;blade++)
+                {
+                    float angle=(float)random.NextDouble()*Mathf.PI*2f;
+                    Vector3 direction=new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
+                    float height=.12f+(float)random.NextDouble()*.24f;
+                    geometry.GrassBlade(local+direction*.06f,Vector3.up*height+direction*height*.32f,
+                        Vector3.Cross(Vector3.up,direction)*(.012f+height*.025f),grassColor);
+                }
+                placed++;
+            }
             if(placed==0)return;
             var detail=new GameObject("Unterwuchs Region "+cellRegion);
             detail.transform.SetParent(root,false);
