@@ -59,7 +59,13 @@ def bake(name, size, seed, output, soil_moisture=0.0):
         gravel=np.clip((gravelField-.78)/.19,0,1)
         gravel=gravel*gravel*(3-2*gravel)
         gravel*=np.clip((compact-.25)*2,0,1)
-        height = np.clip(.28*broad+.20*medium+.12*fine+.06*grain+.20*gravel+
+        # Fine organic fragments, elongated along locally varying directions.
+        # Integer frequencies keep the two-metre master periodic.
+        axis=np.arange(size,dtype=np.float32)*2*np.pi/size
+        fiberPhase=axis[None,:]*83+axis[:,None]*47+medium*3
+        fibers=np.maximum(0,np.cos(fiberPhase))**24
+        litter=fibers*np.clip((noise(192)-.73)*5,0,1)*np.clip((.65-compact)*3,0,1)
+        height = np.clip(.035*litter+.28*broad+.20*medium+.12*fine+.06*grain+.20*gravel+
                          .34*clumps*exposed-.13*cracks,0,1)
     if name == "sand":
         phase = np.arange(size,dtype=np.float32)[:,None]*2*np.pi*12/size
@@ -76,7 +82,8 @@ def bake(name, size, seed, output, soil_moisture=0.0):
         rgb = rgb*(1-organic[:,:,None]*.32)
         rgb = rgb*(1-mineral[:,:,None]*.42)+np.array([.48,.44,.37],dtype=np.float32)*mineral[:,:,None]*.42
         rgb *= 1-cracks[:,:,None]*.28
-        roughness = np.clip(.77+.17*exposed+.06*fine-.08*organic-.12*gravel,.05,1)
+        rgb=rgb*(1-.65*litter[:,:,None])+np.array([.38,.29,.16],dtype=np.float32)*.65*litter[:,:,None]
+        roughness = np.clip(.77+.17*exposed+.06*fine-.08*organic-.12*gravel+.05*litter,.05,1)
         # Water retention depends on microtopography and organic content.
         # Keep dry master unchanged at zero moisture; no baked specular highlights.
         retention=np.clip(.65*(1-height)+.25*organic+.10*(1-exposed),0,1)
