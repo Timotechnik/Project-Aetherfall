@@ -36,6 +36,27 @@ Shader "Aetherfall/GroundSurface"
             return lerp(lerp(SoilHash(cell),SoilHash(cell+float2(1,0)),f.x),
                         lerp(SoilHash(cell+float2(0,1)),SoilHash(cell+float2(1,1)),f.x),f.y);
         }
+        // Irregular cell boundaries model shallow shrinkage cracks in dry earth.
+        float SoilCracks(float2 p)
+        {
+            float2 cell=floor(p);
+            float2 f=frac(p);
+            float nearest=10.0, second=10.0;
+            for(int y=-1;y<=1;y++)
+            for(int x=-1;x<=1;x++)
+            {
+                float2 offset=float2(x,y);
+                float2 key=cell+offset;
+                float2 seed=.2+.6*float2(SoilHash(key),SoilHash(key+float2(19,47)));
+                float2 delta=offset+seed-f;
+                float d=dot(delta,delta);
+                second=min(second,max(nearest,d));
+                nearest=min(nearest,d);
+            }
+            float edge=second-nearest;
+            float aa=max(.025,fwidth(edge));
+            return 1.0-smoothstep(.025,.025+aa,edge);
+        }
         half SoilHeight(float2 uv)
         {
             half fine = tex2D(_DetailTex, uv * 2.73 + float2(.17,.43)).r;
@@ -45,7 +66,10 @@ Shader "Aetherfall/GroundSurface"
             float2 grainUV=uv*193.0;
             float footprint=max(length(ddx(grainUV)),length(ddy(grainUV)));
             half grain=lerp(SoilGrain(grainUV),.5h,smoothstep(.35,1.0,footprint));
-            return saturate(.46h*clods + .30h*fine + .14h*pores + .10h*grain);
+            float2 crackUV=uv*7.0;
+            half dry=1.0h-saturate(_AetherfallWeatherWetness);
+            half cracks=SoilCracks(crackUV)*dry*(1.0h-smoothstep(.25,1.0,max(length(ddx(crackUV)),length(ddy(crackUV)))));
+            return saturate(.46h*clods + .30h*fine + .14h*pores + .10h*grain - .09h*cracks);
         }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
