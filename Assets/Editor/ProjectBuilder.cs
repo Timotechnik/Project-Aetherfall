@@ -288,6 +288,7 @@ namespace Aetherfall.Editor
             CaptureProceduralTreePreview(camera,output);
             CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
             CaptureWaterMaterialComparison(camera,output);
+            CaptureRockWeatherComparison(camera,output);
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
@@ -438,6 +439,51 @@ namespace Aetherfall.Editor
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
             }
             Debug.Log("Water surface captured with calm and storm wind; the live foliage/water wind vector was restored.");
+        }
+
+        private static void CaptureRockWeatherComparison(Camera camera,string output)
+        {
+            Vector3 reference=PlayerController.Instance?PlayerController.Instance.transform.position:camera.transform.position;
+            MeshRenderer renderer=null;
+            float closest=float.PositiveInfinity;
+            foreach(MeshRenderer candidate in UnityEngine.Object.FindObjectsOfType<MeshRenderer>())
+            {
+                if(!candidate||!candidate.sharedMaterial||candidate.sharedMaterial.shader.name!="Aetherfall/WeatheredRock")continue;
+                float distance=(candidate.bounds.center-reference).sqrMagnitude;
+                if(distance>=closest)continue;
+                closest=distance;
+                renderer=candidate;
+            }
+            if(!renderer||!renderer.GetComponent<MeshFilter>()||!renderer.GetComponent<MeshFilter>().sharedMesh)
+            {
+                Debug.LogWarning("No live WeatheredRock material is available for a wetness comparison.");
+                return;
+            }
+            bool rendererWasEnabled=renderer.enabled;
+            float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                renderer.enabled=true;
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                Bounds bounds=renderer.bounds;
+                Vector3 target=bounds.center;
+                float distanceScale=Mathf.Max(1f,bounds.extents.magnitude*.8f);
+                Vector3 position=target+new Vector3(1.6f,1.1f,-2.4f)*distanceScale;
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
+                CaptureView(camera,position,target,Path.Combine(output,"rock-weather-dry.png"));
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",1f);
+                CaptureView(camera,position,target,Path.Combine(output,"rock-weather-wet.png"));
+                Debug.Log($"Live WeatheredRock captured at dry and wet values: vertices={renderer.GetComponent<MeshFilter>().sharedMesh.vertexCount}, " +
+                    $"distance={Mathf.Sqrt(closest):F1}m; original globals restored afterward.");
+            }
+            finally
+            {
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+                renderer.enabled=rendererWasEnabled;
+            }
         }
 
         private static void CaptureDenseMeadowPreview(Camera camera,string output)

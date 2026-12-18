@@ -153,6 +153,19 @@ def check_weather_driven_ground():
     assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
 
 
+def check_weathered_rock_pbr():
+    root = Path(__file__).resolve().parents[1]
+    rock = (root / "Assets/Resources/WeatheredRock.shader").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert '#pragma surface surf Standard fullforwardshadows' in rock
+    assert 'half _AetherfallWeatherWetness;' in rock
+    assert 'surfaceWetness=saturate(max(moisture*.42h,_AetherfallWeatherWetness*.86h))' in rock
+    assert 'o.Metallic=.018h+mineral*.035h' in rock
+    assert 'o.Smoothness=.08h+surfaceWetness*.35h+mineral*.08h' in rock
+    assert 'CaptureRockWeatherComparison' in builder
+    assert 'rock-weather-dry.png' in builder and 'rock-weather-wet.png' in builder
+
+
 def check_weather_driven_water():
     root = Path(__file__).resolve().parents[1]
     weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
@@ -315,6 +328,7 @@ if __name__ == "__main__":
     check_rock_topology()
     check_weather_driven_foliage()
     check_weather_driven_ground()
+    check_weathered_rock_pbr()
     check_weather_driven_water()
     check_regional_meadow_variants()
     check_celestial_cycle()
@@ -327,6 +341,7 @@ if __name__ == "__main__":
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
     print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
+    print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam.")
     print("Wiesen: zonenspezifische Farb-/Halmvarianten bleiben im gebündelten Patchmesh.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
