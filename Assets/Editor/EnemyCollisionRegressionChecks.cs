@@ -21,6 +21,19 @@ namespace Aetherfall.Editor
             root.hideFlags = HideFlags.HideAndDontSave;
             try
             {
+                Vector3[] regionCenters =
+                {
+                    new Vector3(-371.6f, 1.1f, -116.7f),
+                    new Vector3(480.4f, 1.1f, -197.5f),
+                    new Vector3(-387.6f, 1.1f, 432.9f),
+                    new Vector3(348.2f, 1.1f, 507.5f),
+                    new Vector3(597.7f, 1.1f, 130.4f)
+                };
+                string[] expectedRegions = { "Hafen", "Kristallbrueche", "Industrie", "Oberstadt", "Monolith" };
+                for (int i = 0; i < regionCenters.Length; i++)
+                    Require(EnemyCombatProfiles.For(regionCenters[i]).Region == expectedRegions[i],
+                        "Regionsprofil „" + expectedRegions[i] + "“ am Kartenmittelpunkt");
+
                 Box(root.transform, center - Vector3.up * .5f, new Vector3(20f, 1f, 20f));
                 var enemy = new GameObject("Fixture enemy");
                 enemy.hideFlags = HideFlags.HideAndDontSave;
@@ -35,6 +48,16 @@ namespace Aetherfall.Editor
                 Require(probe.ClearSight(from, to, null), "Eigener Collider blockiert Sicht nicht");
                 Require(probe.TryStep(enemy.transform.position + Vector3.right * 1.5f,
                     .5f, 2f, out _), "Freier Laufweg");
+
+                var target = new GameObject("Fixture target player");
+                target.hideFlags = HideFlags.HideAndDontSave;
+                target.transform.SetParent(root.transform);
+                target.transform.position = to;
+                CapsuleCollider targetBody = target.AddComponent<CapsuleCollider>();
+                targetBody.radius = .5f; targetBody.height = 2f;
+                Physics.SyncTransforms();
+                Require(probe.ClearSight(from, to, target.transform), "Zielspieler blockiert die eigene Sichtlinie nicht");
+                UnityEngine.Object.DestroyImmediate(target);
 
                 // Wall directly in front of the ray origin, before the old .55m
                 // offset. It also intersects the full capsule movement.

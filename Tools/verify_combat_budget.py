@@ -36,8 +36,11 @@ for i in range(5):
             cases += 1
 hp = int(re.search(r"float maxHealth = (\d+)f", core)[1])
 shield = int(re.search(r"float health = (\d+)f", core)[1])
-count = re.search(r"Vector3\[\] offsets = (.*);", core)[1].count("new Vector3")
-assert count == 3
+formation_source = re.search(r"Vector3\[\]\[\] formations\s*=\s*\{([\s\S]*?)\n\s*\};", core)[1]
+formations = re.findall(r"new\[\]\s*\{([^}]+)\}", formation_source)
+shield_counts = [formation.count("new Vector3") for formation in formations]
+assert shield_counts == [3, 3, 3]
+count = shield_counts[0]
 # Idealized direct hits only. Excludes drones, misses, reload time, blast falloff and upgrades.
 shots = count * math.ceil(shield / damage[0]) + math.ceil(hp / damage[0])
 budget = sum(n * d for n, d in zip(boss, damage))

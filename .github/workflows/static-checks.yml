@@ -29,4 +29,5 @@ jobs:
           python3 Tools/verify_campaign.py
           python3 Tools/verify_performance.py
           python3 Tools/verify_combat_budget.py
+          python3 Tools/verify_enemy_combat.py
           python3 Tools/verify_mission_routes.py

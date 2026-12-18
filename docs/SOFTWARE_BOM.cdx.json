@@ -481,7 +481,7 @@
         },
         {
           "name": "aetherfall:evidence-sha256",
-          "value": "481d20a1b762ed74d3d8da4c47b066657250fb3af3b2072b22ad1a74c638dad5"
+          "value": "9228da34ac8b335f06ccbe8714382035d8efc48efacbc8642e3c7000d8d9bf3b"
         },
         {
           "name": "aetherfall:verification-status",
@@ -544,7 +544,7 @@
         },
         {
           "name": "aetherfall:evidence-sha256",
-          "value": "481d20a1b762ed74d3d8da4c47b066657250fb3af3b2072b22ad1a74c638dad5"
+          "value": "9228da34ac8b335f06ccbe8714382035d8efc48efacbc8642e3c7000d8d9bf3b"
         },
         {
           "name": "aetherfall:verification-status",
@@ -667,7 +667,7 @@
       }
     ]
   },
-  "serialNumber": "urn:uuid:73f7391e-97b3-57fc-9d2d-7ac51b79ca8e",
+  "serialNumber": "urn:uuid:55933818-e659-5989-a961-d29451a246c7",
   "specVersion": "1.6",
   "version": 1
 }
