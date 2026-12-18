@@ -161,11 +161,21 @@ def check_celestial_cycle():
     assert 'public static Vector3 LunarDirection(float elapsedSeconds,float hour)' in weather
     assert 'Quaternion.AngleAxis(orbitalAngle,orbitalAxis)*-sunDirection' in weather
     assert 'moonDirection=LunarDirection(elapsed,hour)' in weather
+    assert 'private static Quaternion LunarLightRotation(Vector3 moonDirection)' in weather
+    assert 'Quaternion.Slerp(lunarRotation,solarRotation,daylight)' in weather
+    assert 'float moonlight=(1f-daylight)*moonPhase' in weather
+    assert 'sun.transform.rotation=lightRotation' in weather
+    assert 'sun.intensity=Mathf.Lerp(sun.intensity,targetIntensity,speed)' in weather
+    assert 'RenderSettings.ambientLight=Color.Lerp(RenderSettings.ambientLight,targetAmbient,speed)' in weather
+    assert 'Mathf.Lerp(0f,.92f,storm)' in weather
     assert 'float moonTerminator=.012*(1-2*saturate(_MoonPhase))' in sky
     assert 'moonVisibility' in sky and '_MoonDirection' in sky
     assert 'saturate(_CloudCover)*smoothstep' in sky
     assert 'fullMoonAlignment' in builder and 'quarterMoonAlignment' in builder and 'newMoonAlignment' in builder
-    assert 'LunarDirection(elapsed,DynamicWeatherAndZones.WorldHour)' in builder
+    assert 'LunarDirection(elapsed,hour)' in builder
+    assert 'night-world.png' in builder and 'night-sky-live-weather.png' in builder
+    assert 'Time.unscaledTime-nightCaptureStartedAt<5f' in builder
+    assert 'ambientError>.06f' in builder and 'daylight>.01f' in builder
 
 
 def check_regional_tree_variants():

@@ -14,20 +14,22 @@
 
 ## Actual rendered evidence
 
-The software-rendered Unity Play Mode captured eight 1280x720 views in the ignored local directory `build/visual-verification/`:
+The software-rendered Unity Play Mode captured ten 1280x720 views in the ignored local directory `build/visual-verification/`:
 
 | View | SHA-256 |
 | --- | --- |
-| `first-person-viewmodel.png` | `41d8cf08891ee0e1dbb98a83b661eafe324c7600e41ba1819ed6242745ee0d9c` |
-| `ground-weather-dry.png` | `e27210e016bde012cf224026311878e9a0feea4c323723e5120c4ea90bbc2f69` |
-| `ground-weather-wet.png` | `c6671319ca1c31a42ce9cc7e1649097202412ffa1ee68d0947e6952540c212e8` |
-| `buggy-closeup.png` | `b27dbb3b7c477ef7e9af52a73bd95e1a45c62dba137325cb35d40b5d773bb3b7` |
-| `sector-landscape.png` | `e1f769d8e6de745fbc37486df1f92629961ebd84bb91363be0c20c7242a13c37` |
-| `synthetic-guardian.png` | `db4702d1d438631ce48148dcde17393beeb22ae5d3d471142592aa50b7772a35` |
-| `synthetic-guardian-closeup.png` | `ef06c421ad73560de681ec86622da4b2596ad01eb6ddaf473a7f730ac2338741` |
-| `night-sky.png` | `dbff04c7722a5fa432ea183a6aa687f666cda256603c4c918e1ca3e797013162` |
+| `first-person-viewmodel.png` | `ca818350cf44598800a820d83634575b4d0c5c8190c07a773b3af5834e9538b0` |
+| `ground-weather-dry.png` | `ae2e7c580e4a03b88b6ee22994d77a1935829ecea3791ab2f7ae0f3579a8f161` |
+| `ground-weather-wet.png` | `e37e6fbcd4e66ded6758f0bfc14d58baa3d2a3843db7395a2fb36f35bbc02dcc` |
+| `buggy-closeup.png` | `6c481cc195a63a49f8aef4e9957d86c6c4230061a110a0c50f65d6ed3972339e` |
+| `sector-landscape.png` | `bc80dd745429fb6947f48756f71c3ffb30173790907e8299f231d2412393e155` |
+| `synthetic-guardian.png` | `dfab2f3324ac697cef0f8a169d6ddbd21d7433608486c87c18661ae42f447046` |
+| `synthetic-guardian-closeup.png` | `fbb67069fc7c1499f91ce29c46849b90ff9a8027f2ff3211ab44d1e0fdf16ad4` |
+| `night-world.png` | `bff9d8713391d0375f2f5b7f50944b5adf9990d130b2d98644acdb1e42db87ef` |
+| `night-sky-live-weather.png` | `370fd23ef3857893a1dbe662319266db8ac2ec3ee4e09bc2456e6c1a1a64d8d9` |
+| `night-sky.png` | `29535e495c064313805cac9b4762a7a4d752bea507d7867b9fcfe2665df4f71f` |
 
-The images show actual generated terrain, buildings, the vehicle, weapon viewmodel, night sky, and synthetic guardian under Linux software OpenGL; they are not mockups. The controlled dry/wet captures changed 95,182 pixels, with mean absolute RGB difference `1.326` over the full frame and `10.97` in the visible terrain band; the ground global value was restored after capture. They also show that the world still has large flat areas, visibly simple structures, and stylized models. The night-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward; live storm-night visibility is therefore not fully visually accepted. Unity's `ScreenCapture` does not provide the HUD image in batch mode. The normal Editor cannot create its window under this server's Xvfb backend (`Selected window backend: (null)`), so HUD pixels and its physical size were not visually inspected; only the layout setting was verified.
+The images show actual generated terrain, buildings, the vehicle, weapon viewmodel, live-weather night scene, clear night sky, and synthetic guardian under Linux software OpenGL; they are not mockups. The controlled dry/wet captures changed 96,169 pixels, with mean absolute RGB difference `1.215` over the full frame and `10.046` in the visible terrain band; the ground global value was restored after capture. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.879` obscures the moon while the separate clear-sky capture shows it. The images also show that the world still has large flat areas, visibly simple structures, and stylized models. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward; live storm-night visibility still lacks device acceptance. Unity's `ScreenCapture` does not provide the HUD image in batch mode. The normal Editor cannot create its window under this server's Xvfb backend (`Selected window backend: (null)`), so HUD pixels and its physical size were not visually inspected; only the layout setting was verified.
 
 ## Build and verification
 

@@ -28,6 +28,7 @@ namespace Aetherfall.Editor
         private static int screenCaptureFrames;
         private static bool awaitingNightCapture;
         private static int nightCaptureFrames;
+        private static float nightCaptureStartedAt;
         private static float originalCapturePlayTime;
 
         static ProjectBuilder()
@@ -300,13 +301,14 @@ namespace Aetherfall.Editor
             originalCapturePlayTime=game.CurrentSave.playTimeSeconds;
             game.CurrentSave.playTimeSeconds=Mathf.Floor(originalCapturePlayTime/1440f)*1440f+960f;
             nightCaptureFrames=0;
+            nightCaptureStartedAt=Time.unscaledTime;
             awaitingNightCapture=true;
             Debug.Log("Capturing the real gameplay sky at midnight; saved campaign time will be restored afterward.");
         }
 
         private static void CaptureNightGameplayView()
         {
-            if(++nightCaptureFrames<24)return;
+            if(++nightCaptureFrames<180||Time.unscaledTime-nightCaptureStartedAt<5f)return;
             bool captured=false;
             try
             {
@@ -315,14 +317,28 @@ namespace Aetherfall.Editor
                 Vector3 position=camera.transform.position;
                 GameManager game=GameManager.Instance;
                 float elapsed=game&&game.CurrentSave!=null?game.CurrentSave.playTimeSeconds:0f;
-                Vector3 moonDirection=DynamicWeatherAndZones.LunarDirection(elapsed,DynamicWeatherAndZones.WorldHour);
+                float hour=DynamicWeatherAndZones.WorldHour;
+                float daylight=Mathf.Clamp01((Mathf.Sin((hour-6f)*Mathf.PI/12f)+.13f)*1.45f);
+                float phase=DynamicWeatherAndZones.LunarIllumination(elapsed);
+                Color actualAmbient=RenderSettings.ambientLight;
+                Color targetAmbient=Color.Lerp(new Color(.035f,.045f,.075f),new Color(.11f,.14f,.22f),phase);
+                float ambientError=Mathf.Max(Mathf.Abs(actualAmbient.r-targetAmbient.r),
+                    Mathf.Max(Mathf.Abs(actualAmbient.g-targetAmbient.g),Mathf.Abs(actualAmbient.b-targetAmbient.b)));
+                if(daylight>.01f||ambientError>.06f)
+                    throw new InvalidOperationException($"Night lighting did not settle: hour={hour:F3}, daylight={daylight:F3}, ambient={actualAmbient}, target={targetAmbient}.");
+                Debug.Log($"Night lighting settled: hour={hour:F3}, daylight={daylight:F3}, ambient error={ambientError:F3}.");
+                Vector3 moonDirection=DynamicWeatherAndZones.LunarDirection(elapsed,hour);
                 Vector3 moonViewUp=Vector3.ProjectOnPlane(Vector3.up,moonDirection).normalized;
                 Material skybox=RenderSettings.skybox;
                 string skyShader=skybox?skybox.shader.name:"missing";
                 Vector4 renderedMoonDirection=skybox&&skybox.HasProperty("_MoonDirection")?skybox.GetVector("_MoonDirection"):Vector4.zero;
                 float renderedMoonPhase=skybox&&skybox.HasProperty("_MoonPhase")?skybox.GetFloat("_MoonPhase"):-1f;
                 float previousCloudCover=skybox&&skybox.HasProperty("_CloudCover")?skybox.GetFloat("_CloudCover"):-1f;
-                Debug.Log($"Night sky runtime input: shader={skyShader}, direction={renderedMoonDirection}, phase={renderedMoonPhase:F3}.");
+                Debug.Log($"Night sky runtime input: shader={skyShader}, direction={renderedMoonDirection}, " +
+                    $"phase={renderedMoonPhase:F3}, cloud cover={previousCloudCover:F3}, ambient={RenderSettings.ambientLight}.");
+                Vector3 worldTarget=position+camera.transform.forward*5f;
+                string output=Path.GetFullPath("build/visual-verification");
+                CaptureView(camera,position,worldTarget,Path.Combine(output,"night-world.png"));
                 var skyCaptureObject=new GameObject("Temporary moon sky capture");
                 try
                 {
@@ -330,9 +346,11 @@ namespace Aetherfall.Editor
                     skyCamera.CopyFrom(camera);
                     skyCamera.clearFlags=CameraClearFlags.Skybox;
                     skyCamera.cullingMask=0;
+                    CaptureView(skyCamera,position,position+moonDirection*5f,
+                        Path.Combine(output,"night-sky-live-weather.png"),moonViewUp);
                     if(previousCloudCover>=0f)skybox.SetFloat("_CloudCover",0f);
                     CaptureView(skyCamera,position,position+moonDirection*5f,
-                        Path.Combine(Path.GetFullPath("build/visual-verification"),"night-sky.png"),moonViewUp);
+                        Path.Combine(output,"night-sky.png"),moonViewUp);
                 }
                 finally
                 {

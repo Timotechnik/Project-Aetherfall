@@ -57,6 +57,13 @@ namespace Aetherfall.World
             float orbitalAngle=elapsedSeconds/(DaySeconds*29.53f)*360f;
             return (Quaternion.AngleAxis(orbitalAngle,orbitalAxis)*-sunDirection).normalized;
         }
+        private static Quaternion LunarLightRotation(Vector3 moonDirection)
+        {
+            Vector3 lightDirection=-moonDirection;
+            Vector3 up=Vector3.ProjectOnPlane(Vector3.up,lightDirection).normalized;
+            if(up.sqrMagnitude<.001f)up=Vector3.forward;
+            return Quaternion.LookRotation(lightDirection,up);
+        }
         public static float LunarIllumination(float elapsedSeconds) =>
             .5f+.5f*Mathf.Cos(elapsedSeconds/DaySeconds*(2f*Mathf.PI/29.53f));
         public static string WeatherLabel {get;private set;}="Ruhig";
@@ -215,6 +222,9 @@ namespace Aetherfall.World
             Vector3 sunDirection=-(solarRotation*Vector3.forward).normalized;
             Vector3 moonDirection=LunarDirection(elapsed,hour);
             float moonPhase=LunarIllumination(elapsed);
+            float moonlight=(1f-daylight)*moonPhase;
+            Quaternion lunarRotation=LunarLightRotation(moonDirection);
+            Quaternion lightRotation=Quaternion.Slerp(lunarRotation,solarRotation,daylight);
             float dusk=Mathf.Clamp01(1f-Mathf.Min(Mathf.Abs(hour-6f),Mathf.Abs(hour-18f))/1.5f);
             // Weather varies continuously, deterministically with saved play time and region.
             float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
@@ -228,21 +238,25 @@ namespace Aetherfall.World
             UpdateWeatherParticles(storm);
             WeatherLabel=storm>.62f?StormNames[currentZone]:storm>.24f?"Bewölkt":"Ruhig";
             float speed=1-Mathf.Exp(-Time.unscaledDeltaTime*1.1f);
-            Color night=new Color(.065f,.082f,.14f);
+            Color night=Color.Lerp(new Color(.035f,.045f,.075f),new Color(.075f,.095f,.155f),moonPhase);
             Color fog=Color.Lerp(night,weather.Fog,.25f+.75f*daylight);
             fog=Color.Lerp(fog,new Color(.42f,.27f,.19f),dusk*.16f);
             fog=Color.Lerp(fog,Color.Lerp(weather.Fog,new Color(.31f,.34f,.37f),.35f),storm*daylight*.32f);
             RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,fog,speed);
             RenderSettings.fogDensity=Mathf.Lerp(RenderSettings.fogDensity,weather.Density*(1f+storm*.9f+(1-daylight)*.25f),speed);
-            RenderSettings.ambientLight=Color.Lerp(RenderSettings.ambientLight,Color.Lerp(new Color(.16f,.19f,.29f),weather.Sun*.57f,daylight),speed);
+            Color nightAmbient=Color.Lerp(new Color(.035f,.045f,.075f),new Color(.11f,.14f,.22f),moonPhase);
+            Color targetAmbient=Color.Lerp(nightAmbient,weather.Sun*.57f,daylight);
+            RenderSettings.ambientLight=Color.Lerp(RenderSettings.ambientLight,targetAmbient,speed);
             if(regionalSky)
             {
-                regionalSky.SetColor(SkyTint,Color.Lerp(new Color(.12f,.17f,.29f),Color.Lerp(weather.Sun,new Color(.48f,.51f,.56f),storm*.65f),daylight));
+                Color nightSky=Color.Lerp(new Color(.045f,.06f,.10f),new Color(.12f,.16f,.25f),moonPhase);
+                Color daySky=Color.Lerp(weather.Sun,new Color(.48f,.51f,.56f),storm*.65f);
+                regionalSky.SetColor(SkyTint,Color.Lerp(nightSky,daySky,daylight));
                 regionalSky.SetColor(GroundTint,RenderSettings.fogColor);
                 regionalSky.SetFloat(Exposure,Mathf.Lerp(.25f,1.15f,daylight)*(1f-storm*.25f));
                 if(regionalSky.HasProperty("_CloudCover"))
                 {
-                    regionalSky.SetFloat("_CloudCover",Mathf.Lerp(.18f,.92f,storm));
+                    regionalSky.SetFloat("_CloudCover",Mathf.Lerp(0f,.92f,storm));
                     regionalSky.SetVector("_CloudOffset",new Vector4(elapsed*.002f,elapsed*.0007f,0,0));
                     regionalSky.SetVector("_SunDirection",new Vector4(sunDirection.x,sunDirection.y,sunDirection.z,0));
                     if(regionalSky.HasProperty("_MoonDirection"))
@@ -257,12 +271,15 @@ namespace Aetherfall.World
             }
             if(sun)
             {
-                Color sunlight=Color.Lerp(new Color(.42f,.53f,.78f),weather.Sun,daylight);
+                Color sunlight=Color.Lerp(new Color(.30f,.39f,.62f),weather.Sun,daylight);
                 sunlight=Color.Lerp(sunlight,new Color(1f,.68f,.42f),dusk*daylight*.38f);
                 sun.color=Color.Lerp(sun.color,sunlight,speed);
-                sun.intensity=Mathf.Lerp(sun.intensity,intensity*(.16f+.84f*daylight)*(1-storm*.28f),speed);
-                sun.transform.rotation=solarRotation;
-                sun.shadowStrength=Mathf.Lerp(sun.shadowStrength,originalShadowStrength*(.35f+.65f*daylight)*(1f-storm*.55f),speed);
+                float targetIntensity=intensity*(.035f+.965f*daylight+.11f*moonlight)*(1f-storm*.28f);
+                sun.intensity=Mathf.Lerp(sun.intensity,targetIntensity,speed);
+                sun.transform.rotation=lightRotation;
+                float lunarShadow=Mathf.Lerp(.025f,.23f,moonPhase);
+                float targetShadow=Mathf.Lerp(lunarShadow,originalShadowStrength,daylight)*(1f-storm*.55f);
+                sun.shadowStrength=Mathf.Lerp(sun.shadowStrength,targetShadow,speed);
 
             }
         }
