@@ -1,0 +1,54 @@
+"""Offline PBR master bake. Requires numpy and Pillow; no Unity dependency.
+Outputs original procedural assets, not photographic scans.
+"""
+import argparse
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+def bake(name, size, seed, output):
+    rng = np.random.default_rng(seed)
+    def noise(cells):
+        a = rng.random((cells,cells),dtype=np.float32)
+        t = np.arange(size,dtype=np.float32)*cells/size
+        i = t.astype(np.int32)
+        f = t-i
+        f = f*f*(3-2*f)
+        j = (i+1)%cells
+        rows = a[:,i]*(1-f)+a[:,j]*f
+        return rows[i,:]*(1-f[:,None])+rows[j,:]*f[:,None]
+    broad, medium, fine = noise(16),noise(128),noise(min(size,1024))
+    grain = rng.random((size,size),dtype=np.float32)
+    palette = {
+        "soil": ((.23,.14,.08),(.48,.34,.21),.88,.006),
+        "sand": ((.48,.35,.21),(.79,.67,.47),.79,.002),
+        "grass": ((.12,.19,.055),(.40,.43,.20),.91,.004),
+        "rock": ((.23,.22,.20),(.58,.55,.49),.72,.012),
+    }
+    low, high, rough, amplitude = palette[name]
+    height = .40*broad+.30*medium+.20*fine+.10*grain
+    if name == "sand":
+        phase = np.arange(size,dtype=np.float32)[:,None]*2*np.pi*12/size
+        height = .65*height+.35*(.5+.5*np.sin(phase+broad*4))
+    if name == "rock":
+        joints = np.exp(-((medium-.5)/.045)**2)
+        height = np.clip(height-joints*.24,0,1)
+    tone = np.clip(.55*height+.45*broad,0,1)
+    rgb = np.stack([a+(b-a)*tone for a,b in zip(low,high)],axis=-1)
+    roughness = np.clip(rough+(fine-.5)*.16,.05,1)
+    # Metric central differences on a seamless 2m material tile.
+    dx=(np.roll(height,-1,1)-np.roll(height,1,1))*amplitude*size/4
+    dy=(np.roll(height,-1,0)-np.roll(height,1,0))*amplitude*size/4
+    length=np.sqrt(1+dx*dx+dy*dy)
+    normal=np.stack([-.5*dx/length+.5,.5*dy/length+.5,.5/length+.5],axis=-1)
+    output.mkdir(parents=True,exist_ok=True)
+    for suffix,data in (("albedo",rgb),("height",height),("roughness",roughness),("normal",normal)):
+        Image.fromarray(np.rint(np.clip(data,0,1)*255).astype(np.uint8)).save(output/f"{name}_{suffix}.png")
+
+if __name__ == "__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--size",type=int,default=4096,choices=(512,1024,2048,4096))
+    p.add_argument("--output",type=Path,required=True)
+    args=p.parse_args()
+    for i,name in enumerate(("soil","sand","grass","rock")):
+        bake(name,args.size,19021+i,args.output)
