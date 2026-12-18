@@ -612,7 +612,8 @@ namespace Aetherfall.Editor
             Type meadowType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.MeadowRenderer");
             MethodInfo sample=runtimeAssembly?.GetMethod("MeadowSample",staticPrivate);
             MethodInfo build=meadowType?.GetMethod("Build",instancePrivate);
-            if(runtimeAssembly==null||meadowType==null||sample==null||build==null)
+            MethodInfo buildTiered=meadowType?.GetMethod("BuildTiered",instancePrivate);
+            if(runtimeAssembly==null||meadowType==null||sample==null||build==null||buildTiered==null)
             {
                 Debug.LogWarning("The internal atlas meadow sampler is unavailable for visual capture.");
                 return;
@@ -657,6 +658,7 @@ namespace Aetherfall.Editor
                 Debug.LogWarning($"The sampled meadow patch {bestKey} produced no vegetation mesh.");
                 return;
             }
+            GameObject middlePatch=null,farPatch=null;
             MeshFilter filter=patch.GetComponent<MeshFilter>();
             Renderer meadowRenderer=patch.GetComponent<Renderer>();
             Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
@@ -668,14 +670,34 @@ namespace Aetherfall.Editor
                 Bounds bounds=meadowRenderer.bounds;
                 Vector3 target=bounds.center;
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
-                CaptureView(camera,target+new Vector3(2f,1.3f,-3f),target,Path.Combine(output,"meadow-closeup.png"));
-                Debug.Log($"Dense regional meadow preview captured: patch={bestKey}, density={bestDensity:F3}, vertices={filter.sharedMesh.vertexCount}.");
+                Vector3 position=target+new Vector3(2f,1.3f,-3f);
+                CaptureView(camera,position,target,Path.Combine(output,"meadow-closeup.png"));
+                meadowRenderer.enabled=false;
+                middlePatch=(GameObject)buildTiered.Invoke(driver,new object[]{bestKey,1});
+                MeshFilter middleFilter=middlePatch?middlePatch.GetComponent<MeshFilter>():null;
+                Renderer middleRenderer=middlePatch?middlePatch.GetComponent<Renderer>():null;
+                if(!middleFilter||!middleFilter.sharedMesh||!middleRenderer||middleFilter.sharedMesh.vertexCount>=filter.sharedMesh.vertexCount)
+                    throw new InvalidOperationException("The middle-distance meadow preview is incomplete.");
+                CaptureView(camera,position,target,Path.Combine(output,"meadow-mid-lod.png"));
+                middleRenderer.enabled=false;
+                farPatch=(GameObject)buildTiered.Invoke(driver,new object[]{bestKey,2});
+                MeshFilter farFilter=farPatch?farPatch.GetComponent<MeshFilter>():null;
+                Renderer farRenderer=farPatch?farPatch.GetComponent<Renderer>():null;
+                if(!farFilter||!farFilter.sharedMesh||!farRenderer||farFilter.sharedMesh.vertexCount>=middleFilter.sharedMesh.vertexCount)
+                    throw new InvalidOperationException("The outer meadow preview failed to reduce mesh detail.");
+                CaptureView(camera,position,target,Path.Combine(output,"meadow-low-lod.png"));
+                Debug.Log($"Dense regional meadow previews captured: patch={bestKey}, density={bestDensity:F3}, tierVertices={filter.sharedMesh.vertexCount}/{middleFilter.sharedMesh.vertexCount}/{farFilter.sharedMesh.vertexCount}.");
             }
             finally
             {
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
-                if(filter&&filter.sharedMesh)UnityEngine.Object.DestroyImmediate(filter.sharedMesh);
-                UnityEngine.Object.DestroyImmediate(patch);
+                foreach(GameObject preview in new[]{patch,middlePatch,farPatch})
+                {
+                    if(!preview)continue;
+                    MeshFilter previewFilter=preview.GetComponent<MeshFilter>();
+                    if(previewFilter&&previewFilter.sharedMesh)UnityEngine.Object.DestroyImmediate(previewFilter.sharedMesh);
+                    UnityEngine.Object.DestroyImmediate(preview);
+                }
             }
         }
 

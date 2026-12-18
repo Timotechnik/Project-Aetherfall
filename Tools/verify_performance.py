@@ -279,16 +279,23 @@ def check_regional_meadow_variants():
     assert 'regionalCoverage=region==2?.72f:region==4?1.12f:1f' in meadow
     assert 'if(region==2)blades=Mathf.Max(2,blades-1)' in meadow
     assert 'var plantFootprints = new List<Vector3>(plantAttempts)' in meadow
-    assert 'int plantAttempts=WorldRenderRange.LegacyMode||distant?4:8' in meadow
+    assert 'int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?8:detailTier==1?6:4' in meadow
     assert 'for (int i=0;i<plantAttempts;i++)' in meadow
-    assert 'private GameObject Build(Vector2Int key) => BuildTiered(key,false)' in meadow
-    assert 'BuildTiered(key,distant)' in meadow and 'int cells = WorldRenderRange.LegacyMode ? 10 : distant ? 12 : 19' in meadow
-    assert 'distantPatches.TryGetValue(pair.Key,out bool wasDistant)' in meadow
+    assert 'private GameObject Build(Vector2Int key) => BuildTiered(key,0)' in meadow
+    assert 'BuildTiered(key,detailTier)' in meadow
+    assert 'int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0' in meadow
+    assert 'int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 15 : 19' in meadow
+    assert 'patchDetails.TryGetValue(pair.Key,out int previousTier)' in meadow
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
     assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
     assert 'Vector3 curve=horizontalAxis.sqrMagnitude>.001f' in geometry and 'Vertex(tip, color)' in geometry
     assert 'meadow-closeup.png' in builder and 'CaptureDenseMeadowPreview' in builder
+    assert 'meadow-mid-lod.png' in builder and 'meadow-low-lod.png' in builder
+    assert 'buildTiered.Invoke(driver,new object[]{bestKey,1})' in builder
+    assert 'buildTiered.Invoke(driver,new object[]{bestKey,2})' in builder
+    assert 'middleFilter.sharedMesh.vertexCount>=filter.sharedMesh.vertexCount' in builder
+    assert 'farFilter.sharedMesh.vertexCount>=middleFilter.sharedMesh.vertexCount' in builder
     assert 'GetRawConstantValue()' in builder and 'MeadowSample' in builder
 
 
@@ -476,7 +483,7 @@ if __name__ == "__main__":
     print("Weltprops: Sektorstrukturen, Monolith, Kristalle, Lore-Terminals und Vaults statisch gruppiert; bewegliche Props bleiben unverändert.")
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
-    print("Wiesen: innere/äußere Qualitätsringe nutzen 19×19/12×12 Sampling und 8/4 Pflanzen; Legacy bleibt 10×10.")
+    print("Wiesen: Qualitätsringe nutzen 19×19/15×15/12×12 Sampling und 8/6/4 Pflanzen; Legacy bleibt 10×10.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")

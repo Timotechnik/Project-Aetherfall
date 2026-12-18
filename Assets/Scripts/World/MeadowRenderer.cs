@@ -20,7 +20,7 @@ namespace Aetherfall.World
         };
         private static readonly float[] GrassHeight = {1.08f,.96f,.76f,.88f,1.18f};
         private readonly Dictionary<Vector2Int, GameObject> patches = new Dictionary<Vector2Int, GameObject>();
-        private readonly Dictionary<Vector2Int, bool> distantPatches = new Dictionary<Vector2Int, bool>();
+        private readonly Dictionary<Vector2Int, int> patchDetails = new Dictionary<Vector2Int, int>();
         private readonly List<Vector2Int> retired = new List<Vector2Int>();
         private Vector2Int previous;
         private bool filled;
@@ -38,22 +38,22 @@ namespace Aetherfall.World
             {
                 foreach(var patch in patches.Values) Release(patch);
                 patches.Clear();
-                distantPatches.Clear();
+                patchDetails.Clear();
                 previousRadius=radius;
             }
             retired.Clear();
             foreach (var pair in patches)
             {
                 int ring=Mathf.Max(Mathf.Abs(pair.Key.x-center.x),Mathf.Abs(pair.Key.y-center.y));
-                bool distant=!WorldRenderRange.LegacyMode&&ring>=2;
-                if(ring>radius||!distantPatches.TryGetValue(pair.Key,out bool wasDistant)||wasDistant!=distant)
+                int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
+                if(ring>radius||!patchDetails.TryGetValue(pair.Key,out int previousTier)||previousTier!=detailTier)
                     retired.Add(pair.Key);
             }
             foreach (var key in retired)
             {
                 Release(patches[key]);
                 patches.Remove(key);
-                distantPatches.Remove(key);
+                patchDetails.Remove(key);
             }
             previous = center;
             filled = false;
@@ -65,23 +65,23 @@ namespace Aetherfall.World
                 if (Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)) != ring) continue;
                 var key = center + new Vector2Int(x,z);
                 if (patches.ContainsKey(key)) continue;
-                bool distant=!WorldRenderRange.LegacyMode&&ring>=2;
-                patches.Add(key, BuildTiered(key,distant));
-                distantPatches.Add(key,distant);
+                int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
+                patches.Add(key,BuildTiered(key,detailTier));
+                patchDetails.Add(key,detailTier);
                 if (--budget==0) return;
             }
             filled = true;
         }
 
-        private GameObject Build(Vector2Int key) => BuildTiered(key,false);
+        private GameObject Build(Vector2Int key) => BuildTiered(key,0);
 
-        private GameObject BuildTiered(Vector2Int key,bool distant)
+        private GameObject BuildTiered(Vector2Int key,int detailTier)
         {
             var random = new System.Random(unchecked(key.x*73856093 ^ key.y*19349663));
             float Next() => (float)random.NextDouble();
             var geometry = new VegetationGeometry();
             bool populated = false;
-            int cells = WorldRenderRange.LegacyMode ? 10 : distant ? 12 : 19;
+            int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 15 : 19;
             Vector3 origin = new Vector3(key.x*PatchSize,0,key.y*PatchSize);
             int region=Mathf.Clamp(DynamicWeatherAndZones.GetZone(origin+new Vector3(PatchSize*.5f,0,PatchSize*.5f)),0,GrassBase.Length-1);
             float regionalCoverage=region==2?.72f:region==4?1.12f:1f;
@@ -98,9 +98,9 @@ namespace Aetherfall.World
                 var basePoint = new Vector3(dx,y-.025f,dz);
                 Color green = Color.Lerp(GrassBase[region],GrassSunlit[region],Mathf.Clamp01(habitat*.7f+Next()*.3f));
                 float angle = Next()*6.28f;
-                int blades = WorldRenderRange.LegacyMode ? 4 : density>.65f ? (distant?3:5) : (distant?2:3);
+                int blades = WorldRenderRange.LegacyMode ? 4 : density>.65f ? (detailTier==0?5:detailTier==1?4:3) : (detailTier==2?2:3);
                 if(region==2)blades=Mathf.Max(2,blades-1);
-                else if((region==0||region==4)&&density>.45f)blades=Mathf.Min(distant?4:6,blades+1);
+                else if((region==0||region==4)&&density>.45f)blades=Mathf.Min(detailTier==0?6:detailTier==1?5:4,blades+1);
                 for (int blade=0;blade<blades;blade++)
                 {
                     angle += 2.4f;
@@ -112,7 +112,7 @@ namespace Aetherfall.World
             }
             // Sample plants independently of blade density and visual quality.
             var plants = new System.Random(unchecked(key.x*83492791 ^ key.y*26544357 ^ 719));
-            int plantAttempts=WorldRenderRange.LegacyMode||distant?4:8;
+            int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?8:detailTier==1?6:4;
             var plantFootprints = new List<Vector3>(plantAttempts);
             for (int i=0;i<plantAttempts;i++)
             {
