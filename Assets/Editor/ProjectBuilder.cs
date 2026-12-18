@@ -220,8 +220,21 @@ namespace Aetherfall.Editor
             }
             Debug.Log("Generated buggy and synthetic-guardian meshes validated in the live scene.");
 
+            Transform firingHand = camera.transform.Find("PlayerViewmodelRig/ModularRifleMesh/RightArmViewmodel");
+            if (!firingHand || firingHand.GetComponentsInChildren<Renderer>(true).Length < 12)
+            {
+                SessionState.SetBool(CaptureSessionKey, false);
+                Debug.LogError("Gameplay-Capture: the articulated rifle hand and forearm are missing or incomplete.");
+                EditorApplication.Exit(3);
+                return;
+            }
+            Debug.Log("Generated articulated rifle hand and armored forearm validated in the live camera viewmodel.");
+
             string output = Path.GetFullPath("build/visual-verification");
             Directory.CreateDirectory(output);
+            Vector3 firstPersonPosition = camera.transform.position;
+            Vector3 firstPersonTarget = firstPersonPosition + camera.transform.forward * 5f;
+            CaptureView(camera, firstPersonPosition, firstPersonTarget, Path.Combine(output, "first-person-viewmodel.png"));
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
