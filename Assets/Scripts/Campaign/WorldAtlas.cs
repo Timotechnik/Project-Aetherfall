@@ -953,6 +953,17 @@ namespace Aetherfall.Campaign
             var points=new List<Vector3>();
             var debrisColors=new List<Color>();
             var faces=new List<int>();
+            var soilTemplates=new List<Mesh>();
+            foreach(var model in Resources.LoadAll<GameObject>("SoilAggregates"))
+            {
+                if(!model.name.EndsWith("_lod1",StringComparison.Ordinal))continue;
+                var filter=model.GetComponentInChildren<MeshFilter>();
+                if(filter!=null && filter.sharedMesh!=null && filter.sharedMesh.isReadable)
+                    soilTemplates.Add(filter.sharedMesh);
+            }
+            soilTemplates.Sort((a,b)=>string.CompareOrdinal(a.name,b.name));
+            var soilVertices=soilTemplates.Select(m=>m.vertices).ToArray();
+            var soilTriangles=soilTemplates.Select(m=>m.triangles).ToArray();
             int side=size+1;
             for(int z=0;z<size;z++)
             for(int x=0;x<size;x++)
@@ -987,6 +998,23 @@ namespace Aetherfall.Campaign
                     tint.a=clump?1f:0f;
                     Vector3 tangent=Vector3.ProjectOnPlane(Vector3.right,n).normalized;
                     Vector3 bitangent=Vector3.Cross(tangent,n).normalized;
+                    if(clump && soilTemplates.Count>0)
+                    {
+                        int template=rng.Next(soilTemplates.Count);
+                        var verts=soilVertices[template];
+                        var tris=soilTriangles[template];
+                        if(points.Count+verts.Length>120000)break;
+                        float rotation=(float)rng.NextDouble()*Mathf.PI*2f;
+                        float cos=Mathf.Cos(rotation),sin=Mathf.Sin(rotation);
+                        // OBJ coordinates are metric; preserve the baked silhouette.
+                        foreach(var vert in verts)
+                        {
+                            points.Add(p+tangent*(vert.x*cos-vert.z*sin)+bitangent*(vert.x*sin+vert.z*cos)+n*vert.y);
+                            debrisColors.Add(tint);
+                        }
+                        foreach(int index in tris)faces.Add(offset+index);
+                        continue;
+                    }
                     points.Add(p+n*h);
                     debrisColors.Add(tint);
                     float angle=(float)rng.NextDouble()*Mathf.PI*2f;
