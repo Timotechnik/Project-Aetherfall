@@ -25,6 +25,44 @@ public static class GroundMasterBaker
             Mathf.Lerp((Hash(x0,y1,seed)&0xffffff)*k,(Hash(x1,y1,seed)&0xffffff)*k,a),b);
     }
     static byte Byte(float x) { return (byte)Mathf.RoundToInt(Mathf.Clamp01(x)*255); }
+    static float Height(float u,float v,int c)
+    {
+        switch(c){
+            case 0:return .48f*Noise(u,v,24,11)+.32f*Noise(u,v,128,12)+.20f*Noise(u,v,1024,13);
+            case 1:return .25f*Noise(u,v,16,21)+.35f*Noise(u,v,256,22)+.40f*Noise(u,v,2048,23);
+            case 2:return .45f*Noise(u,v,32,31)+.35f*Noise(u,v,192,32)+.20f*Noise(u,v,1024,33);
+            default:return .55f*Noise(u,v,12,41)+.30f*Noise(u,v,96,42)+.15f*Noise(u,v,768,43);
+        }
+    }
+    static void ExportHeightAndMesh(string folder,string name,int c,float amplitude)
+    {
+        var height=new Texture2D(Size,Size,TextureFormat.RFloat,false,true);
+        try {
+            var data=new float[Size*Size];
+            System.Threading.Tasks.Parallel.For(0,Size,y=>{
+                for(int x=0;x<Size;x++) data[y*Size+x]=Height((float)x/Size,(float)y/Size,c);
+            });
+            height.SetPixelData(data,0);height.Apply();
+            File.WriteAllBytes(Path.Combine(folder,name+"_4K_Height.exr"),height.EncodeToEXR(Texture2D.EXRFlags.OutputAsFloat));
+        } finally {Object.DestroyImmediate(height);}
+        foreach(int n in new[]{256,128,64,32}){
+            using(var w=new StreamWriter(Path.Combine(folder,name+"_LOD_"+n+".obj"))){
+                var culture=System.Globalization.CultureInfo.InvariantCulture;
+                for(int y=0;y<=n;y++)for(int x=0;x<=n;x++){
+                    float u=(float)x/n,v=(float)y/n;
+                    float h=(Height(u,v,c)-.5f)*amplitude;
+                    w.WriteLine(string.Format(culture,"v {0:R} {1:R} {2:R}",u*3.5f,h,v*3.5f));
+                }
+                for(int y=0;y<=n;y++)for(int x=0;x<=n;x++)
+                    w.WriteLine(string.Format(culture,"vt {0:R} {1:R}",(float)x/n,(float)y/n));
+                for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                    int a=y*(n+1)+x+1,b=a+1,d=a+n+1,e=d+1;
+                    w.WriteLine($"f {a}/{a} {d}/{d} {b}/{b}");
+                    w.WriteLine($"f {b}/{b} {d}/{d} {e}/{e}");
+                }
+            }
+        }
+    }
     static void ExportMasters(Color32[] packed)
     {
         const string folder="GroundMasters";
@@ -37,6 +75,7 @@ public static class GroundMasterBaker
         var tex=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
         try {
             for(int c=0;c<4;c++){
+                ExportHeightAndMesh(folder,names[c],c,relief[c]);
                 for(int mode=0;mode<3;mode++){
                     for(int y=0;y<Size;y++) for(int x=0;x<Size;x++){
                         int i=y*Size+x;
