@@ -67,7 +67,21 @@ namespace Aetherfall.Editor
         public static void BuildFromCI()
         {
             DialogueVoice.ValidatePackagedVoices();
-            foreach (string shaderName in new[] { "GroundSurface", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
+            if (Environment.GetEnvironmentVariable("AETHERFALL_REQUIRE_BAKED_GROUND") == "1")
+            {
+                var albedo = Resources.Load<Texture2D>("GroundBakedAlbedo");
+                var surface = Resources.Load<Texture2D>("GroundBakedSurface");
+                if (!albedo || !surface || albedo.width != surface.width ||
+                    albedo.height != surface.height || albedo.width != 4 * albedo.height)
+                    throw new InvalidOperationException("Required baked ground atlases missing or incompatible.");
+                foreach (string name in new[] {"GroundBakedAlbedo","GroundBakedSurface"})
+                {
+                    var importer = AssetImporter.GetAtPath("Assets/Resources/" + name + ".png") as TextureImporter;
+                    if (importer == null || importer.sRGBTexture != (name == "GroundBakedAlbedo"))
+                        throw new InvalidOperationException("Incorrect ground atlas color space: " + name);
+                }
+            }
+            foreach (string shaderName in new[] { "GroundSurface", "GroundDebris", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
             {
                 var shader = Resources.Load<Shader>(shaderName);
                 if (!shader)
