@@ -140,6 +140,33 @@ def check_weather_driven_foliage():
     assert 'dot(world.xz,direction)' in foliage and 'foliage*gust' in foliage
 
 
+def check_weather_driven_ground():
+    root = Path(__file__).resolve().parents[1]
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
+    assert 'Shader.PropertyToID("_AetherfallWeatherWetness")' in weather
+    assert 'Shader.SetGlobalFloat(GroundWetness,storm*GroundMoisture[currentZone])' in weather
+    assert 'Shader.SetGlobalFloat(GroundWetness,0f)' in weather
+    assert 'half _AetherfallWeatherWetness;' in ground
+    assert '_AetherfallWeatherWetness (' not in ground.split("SubShader", 1)[0]
+    assert 'saturate(_AetherfallWeatherWetness)*moistureResponse' in ground
+    assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
+
+
+def check_celestial_cycle():
+    root = Path(__file__).resolve().parents[1]
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    sky = (root / "Assets/Resources/RegionalSky.shader").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'public static Vector3 LunarDirection(float elapsedSeconds,float hour)' in weather
+    assert 'Quaternion.AngleAxis(orbitalAngle,orbitalAxis)*-sunDirection' in weather
+    assert 'moonDirection=LunarDirection(elapsed,hour)' in weather
+    assert 'float moonTerminator=.012*(1-2*saturate(_MoonPhase))' in sky
+    assert 'moonVisibility' in sky and '_MoonDirection' in sky
+    assert 'fullMoonAlignment' in builder and 'quarterMoonAlignment' in builder and 'newMoonAlignment' in builder
+    assert 'LunarDirection(elapsed,DynamicWeatherAndZones.WorldHour)' in builder
+
+
 def check_regional_tree_variants():
     root = Path(__file__).resolve().parents[1]
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
@@ -226,6 +253,8 @@ if __name__ == "__main__":
     check_zone_cache(registered_sites)
     check_rock_topology()
     check_weather_driven_foliage()
+    check_weather_driven_ground()
+    check_celestial_cycle()
     check_regional_tree_variants()
     check_android_dynamic_resolution_api()
     check_android_privacy_surface()
@@ -234,6 +263,8 @@ if __name__ == "__main__":
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
+    print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
+    print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")
     print("Android-App-Quellen enthalten keine Netzwerk-/Tracking-APIs; APK-Manifest wird separat auf Berechtigungen geprüft.")

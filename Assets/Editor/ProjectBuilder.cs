@@ -178,15 +178,29 @@ namespace Aetherfall.Editor
 
             Vector3 noonSun=DynamicWeatherAndZones.SolarDirection(12f);
             Vector3 midnightSun=DynamicWeatherAndZones.SolarDirection(0f);
-            float newMoon=DynamicWeatherAndZones.LunarIllumination(1440f*14.765f);
-            if(noonSun.y<.9f||midnightSun.y>-.9f||DynamicWeatherAndZones.LunarIllumination(0f)<.99f||newMoon>.01f)
+            float quarterElapsed=1440f*29.53f*.25f;
+            float newMoonElapsed=1440f*29.53f*.5f;
+            Vector3 fullMoonDirection=DynamicWeatherAndZones.LunarDirection(0f,12f);
+            Vector3 quarterMoonDirection=DynamicWeatherAndZones.LunarDirection(quarterElapsed,12f);
+            Vector3 newMoonDirection=DynamicWeatherAndZones.LunarDirection(newMoonElapsed,12f);
+            float fullMoonAlignment=Vector3.Dot(noonSun,fullMoonDirection);
+            float quarterMoonAlignment=Vector3.Dot(noonSun,quarterMoonDirection);
+            float newMoonAlignment=Vector3.Dot(noonSun,newMoonDirection);
+            float fullMoon=DynamicWeatherAndZones.LunarIllumination(0f);
+            float quarterMoon=DynamicWeatherAndZones.LunarIllumination(quarterElapsed);
+            float newMoon=DynamicWeatherAndZones.LunarIllumination(newMoonElapsed);
+            if(noonSun.y<.9f||midnightSun.y>-.9f||fullMoon<.99f||Mathf.Abs(quarterMoon-.5f)>.01f||newMoon>.01f||
+                fullMoonAlignment>-.99f||Mathf.Abs(quarterMoonAlignment)>.02f||newMoonAlignment<.99f)
             {
                 SessionState.SetBool(CaptureSessionKey,false);
-                Debug.LogError($"Celestial cycle validation failed: noon={noonSun}, midnight={midnightSun}, newMoon={newMoon}.");
+                Debug.LogError($"Celestial cycle validation failed: noon={noonSun}, midnight={midnightSun}, " +
+                    $"phase alignment={fullMoonAlignment:F3}/{quarterMoonAlignment:F3}/{newMoonAlignment:F3}, " +
+                    $"illumination={fullMoon:F3}/{quarterMoon:F3}/{newMoon:F3}.");
                 EditorApplication.Exit(6);
                 return;
             }
-            Debug.Log($"Celestial cycle validated: noon elevation {noonSun.y:F3}, midnight elevation {midnightSun.y:F3}, full/new moon phases verified.");
+            Debug.Log($"Celestial cycle validated: solar elevations {noonSun.y:F3}/{midnightSun.y:F3}; " +
+                $"full/quarter/new moon alignment {fullMoonAlignment:F3}/{quarterMoonAlignment:F3}/{newMoonAlignment:F3}.");
 
             game.ContinueCampaign();
             var menu = UnityEngine.Object.FindObjectOfType<Aetherfall.UI.MainMenuAndPauseUI>();
@@ -257,6 +271,7 @@ namespace Aetherfall.Editor
             Vector3 firstPersonPosition = camera.transform.position;
             Vector3 firstPersonTarget = firstPersonPosition + camera.transform.forward * 5f;
             CaptureView(camera, firstPersonPosition, firstPersonTarget, Path.Combine(output, "first-person-viewmodel.png"));
+            CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
@@ -298,7 +313,9 @@ namespace Aetherfall.Editor
                 Camera camera=Camera.main;
                 if(!camera)throw new InvalidOperationException("Night-sky capture lost the gameplay camera.");
                 Vector3 position=camera.transform.position;
-                Vector3 moonDirection=-DynamicWeatherAndZones.SolarDirection(0f);
+                GameManager game=GameManager.Instance;
+                float elapsed=game&&game.CurrentSave!=null?game.CurrentSave.playTimeSeconds:0f;
+                Vector3 moonDirection=DynamicWeatherAndZones.LunarDirection(elapsed,DynamicWeatherAndZones.WorldHour);
                 Vector3 moonViewUp=Vector3.ProjectOnPlane(Vector3.up,moonDirection).normalized;
                 Material skybox=RenderSettings.skybox;
                 string skyShader=skybox?skybox.shader.name:"missing";
@@ -337,6 +354,24 @@ namespace Aetherfall.Editor
             }
             if(captured)Debug.Log("Night sky captured after live clock, moon phase and lighting updates.");
             EditorApplication.Exit(captured?0:8);
+        }
+
+        private static void CaptureWeatherMaterialComparison(Camera camera,Vector3 position,Vector3 target,string output)
+        {
+            const string property="_AetherfallWeatherWetness";
+            float previous=Shader.GetGlobalFloat(property);
+            try
+            {
+                Shader.SetGlobalFloat(property,0f);
+                CaptureView(camera,position,target,Path.Combine(output,"ground-weather-dry.png"));
+                Shader.SetGlobalFloat(property,1f);
+                CaptureView(camera,position,target,Path.Combine(output,"ground-weather-wet.png"));
+            }
+            finally
+            {
+                Shader.SetGlobalFloat(property,previous);
+            }
+            Debug.Log("Dry/wet terrain material comparison captured; the live weather scalar was restored.");
         }
 
         private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path, Vector3? viewUp = null)

@@ -21,6 +21,7 @@ namespace Aetherfall.World
         private Material regionalSky, previousSky;
         private float nextReflectionUpdate;
         private static readonly int SkyTint=Shader.PropertyToID("_SkyTint"), GroundTint=Shader.PropertyToID("_GroundColor"), Exposure=Shader.PropertyToID("_Exposure");
+        private static readonly int GroundWetness=Shader.PropertyToID("_AetherfallWeatherWetness");
         private ParticleSystem weatherParticles;
         private Material weatherMaterial;
         private int particleZone=-1;
@@ -37,6 +38,7 @@ namespace Aetherfall.World
         private static readonly int FoliageWind = Shader.PropertyToID("_AetherfallWind");
         private static readonly float[] Wind={3.5f,.8f,2.4f,5.5f,1.1f};
         private static readonly float[] Vertical={-1.1f,.08f,.35f,-.5f,-.08f};
+        private static readonly float[] GroundMoisture={.82f,.62f,.07f,.25f,.54f};
         private const float DaySeconds=1440f;
         public static float WorldHour => GameManager.Instance && GameManager.Instance.CurrentSave!=null ? Mathf.Repeat(8f+GameManager.Instance.CurrentSave.playTimeSeconds/DaySeconds*24f,24f):8f;
         public static string Clock => $"{Mathf.FloorToInt(WorldHour):00}:{Mathf.FloorToInt((WorldHour%1)*60):00}";
@@ -47,6 +49,14 @@ namespace Aetherfall.World
             return Quaternion.Euler(elevation,azimuth,0f);
         }
         public static Vector3 SolarDirection(float hour) => -(SolarRotation(hour)*Vector3.forward).normalized;
+        public static Vector3 LunarDirection(float elapsedSeconds,float hour)
+        {
+            Vector3 sunDirection=SolarDirection(hour);
+            Vector3 orbitalAxis=Vector3.Cross(Vector3.up,sunDirection).normalized;
+            if(orbitalAxis.sqrMagnitude<.001f)orbitalAxis=Vector3.forward;
+            float orbitalAngle=elapsedSeconds/(DaySeconds*29.53f)*360f;
+            return (Quaternion.AngleAxis(orbitalAngle,orbitalAxis)*-sunDirection).normalized;
+        }
         public static float LunarIllumination(float elapsedSeconds) =>
             .5f+.5f*Mathf.Cos(elapsedSeconds/DaySeconds*(2f*Mathf.PI/29.53f));
         public static string WeatherLabel {get;private set;}="Ruhig";
@@ -179,6 +189,7 @@ namespace Aetherfall.World
         private void OnDestroy()
         {
             Shader.SetGlobalVector(FoliageWind, new Vector4(1f, 0f, .3f, 0f));
+            Shader.SetGlobalFloat(GroundWetness,0f);
             if(weatherParticles)Destroy(weatherParticles.gameObject);
             if(weatherMaterial)Destroy(weatherMaterial);
             if(regionalSky)
@@ -202,13 +213,14 @@ namespace Aetherfall.World
             float daylight=Mathf.Clamp01((Mathf.Sin((hour-6f)*Mathf.PI/12f)+.13f)*1.45f);
             Quaternion solarRotation=SolarRotation(hour);
             Vector3 sunDirection=-(solarRotation*Vector3.forward).normalized;
-            Vector3 moonDirection=-sunDirection;
+            Vector3 moonDirection=LunarDirection(elapsed,hour);
             float moonPhase=LunarIllumination(elapsed);
             float dusk=Mathf.Clamp01(1f-Mathf.Min(Mathf.Abs(hour-6f),Mathf.Abs(hour-18f))/1.5f);
             // Weather varies continuously, deterministically with saved play time and region.
             float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
             smoothedStorm=Mathf.Lerp(smoothedStorm,storm,1f-Mathf.Exp(-Time.deltaTime*.65f));
             storm=smoothedStorm;
+            Shader.SetGlobalFloat(GroundWetness,storm*GroundMoisture[currentZone]);
             Vector2 wind = new Vector2(Wind[currentZone], .7f).normalized;
             float foliageStrength = Mathf.Lerp(.3f, .8f, Mathf.InverseLerp(.8f, 5.6f, Wind[currentZone]));
             foliageStrength = Mathf.Clamp01(foliageStrength + storm * .2f);
