@@ -426,7 +426,7 @@ namespace Aetherfall.Campaign
 
         private void BuildWildUndergrowth(Transform root,int cellX,int cellZ,float px,float pz)
         {
-            const int candidates=64;
+            const int candidates=192;
             var random=new System.Random(unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791));
             var geometry=new VegetationGeometry();
             var footprints=new List<Vector3>(candidates);
@@ -434,8 +434,10 @@ namespace Aetherfall.Campaign
             int placed=0;
             for(int i=0;i<candidates;i++)
             {
-                float sx=px+((float)random.NextDouble()-.5f)*82f;
-                float sz=pz+((float)random.NextDouble()-.5f)*82f;
+                // Stratified candidates distribute plants across the entire habitat cell.
+                int column=i%16,row=i/16;
+                float sx=px+((column+(float)random.NextDouble())/16f-.5f)*82f;
+                float sz=pz+((row+(float)random.NextDouble())/12f-.5f)*82f;
                 if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
                 if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
