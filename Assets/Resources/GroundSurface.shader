@@ -128,20 +128,24 @@ Shader "Aetherfall/GroundSurface"
             o.Metallic=lerp(weights.a*.035h,.02h,roadMask);
             half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
             half asphaltSmoothness=.12h+surfaceWetness*.50h;
-            o.Smoothness=lerp(terrainSmoothness,asphaltSmoothness,roadMask);
+            o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,roadMask));
             half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
             terrainOcclusion *= lerp(1.0h, .86h + .14h*soilHeight, soilCoverage);
             o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
             #ifdef GROUND_BUMP
-            half h = dot(detail, weights);
             float2 stepX = float2(_DetailTex_TexelSize.x,0);
             float2 stepY = float2(0,_DetailTex_TexelSize.y);
             half4 nextX = MaterialRelief(uv + stepX, soilCoverage);
             half4 nextY = MaterialRelief(uv + stepY, soilCoverage);
-            half dx = dot(nextX, weights) - h;
-            half dy = dot(nextY, weights) - h;
-            half relief=dot(weights,half4(1.3, .65, .9, 2.2));
-            o.Normal = normalize(half3(-dx*relief,-dy*relief,1));
+            // Convert sampled height differences to physical slopes (3.5 m per repeat).
+            half4 amplitude=half4(.035h,.008h,.018h,.055h);
+            float dx=dot((nextX-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float dy=dot((nextY-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            float roadHeight=tex2D(_DetailTex,uv*2.8).a;
+            float roadDx=(tex2D(_DetailTex,(uv+stepX)*2.8).a-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float roadDy=(tex2D(_DetailTex,(uv+stepY)*2.8).a-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            float2 slope=lerp(float2(dx,dy),float2(roadDx,roadDy),roadMask);
+            o.Normal = normalize(float3(-slope,1));
             #endif
             o.Alpha = 1;
         }
