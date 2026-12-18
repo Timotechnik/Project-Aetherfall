@@ -31,9 +31,20 @@ namespace Aetherfall.Campaign
             var district = new GameObject("Kampagnenschauplätze");
             foreach (CampaignSite site in catalog.Sites)
             {
-                if (specializedSites.Contains(site)) continue;
                 Vector3 center = site.Position;
                 Color color = Colors[site.Chapter - 1];
+                if(specializedSites.Contains(site)||site.Name=="Wrackfeld")
+                {
+                    if(site.Name=="Wrackfeld")
+                    {
+                        var wreckRoot=new GameObject("Wrackfeld Shuttle");
+                        wreckRoot.transform.SetParent(district.transform,false);
+                        wreckRoot.transform.position=center;
+                        BuildWreckedShuttle(wreckRoot.transform,site,color);
+                        WorldRenderRange.Instance?.Register(wreckRoot.transform);
+                    }
+                    continue;
+                }
                 var root = new GameObject(site.Name);
                 root.transform.SetParent(district.transform, false);
 
@@ -48,7 +59,8 @@ namespace Aetherfall.Campaign
                     new Vector3(0.6f, 1.4f, 0.6f), color * 1.6f);
                 foreach(Renderer renderer in root.GetComponentsInChildren<Renderer>())
                 {
-                    var surface=renderer.name.Contains("kristall")||renderer.name=="Glasader"?WorldVisuals.Surface.Crystal:
+                    var surface=renderer.name.Contains("kristall")||renderer.name=="Glasader"||renderer.name.Contains("Wrack_Glas")?WorldVisuals.Surface.Crystal:
+                        renderer.name.Contains("Wrack_Hitzespur")?WorldVisuals.Surface.Soil:
                         renderer.name=="Vorplatz"?WorldVisuals.Surface.Sand:
                         renderer.name=="Rückwand"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal;
                     WorldVisuals.ApplySurface(renderer,surface);
@@ -415,6 +427,69 @@ namespace Aetherfall.Campaign
                     // Facade details: cap at 9 objects
                     for(int i=0;i<3;i++){Box("Lüftung",-10+i*12,5.5f,-25.2f,3,.4f,.3f,steel,false);Cylinder("Kamera",-8+i*12,4.5f,-25.5f,.5f,.5f,Color.black,false);}
                     break;
+            }
+        }
+
+        private static void BuildWreckedShuttle(Transform parent,CampaignSite site,Color tint)
+        {
+            Vector3 center=site.Position;
+            Color hull=Color.Lerp(new Color(.12f,.15f,.18f),tint,.35f);
+            Color torn=Color.Lerp(hull,new Color(.68f,.35f,.17f),.48f);
+            Color glass=new Color(.07f,.20f,.27f);
+            void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Vector3 rotation,Color color)
+            {
+                var part=WorldGenerator.Primitive(shape,name,center+offset,scale,color);
+                part.transform.rotation=Quaternion.Euler(rotation);
+                part.transform.SetParent(parent,true);
+                var collider=part.GetComponent<Collider>();
+                if(collider)collider.enabled=false;
+                WorldVisuals.ApplySurface(part.GetComponent<Renderer>(),
+                    name.Contains("Wrack_Glas")?WorldVisuals.Surface.Crystal:
+                    name.Contains("Wrack_Hitzespur")?WorldVisuals.Surface.Soil:WorldVisuals.Surface.Metal);
+            }
+
+            Part(PrimitiveType.Capsule,"Wrack_Rumpf_Hauptsektion",new Vector3(0f,.9f,-19f),
+                new Vector3(1.7f,3.8f,1.35f),new Vector3(84f,0f,-8f),hull);
+            Part(PrimitiveType.Capsule,"Wrack_Rumpf_Heck",new Vector3(.1f,.85f,-25.3f),
+                new Vector3(1.15f,2.4f,1f),new Vector3(76f,0f,13f),torn);
+            Part(PrimitiveType.Sphere,"Wrack_Glas_Cockpit",new Vector3(0f,1.55f,-16.3f),
+                new Vector3(1.75f,.95f,1.5f),new Vector3(14f,0f,0f),glass);
+            Part(PrimitiveType.Cube,"Wrack_Cockpitrahmen",new Vector3(0f,1.65f,-16.45f),
+                new Vector3(1.95f,.12f,1.72f),new Vector3(14f,0f,0f),hull);
+
+            Part(PrimitiveType.Cube,"Wrack_LinkesTragflächenstück",new Vector3(-3.2f,.3f,-19.1f),
+                new Vector3(6.4f,.28f,2.3f),new Vector3(0f,0f,8f),hull);
+            Part(PrimitiveType.Cube,"Wrack_RechtesTragflächenstück",new Vector3(3.1f,.55f,-20.5f),
+                new Vector3(4.6f,.24f,1.8f),new Vector3(0f,0f,-19f),torn);
+            Part(PrimitiveType.Cube,"Wrack_AbgerisseneFlügelspitze",new Vector3(-6.8f,.6f,-22.2f),
+                new Vector3(2.5f,.20f,1.3f),new Vector3(0f,0f,-34f),torn);
+            Part(PrimitiveType.Cube,"Wrack_Heckflosse",new Vector3(.2f,1.2f,-26.2f),
+                new Vector3(.28f,2.4f,1.8f),new Vector3(0f,0f,17f),hull);
+            Part(PrimitiveType.Cube,"Wrack_AbgebrocheneHeckflosse",new Vector3(1.6f,.7f,-27.1f),
+                new Vector3(1.8f,.18f,1.1f),new Vector3(0f,0f,-26f),torn);
+
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=side*2.15f;
+                Part(PrimitiveType.Cylinder,side<0?"Wrack_Triebwerk_Links":"Wrack_Triebwerk_Rechts",
+                    new Vector3(x,.25f,-20.3f),new Vector3(.72f,1.7f,.72f),new Vector3(88f,0f,side*7f),hull*.72f);
+                Part(PrimitiveType.Cube,side<0?"Wrack_Fahrwerksstrebe_Links":"Wrack_Fahrwerksstrebe_Rechts",
+                    new Vector3(x,.12f,-18.5f),new Vector3(.16f,1.15f,.18f),new Vector3(0f,0f,side*24f),torn);
+            }
+
+            Part(PrimitiveType.Cube,"Wrack_Hitzespur",new Vector3(0f,-.58f,-20f),
+                new Vector3(9f,.035f,15f),new Vector3(0f,0f,0f),new Color(.12f,.10f,.085f));
+            Vector3[] debris=
+            {
+                new Vector3(-5.3f,-.55f,-16.3f),new Vector3(5.1f,-.55f,-17.2f),
+                new Vector3(-4.2f,-.55f,-25.8f),new Vector3(3.8f,-.55f,-27.4f),
+                new Vector3(6.7f,-.55f,-22.8f),new Vector3(-7.3f,-.55f,-19.7f)
+            };
+            for(int i=0;i<debris.Length;i++)
+            {
+                Vector3 size=new Vector3(.55f+i%3*.22f,.10f,.8f+i%2*.35f);
+                Part(PrimitiveType.Cube,"Wrack_Trümmerplatte_"+i,debris[i],size,
+                    new Vector3(0f,i*31f, i%2==0?18f:-23f),i%2==0?torn:hull);
             }
         }
 

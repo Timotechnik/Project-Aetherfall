@@ -615,6 +615,29 @@ def check_procedural_gameplay_models():
     assert "5 * v + 1.4 * u" in ground_generator and "9*v+2*u" not in ground_generator
 
 
+def check_starting_wreck_visuals():
+    root = Path(__file__).resolve().parents[1]
+    terrain = (root / "Assets/Scripts/Campaign/CampaignTerrain.cs").read_text()
+    world = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'if(specializedSites.Contains(site)||site.Name=="Wrackfeld")' in terrain
+    assert 'BuildWreckedShuttle(wreckRoot.transform,site,color)' in terrain
+    assert 'new Vector3(0f,.9f,-19f)' in terrain and 'new Vector3(x,.12f,-18.5f)' in terrain
+    assert 'gearGroundGap<=.35f' in builder and '!gearGrounded' in builder
+    assert 'Quaternion.LookRotation(Vector3.back,Vector3.up)' in world
+    assert '"wreck-start.png"' in builder and '"Wrack_"' in builder
+    assert 'Environment.GetEnvironmentVariable("AETHERFALL_CAPTURE_DIRECTORY")' in builder
+    assert 'private static string VisualCaptureDirectory =>' in builder
+
+
+def check_weathered_rock_capture_isolation():
+    root = Path(__file__).resolve().parents[1]
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'var hiddenRocks=new List<KeyValuePair<MeshRenderer,bool>>();' in builder
+    assert 'bounds.extents.magnitude*2.4f' in builder
+    assert 'hidden.Key.enabled=hidden.Value' in builder
+
+
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
@@ -639,6 +662,8 @@ if __name__ == "__main__":
     check_android_dynamic_resolution_api()
     check_android_privacy_surface()
     check_procedural_gameplay_models()
+    check_starting_wreck_visuals()
+    check_weathered_rock_capture_isolation()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")

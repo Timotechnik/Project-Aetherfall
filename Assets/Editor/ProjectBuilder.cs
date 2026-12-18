@@ -24,6 +24,8 @@ namespace Aetherfall.Editor
         private const int AndroidMinimumApi = 25;
         private const int Android17TargetApi = 37;
         private const string AndroidAppCategory = "game";
+        private static string VisualCaptureDirectory => Path.GetFullPath(
+            Environment.GetEnvironmentVariable("AETHERFALL_CAPTURE_DIRECTORY") ?? "build/visual-verification");
         private static int captureFrames;
         private static int lastCaptureFrame = -1;
         private static bool awaitingScreenCapture;
@@ -148,7 +150,7 @@ namespace Aetherfall.Editor
             if (awaitingScreenCapture)
             {
                 if (++screenCaptureFrames < 6) return;
-                string completedScreenPath = Path.GetFullPath("build/visual-verification/gameplay-hud.png");
+                string completedScreenPath = Path.Combine(VisualCaptureDirectory, "gameplay-hud.png");
                 SessionState.SetBool(CaptureSessionKey, false);
                 if (!File.Exists(completedScreenPath) || new FileInfo(completedScreenPath).Length < 1024)
                 {
@@ -283,11 +285,47 @@ namespace Aetherfall.Editor
             }
             Debug.Log("Generated articulated rifle hand and armored forearm validated in the live camera viewmodel.");
 
-            string output = Path.GetFullPath("build/visual-verification");
+            string output = VisualCaptureDirectory;
             Directory.CreateDirectory(output);
             Vector3 firstPersonPosition = camera.transform.position;
             Vector3 firstPersonTarget = firstPersonPosition + camera.transform.forward * 5f;
             CaptureView(camera, firstPersonPosition, firstPersonTarget, Path.Combine(output, "first-person-viewmodel.png"));
+            GameObject wreck=GameObject.Find("Wrackfeld Shuttle");
+            int wreckVisuals=0;
+            bool wreckCollisionless=true;
+            if(wreck)
+            {
+                foreach(Transform child in wreck.GetComponentsInChildren<Transform>(true))
+                {
+                    if(!child.name.StartsWith("Wrack_"))continue;
+                    wreckVisuals++;
+                    Collider collider=child.GetComponent<Collider>();
+                    if(collider&&collider.enabled)wreckCollisionless=false;
+                }
+            }
+            Transform landingGear=wreck?wreck.transform.Find("Wrack_Fahrwerksstrebe_Links"):null;
+            Renderer landingGearRenderer=landingGear?landingGear.GetComponent<Renderer>():null;
+            float gearGroundGap=float.PositiveInfinity;
+            bool gearGrounded=false;
+            if(landingGearRenderer&&Physics.Raycast(landingGearRenderer.bounds.center+Vector3.up*2f,Vector3.down,
+                out RaycastHit ground,4f,~0,QueryTriggerInteraction.Ignore))
+            {
+                gearGroundGap=landingGearRenderer.bounds.min.y-ground.point.y;
+                gearGrounded=gearGroundGap>=-.15f&&gearGroundGap<=.35f;
+            }
+            Vector3 wreckTarget=wreck?wreck.transform.position+new Vector3(0f,2.4f,-19f):Vector3.zero;
+            float wreckFacing=wreck?Vector3.Dot(camera.transform.forward,(wreckTarget-firstPersonPosition).normalized):-1f;
+            if(!wreck||wreckVisuals<12||!wreckCollisionless||!gearGrounded||wreckFacing<.85f)
+            {
+                SessionState.SetBool(CaptureSessionKey,false);
+                Debug.LogError($"Wreck-start capture validation failed: found={wreckVisuals}, collisionless={wreckCollisionless}, " +
+                    $"gearGrounded={gearGrounded}, gearGap={gearGroundGap:F3}, facing={wreckFacing:F3}.");
+                EditorApplication.Exit(10);
+                return;
+            }
+            CaptureView(camera,firstPersonPosition,wreckTarget,Path.Combine(output,"wreck-start.png"));
+            Debug.Log($"Wreck start validated and captured: {wreckVisuals} collision-free visual parts; " +
+                $"gear-to-ground gap={gearGroundGap:F3} m; facing={wreckFacing:F3}.");
             GameObject meadow=GameObject.Find("Wiesenabschnitt");
             MeshFilter meadowMesh=meadow?meadow.GetComponent<MeshFilter>():null;
             Renderer meadowRenderer=meadow?meadow.GetComponent<Renderer>():null;
@@ -387,7 +425,7 @@ namespace Aetherfall.Editor
                 Debug.Log($"Night sky runtime input: shader={skyShader}, direction={renderedMoonDirection}, " +
                     $"phase={renderedMoonPhase:F3}, cloud cover={previousCloudCover:F3}, ambient={RenderSettings.ambientLight}.");
                 Vector3 worldTarget=position+camera.transform.forward*5f;
-                string output=Path.GetFullPath("build/visual-verification");
+                string output=VisualCaptureDirectory;
                 CaptureView(camera,position,worldTarget,Path.Combine(output,"night-world.png"));
                 var skyCaptureObject=new GameObject("Temporary moon sky capture");
                 try
@@ -523,6 +561,13 @@ namespace Aetherfall.Editor
             }
             bool rendererWasEnabled=renderer.enabled;
             float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
+            var hiddenRocks=new List<KeyValuePair<MeshRenderer,bool>>();
+            foreach(MeshRenderer candidate in UnityEngine.Object.FindObjectsOfType<MeshRenderer>())
+            {
+                if(!candidate||candidate==renderer||!candidate.sharedMaterial||candidate.sharedMaterial.shader.name!="Aetherfall/WeatheredRock")continue;
+                hiddenRocks.Add(new KeyValuePair<MeshRenderer,bool>(candidate,candidate.enabled));
+                candidate.enabled=false;
+            }
             Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
             bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
             try
@@ -531,20 +576,22 @@ namespace Aetherfall.Editor
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
                 Bounds bounds=renderer.bounds;
                 Vector3 target=bounds.center;
-                float distanceScale=Mathf.Max(1f,bounds.extents.magnitude*.8f);
-                Vector3 position=target+new Vector3(1.6f,1.1f,-2.4f)*distanceScale;
+                float distanceScale=Mathf.Max(3f,bounds.extents.magnitude*2.4f);
+                Vector3 position=target+new Vector3(1.6f,1.1f,-2.4f).normalized*distanceScale;
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 CaptureView(camera,position,target,Path.Combine(output,"rock-weather-dry.png"));
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",1f);
                 CaptureView(camera,position,target,Path.Combine(output,"rock-weather-wet.png"));
                 Debug.Log($"Live WeatheredRock captured at dry and wet values: vertices={renderer.GetComponent<MeshFilter>().sharedMesh.vertexCount}, " +
-                    $"distance={Mathf.Sqrt(closest):F1}m; original globals restored afterward.");
+                    $"distance={Mathf.Sqrt(closest):F1}m; isolated rock framing and original renderer/global states restored afterward.");
             }
             finally
             {
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
                 renderer.enabled=rendererWasEnabled;
+                foreach(KeyValuePair<MeshRenderer,bool> hidden in hiddenRocks)
+                    if(hidden.Key)hidden.Key.enabled=hidden.Value;
             }
         }
 

@@ -162,9 +162,12 @@ namespace Aetherfall.World
         {
             var player = new GameObject("Player_Kaelen");
             Vector3 savedPosition = GameManager.Instance.CurrentSave.playerPosition;
-            if (!CampaignTerrain.IsInside(savedPosition))
+            bool startSpawn=!CampaignTerrain.IsInside(savedPosition);
+            if (startSpawn)
                 savedPosition = CheckpointPlacement.StartPosition;
-            player.transform.position = savedPosition;
+            bool atWreckStart=startSpawn||(savedPosition-CheckpointPlacement.StartPosition).sqrMagnitude<4f;
+            player.transform.SetPositionAndRotation(savedPosition,
+                atWreckStart?Quaternion.LookRotation(Vector3.back,Vector3.up):Quaternion.identity);
             var controller = player.AddComponent<CharacterController>();
             controller.height = CheckpointPlacement.StandingHeight;
             controller.radius = CheckpointPlacement.Radius;
