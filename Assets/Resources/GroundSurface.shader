@@ -52,7 +52,7 @@ Shader "Aetherfall/GroundSurface"
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
             half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
-            half aggregate=tex2D(_DetailTex,uv*2.7+float2(21.0,43.0)).r;
+            half aggregate=saturate(detail.r*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,roadMask);
             o.Metallic=lerp(weights.a*.035h,.02h,roadMask);

@@ -191,6 +191,8 @@ def check_weathered_asphalt():
     assert 'WorldVisuals.Surface.Asphalt' in atlas
     assert 'new Vector2(roadSurface[source],0f)' in atlas and 'mesh.SetUVs(2,surfaceData)' in atlas
     assert 'float2 uv3_SurfaceData;' in ground and 'roadMask=saturate(IN.uv3_SurfaceData.x)' in ground
+    assert 'half aggregate=saturate(detail.r*.70h+macro.a*.30h)' in ground
+    assert 'tex2D(_DetailTex,uv*2.7' not in ground
     assert 'CaptureRoadWeatherComparison' in builder
     assert 'road-weather-dry.png' in builder and 'road-weather-wet.png' in builder
     assert 'setAsphaltWetness.Invoke(null,new object[]{0f})' in builder
