@@ -116,3 +116,10 @@ The five `undergrowth-region-*.png` images show actual generated fern, shrub and
 - Visually inspected the wreck, isolated wet/dry rock, night world, buggy, guardian, meadow and tree LOD views. These remain stylized procedural assets; the existing broad-asset, HUD, physical-controller, device-rendering and performance acceptance items remain open.
 - `Tools/verify_performance.py`, `Tools/verify_campaign.py` and `Tools/verify_mission_routes.py` pass. The successful software-rendered run required Xvfb/OpenGL (not `-nographics`); existing Unity `TagManager.asset` and QuickSearch diagnostics and headless FMOD output warnings remain.
 - HUD pixels remain unverified: batch `ScreenCapture` is unavailable, while a non-batch Xvfb run timed out after GTK/window-backend initialization and before project or Play Mode startup; no `gameplay-hud.png` was produced.
+
+## Continuation checkpoint — 2026-12-18 (civilian hand detail)
+
+- Added four small, collision-free finger meshes and a thumb to each story-actor hand, parented to the existing animated shoulder pivots; the existing shoulder padding remains unchanged.
+- Added a reusable production-actor geometry guard and `ValidateStoryActorHandGeometry` batch entry point. Unity 6.3 compiled the project and executed the real actor builder successfully: eight fingers, two thumbs, and no enabled colliders.
+- The requested GUI close-up remains unverified: the Xvfb editor launch again stopped after license initialization and GTK warnings, before project startup; `story-actor-hand-closeup.png` was not produced. No APK was built.
+- The performance, campaign, and mission-route static checks pass. Human-model quality, the rendered hand close-up, target-device rendering, physical controller/gameplay, and measured performance remain open; this is a small stylized detail, not completion of the graphics masterplan.

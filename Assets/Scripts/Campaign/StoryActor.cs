@@ -122,7 +122,15 @@ namespace Aetherfall.Campaign
             Add(pivot,PrimitiveType.Cylinder,"Ärmelbund",new Vector3(0,-.45f,0),new Vector3(.19f,.035f,.19f),clothing*.65f);
             Add(pivot,PrimitiveType.Sphere,"Hand",new Vector3(0,-.52f,0),new Vector3(.14f,.18f,.13f),skin);
             Add(pivot,PrimitiveType.Sphere,"Schulterpolster",new Vector3(0,-.045f,0),new Vector3(.24f,.20f,.23f),clothing*.85f);
-            Add(pivot,PrimitiveType.Sphere,"Daumen",new Vector3(-side*.065f,-.50f,-.025f),new Vector3(.055f,.09f,.055f),skin);
+            for(int finger=0;finger<4;finger++)
+            {
+                float spread=(finger-1.5f)*.032f;
+                float length=.045f-Mathf.Abs(finger-1.5f)*.004f;
+                Add(pivot,PrimitiveType.Capsule,"Finger_"+(side<0?"L":"R")+finger,
+                    new Vector3(spread,-.59f,-.05f),new Vector3(.024f,length,.026f),skin);
+            }
+            Add(pivot,PrimitiveType.Capsule,"Daumen",new Vector3(-side*.065f,-.53f,-.035f),
+                new Vector3(.029f,.052f,.03f),skin);
             return pivot;
         }
 

@@ -290,6 +290,7 @@ namespace Aetherfall.Editor
             Vector3 firstPersonPosition = camera.transform.position;
             Vector3 firstPersonTarget = firstPersonPosition + camera.transform.forward * 5f;
             CaptureView(camera, firstPersonPosition, firstPersonTarget, Path.Combine(output, "first-person-viewmodel.png"));
+            CaptureStoryActorHand(camera,output);
             GameObject wreck=GameObject.Find("Wrackfeld Shuttle");
             int wreckVisuals=0;
             bool wreckCollisionless=true;
@@ -1007,6 +1008,62 @@ namespace Aetherfall.Editor
             finally
             {
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+            }
+        }
+
+        private static Transform CreateStoryActorHandPreview(Transform parent,Vector3 position)
+        {
+            Type actorType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.StoryActor");
+            MethodInfo create=actorType?.GetMethod("Create",BindingFlags.Static|BindingFlags.NonPublic);
+            if(create==null)throw new InvalidOperationException("The production story-actor builder is unavailable for a hand closeup.");
+            var actor=(Transform)create.Invoke(null,new object[]{parent,"Lyra",position,false});
+            int fingers=0,thumbs=0;
+            foreach(Transform part in actor.GetComponentsInChildren<Transform>(true))
+            {
+                if(part.name.StartsWith("Finger_",StringComparison.Ordinal))fingers++;
+                if(part.name=="Daumen")thumbs++;
+            }
+            bool collisionless=true;
+            foreach(Collider collider in actor.GetComponentsInChildren<Collider>(true))
+                if(collider&&collider.enabled)collisionless=false;
+            if(fingers!=8||thumbs!=2||!collisionless)
+                throw new InvalidOperationException($"Story-actor hand validation failed: fingers={fingers}, thumbs={thumbs}, collisionless={collisionless}.");
+            return actor;
+        }
+
+        public static void ValidateStoryActorHandGeometry()
+        {
+            var previewRoot=new GameObject("Temporary story actor hand preview");
+            try
+            {
+                CreateStoryActorHandPreview(previewRoot.transform,Vector3.zero);
+                Debug.Log("Story-actor hand geometry validated: eight fingers, two thumbs, no enabled colliders.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(previewRoot);
+            }
+        }
+
+        private static void CaptureStoryActorHand(Camera camera,string output)
+        {
+            var previewRoot=new GameObject("Temporary story actor hand preview");
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                Vector3 actorPosition=new Vector3(4096f,0f,4096f);
+                var actor=CreateStoryActorHandPreview(previewRoot.transform,actorPosition);
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                Vector3 handTarget=actor.position+new Vector3(-.35f,.31f,-.04f);
+                CaptureView(camera,handTarget+new Vector3(-.17f,.08f,-.72f),handTarget,
+                    Path.Combine(output,"story-actor-hand-closeup.png"));
+                Debug.Log("Production story-actor hands captured: eight fingers, two thumbs, no enabled colliders.");
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+                UnityEngine.Object.DestroyImmediate(previewRoot);
             }
         }
 

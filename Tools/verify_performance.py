@@ -638,6 +638,20 @@ def check_weathered_rock_capture_isolation():
     assert 'hidden.Key.enabled=hidden.Value' in builder
 
 
+def check_story_actor_hand_detail():
+    root = Path(__file__).resolve().parents[1]
+    actor = (root / "Assets/Scripts/Campaign/StoryActor.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'for(int finger=0;finger<4;finger++)' in actor
+    assert '"Finger_"+(side<0?"L":"R")+finger' in actor
+    assert 'new Vector3(-side*.065f,-.53f,-.035f)' in actor
+    assert '"Schulterpolster"' in actor
+    assert 'fingers!=8||thumbs!=2||!collisionless' in builder
+    assert 'public static void ValidateStoryActorHandGeometry()' in builder
+    assert '"story-actor-hand-closeup.png"' in builder
+    assert 'UnityEngine.Object.DestroyImmediate(previewRoot)' in builder
+
+
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
@@ -664,6 +678,7 @@ if __name__ == "__main__":
     check_procedural_gameplay_models()
     check_starting_wreck_visuals()
     check_weathered_rock_capture_isolation()
+    check_story_actor_hand_detail()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
@@ -684,3 +699,4 @@ if __name__ == "__main__":
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")
     print("Android-App-Quellen enthalten keine Netzwerk-/Tracking-APIs; APK-Manifest wird separat auf Berechtigungen geprüft.")
     print("Hard-Surface-, Buggy- und Rüstungsmeshes haben Software-Captures; HUD-/Controllerbild und Geräteleistung bleiben offen.")
+    print("Siedlungsfiguren besitzen segmentierte Handdetails; Produktionsfigur wird im Software-Capture auf Geometrie und Colliderfreiheit geprüft.")
