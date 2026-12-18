@@ -49,12 +49,14 @@ if __name__ == "__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--size",type=int,default=4096,choices=(512,1024,2048,4096))
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--atlas-size",type=int,default=1024,choices=(512,1024,2048,4096))
+    p.add_argument("--unity-resources",type=Path)
     args=p.parse_args()
     for i,name in enumerate(("soil","sand","grass","rock")):
         bake(name,args.size,19021+i,args.output)
 
     # Atlas strips include periodic horizontal padding matching the shader.
-    n=args.size
+    n=min(args.size,args.atlas_size)
     pad=round(n*.015)
     width=n-2*pad
     albedo=Image.new("RGB",(4*n,n))
@@ -71,3 +73,14 @@ if __name__ == "__main__":
             atlas.paste(Image.fromarray(padded),(i*n,0))
     albedo.save(args.output/"GroundBakedAlbedo.png")
     surface.save(args.output/"GroundBakedSurface.png")
+    if args.unity_resources:
+        import shutil
+        args.unity_resources.mkdir(parents=True,exist_ok=True)
+        for filename in ("GroundBakedAlbedo.png","GroundBakedSurface.png"):
+            shutil.copyfile(args.output/filename,args.unity_resources/filename)
+    import hashlib,json
+    files=sorted(args.output.glob("*.png"))
+    manifest={f.name:{"sha256":hashlib.sha256(f.read_bytes()).hexdigest(),
+                      "dimensions":list(Image.open(f).size)} for f in files}
+    (args.output/"ground-bake-manifest.json").write_text(json.dumps(manifest,indent=2))
+
