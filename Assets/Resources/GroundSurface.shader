@@ -117,7 +117,14 @@ Shader "Aetherfall/GroundSurface"
             half fx=dot(tex2D(_DetailTex,uvFine+float2(.37,.19)+float2(_DetailTex_TexelSize.x,0)),bumpWeights)-fineHeight;
             half fy=dot(tex2D(_DetailTex,uvFine+float2(.37,.19)+float2(0,_DetailTex_TexelSize.y)),bumpWeights)-fineHeight;
             half2 fineSlope=half2(.8h*fx-.6h*fy,.6h*fx+.8h*fy);
-            half2 slope=(half2(dx,dy)+fineSlope*.65h)*relief*(1.0h-film*.55h);
+            // Use screen-space derivatives to recover the local erosion gradient
+            // in the same tangent frame as the world-aligned ground UVs.
+            float2 du=ddx(uv),dv=ddy(uv);
+            float det=du.x*dv.y-du.y*dv.x;
+            float erosionHeight=-.035*erosion-.018*fissure;
+            float ex=ddx(erosionHeight),ey=ddy(erosionHeight);
+            float2 erosionSlope=abs(det)>1e-8?float2(ex*dv.y-ey*du.y,ey*du.x-ex*dv.x)/det:float2(0,0);
+            half2 slope=((half2(dx,dy)+fineSlope*.65h)*relief+clamp(erosionSlope/3.5,-.35,.35)*(1.0h-roadMask))*(1.0h-film*.55h);
             o.Normal = normalize(half3(-slope.x,-slope.y,1));
             #endif
             o.Alpha = 1;
