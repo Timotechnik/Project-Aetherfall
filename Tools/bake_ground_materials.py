@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-def bake(name, size, seed, output):
+def bake(name, size, seed, output, soil_moisture=0.0):
     rng = np.random.default_rng(seed)
     def noise(cells):
         a = rng.random((cells,cells),dtype=np.float32)
@@ -77,6 +77,12 @@ def bake(name, size, seed, output):
         rgb = rgb*(1-mineral[:,:,None]*.42)+np.array([.48,.44,.37],dtype=np.float32)*mineral[:,:,None]*.42
         rgb *= 1-cracks[:,:,None]*.28
         roughness = np.clip(.77+.17*exposed+.06*fine-.08*organic-.12*gravel,.05,1)
+        # Water retention depends on microtopography and organic content.
+        # Keep dry master unchanged at zero moisture; no baked specular highlights.
+        retention=np.clip(.65*(1-height)+.25*organic+.10*(1-exposed),0,1)
+        wet=np.clip(soil_moisture*retention*1.6,0,1)
+        rgb *= 1-.40*wet[:,:,None]
+        roughness=roughness*(1-wet)+.24*wet
     # Metric central differences on a seamless 2m material tile.
     dx=(np.roll(height,-1,1)-np.roll(height,1,1))*amplitude*size/4
     dy=(np.roll(height,-1,0)-np.roll(height,1,0))*amplitude*size/4
@@ -98,12 +104,17 @@ if __name__ == "__main__":
     p.add_argument("--unity-resources",type=Path)
     p.add_argument("--material",choices=("soil","sand","grass","rock"),
                    help="Bake one material independently; do not rebuild shared atlas")
+    p.add_argument("--soil-moisture",type=float,default=0.0)
     args=p.parse_args()
+    if not 0 <= args.soil_moisture <= 1:
+        p.error("Soil moisture must be in [0,1]")
+    if args.soil_moisture and args.material!="soil":
+        p.error("Wet soil variants require independent soil export")
     names=("soil","sand","grass","rock")
     if args.material:
         if args.unity_resources:
             p.error("Single-material masters must be approved before shared atlas export")
-        bake(args.material,args.size,19021+names.index(args.material),args.output)
+        bake(args.material,args.size,19021+names.index(args.material),args.output, args.soil_moisture)
         raise SystemExit(0)
     for i,name in enumerate(names):
         bake(name,args.size,19021+i,args.output)
