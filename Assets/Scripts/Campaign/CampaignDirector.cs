@@ -61,6 +61,7 @@ namespace Aetherfall.Campaign
                     {entry.completedSteps=0;repaired=true;}
             }while(repaired);
             Save.campaignCompleted=Catalog.Missions.Where(m=>m.IsMain).All(IsComplete);
+            SyncCharacterProgress();
             foreach (CampaignMission mission in catalog.Missions)
             {
                 for (int step = 0; step < mission.Objectives.Count; step++)
@@ -204,8 +205,9 @@ namespace Aetherfall.Campaign
             {
                 if (mission.IsMain)
                 {
-                    Save.upgradeCores++;
-                    if (weapons) AmmoSupply.Reward(weapons.reserveAmmo);
+                    InventoryRules.GrantOnce(Save,"mission."+mission.Id+".core",InventoryRules.UpgradeCoreId,1);
+                    if (weapons && InventoryRules.TryClaimOnce(Save,"mission."+mission.Id+".ammo"))
+                        AmmoSupply.Reward(weapons.reserveAmmo);
                     var next = CurrentMain();
                     if (next != null && next.Chapter != mission.Chapter)
                     {
@@ -231,7 +233,23 @@ namespace Aetherfall.Campaign
                 game.ShowStoryBanner(objective.Result, 12f);
                 Select(mission, false);
             }
+            SyncCharacterProgress();
             game.SaveProgress();
+        }
+
+        private void SyncCharacterProgress()
+        {
+            int experience=0;
+            foreach(CampaignMission mission in Catalog.Missions)
+            {
+                if(!IsComplete(mission))continue;
+                experience+=InventoryRules.MissionExperience(mission.IsMain,mission.Chapter);
+                if(!mission.IsMain)continue;
+                InventoryRules.MarkClaimed(Save,"mission."+mission.Id+".core");
+                InventoryRules.MarkClaimed(Save,"mission."+mission.Id+".ammo");
+            }
+            Save.characterExperience=experience;
+            Save.characterLevel=InventoryRules.LevelForExperience(experience);
         }
 
         internal static readonly Dictionary<string,string> SideEpilogueTexts = new Dictionary<string,string>

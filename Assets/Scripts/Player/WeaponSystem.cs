@@ -42,12 +42,28 @@ namespace Aetherfall.Player
             glove = GetComponent<KineticGlove>();
             player = GetComponent<PlayerController>();
             var save=GameManager.Instance.CurrentSave;
-            if(save.weaponAmmo!=null&&save.weaponAmmo.Length==currentAmmo.Length)
-                for(int i=0;i<currentAmmo.Length;i++)currentAmmo[i]=Mathf.Clamp(save.weaponAmmo[i],0,maxClipSize[i]);
-            if(save.weaponReserve!=null&&save.weaponReserve.Length==reserveAmmo.Length)
-                for(int i=0;i<reserveAmmo.Length;i++)reserveAmmo[i]=AmmoSupply.ClampReserve(i,save.weaponReserve[i]);
-            currentWeapon=(WeaponType)Mathf.Clamp(save.selectedWeapon,0,currentAmmo.Length-1);
+            InventoryRules.LoadAmmo(save,currentAmmo,reserveAmmo);
+            int equipped=InventoryRules.WeaponIndex(InventoryRules.Equipped(save,InventoryRules.WeaponSlot));
+            int selected=equipped>=0?equipped:Mathf.Clamp(save.selectedWeapon,0,currentAmmo.Length-1);
+            currentWeapon=(WeaponType)selected;
+            InventoryRules.Equip(save,InventoryRules.WeaponSlot,InventoryRules.WeaponId(selected));
             LastShotTime = float.NegativeInfinity;
+        }
+
+        public int CurrentWeaponIndex => (int)currentWeapon;
+
+        public void EquipWeapon(int index)
+        {
+            if(index<0||index>=currentAmmo.Length||index>=maxClipSize.Length)return;
+            var save=GameManager.Instance?GameManager.Instance.CurrentSave:null;
+            string weaponId=InventoryRules.WeaponId(index);
+            if(save!=null&&!InventoryRules.IsUnlocked(save,weaponId))return;
+            currentWeapon=(WeaponType)index;
+            if(save!=null)
+            {
+                save.selectedWeapon=index;
+                InventoryRules.Equip(save,InventoryRules.WeaponSlot,weaponId);
+            }
         }
 
         internal bool Reloading => ReloadWeapon >= 0;
@@ -71,7 +87,7 @@ namespace Aetherfall.Player
             }
             if (!input) return;
             HandleWeaponSwitch();
-            if (input.SwitchWeapon) currentWeapon = (WeaponType)(((int)currentWeapon + 1) % currentAmmo.Length);
+            if (input.SwitchWeapon) EquipWeapon(((int)currentWeapon + 1) % currentAmmo.Length);
             if (Reloading)
             {
                 if (ReloadWeapon != (int)currentWeapon || input.Melee) ReloadWeapon = -1;
@@ -91,16 +107,16 @@ namespace Aetherfall.Player
 
         private void HandleWeaponSwitch()
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1)) currentWeapon = WeaponType.Impulspistole;
-            if (Input.GetKeyDown(KeyCode.Alpha2)) currentWeapon = WeaponType.Sturmgewehr;
-            if (Input.GetKeyDown(KeyCode.Alpha3)) currentWeapon = WeaponType.Schrotflinte;
-            if (Input.GetKeyDown(KeyCode.Alpha4)) currentWeapon = WeaponType.Bolzenwerfer;
-            if (Input.GetKeyDown(KeyCode.Alpha5)) currentWeapon = WeaponType.Raketenwerfer;
+            if (Input.GetKeyDown(KeyCode.Alpha1)) EquipWeapon(0);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) EquipWeapon(1);
+            if (Input.GetKeyDown(KeyCode.Alpha3)) EquipWeapon(2);
+            if (Input.GetKeyDown(KeyCode.Alpha4)) EquipWeapon(3);
+            if (Input.GetKeyDown(KeyCode.Alpha5)) EquipWeapon(4);
 
             if (Application.isMobilePlatform) return;
             float scroll = Input.GetAxis("Mouse ScrollWheel");
-            if (scroll > 0f) currentWeapon = (WeaponType)(((int)currentWeapon + 1) % 5);
-            if (scroll < 0f) currentWeapon = (WeaponType)(((int)currentWeapon + 4) % 5);
+            if (scroll > 0f) EquipWeapon(((int)currentWeapon + 1) % 5);
+            if (scroll < 0f) EquipWeapon(((int)currentWeapon + 4) % 5);
         }
 
         public void Fire()

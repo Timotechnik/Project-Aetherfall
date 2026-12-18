@@ -55,6 +55,7 @@ namespace Aetherfall.Core
     public class SaveData
     {
         public int saveFormatVersion = 1;
+        public int saveVersion;
         public List<Vector3> mapTrail=new List<Vector3>();
         public int mapEntrance=-1;
         public List<Vector3> mapKnownExits=new List<Vector3>();
@@ -87,6 +88,13 @@ namespace Aetherfall.Core
         public int plasmaUpgrades;
         public int suitUpgrades;
         public int gloveUpgrades;
+        public int characterExperience;
+        public int characterLevel = 1;
+        public List<ItemStack> inventory = new List<ItemStack>();
+        public List<AmmoState> weaponAmmoById = new List<AmmoState>();
+        public List<EquipmentEntry> equipment = new List<EquipmentEntry>();
+        public List<string> unlockedItemIds = new List<string>();
+        public List<string> claimedRewardIds = new List<string>();
         public bool campaignCompleted;
         public List<int> collectedLogIds = new List<int>();
         public List<int> openedVaultIds = new List<int>();
@@ -236,6 +244,7 @@ namespace Aetherfall.Core
             {
                 try
                 {
+                    InventoryRules.Normalize(data);
                     string fullPath = Path.GetFullPath(path);
                     string directory = Path.GetDirectoryName(fullPath);
                     if (string.IsNullOrEmpty(directory)) return false;
@@ -500,11 +509,14 @@ namespace Aetherfall.Core
                 !Within(data.storyDecisions, 512) || !Within(data.investigationProgress, 512) ||
                 !Within(data.collectedLogIds, 512) || !Within(data.openedVaultIds, 32) ||
                 !Within(data.activeRelayIds, 64) ||
+                !Within(data.inventory, 256) || !Within(data.weaponAmmoById, 32) ||
+                !Within(data.equipment, 16) || !Within(data.unlockedItemIds, 256) ||
+                !Within(data.claimedRewardIds, 4096) ||
                 data.weaponAmmo != null && data.weaponAmmo.Length != 0 && data.weaponAmmo.Length != 5 ||
                 data.weaponReserve != null && data.weaponReserve.Length != 0 && data.weaponReserve.Length != 5 ||
                 data.supplyTokens < 0 || data.supplyTokens > 20 || data.deathsCount < 0 || data.deathsCount > 1000000000 ||
                 !Finite(data.playTimeSeconds) || data.playTimeSeconds < 0f || data.playTimeSeconds > 1000000000f ||
-                data.upgradeCores < 0 || data.upgradeCores > 38 || data.plasmaUpgrades < 0 || data.plasmaUpgrades > 38 ||
+                data.upgradeCores < 0 || data.upgradeCores > 9999 || data.plasmaUpgrades < 0 || data.plasmaUpgrades > 38 ||
                 data.suitUpgrades < 0 || data.suitUpgrades > 38 || data.gloveUpgrades < 0 || data.gloveUpgrades > 38 ||
                 data.weaponUpgradeLevel < 0 || data.weaponUpgradeLevel > 4 ||
                 !Finite(data.playerHealth) || data.playerHealth <= 0f ||
@@ -616,6 +628,8 @@ namespace Aetherfall.Core
             if (data.weaponReserve != null)
                 for (int i = 0; i < data.weaponReserve.Length; i++)
                     data.weaponReserve[i] = AmmoSupply.ClampReserve(i, data.weaponReserve[i]);
+            InventoryRules.Normalize(data);
+            if (!Finite(data.playerHealth) || data.playerHealth > 100f + 25f * data.suitUpgrades) return null;
             return data;
         }
 

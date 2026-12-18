@@ -552,3 +552,31 @@ gehende Spieler ab. Fahrzeugkollisionen sind separat zu prüfen.
 Einsätze und die Plattformgeometrie. Die Editorprüfungen 4 und 9 kontrollieren
 Spielstände und Aufstellflächen. Die tatsächlichen Wege und Fahrten brauchen
 noch einen Durchlauf in MainWorld.
+
+## Inventar, Ausrüstung und Charakterfortschritt
+
+`Assets/Resources/InventoryProgression.txt` ist der datengetriebene Katalog mit
+stabilen IDs für fünf Waffen, fünf Munitionsarten, Ausrüstung, Ressourcen und
+drei Upgradepfade. Neue Inventarstände werden mit `saveVersion` 2 normalisiert;
+das bestehende Speicherformat und die Format-3-AES-GCM-Verschlüsselung bleiben
+unverändert. Alte `weaponAmmo`-/`weaponReserve`-Arrays und die gespeicherte
+Waffenauswahl werden beim Laden in IDs überführt und weiterhin gespiegelt.
+Unbekannte IDs, Duplikate, negative Mengen und Werte über den Kataloglimits
+werden verworfen, zusammengeführt oder begrenzt.
+
+Hauptmissionen geben einmalig `100 + 20 × Kapitel` Erfahrung, Nebenmissionen
+`40 + 10 × Kapitel`. Das Level ist `1 + floor(sqrt(Erfahrung / 100))`, auf
+Stufe 10 begrenzt; es wird aus abgeschlossenen Missionsdaten rekonstruiert.
+Jeder der drei Upgradepfade hat sechs Stufen. Die Kaufkosten steigen pro zwei
+Stufen von 1 auf 2 und 3 Kerne; ein vollständiger Pfad kostet 12 Kerne, alle
+drei zusammen 36. Vorhandene Hauptmissions-, Tresor-, Relais- und zivile
+Versorgungsbelohnungen bleiben erhalten und nutzen jetzt begrenzte Bestände
+sowie persistente Einmal-IDs.
+
+Im Datapad unter **Werkbank** sind Level, XP, Kernbestand, Upgradestufen und
+Waffenauswahl sichtbar. Maus, Zifferntasten 1–5 und Controller-Steuerkreuz
+verwenden dieselben Equip- und Freischaltungsregeln. `Tools/verify_inventory.py`
+prüft Katalog und Integration; **Aetherfall → 8. Inventory progression
+regressions** deckt Migration, Limits, Belohnungen,
+Upgrades, Ausrüstung, Munition und den Save-Rundlauf im Editor ab. Geräteeingabe
+und tatsächliche Fortschrittsbalance bleiben separat zu prüfen.

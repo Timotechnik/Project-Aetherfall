@@ -32,6 +32,7 @@ namespace Aetherfall.Core
             HasSavedCampaign = SaveSystem.TryLoad(out var data);
             HasUnreadableSave = !HasSavedCampaign && SaveSystem.HasAnySaveFile;
             CurrentSave = data ?? new SaveData();
+            InventoryRules.Normalize(CurrentSave);
         }
 
         private void OnDestroy()
@@ -108,8 +109,9 @@ namespace Aetherfall.Core
             CurrentSave.openedVaultIds.Add(id);
             CurrentSave.vaultsOpened = CurrentSave.openedVaultIds.Count;
             CurrentSave.weaponUpgradeLevel++;
-            CurrentSave.upgradeCores++;
-            ShowStoryBanner($"Tresor geöffnet. Waffen-Level {CurrentSave.weaponUpgradeLevel}, +1 Upgrade-Kern.", 6f);
+            InventoryRules.GrantOnce(CurrentSave, "vault." + id + ".core", InventoryRules.UpgradeCoreId, 1);
+            ShowStoryBanner($"Tresor geöffnet. Waffen-Level {CurrentSave.weaponUpgradeLevel}, " +
+                $"Upgrade-Kerne {InventoryRules.Quantity(CurrentSave, InventoryRules.UpgradeCoreId)}.", 6f);
             ProceduralAudioManager.Instance?.PlayLogPickup();
             SaveProgress();
         }
@@ -204,6 +206,7 @@ namespace Aetherfall.Core
 
         private bool Persist(SaveData data, bool allowReplacingUnreadable = false)
         {
+            InventoryRules.Normalize(data);
             if (!CampaignSaveValidator.IsValid(data))
             {
                 SaveFailed = true;
@@ -227,6 +230,9 @@ namespace Aetherfall.Core
             CurrentSave.weaponAmmo=(int[])weapons.currentAmmo.Clone();
             CurrentSave.weaponReserve=(int[])weapons.reserveAmmo.Clone();
             CurrentSave.selectedWeapon=(int)weapons.currentWeapon;
+            InventoryRules.StoreAmmo(CurrentSave, weapons.currentAmmo, weapons.reserveAmmo);
+            InventoryRules.Equip(CurrentSave, InventoryRules.WeaponSlot,
+                InventoryRules.WeaponId(CurrentSave.selectedWeapon));
         }
 
         private static bool IsSafeCheckpoint(PlayerController player)

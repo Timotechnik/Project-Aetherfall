@@ -16,7 +16,10 @@ namespace Aetherfall.Editor
         [MenuItem("Aetherfall/4. Spielstand-Wiederherstellung prüfen")]
         public static void Run()
         {
-            string root = Path.Combine(Path.GetTempPath(), "aetherfall-save-check-" + Guid.NewGuid().ToString("N"));
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "build",
+                "save-check-" + Guid.NewGuid().ToString("N")));
+            if (Directory.Exists(root) || File.Exists(root))
+                throw new IOException("Eindeutiger Save-Regressionspfad ist bereits belegt.");
             Directory.CreateDirectory(root);
             try
             {
@@ -160,7 +163,7 @@ namespace Aetherfall.Editor
                 SaveSystem.SetTestEncryptionForRegressionChecks(EncryptRegressionPayload, DecryptRegressionPayload);
                 Require(Load(formatTwoPath).upgradeCores == first.upgradeCores,
                     "Format-2-Spielstand bleibt nach Update lesbar");
-                first.upgradeCores++;
+                InventoryRules.Add(first, InventoryRules.UpgradeCoreId, 1);
                 Require(SaveSystem.SaveAt(formatTwoPath, first), "Format-2-Spielstand wird migriert");
                 string migratedContents = File.ReadAllText(formatTwoPath + ".bak");
                 Require(migratedContents.Contains("\"storageFormat\":3") &&
@@ -169,7 +172,8 @@ namespace Aetherfall.Editor
                 Require(!File.Exists(formatTwoPath), "Migrierter Klartext-Slot wird nach verifiziertem AEAD-Schreiben entfernt");
                 Require(Load(formatTwoPath).upgradeCores == first.upgradeCores,
                     "Migrierter Spielstand bleibt der neueste gültige Stand");
-                first.upgradeCores = 3;
+                Require(InventoryRules.Remove(first, InventoryRules.UpgradeCoreId, 1),
+                    "Legacy-Kernbestand für die nächste Save-Prüfung vorbereiten");
 
                 Require(SaveSystem.SaveAt(path, first), "Erster Speicherstand");
                 var loaded = Load(path);
@@ -182,7 +186,8 @@ namespace Aetherfall.Editor
                     loaded.weaponAmmo[2] == 3 && loaded.weaponReserve[4] == 0 &&
                     loaded.inspectedFreight.Count == 1 && loaded.inspectedFreight[0] == "N03/1" && loaded.selectedWeapon == 3 && loaded.playerHealth == 75f, "Vollständiger Rundlauf");
 
-                first.upgradeCores = 8;
+                Require(InventoryRules.Add(first, InventoryRules.UpgradeCoreId, 5),
+                    "Neuen kanonischen Inventarstand vorbereiten");
                 Require(SaveSystem.SaveAt(path, first) && Load(path).upgradeCores == 8,
                     "Neuester Stand trotz älterer Hauptdatei");
                 File.WriteAllText(path + ".bak", "{\"storageFormat\":2,");
@@ -227,7 +232,8 @@ namespace Aetherfall.Editor
                 File.WriteAllText(legacy, "{\"irrelevant\":true}");
                 File.WriteAllText(legacy + ".tmp", JsonUtility.ToJson(first));
                 Require(Load(legacy).upgradeCores == 8, "Legacy-Recovery aus .tmp");
-                first.upgradeCores = 11;
+                Require(InventoryRules.Add(first, InventoryRules.UpgradeCoreId, 3),
+                    "Fortgesetzten Kernbestand vorbereiten");
                 Require(SaveSystem.SaveAt(legacy, first) && Load(legacy).upgradeCores == 11,
                     "Migration aus Legacy-Datei");
                 Require(!File.Exists(legacy + ".tmp"), "Verifizierte Migration entfernt die gültige Klartext-Recovery-Kopie");

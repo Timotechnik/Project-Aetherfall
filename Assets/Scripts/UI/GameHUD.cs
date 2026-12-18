@@ -63,12 +63,14 @@ namespace Aetherfall.UI
             }
             if (!compact)
             {
-                InterfaceSurface.Panel(new Rect(right, 200f, 248f, services ? 73f : 54f), "SEKTOR 09");
+                InterfaceSurface.Panel(new Rect(right, 200f, 248f, services ? 96f : 74f), "SEKTOR 09");
                 GUI.Label(new Rect(right + 12f, 226f, 224f, 24f),
                     DynamicWeatherAndZones.Clock + " · " + DynamicWeatherAndZones.WeatherLabel, text);
                 if (services)
                     GUI.Label(new Rect(right + 12f, 250f, 224f, 21f),
-                        $"{game.CurrentSave.supplyTokens} Marken · Hilfe {services.CompletedCount}/10", text);
+                        $"{InventoryRules.Quantity(game.CurrentSave,InventoryRules.SupplyTokenId)} Marken · Hilfe {services.CompletedCount}/10", text);
+                GUI.Label(new Rect(right+12f,services?274f:250f,224f,21f),
+                    $"Stufe {game.CurrentSave.characterLevel} · {game.CurrentSave.characterExperience} XP · {InventoryRules.Quantity(game.CurrentSave,InventoryRules.UpgradeCoreId)} Kerne",text);
                 string civilian = SettlementLife.Instance ? SettlementLife.Instance.NearbyDescription : null;
                 if (string.IsNullOrEmpty(civilian) && CivilianTraffic.Instance) civilian = CivilianTraffic.Instance.NearbyDescription;
                 if (!string.IsNullOrEmpty(civilian) && string.IsNullOrEmpty(localPrompt))
