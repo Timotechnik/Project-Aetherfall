@@ -74,7 +74,7 @@ namespace Aetherfall.World
         internal static void SetAsphaltWetness(float wetness)
         {
             wetness=Mathf.Clamp01(wetness);
-            if(asphaltWetness>=0f&&Mathf.Abs(asphaltWetness-wetness)<.008f)return;
+            if(asphaltWetness>=0f&&Mathf.Abs(asphaltWetness-wetness)<.03f)return;
             asphaltWetness=wetness;
             float gloss=Mathf.Lerp(.06f,.46f,wetness);
             foreach(var pair in Surfaces)
