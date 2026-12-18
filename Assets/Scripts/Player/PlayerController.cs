@@ -24,6 +24,8 @@ namespace Aetherfall.Player
 
         private float verticalSpeed;
         private AudioSource waterAudio;
+        private ParticleSystem waterSplash;
+        private Material waterSplashMaterial;
         private AudioClip waterStep;
         private float waterStepDistance;
         private static readonly int FoliageMotion=Shader.PropertyToID("_AetherfallPlayerMotion");
@@ -106,6 +108,28 @@ namespace Aetherfall.Player
             }
             waterStep=AudioClip.Create("Procedural water splash",samples.Length,1,sampleRate,false);
             waterStep.SetData(samples,0);
+            var splashShader=Shader.Find("Particles/Standard Unlit");
+            if(splashShader)
+            {
+                var splashObject=new GameObject("Water contact droplets");
+                splashObject.transform.SetParent(transform,false);
+                waterSplash=splashObject.AddComponent<ParticleSystem>();
+                waterSplash.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var splashMain=waterSplash.main;
+                splashMain.loop=false;splashMain.playOnAwake=false;
+                splashMain.simulationSpace=ParticleSystemSimulationSpace.World;
+                splashMain.maxParticles=96;
+                splashMain.startLifetime=new ParticleSystem.MinMaxCurve(.25f,.55f);
+                splashMain.startSize=new ParticleSystem.MinMaxCurve(.025f,.075f);
+                splashMain.startColor=new Color(.72f,.88f,.95f,.8f);
+                splashMain.gravityModifier=1f;
+                var splashEmission=waterSplash.emission;splashEmission.enabled=false;
+                var splashShape=waterSplash.shape;splashShape.enabled=false;
+                waterSplashMaterial=new Material(splashShader);
+                var splashRenderer=splashObject.GetComponent<ParticleSystemRenderer>();
+                splashRenderer.sharedMaterial=waterSplashMaterial;
+                splashRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             standingHeight=Controller.height;
             standingCenter=Controller.center;
             normalFov=playerCamera.fieldOfView;
@@ -193,6 +217,7 @@ namespace Aetherfall.Player
         {
             if (Instance == this) { Instance = null; Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero); }
             if(waterStep)Destroy(waterStep);
+            if(waterSplashMaterial)Destroy(waterSplashMaterial);
             if(gloveBeamMaterial)Destroy(gloveBeamMaterial);
             if(muzzleMaterial)Destroy(muzzleMaterial);
         }
@@ -263,6 +288,19 @@ namespace Aetherfall.Player
                 {
                     waterStepDistance=0f;
                     if(waterAudio&&waterStep)waterAudio.PlayOneShot(waterStep,Mathf.Lerp(.12f,.55f,wakeSpeed));
+                    if(waterSplash)
+                    {
+                        int count=Mathf.RoundToInt(Mathf.Lerp(4f,14f,wakeSpeed));
+                        for(int i=0;i<count;i++)
+                        {
+                            float angle=i*2.399963f;
+                            Vector3 radial=new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
+                            var droplet=new ParticleSystem.EmitParams();
+                            droplet.position=new Vector3(feet.x,surface+.025f,feet.z)+radial*.12f;
+                            droplet.velocity=radial*(.4f+wakeSpeed)+Vector3.up*(.8f+wakeSpeed*1.6f)+velocity*.15f;
+                            waterSplash.Emit(droplet,1);
+                        }
+                    }
                 }
             }
             else waterStepDistance=0f;
