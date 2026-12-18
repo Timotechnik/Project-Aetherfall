@@ -13,11 +13,14 @@ namespace Aetherfall.Audio
         private AudioSource source;
         private AudioClip current;
         private Transform speakingActor;
+        private string currentText;
         private readonly float[] waveform=new float[256];
         private Dictionary<string,string> envelopes;
         private string currentEnvelope;
         private const int EnvelopeHz=50;
         public float MouthAmplitude {get;private set;}
+        internal DialogueViseme CurrentViseme => Speaking&&current
+            ?DialogueVisemeTimeline.At(currentText,source.time,current.length):DialogueViseme.Neutral;
         private readonly Queue<(string Speaker,string Text)> narration = new Queue<(string,string)>();
         private bool narrating;
         private float silentUntil;
@@ -60,6 +63,7 @@ namespace Aetherfall.Audio
             current=Resources.Load<AudioClip>("Voice/"+key);
             envelopes.TryGetValue(key,out currentEnvelope);
             if(!current){Debug.LogWarning("Fehlende Sprachausgabe: "+speaker+" "+Key(speaker,text));return false;}
+            currentText=text??"";
             speakingActor=actor;
             source.spatialBlend=actor ? .65f : 0f;
             if(actor)source.transform.position=actor.position+Vector3.up*1.15f;
@@ -108,7 +112,7 @@ namespace Aetherfall.Audio
         }
         private void Release()
         {
-            speakingActor=null;currentEnvelope=null;MouthAmplitude=0;
+            speakingActor=null;currentEnvelope=null;currentText=null;MouthAmplitude=0;
             if(source){source.Stop();source.clip=null;source.spatialBlend=0;}
             if(current){Resources.UnloadAsset(current);current=null;}
         }

@@ -71,6 +71,22 @@ Rechte- oder Weitergabefreigabe.
 
 Die vorhandenen regionalen Umgebungsbetten, räumlichen Ortsquellen, Schrittgeräusche, Fahrzeuggeräusche und Sprachclips bleiben unverändert nutzbar.
 
+## Dialog-Viseme
+
+`DialogueVoice` wertet während der Clipwiedergabe die Textsegmente über
+`DialogueVisemeTimeline` gegen `AudioSource.time` aus. Deutsche Vokale,
+Diphthonge, „sch“ und bilabiale Verschlüsse wählen offene, weite, runde,
+neutrale oder geschlossene Mundformen; die vorhandene 50-Hz-Hüllkurve steuert
+zusätzlich die Öffnungsstärke. `ConversationCast` animiert nur den aktiven
+Sprecher, und die Gesten verwenden unskalierte Zeit.
+
+Die Zuordnung ist eine deterministische Graphem-/Visem-Approximation, keine
+echte Phonemannotation oder artikulatorisch geprüfte Lippen-Synchronisation.
+`python3 Tools/verify_dialogue_visemes.py` kontrolliert die Runtime-Verdrahtung;
+der Editor-Menütest `Aetherfall/10. Dialogue viseme regressions` deckt
+Formen, Diphthonge sowie ungültige Clip-Zeitwerte ab. Eine manuelle
+Spiel-/Geräteabnahme bleibt offen.
+
 ## Budget
 
 Das Musikpaket ist mit knapp 3,8 MB unkomprimiert klein genug für Android und Windows. Die Importer-Metadaten verwenden Streaming, sodass im Normalfall nur die aktuell hörbaren Crossfade-Clips dekodiert werden. Die Erzeugung läuft ausschließlich offline zur Entwicklungszeit; im Spiel findet keine Musik-Synthese und kein Netzwerkzugriff statt.

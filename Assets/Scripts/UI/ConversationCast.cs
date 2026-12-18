@@ -66,7 +66,8 @@ namespace Aetherfall.UI
                 if(look.sqrMagnitude>.01f)actor.rotation=Quaternion.RotateTowards(actor.rotation,Quaternion.LookRotation(-look),150f*dt);
                 bool speaks=pair.Key==speaker&&voice&&voice.Speaking;
                 var performance=actor.GetComponent<StoryActorPerformance>();
-                if(performance)performance.Perform(speaks?voice.MouthAmplitude:0,speaks,dt);
+                if(performance)performance.Perform(speaks?voice.MouthAmplitude:0,speaks,dt,
+                    speaks?voice.CurrentViseme:DialogueViseme.Neutral);
             }
         }
         internal void Dispose()

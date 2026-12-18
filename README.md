@@ -416,6 +416,10 @@ je 8 Sekunden, 16 kHz mono) liegen unter `Assets/Resources/Music` und stehen
 unter CC0-1.0. `MusicDirector` blendet sie mit 2,4 Sekunden Crossfade, nutzt
 Regions-, Wetter-, Tageszeit- und Kampfzustand und senkt die Musik während
 Dialogen ab. Die Pauseneinstellungen besitzen einen eigenen Musikregler.
+`DialogueVisemeTimeline` wählt aus dem Dialogtext zeitlich passende Mundformen
+(offen, weit, rund, geschlossen) und kombiniert sie mit der vorhandenen
+50-Hz-Audiohüllkurve; die Textzuordnung ist eine deutsche Visem-Approximation,
+keine echte Phonemannotation. Sie läuft auch bei pausierter Spielzeit.
 Details, vollständiges Sprachinventar mit 402 Zeilen/51 Rollen, QA-Befunde,
 Android-/Windows-Budget und offene TTS-Blocker stehen in
 `Docs/AudioPackage.md`.

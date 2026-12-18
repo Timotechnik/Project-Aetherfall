@@ -1,4 +1,5 @@
 using UnityEngine;
+using Aetherfall.Audio;
 
 namespace Aetherfall.Campaign
 {
@@ -48,13 +49,29 @@ namespace Aetherfall.Campaign
             faceParts=parts.ToArray();facePositions=new Vector3[faceParts.Length];faceRotations=new Quaternion[faceParts.Length];faceScales=new Vector3[faceParts.Length];
             for(int i=0;i<faceParts.Length;i++){facePositions[i]=faceParts[i].localPosition;faceRotations[i]=faceParts[i].localRotation;faceScales[i]=faceParts[i].localScale;}
         }
-        internal void Perform(float amplitude,bool speaking,float dt)
+        internal void Perform(float amplitude,bool speaking,float dt,DialogueViseme viseme=DialogueViseme.Neutral)
         {
             lastPerformance=Time.unscaledTime;
             if(!mouth)return;
-            openness=Mathf.MoveTowards(openness,speaking?Mathf.Clamp01(amplitude*8f):0f,dt*10f);
+            float shapeOpenness=.22f;
+            float targetWidth=.095f;
+            float targetDepth=.019f;
+            switch(viseme)
+            {
+                case DialogueViseme.Closed:shapeOpenness=.04f;targetWidth=.08f;targetDepth=.017f;break;
+                case DialogueViseme.Open:shapeOpenness=.95f;targetDepth=.024f;break;
+                case DialogueViseme.Wide:shapeOpenness=.55f;targetWidth=.12f;break;
+                case DialogueViseme.Round:shapeOpenness=.62f;targetWidth=.068f;targetDepth=.025f;break;
+            }
+            float audioOpenness=Mathf.Clamp01(amplitude*8f);
+            float targetOpenness=speaking?shapeOpenness*.7f+audioOpenness*.3f:0f;
+            openness=Mathf.MoveTowards(openness,targetOpenness,dt*10f);
             gesture=Mathf.MoveTowards(gesture,speaking?1f:0f,dt*3f);
-            mouth.localScale=new Vector3(.095f,.014f+.055f*openness,.019f);
+            Vector3 mouthScale=mouth.localScale;
+            mouthScale.x=Mathf.MoveTowards(mouthScale.x,speaking?targetWidth:.095f,dt*.35f);
+            mouthScale.y=.014f+.055f*openness;
+            mouthScale.z=Mathf.MoveTowards(mouthScale.z,speaking?targetDepth:.019f,dt*.08f);
+            mouth.localScale=mouthScale;
             float beat=Mathf.Sin(Time.unscaledTime*3.1f+phase)*gesture;
             float idle=Mathf.Sin(Time.unscaledTime*1.6f+phase)*(1f-gesture)*2f;
             if(left)left.localRotation=Quaternion.Euler(idle-gesture*(9f+12f*openness),0,-5f-gesture*4f);

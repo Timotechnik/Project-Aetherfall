@@ -30,7 +30,11 @@ ALLOWED_PREFIXES = (
 ALLOWED_FILES = {
     "Assets/Scripts/Core/GameExpansionBootstrap.cs",
     "Assets/Scripts/Core/GameManager.cs",
+    "Assets/Scripts/Campaign/StoryActorPerformance.cs",
+    "Assets/Scripts/UI/ConversationCast.cs",
     "Assets/Scripts/UI/MainMenuAndPauseUI.cs",
+    "Assets/Editor/DialogueVisemeRegressionChecks.cs",
+    "Assets/Editor/DialogueVisemeRegressionChecks.cs.meta",
 }
 FORBIDDEN = {
     "Assets/Scripts/AI/EnemyAI.cs",
