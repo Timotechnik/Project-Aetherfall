@@ -30,11 +30,17 @@ ALLOWED_PREFIXES = (
 ALLOWED_FILES = {
     "Assets/Scripts/Core/GameExpansionBootstrap.cs",
     "Assets/Scripts/Core/GameManager.cs",
+    "Assets/Scripts/Campaign/StoryActor.cs",
+    "Assets/Scripts/Campaign/StoryActorDesign.cs",
+    "Assets/Scripts/Campaign/StoryActorDesign.cs.meta",
     "Assets/Scripts/Campaign/StoryActorPerformance.cs",
     "Assets/Scripts/UI/ConversationCast.cs",
     "Assets/Scripts/UI/MainMenuAndPauseUI.cs",
+    "Assets/Editor/InventoryRegressionChecks.cs",
     "Assets/Editor/DialogueVisemeRegressionChecks.cs",
     "Assets/Editor/DialogueVisemeRegressionChecks.cs.meta",
+    "Assets/Editor/StoryActorDesignRegressionChecks.cs",
+    "Assets/Editor/StoryActorDesignRegressionChecks.cs.meta",
 }
 FORBIDDEN = {
     "Assets/Scripts/AI/EnemyAI.cs",

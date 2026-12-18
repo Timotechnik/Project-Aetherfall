@@ -641,14 +641,17 @@ def check_weathered_rock_capture_isolation():
 def check_story_actor_hand_detail():
     root = Path(__file__).resolve().parents[1]
     actor = (root / "Assets/Scripts/Campaign/StoryActor.cs").read_text()
+    design = (root / "Assets/Scripts/Campaign/StoryActorDesign.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'for(int finger=0;finger<4;finger++)' in actor
     assert '"Finger_"+(side<0?"L":"R")+finger' in actor
-    assert 'Vector3 handOffset=new Vector3(side*.075f,0f,0f);' in actor
-    assert 'float spread=(finger-1.5f)*.038f;' in actor
-    assert 'handOffset+new Vector3(side*.065f,-.54f,-.075f)' in actor
+    assert 'Vector3 handOffset=new Vector3(side*.075f*build,0f,0f);' in actor
+    assert 'float spread=(finger-1.5f)*.038f*build;' in actor
+    assert 'handOffset+new Vector3(side*.065f*build,-.54f,-.075f)' in actor
     assert 'thumb.localRotation=Quaternion.Euler(0,0,-side*48f);' in actor
     assert '"Schulterpolster"' in actor
+    assert 'StoryActorDesign.For(name)' in actor and 'private static StoryActorAppearance Fallback' in design
+    assert 'appearance.HairStyle' in actor and 'appearance.Helmet' in actor and 'appearance.Beard' in actor
     assert 'fingers!=8||thumbs!=2||!collisionless' in builder
     assert 'public static void ValidateStoryActorHandGeometry()' in builder
     assert '"story-actor-hand-closeup.png"' in builder
@@ -703,3 +706,4 @@ if __name__ == "__main__":
     print("Android-App-Quellen enthalten keine Netzwerk-/Tracking-APIs; APK-Manifest wird separat auf Berechtigungen geprüft.")
     print("Hard-Surface-, Buggy- und Rüstungsmeshes haben Software-Captures; HUD-/Controllerbild und Geräteleistung bleiben offen.")
     print("Siedlungsfiguren besitzen segmentierte Handdetails; Produktionsfigur wird im Software-Capture auf Geometrie und Colliderfreiheit geprüft.")
+    print("51 Sprecherrollen nutzen stabile Figurenprofile; reale Renderer-/Draw-Call- und Android-FPS-Messungen bleiben offen.")

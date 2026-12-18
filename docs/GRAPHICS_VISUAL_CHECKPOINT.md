@@ -123,3 +123,11 @@ The five `undergrowth-region-*.png` images show actual generated fern, shrub and
 - Added a reusable production-actor geometry guard and `ValidateStoryActorHandGeometry` batch entry point. Unity 6.3 compiled the project and executed the real actor builder successfully: eight fingers, two thumbs, and no enabled colliders.
 - Captured and visually inspected `build/visual-verification-session/story-actor-hand-closeup.png` at 1280×720 in software Play Mode; all four fingers and the angled thumb are separately visible. SHA-256: `923cc051854694aeb5fbf9163d4831c470c2318aad598956eb8908e38b1a7395`. No APK was built.
 - The HUD remains unverified because `ScreenCapture` is unavailable in batch mode and the GUI startup path remains blocked. Human-model quality beyond this close-up, target-device rendering, physical controller/gameplay, and measured performance remain open; this is one verified detail, not completion of the graphics masterplan.
+
+## Continuation checkpoint — 2026-12-18 (speaker silhouettes and visemes)
+
+- Added stable appearance profiles for all 51 voice roles, with individually authored palette, body proportions, face, hair and equipment for the named cast plus deterministic bounded fallback profiles. The existing procedural meshes and shared primitive material remain in use; no textures or source art were added.
+- Story actors now vary stature/build and support four hair silhouettes, helmets, beards and face marks while retaining the existing animated hands, shoulder pivots, collision-disabled visual parts and dialogue anchors.
+- Added a clip-time text-viseme approximation for open/wide/round/closed mouth poses, blended with the existing audio envelope; it advances on unscaled time during pause. It is not phoneme-accurate lip sync.
+- Static checks cover all 51 speaker names and actor performance wiring; a Unity Editor regression covers profile bounds, distinct protagonist palettes, visemes and invalid clip timing. These checks do not replace rendered close-ups or actual-player inspection.
+- No APK/platform build was made. Approximately 60 primitive parts per actor are estimated from the builder; actual Android draw calls, memory, frame time, HUD/controller interaction and named-character visual acceptance remain open. No terrain material changes were made here.

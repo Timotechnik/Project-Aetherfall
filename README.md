@@ -524,6 +524,28 @@ Editor-Grafikeinstellungen nutzen. Eine zweite Messung nach Tod oder
 Neuladen kann die einmalige Geländeberechnung pro Play-Sitzung bestätigen.
 Die Editor-Messung setzt keinen Windows- oder Android-Export voraus.
 
+## Sprecherfiguren und Gesichtsanimation
+
+`StoryActorDesign` liefert für alle 51 Sprecher stabile Profile. Die
+Hauptfiguren (`Kaelen`, `Lyra`, `Nera`, `Selin`, `Yara`, `Meret`, `Bo`,
+`Imani`, `Mara`, `Tarek`, `Vex`) besitzen eigene Farb-, Körper-, Gesichts- und
+Ausrüstungswerte; weitere Rollen nutzen einen deterministischen Namens-Hash
+mit vier Frisuren und begrenzten Proportionen. Die Rigs verwenden weiterhin
+primitive Shared-Meshes und das gemeinsame Primitive-Material mit
+`MaterialPropertyBlock`-Farben statt individueller Textur- oder Materialkopien.
+
+Die Vokale und ausgewählten deutschen Diphthonge im Dialogtext steuern eine
+clipzeit-gebundene Visemfolge; die bestehende 50-Hz-Hüllkurve ergänzt die
+Öffnungsstärke. Das ist eine stabile Graphem-Approximation, keine echte
+Phonemannotation. `python3 Tools/verify_story_actor_designs.py` und
+`python3 Tools/verify_dialogue_visemes.py` prüfen die Katalog-/Runtimebindung;
+Editor-Menütests 10 und 11 prüfen Viseme und alle Sprecherprofile.
+
+Ein Charakter erzeugt quellseitig ungefähr 60 primitive Teile; die meisten
+Kind-Collider werden deaktiviert. Android-Renderer-/Draw-Call-Zahlen,
+Speicherbelegung und FPS sind nicht auf einem Gerät gemessen; Nahaufnahme,
+Animation und Safe-Area bleiben visuell abzunehmen.
+
 ## Archon und Munition
 
 Die Zielrichtung der Gravitationswelle steht zu Beginn der 1,2 Sekunden
