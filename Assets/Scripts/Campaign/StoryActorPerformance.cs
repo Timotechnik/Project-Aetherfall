@@ -26,6 +26,9 @@ namespace Aetherfall.Campaign
         private Transform legA,legB,soleA,soleB,capA,capB;
         private Vector3 capRestA,capRestB;
         private Vector3 legRestA,legRestB,soleRestA,soleRestB;
+        private string emotionText;
+        private StoryActorEmotion emotion;
+        private float expressionAmount;
         internal void Initialize(Transform lip,Transform a,Transform b)
         {
             mouth=lip;left=a;right=b;phase=transform.position.x*.031f+transform.position.z*.017f;
@@ -45,7 +48,7 @@ namespace Aetherfall.Campaign
             if(eyeB)eyeScaleB=eyeB.localScale;
             var parts=new System.Collections.Generic.List<Transform>();
             foreach(Transform child in transform)
-                if(child.name=="Kiefer"||child.name=="Wange"||child.name=="Hinterhaar"||child.name=="Seitenscheitel"||child.name=="Kurzer Haaransatz"||child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Augenbraue"||child.name.EndsWith(" Iris")||child.name.EndsWith(" Pupille")||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
+                if(child.name=="Kiefer"||child.name=="Wange"||child.name=="Hinterhaar"||child.name=="Seitenscheitel"||child.name=="Kurzer Haaransatz"||child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Linke Augenbraue"||child.name=="Rechte Augenbraue"||child.name.EndsWith(" Iris")||child.name.EndsWith(" Pupille")||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
             faceParts=parts.ToArray();facePositions=new Vector3[faceParts.Length];faceRotations=new Quaternion[faceParts.Length];faceScales=new Vector3[faceParts.Length];
             for(int i=0;i<faceParts.Length;i++){facePositions[i]=faceParts[i].localPosition;faceRotations[i]=faceParts[i].localRotation;faceScales[i]=faceParts[i].localScale;}
         }
@@ -77,11 +80,36 @@ namespace Aetherfall.Campaign
             if(left)left.localRotation=Quaternion.Euler(idle-gesture*(9f+12f*openness),0,-5f-gesture*4f);
             if(right)right.localRotation=Quaternion.Euler(-idle-gesture*(11f+15f*openness+5f*beat),0,5f+gesture*7f);
         }
+        internal void SetEmotion(string text)
+        {
+            text=text??string.Empty;
+            if(emotionText==text)return;
+            emotionText=text;
+            StoryActorEmotion next=ClassifyEmotion(text);
+            if(next!=emotion)expressionAmount=0f;
+            emotion=next;
+        }
+        internal static StoryActorEmotion ClassifyEmotion(string text)
+        {
+            if(string.IsNullOrWhiteSpace(text))return StoryActorEmotion.Neutral;
+            if(ContainsCue(text,"verdammt","hasse","hass","wütend","zorn","wut"))return StoryActorEmotion.Angry;
+            if(ContainsCue(text,"traurig","verloren","vermisst","vermiss","mein beileid","tut mir leid","schmerz","gestorben"))return StoryActorEmotion.Sad;
+            if(ContainsCue(text,"angst","sorge","gefahr","fürchte","vorsicht","achtung","sterben","gefährlich"))return StoryActorEmotion.Concerned;
+            if(ContainsCue(text,"danke","freue","freut","glücklich","geschafft","hoffnung","wunderbar","willkommen"))return StoryActorEmotion.Warm;
+            if(text.IndexOf('?')>=0)return StoryActorEmotion.Curious;
+            return StoryActorEmotion.Neutral;
+        }
+        private static bool ContainsCue(string text,params string[] cues)
+        {
+            foreach(string cue in cues)
+                if(text.IndexOf(cue,System.StringComparison.OrdinalIgnoreCase)>=0)return true;
+            return false;
+        }
         private void LateUpdate()
         {
-            if(Time.deltaTime<=0f){previousPosition=transform.position;return;}
+            float dt=Time.unscaledDeltaTime;
+            if(dt<=0f){previousPosition=transform.position;return;}
             float now=Time.unscaledTime;
-            float dt=Time.deltaTime;
             Vector3 movement=transform.position-previousPosition;previousPosition=transform.position;movement.y=0;
             float distance=movement.magnitude;
             if(distance>=2f){walkBlend=0f;gait=0f;}
@@ -89,6 +117,7 @@ namespace Aetherfall.Campaign
             walkBlend=Mathf.MoveTowards(walkBlend,target,Time.unscaledDeltaTime*5f);
             if(distance<2f&&dt>0f)gait=Mathf.Repeat(gait+distance*7f,Mathf.PI*2f);
             float stride=Mathf.Sin(gait)*walkBlend;
+            expressionAmount=Mathf.MoveTowards(expressionAmount,emotion==StoryActorEmotion.Neutral?0f:1f,Time.unscaledDeltaTime*4f);
             if(jacket)jacket.localScale=Vector3.Scale(jacketScale,new Vector3(1f+Mathf.Sin(now*1.8f+phase)*.012f*(1f-walkBlend),1f,1f+Mathf.Sin(now*1.8f+phase)*.018f*(1f-walkBlend)));
             Vector3 stepA=new Vector3(0,Mathf.Max(0,stride)*.09f,stride*.12f);
             Vector3 stepB=new Vector3(0,Mathf.Max(0,-stride)*.09f,-stride*.12f);
@@ -104,8 +133,24 @@ namespace Aetherfall.Campaign
             Quaternion nod=Quaternion.Euler(Mathf.Sin(now*2.7f+phase)*gesture*3f+stride*1.5f,Mathf.Sin(now*.8f+phase)*(1f-gesture)*3f,0);
             if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i])
             {
-                faceParts[i].localPosition=HeadCenter+nod*(facePositions[i]-HeadCenter);
-                faceParts[i].localRotation=nod*faceRotations[i];
+                Vector3 expressionOffset=Vector3.zero;
+                float browTilt=0f;
+                if(faceParts[i].name=="Linke Augenbraue"||faceParts[i].name=="Rechte Augenbraue")
+                {
+                    float side=faceParts[i].name=="Linke Augenbraue"?-1f:1f;
+                    switch(emotion)
+                    {
+                        case StoryActorEmotion.Curious:expressionOffset.y=.025f;browTilt=-side*5f;break;
+                        case StoryActorEmotion.Warm:expressionOffset.y=.012f;browTilt=side*4f;break;
+                        case StoryActorEmotion.Concerned:expressionOffset.y=.018f;browTilt=-side*9f;break;
+                        case StoryActorEmotion.Angry:expressionOffset.y=-.012f;browTilt=side*12f;break;
+                        case StoryActorEmotion.Sad:expressionOffset.y=-.012f;browTilt=-side*7f;break;
+                    }
+                    expressionOffset*=expressionAmount;
+                    browTilt*=expressionAmount;
+                }
+                faceParts[i].localPosition=HeadCenter+nod*(facePositions[i]+expressionOffset-HeadCenter);
+                faceParts[i].localRotation=nod*faceRotations[i]*Quaternion.Euler(0,0,browTilt);
             }
             float cycle=Mathf.Repeat(now+phase,4.7f);
             float blink=cycle<.16f?1f-Mathf.Sin(cycle/.16f*Mathf.PI)*.92f:1f;
@@ -126,6 +171,7 @@ namespace Aetherfall.Campaign
         internal void ResetPose()
         {
             openness=gesture=walkBlend=0;
+            emotionText=string.Empty;emotion=StoryActorEmotion.Neutral;expressionAmount=0f;
             lastPerformance=-100f;
             if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i]){faceParts[i].localPosition=facePositions[i];faceParts[i].localRotation=faceRotations[i];faceParts[i].localScale=faceScales[i];}
             previousPosition=transform.position;gait=0f;
@@ -141,4 +187,5 @@ namespace Aetherfall.Campaign
             if(right)right.localRotation=Quaternion.identity;
         }
     }
+    internal enum StoryActorEmotion { Neutral, Curious, Warm, Concerned, Angry, Sad }
 }

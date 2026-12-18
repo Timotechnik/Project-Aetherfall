@@ -61,7 +61,7 @@ namespace Aetherfall.Campaign
             for(int side=-1;side<=1;side+=2)
             {
                 Add(root,PrimitiveType.Sphere,"Ohr",new Vector3(side*.174f,1.205f,.005f),new Vector3(.055f,.095f,.07f),skin);
-                var brow=Add(root,PrimitiveType.Cube,"Augenbraue",new Vector3(side*.073f,1.285f,-.157f),new Vector3(.067f,.012f,.018f),hair);
+                var brow=Add(root,PrimitiveType.Cube,side<0?"Linke Augenbraue":"Rechte Augenbraue",new Vector3(side*.073f,1.285f,-.157f),new Vector3(.067f,.012f,.018f),hair);
                 brow.localRotation=Quaternion.Euler(0,0,side*((int)(identity%13)-6));
                 Add(root,PrimitiveType.Cube,side<0?"Linke Stiefelsohle":"Rechte Stiefelsohle",new Vector3(side*.19f,-.70f,-.025f),new Vector3(.20f,.065f,.27f),boots*.75f);
                 Add(root,PrimitiveType.Cube,"Gürteltasche",new Vector3(side*.29f,.17f,.035f),new Vector3(.13f,.19f,.22f),trim);

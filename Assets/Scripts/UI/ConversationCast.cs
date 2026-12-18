@@ -53,7 +53,7 @@ namespace Aetherfall.UI
             var actor=Speaker(speaker);
             if(actor)focus=actor;
         }
-        internal void Tick(string speaker,float dt)
+        internal void Tick(string speaker,string text,float dt)
         {
             var player=PlayerController.Instance;
             if(!player)return;
@@ -64,10 +64,15 @@ namespace Aetherfall.UI
                 var actor=pair.Value;if(!actor)continue;
                 Vector3 look=player.transform.position-actor.position;look.y=0;
                 if(look.sqrMagnitude>.01f)actor.rotation=Quaternion.RotateTowards(actor.rotation,Quaternion.LookRotation(-look),150f*dt);
-                bool speaks=pair.Key==speaker&&voice&&voice.Speaking;
+                bool activeLine=pair.Key==speaker;
+                bool speaks=activeLine&&voice&&voice.Speaking;
                 var performance=actor.GetComponent<StoryActorPerformance>();
-                if(performance)performance.Perform(speaks?voice.MouthAmplitude:0,speaks,dt,
-                    speaks?voice.CurrentViseme:DialogueViseme.Neutral);
+                if(performance)
+                {
+                    performance.SetEmotion(activeLine?text:null);
+                    performance.Perform(speaks?voice.MouthAmplitude:0,speaks,dt,
+                        speaks?voice.CurrentViseme:DialogueViseme.Neutral);
+                }
             }
         }
         internal void Dispose()

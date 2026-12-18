@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Aetherfall.Campaign;
 using UnityEditor;
@@ -65,11 +66,30 @@ namespace Aetherfall.Editor
                 StoryActorDesign.For("Vex").Helmet,"protective silhouettes");
             Require(StoryActorDesign.For("Bo").Beard&&StoryActorDesign.For("Tarek").Beard,
                 "distinctive named-character facial hair");
+            RequireEmotion("Danke, du hast uns gerettet.","Warm",
+                "positive dialogue expression");
+            RequireEmotion("Hörst du das?","Curious",
+                "question dialogue expression");
+            RequireEmotion("Achtung, Gefahr voraus!","Concerned",
+                "warning dialogue expression");
+            RequireEmotion("Ich vermisse sie.","Sad",
+                "sad dialogue expression");
+            RequireEmotion("Verdammt, wir wurden verraten!","Angry",
+                "angry dialogue expression");
+            RequireEmotion("Der Weg ist frei.","Neutral",
+                "neutral dialogue expression");
             Debug.Log("Story actor profile regressions passed: 51 story roles and 11 individually styled protagonists.");
         }
 
         private static bool Finite(Color color) => !float.IsNaN(color.r)&&!float.IsInfinity(color.r)&&
             !float.IsNaN(color.g)&&!float.IsInfinity(color.g)&&!float.IsNaN(color.b)&&!float.IsInfinity(color.b);
+
+        private static void RequireEmotion(string text,string expected,string name)
+        {
+            Type type=typeof(StoryActorDesign).Assembly.GetType("Aetherfall.Campaign.StoryActorPerformance",true);
+            MethodInfo classify=type.GetMethod("ClassifyEmotion",BindingFlags.Static|BindingFlags.NonPublic);
+            Require(classify!=null&&classify.Invoke(null,new object[]{text}).ToString()==expected,name);
+        }
 
         private static void Require(bool condition,string name)
         {

@@ -60,7 +60,7 @@ namespace Aetherfall.UI
             }
             var pad=Gamepad.current;
             var menuInput=menuNavigation.Read(pad);
-            cast?.Tick(CurrentLine?.Speaker,Time.unscaledDeltaTime);
+            cast?.Tick(CurrentLine?.Speaker,CurrentLine?.Text,Time.unscaledDeltaTime);
             if(autoAdvance&&!AwaitingChoice&&Time.unscaledTime>=advanceAt&&(!DialogueVoice.Instance||!DialogueVoice.Instance.Speaking))
             {
                 Next();return;
