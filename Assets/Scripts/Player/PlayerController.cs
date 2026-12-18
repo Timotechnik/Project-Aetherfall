@@ -23,6 +23,9 @@ namespace Aetherfall.Player
         public CharacterController Controller { get; private set; }
 
         private float verticalSpeed;
+        private AudioSource waterAudio;
+        private AudioClip waterStep;
+        private float waterStepDistance;
         private static readonly int FoliageMotion=Shader.PropertyToID("_AetherfallPlayerMotion");
         private static readonly int WaterMotion=Shader.PropertyToID("_AetherfallWaterMotion");
         private float pitch;
@@ -88,6 +91,21 @@ namespace Aetherfall.Player
 
         private void Start()
         {
+            waterAudio=gameObject.AddComponent<AudioSource>();
+            waterAudio.playOnAwake=false;
+            waterAudio.spatialBlend=0f;
+            const int sampleRate=22050;
+            var samples=new float[sampleRate/4];
+            var random=new System.Random(2719);
+            float filtered=0f;
+            for(int i=0;i<samples.Length;i++)
+            {
+                float t=(float)i/samples.Length;
+                filtered=Mathf.Lerp(filtered,(float)random.NextDouble()*2f-1f,.24f);
+                samples[i]=filtered*Mathf.Sin(Mathf.PI*t)*Mathf.Exp(-3f*t)*.65f;
+            }
+            waterStep=AudioClip.Create("Procedural water splash",samples.Length,1,sampleRate,false);
+            waterStep.SetData(samples,0);
             standingHeight=Controller.height;
             standingCenter=Controller.center;
             normalFov=playerCamera.fieldOfView;
@@ -174,6 +192,7 @@ namespace Aetherfall.Player
         private void OnDestroy()
         {
             if (Instance == this) { Instance = null; Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero); }
+            if(waterStep)Destroy(waterStep);
             if(gloveBeamMaterial)Destroy(gloveBeamMaterial);
             if(muzzleMaterial)Destroy(muzzleMaterial);
         }
@@ -237,6 +256,16 @@ namespace Aetherfall.Player
             bool wet=WaterLandscape.Shore(feet.x,feet.z)<0f&&feet.y<surface+.08f;
             float wakeSpeed=wet?Mathf.Clamp01(velocity.magnitude/4f):0f;
             Shader.SetGlobalVector(WaterMotion,new Vector4(feet.x,surface,feet.z,wakeSpeed));
+            if(wet&&wakeSpeed>.08f)
+            {
+                waterStepDistance+=new Vector2(velocity.x,velocity.z).magnitude*Time.deltaTime;
+                if(waterStepDistance>=(swimming?1.4f:.85f))
+                {
+                    waterStepDistance=0f;
+                    if(waterAudio&&waterStep)waterAudio.PlayOneShot(waterStep,Mathf.Lerp(.12f,.55f,wakeSpeed));
+                }
+            }
+            else waterStepDistance=0f;
             if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
             if (transform.position.y < -15f) TakeDamage(currentHealth);
         }
