@@ -14,6 +14,9 @@ namespace Aetherfall.UI
         private float volume;
         private float speech,environment;
         private bool confirmNew;
+        private bool showPrivacy;
+        private bool confirmDelete;
+        private Vector2 privacyScroll;
         private int selected;
         private int handledFrame=-1;
         private int controlIndex;
@@ -23,10 +26,10 @@ namespace Aetherfall.UI
 
         private void Start()
         {
-            sensitivity = PlayerPrefs.GetFloat("mouseSensitivity", 2.2f);
-            volume = PlayerPrefs.GetFloat("volume", 0.7f);
-            speech=PlayerPrefs.GetFloat("speechVolume",1f);
-            environment=PlayerPrefs.GetFloat("environmentVolume",.8f);
+            sensitivity = ReadSetting("mouseSensitivity", 2.2f, .5f, 6f);
+            volume = ReadSetting("volume", .7f, 0f, 1f);
+            speech=ReadSetting("speechVolume",1f,0f,1f);
+            environment=ReadSetting("environmentVolume",.8f,0f,1f);
             ApplySettings();
             OpenMenu(!GameManager.Instance.HasStarted);
         }
@@ -39,13 +42,16 @@ namespace Aetherfall.UI
             if(IsMenuOpen&&Gamepad.current!=null&&Gamepad.current.buttonEast.wasPressedThisFrame)
             {
                 if(confirmNew){confirmNew=false;selected=0;}
+                else if(showPrivacy){showPrivacy=false;confirmDelete=false;selected=0;}
                 else if(GameManager.Instance.HasStarted)OpenMenu(false);
                 return;
             }
-            if (!CampaignConversation.ConsumesInput && input && input.Pause && (GameManager.Instance.HasStarted || confirmNew) &&
+            if (!CampaignConversation.ConsumesInput && input && input.Pause &&
+                (GameManager.Instance.HasStarted || confirmNew || showPrivacy) &&
                 !GetComponent<WorkbenchAndInventoryUI>().IsOpen)
             {
                 if (confirmNew) {confirmNew = false;selected=0;}
+                else if(showPrivacy){showPrivacy=false;confirmDelete=false;selected=0;}
                 else OpenMenu(!IsMenuOpen);
             }
         }
@@ -55,6 +61,8 @@ namespace Aetherfall.UI
             menuNavigation.Reset(Gamepad.current);
             IsMenuOpen = open;
             confirmNew = false;
+            showPrivacy = false;
+            confirmDelete = false;
             selected=0;
             SetOverlayState(open);
         }
@@ -89,17 +97,27 @@ namespace Aetherfall.UI
                 if(menuInput.Down)selected=(selected+1)%previousCount;
             }
             InterfaceSurface.ShadeScreen();
-            using var surface = new InterfaceSurface(610f, 555f);
-            Rect panel = surface.Centered(490f, 515f);
+            using var surface = new InterfaceSurface(610f, 610f);
+            Rect panel = surface.Centered(490f, 570f);
             float x = panel.x;
             float y = panel.y;
-            InterfaceSurface.Panel(panel, game.HasStarted ? "AETHERFALL  /  PAUSE" : "PROJECT AETHERFALL");
+            InterfaceSurface.Panel(panel, showPrivacy ? "AETHERFALL  /  DATENSCHUTZ UND LIZENZEN" :
+                game.HasStarted ? "AETHERFALL  /  PAUSE" : "PROJECT AETHERFALL");
+
+            if(showPrivacy)
+            {
+                DrawPrivacy(panel,game);
+                return;
+            }
 
             if (confirmNew)
             {
                 InterfaceSurface.Fill(new Rect(x+25,y+42,440,3),new Color(1f,.55f,.3f));
-                GUI.Label(new Rect(x + 45, y + 68, 400, 50), "Den vorhandenen Spielstand durch eine neue Kampagne ersetzen?", InterfaceSurface.Text(18));
-                if (MenuButton(new Rect(x + 45, y + 126, 180, 38), "Neue Kampagne beginnen")) game.NewCampaign();
+                string replaceMessage=game.HasUnreadableSave
+                    ? "Der vorhandene Spielstand ist nicht lesbar. Er wird erst nach deiner Bestätigung ersetzt."
+                    : "Den vorhandenen Spielstand durch eine neue Kampagne ersetzen?";
+                GUI.Label(new Rect(x + 45, y + 68, 400, 50), replaceMessage, InterfaceSurface.Text(18));
+                if (MenuButton(new Rect(x + 45, y + 126, 180, 38), "Neue Kampagne beginnen")) game.NewCampaign(confirmReplace:true);
                 if (MenuButton(new Rect(x + 240, y + 126, 180, 38), "Abbrechen")) {confirmNew = false;selected=0;}
                 if (game.SaveFailed)
                     DrawSaveError(new Rect(x + 45, y + 178, 400, 60));
@@ -117,10 +135,14 @@ namespace Aetherfall.UI
                     OpenMenu(false);
                 }
             }
+            else if(game.HasUnreadableSave)
+                GUI.Label(new Rect(left,y+40,inner,38),
+                    "Spielstand nicht lesbar · bleibt bis zur Bestätigung erhalten",InterfaceSurface.Text(13));
 
             if (MenuButton(new Rect(left, y + 83, inner, 35), "Neue Kampagne"))
             {
-                if (game.HasSavedCampaign || game.HasStarted) {confirmNew = true;selected=1;previousCount=2;handledFrame=Time.frameCount;}
+                if (game.HasSavedCampaign || game.HasStarted || game.HasUnreadableSave)
+                {confirmNew = true;selected=1;previousCount=2;handledFrame=Time.frameCount;}
                 else game.NewCampaign();
             }
 
@@ -169,6 +191,70 @@ namespace Aetherfall.UI
                 PlayerPrefs.Save();
                 if (!game.HasStarted || game.SaveProgress()) Application.Quit();
             }
+            if (MenuButton(new Rect(left, y + 510, inner, 34), "Datenschutz & Rechte"))
+            {
+                showPrivacy=true;
+                confirmDelete=false;
+                selected=0;
+                previousCount=2;
+            }
+            FinishNavigation();
+        }
+
+        private void DrawPrivacy(Rect panel,GameManager game)
+        {
+            float x=panel.x+35f;
+            float y=panel.y+55f;
+            float width=panel.width-70f;
+            if(confirmDelete)
+            {
+                GUI.Label(new Rect(x,y,width,95f),
+                    "Der Vorgang entfernt den lokalen Spielstand einschließlich Haupt-, Sicherungs- und Legacy-Datei sowie alle Aetherfall-Einstellungen auf diesem Gerät. Die Aktion kann nicht rückgängig gemacht werden.",
+                    InterfaceSurface.Text(17));
+                GUI.Label(new Rect(x,y+105f,width,62f),
+                    "Das Spiel erstellt beim Löschen keine Sicherung. Bereits vorhandene Android-/Gerätesicherungen werden hier nicht entfernt. Bei einem Datei-Löschfehler bleibt der Hauptstand erhalten.",
+                    InterfaceSurface.Text(15));
+                if(!string.IsNullOrEmpty(game.DataDeletionMessage))
+                    GUI.Label(new Rect(x,y+185f,width,48f),game.DataDeletionMessage,InterfaceSurface.Text(14));
+                if(MenuButton(new Rect(x+20f,y+390f,190f,42f),"Endgültig löschen"))
+                {
+                    confirmDelete=false;
+                    selected=0;
+                    game.DeleteLocalData();
+                }
+                if(MenuButton(new Rect(x+230f,y+390f,190f,42f),"Abbrechen"))
+                {
+                    confirmDelete=false;
+                    selected=0;
+                }
+            }
+            else
+            {
+                privacyScroll=GUI.BeginScrollView(new Rect(x,y,width,255f),privacyScroll,
+                    new Rect(0,0,width-18f,490f));
+                GUI.Label(new Rect(0,0,width-18f,480f),
+                    "Offline-Einzelspiel: Das Spiel fordert keine persönlichen Angaben an und verwendet keine Konten, Werbung oder Telemetrie. Der Quellstand enthält keine Runtime-Netzwerkdienste; die Berechtigungen des zusammengeführten Android-Manifests sind im vorhandenen Testbuild noch nicht geprüft.\n\n"+
+                    "Lokal gespeichert werden Kampagnenfortschritt, Position, Spielzeit, Upgrades, Munition und Einstellungen für Empfindlichkeit, Lautstärke, Dialogfluss, HUD und Untertitel. Die Daten liegen im privaten App-Speicher.\n\n"+
+                    "Komponentenhinweis: Unity Input System 1.7.0 steht unter der Unity Companion License. eSpeak NG und FFmpeg sind Buildwerkzeuge; die Lizenz dieser Werkzeuge klärt nicht die Weitergaberechte an den erzeugten Stimmen. Für Terraintextur, Projekttexte und generierte Clips ist die Herkunft/Freigabe noch nicht belegt.\n\n"+
+                    "Dieser Teststand enthält Science-Fiction-Kampf- und Schusswaffendarstellungen. Eine offizielle Altersfreigabe sowie die vollständige Rechte- und Herkunftsbestätigung aller Projektinhalte stehen noch aus.",
+                    InterfaceSurface.Text(15));
+                GUI.EndScrollView();
+                GUI.Label(new Rect(x,y+270f,width,42f),game.DataDeletionMessage,InterfaceSurface.Text(14));
+                GUI.Label(new Rect(x,y+320f,width,30f),
+                    "Version "+Application.version+" · Quellen-/Lizenzstatus: Prüfung offen, keine Weitergabefreigabe.",
+                    InterfaceSurface.Text(13));
+                if(MenuButton(new Rect(x+20f,y+390f,190f,42f),"Zurück"))
+                {
+                    showPrivacy=false;
+                    selected=0;
+                }
+                if(MenuButton(new Rect(x+230f,y+390f,190f,42f),"Lokale Daten löschen"))
+                {
+                    confirmDelete=true;
+                    selected=0;
+                    previousCount=2;
+                }
+            }
             FinishNavigation();
         }
 
@@ -177,6 +263,12 @@ namespace Aetherfall.UI
             var style = InterfaceSurface.Text(14);
             style.normal.textColor = new Color(1f, .48f, .32f);
             GUI.Label(area, "Speichern fehlgeschlagen. Erneut versuchen.", style);
+        }
+
+        private static float ReadSetting(string key,float fallback,float minimum,float maximum)
+        {
+            float value=PlayerPrefs.GetFloat(key,fallback);
+            return float.IsNaN(value)||float.IsInfinity(value)?fallback:Mathf.Clamp(value,minimum,maximum);
         }
 
         private bool Focus(Rect area)

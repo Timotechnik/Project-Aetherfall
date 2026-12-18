@@ -13,7 +13,9 @@ namespace Aetherfall.Core
         public string ActiveBannerText { get; private set; } = "";
         public bool HasStarted { get; private set; }
         public bool HasSavedCampaign { get; private set; }
+        public bool HasUnreadableSave { get; private set; }
         public bool SaveFailed { get; private set; }
+        public string DataDeletionMessage { get; private set; } = "";
         private float bannerTimer;
         private bool reloadInProgress;
         private float nextAutosave;
@@ -28,6 +30,7 @@ namespace Aetherfall.Core
             Instance = this;
             DontDestroyOnLoad(gameObject);
             HasSavedCampaign = SaveSystem.TryLoad(out var data);
+            HasUnreadableSave = !HasSavedCampaign && SaveSystem.HasAnySaveFile;
             CurrentSave = data ?? new SaveData();
         }
 
@@ -55,19 +58,32 @@ namespace Aetherfall.Core
 
         public void ContinueCampaign()
         {
+            if (!HasSavedCampaign || HasUnreadableSave) return;
             if (!HasStarted && CampaignDirector.Instance)
                 CampaignDirector.Instance.ShowTrackedBriefing();
             HasStarted = true;
         }
-        public void NewCampaign()
+        public void NewCampaign(bool confirmReplace = false)
         {
+            if ((HasSavedCampaign || HasUnreadableSave || HasStarted) && !confirmReplace) return;
             var newSave = new SaveData();
             // Do not discard the active campaign when the new save cannot be written.
-            if (!Persist(newSave)) return;
+            if (!Persist(newSave, confirmReplace && HasUnreadableSave)) return;
             CurrentSave = newSave;
             HasStarted = true;
+            HasUnreadableSave = false;
             ShowStoryBanner("", 0f);
             ReloadWorld();
+        }
+
+        internal void QuarantineSavedCampaign()
+        {
+            if (!HasSavedCampaign) return;
+            CurrentSave = new SaveData();
+            HasSavedCampaign = false;
+            HasUnreadableSave = true;
+            HasStarted = false;
+            SaveFailed = false;
         }
 
         public void ShowStoryBanner(string text, float duration = 6f)
@@ -150,11 +166,57 @@ namespace Aetherfall.Core
             return saved;
         }
 
-        private bool Persist(SaveData data)
+        public bool DeleteLocalData()
         {
-            bool saved = SaveSystem.Save(data);
+            if (!SaveSystem.DeleteLocalSave())
+            {
+                DataDeletionMessage = "Löschen fehlgeschlagen. Der Spielstand wurde nicht absichtlich ersetzt.";
+                return false;
+            }
+
+            bool preferencesDeleted = true;
+            try
+            {
+                foreach (string key in new[]
+                {
+                    "mouseSensitivity", "volume", "speechVolume", "environmentVolume", "dialogueAuto",
+                    "aetherfall.compactHud", "aetherfall.largeSubtitles"
+                })
+                    PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+            catch (System.Exception)
+            {
+                preferencesDeleted = false;
+            }
+
+            CurrentSave = new SaveData();
+            HasStarted = false;
+            HasSavedCampaign = false;
+            HasUnreadableSave = false;
+            SaveFailed = false;
+            DataDeletionMessage = preferencesDeleted
+                ? "Lokaler Spielstand und Aetherfall-Einstellungen wurden gelöscht."
+                : "Spielstand gelöscht; Einstellungen konnten nicht vollständig entfernt werden.";
+            ReloadWorld();
+            return true;
+        }
+
+        private bool Persist(SaveData data, bool allowReplacingUnreadable = false)
+        {
+            if (!CampaignSaveValidator.IsValid(data))
+            {
+                SaveFailed = true;
+                Debug.LogWarning("Spielstand enthält ungültige Kampagnenverweise; der letzte gültige Slot bleibt erhalten.");
+                return false;
+            }
+            bool saved = SaveSystem.Save(data, allowReplacingUnreadable);
             SaveFailed = !saved;
-            if (saved) HasSavedCampaign = true;
+            if (saved)
+            {
+                HasSavedCampaign = true;
+                HasUnreadableSave = false;
+            }
             return saved;
         }
 

@@ -303,7 +303,7 @@ namespace Aetherfall.UI
             }
             catch(System.Exception ex)
             {
-                Debug.LogWarning("Atlas overhead unavailable: "+ex.Message);
+                Debug.LogWarning("Atlas overhead unavailable ("+ex.GetType().Name+").");
                 ReleaseOverhead();
             }
             finally

@@ -13,13 +13,14 @@ concurrency:
 jobs:
   license:
     name: Unity-Secrets prüfen
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Lizenzkonfiguration prüfen
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          ANDROID_JDK_SECURITY_VERIFIED: ${{ vars.AETHERFALL_ANDROID_JDK_SECURITY_VERIFIED }}
         run: |
           for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
             if [[ -z "${!name}" ]]; then
@@ -27,12 +28,16 @@ jobs:
               missing=1
             fi
           done
+          if [[ "${ANDROID_JDK_SECURITY_VERIFIED:-}" != "true" ]]; then
+            echo "::error::Android-JDK-Zertifikatspeicher ist nicht extern gegen CVE-2026-114820 verifiziert; Build bleibt gesperrt."
+            missing=1
+          fi
           exit "${missing:-0}"
 
   build-all:
     name: Build ${{ matrix.targetPlatform }}
     needs: license
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -40,15 +45,18 @@ jobs:
         include:
           - targetPlatform: Android
             extension: apk
-            artifact: Android
 
     steps:
       - name: Repository auschecken
-        uses: actions/checkout@v4
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          lfs: true
-          fetch-depth: 0
           persist-credentials: false
+
+      - name: Datenschutz- und Release-Guardrails prüfen
+        run: |
+          python3 Tools/verify_release_guardrails.py
+          python3 Tools/update_asset_rights_inventory.py
+          python3 Tools/update_software_bom.py
 
       - name: Offline-Sprachausgabe vollständig erzeugen und prüfen
         run: |
@@ -61,28 +69,23 @@ jobs:
           python3 Tools/verify_combat_budget.py
           python3 Tools/verify_mission_routes.py
 
-      - name: Unity-Import-Cache wiederherstellen
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-${{ runner.os }}-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: |
-            Library-${{ runner.os }}-${{ matrix.targetPlatform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt') }}-
-
       - name: MainWorld mit Unity bauen
-        uses: game-ci/unity-builder@v4
+        uses: game-ci/unity-builder@1d4ee0697f193f54668e98961d79907911f4b4f2 # v4.8.1
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          unityVersion: auto
+          unityVersion: 6000.3.31f1
           targetPlatform: ${{ matrix.targetPlatform }}
           buildMethod: Aetherfall.Editor.ProjectBuilder.BuildFromCI
           buildName: ProjectAetherfall
           androidExportType: androidPackage
 
       - name: Android-Test-APK ausrichten, signieren und prüfen
+        env:
+          AETHERFALL_TEST_KEYSTORE_B64: ${{ secrets.AETHERFALL_TEST_KEYSTORE_B64 }}
+          AETHERFALL_TEST_KEYSTORE_PASSWORD: ${{ secrets.AETHERFALL_TEST_KEYSTORE_PASSWORD }}
         run: python3 Tools/sign_test_apk.py build/Android/ProjectAetherfall.apk
 
       - name: Build-Datei prüfen
@@ -107,10 +110,3 @@ jobs:
               assert {n.split("/")[1] for n in names if n.startswith("lib/") and n.endswith(".so")} == {"arm64-v8a"}
               assert apk.testzip() is None
           PY
-
-      - name: Test-APK als Download bereitstellen
-        uses: actions/upload-artifact@v4
-        with:
-          name: ProjectAetherfall-${{ matrix.artifact }}-TEST
-          path: build/${{ matrix.targetPlatform }}
-          if-no-files-found: error

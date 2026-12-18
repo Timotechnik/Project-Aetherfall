@@ -37,26 +37,38 @@ an den von Unity gemeldeten sicheren Bildschirmbereich.
 
 ## GitHub Actions
 
-Der Workflow **Build Project Aetherfall (Android ARM64 test APK)** ist
-auf manuellen Start unter **Actions → Run workflow** eingestellt. Während
-der Arbeit an Geschichte und Welt lösen Commits keinen Unity-Build aus.
+`static-checks.yml` prüft auf Ubuntu 24.04 Quelltests mit nur lesenden
+Repositoryrechten; es erstellt keinen Build. Die Workflows für einen Android-
+Testbuild und die Sprachvorbereitung starten ausschließlich manuell. Alle
+verwendeten Actions sind auf Commit-SHAs festgelegt.
 
-Für GameCI die [Unity-Aktivierung](https://game.ci/docs/github/activation/)
-einrichten. Unter **Settings → Secrets and variables → Actions** die
-Repository-Secrets `UNITY_LICENSE`, `UNITY_EMAIL` und `UNITY_PASSWORD`
-hinterlegen. Bei fehlenden Secrets stoppt die vorgeschaltete Lizenzprüfung.
-Für einen lokalen Unity-Build genügen die lokal aktivierte Unity-Installation
-und die Plattformmodule.
+Der Android-Build benötigt die vorhandenen Unity-Lizenz-Secrets in der
+Repositorykonfiguration. Secrets gehören niemals in Issues, Chatnachrichten,
+Logs oder Artefakte. Dieses Repository fragt keine neuen Lizenz- oder
+persönlichen Angaben an. Unity lokal zu starten benötigt eine lokal aktivierte
+Installation mit Android-Plattformmodul.
 
-Für unbeaufsichtigte Linux-ARM64-Testbuilds und die Grenzen der Unity-Personal-
-Lizenz siehe [Headless Linux Android Builds](docs/HEADLESS_LINUX_BUILD.md).
+Build- und Sprachdateien werden nicht als GitHub-Artefakt hochgeladen oder
+veröffentlicht. Der Unity-Lauf verwendet Ubuntu 24.04 und die Version aus
+`ProjectSettings/ProjectVersion.txt`; die manuelle Sprachvorbereitung installiert
+`espeak-ng` und `ffmpeg` aus den Ubuntu-Paketquellen. Installiere diese Tools
+nicht außerhalb eines ausdrücklich gestarteten Audio-/Buildlaufs.
 
-Nach einem erfolgreichen Lauf steht folgende **Testdatei** zur Verfügung.
-Der aktuelle Workflow erstellt keinen Windows-Build:
-
-| Artifact | Inhalt |
-| --- | --- |
-| `ProjectAetherfall-Android-TEST` | `ProjectAetherfall.apk` für einen ARM64-Testbuild. |
+Das aktuelle Android-Artefakt ist ein lokaler Testbuild, kein Store-Release.
+Der Android-Manifestnachweis, Geräteleistung und vollständige Rechteprüfung
+müssen vor einer Weitergabe neu geprüft werden. Der Sicherheits-/Rechtsbericht
+steht unter `docs/SECURITY-LEGAL-ACCEPTANCE.md`.
+Der manuelle APK-Workflow bleibt bis zur Besitzerbestätigung einer sicheren
+Android-JDK-Zertifikatskette gesperrt. Ein erfolgreicher künftiger
+`sign_test_apk.py`-Lauf schreibt `ProjectAetherfall.apk.manifest.json` mit
+Commit, Toolchain, Signatur- und Dateihash; dieses lokale Manifest wird nicht
+hochgeladen. Die CycloneDX-1.6-Eingabeinventare stehen in
+`docs/SOFTWARE_BOM.cdx.json` und `docs/ASSET_RIGHTS_INVENTORY.csv`.
+Der Freigabewert `AETHERFALL_ANDROID_JDK_SECURITY_VERIFIED=true` ist derzeit
+nicht gesetzt und ersetzt keine technische Prüfung. Eine unsignierte Ausgabe
+wird nur mit einem nicht im Repository gespeicherten Testkeystore signiert,
+der exakt zum bestehenden Zertifikat passt; ohne diese GitHub-Secrets stoppt
+der Signierer statt einen neuen Update-Schlüssel zu erzeugen.
 
 ## Kampagne
 
@@ -137,14 +149,48 @@ Backup; ältere Programmversionen können das neue Format nicht laden.
 Die Prüfsumme erkennt Beschädigungen, sie ist keine Verschlüsselung oder
 Manipulationssperre. Speichern meldet Schreib-/Prüffehler im HUD und Menü;
 bei manuellem Fehlschlag bleibt das Menü offen. Eine neue Kampagne wird erst
-nach erfolgreichem Schreiben aktiviert.
+nach erfolgreichem Schreiben aktiviert. Unlesbare oder semantisch ungültige
+Spielstände bleiben bis zu einer ausdrücklich bestätigten Ersetzung erhalten;
+der Speicherdienst blockiert stilles Überschreiben. Der Kampagnenvalidator
+prüft Missionsvoraussetzungen und tatsächliche IDs aus den Ressourcen vor
+Spielstart. `Datenschutz & Rechte` bietet die Bestätigung zum Löschen des
+Spielstands samt `.bak`/`.tmp`-Recovery und den sieben Aetherfall-Settings.
 
 **Aetherfall → 4. Spielstand-Wiederherstellung prüfen** führt isolierte Tests
 mit temporären Dateien aus (Rundlauf, abgebrochener Schreibvorgang, Prüfsumme,
-Schreibfehler, Kampagnenneustart und Migration). Keine vorhandenen
+Schreibfehler, semantisch ungültige Daten, parallele Schreibvorgänge,
+Übergrößen, Kampagnenneustart, Bestätigungs- und Löschpfade sowie Migration). Keine vorhandenen
 Spielstände werden dabei verändert. Der Test muss in Unity ausgeführt werden;
 die laufende Android-App muss zusätzlich praktisch auf Pausieren und
 Prozessabbruch getestet werden.
+
+## Datenschutz, Rechte und Altersfreigabe
+
+Die Runtime fordert keine persönlichen Angaben an. Spielstandsdaten sind
+Kampagnenfortschritt, Spielposition, Spielzeit, Upgrades, Munition und
+Sammelobjekte; die sieben verwendeten `PlayerPrefs` enthalten ausschließlich
+Empfindlichkeit, Lautstärke, Dialogfluss und HUD-/Untertitelpräferenzen. Das
+Pausenmenü `Datenschutz & Rechte` beschreibt diese Daten und bietet eine
+Bestätigung zum Entfernen von Spielstand, Recovery-Kopien und den Aetherfall-
+Einstellungen. Der Android-Quellmanifestentwurf entfernt `INTERNET` und
+deaktiviert App-Backup/Klartextverkehr; der bereits vorhandene APK-Build wurde
+noch nicht mit diesem Manifest neu erzeugt und enthält die Berechtigung noch.
+Die Löschfunktion entfernt keine bereits bestehenden Android-/Geräte-Backups.
+
+`docs/ASSET_RIGHTS_INVENTORY.csv` führt Projektdateien mit SHA-256-Belegen
+auf. Die 402 lokal generierten, Git-ignorierten Sprachdateien sind mit
+Audio-Byte-Hashes gelistet, aber nicht im Branch enthalten; in einem frischen
+Checkout prüft der Inventurlauf ihre Identitätsschlüssel, nicht fehlende
+Audio-Bytes. Eine Projekt-`LICENSE`, vollständige `NOTICE` und Herkunftsnachweise
+fehlen;
+auch für die Terraintextur und die per eSpeak NG erzeugten 402 Sprachzeilen
+gibt es noch keine belegte Nutzungs-/Weitergabefreigabe. Das Input System ist
+unter der Unity Companion License lizenziert; die Engine-/Notice-Pflichten
+müssen vor einer Verteilung bestätigt werden. Details stehen in
+`docs/THIRD_PARTY_NOTICES.md`.
+Der Test enthält Kampf-/Schusswaffendarstellungen und besitzt keine bestätigte
+offizielle Altersfreigabe. Bis diese Nachweise vorliegen, sind keine öffentliche
+Veröffentlichung und keine Weitergabe freigegeben.
 
 Kontrollpunkte benötigen tragfähigen, ausreichend ebenen, festen Boden und
 die vollständige Stehhöhe. Bewegliche Kapitelplattformen, Tore, Wasserobjekte

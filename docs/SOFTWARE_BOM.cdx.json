@@ -1,0 +1,673 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.inputsystem:1.7.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Unity Companion License",
+            "url": "https://unity3d.com/legal/licenses/unity_companion_license"
+          }
+        }
+      ],
+      "name": "com.unity.inputsystem",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=registry, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Official Unity package license identified; Engine/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "library",
+      "version": "1.7.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.ai:1.0.0",
+      "name": "com.unity.modules.ai",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.androidjni:1.0.0",
+      "name": "com.unity.modules.androidjni",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.animation:1.0.0",
+      "name": "com.unity.modules.animation",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.audio:1.0.0",
+      "name": "com.unity.modules.audio",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.hierarchycore:1.0.0",
+      "name": "com.unity.modules.hierarchycore",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=2)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.imageconversion:1.0.0",
+      "name": "com.unity.modules.imageconversion",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.imgui:1.0.0",
+      "name": "com.unity.modules.imgui",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.jsonserialize:1.0.0",
+      "name": "com.unity.modules.jsonserialize",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.particlesystem:1.0.0",
+      "name": "com.unity.modules.particlesystem",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.physics:1.0.0",
+      "name": "com.unity.modules.physics",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.terrain:1.0.0",
+      "name": "com.unity.modules.terrain",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.ui:1.0.0",
+      "name": "com.unity.modules.ui",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.uielements:1.0.0",
+      "name": "com.unity.modules.uielements",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=1)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.modules.vehicles:1.0.0",
+      "name": "com.unity.modules.vehicles",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "1.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:com.unity.ugui:2.0.0",
+      "name": "com.unity.ugui",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Packages/packages-lock.json (source=builtin, depth=0)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "1da11c860e1041260dc3b4908240eaa36ace1508cbd5f0b57de9c9928a44cc64"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Unity built-in package; Engine license/notice obligations require owner review"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "2.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:Unity-Editor-and-Runtime:6000.3.31f1",
+      "name": "Unity Editor and Runtime",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "ProjectSettings/ProjectVersion.txt"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "6fc4d81c7f3eea6db6ea4784fa0d24c310c6ca83a18ed31e7f879399209391a9"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Editor line exceeds Unity 6000.3.27f2 fixes; Unity license remains applicable"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "6000.3.31f1"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:Android-SDK-Platform:API-37",
+      "name": "Android SDK Platform",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Existing APK manifest and local Unity Android SDK"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "e42fc34f328125cdb8f5e121fa6525aeeb794df944e9b8eaddab959451fdb3ab"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Local SDK includes API 37; GameCI image identity not measured"
+        }
+      ],
+      "scope": "required",
+      "type": "framework",
+      "version": "API 37"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:Android-Build-Tools:36.0.0",
+      "name": "Android Build Tools",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Local Unity Android SDK; aapt/apksigner/zipalign inspection"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "6fc4d81c7f3eea6db6ea4784fa0d24c310c6ca83a18ed31e7f879399209391a9"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Observed locally; CI image build-tools version is not verified"
+        }
+      ],
+      "scope": "required",
+      "type": "application",
+      "version": "36.0.0"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:Android-NDK:27.2.12479018",
+      "name": "Android NDK",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Local Unity Android NDK source.properties"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "6fc4d81c7f3eea6db6ea4784fa0d24c310c6ca83a18ed31e7f879399209391a9"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Observed locally; CI image NDK version is not verified"
+        }
+      ],
+      "scope": "required",
+      "type": "application",
+      "version": "27.2.12479018"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:Eclipse-Adoptium-OpenJDK:17.0.21.1+2",
+      "name": "Eclipse Adoptium OpenJDK",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Local Unity AndroidPlayer OpenJDK release metadata"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "dd739c984153ccdf85cd761486d197b06c257142bb3be199358c93a189379f4d"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Truststore matches Adoptium note: G2/G3/AAA absent; G1 intentionally retained and not implicated. No test-host validation; CI JDK unknown"
+        }
+      ],
+      "scope": "required",
+      "type": "application",
+      "version": "17.0.21.1+2"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:OpenJDK-blocked.certs:local-bundle",
+      "name": "OpenJDK blocked.certs",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": "Local Unity AndroidPlayer OpenJDK lib/security/blocked.certs"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "2596bb6dda83c66d96c5a252d7b2ae1f24cc1ae3f1890223b4f3591a8d52bf10"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Present; G1 SHA-256 40f6af0346a99aa1cd1d555a4e9cce62c7f9634603ee406615833dc8c8d00367 is retained by Adoptium and not alone evidence of exposure"
+        }
+      ],
+      "scope": "required",
+      "type": "file",
+      "version": "local bundle"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:GitHub-hosted-runner:ubuntu-24.04--mutable-label-",
+      "name": "GitHub-hosted runner",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": ".github/workflows/*.yml"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "86c96d7ae91c8243a7ae32f639877bf2c0f91389d9fa0536d02485d42858293b"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "OS family pinned; image digest and system package revisions are not pinned"
+        }
+      ],
+      "scope": "required",
+      "type": "operating-system",
+      "version": "ubuntu-24.04 (mutable label)"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:GitHub-Action-actions-checkout:de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+      "name": "GitHub Action actions/checkout",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": ".github/workflows/*.yml"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "088dc97a258a87bfcf0aaf681033ae422485724e85b0efb69bfc0456f4fcf67b"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Full commit pinned; build-only, not bundled"
+        }
+      ],
+      "scope": "required",
+      "type": "application",
+      "version": "de0fac2e4500dabe0009e67214ff5f5447ce83dd"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:GitHub-Action-game-ci-unity-builder:1d4ee0697f193f54668e98961d79907911f4b4f2",
+      "name": "GitHub Action game-ci/unity-builder",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": ".github/workflows/build.yml"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "8f70b3298e0bf9c58676097c0b234ce3fa4b35d6b70772988c06b1d7276345bc"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Full commit pinned; Docker image digest and bundled JDK are unverified, Android build gated"
+        }
+      ],
+      "scope": "required",
+      "type": "application",
+      "version": "1d4ee0697f193f54668e98961d79907911f4b4f2"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:Python-3:Ubuntu-runner-managed--un-pinned-",
+      "name": "Python 3",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": ".github/workflows/*.yml (python3)"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "86c96d7ae91c8243a7ae32f639877bf2c0f91389d9fa0536d02485d42858293b"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Standard-library scripts only; runner patch version is not pinned"
+        }
+      ],
+      "scope": "required",
+      "type": "application",
+      "version": "Ubuntu runner managed (un-pinned)"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:eSpeak-NG---eSpeak:Ubuntu-APT--un-pinned-",
+      "name": "eSpeak NG / eSpeak",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": ".github/workflows/build.yml and voice-audit.yml"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "8f70b3298e0bf9c58676097c0b234ce3fa4b35d6b70772988c06b1d7276345bc"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Build-only; exact package/voice data versions and audio rights are unverified"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "Ubuntu APT (un-pinned)"
+    },
+    {
+      "bom-ref": "urn:aetherfall:component:FFmpeg:Ubuntu-APT--un-pinned-",
+      "name": "FFmpeg",
+      "properties": [
+        {
+          "name": "aetherfall:evidence-source",
+          "value": ".github/workflows/build.yml and voice-audit.yml"
+        },
+        {
+          "name": "aetherfall:evidence-sha256",
+          "value": "8f70b3298e0bf9c58676097c0b234ce3fa4b35d6b70772988c06b1d7276345bc"
+        },
+        {
+          "name": "aetherfall:verification-status",
+          "value": "Build-only; exact package/build options and generated audio rights are unverified"
+        }
+      ],
+      "scope": "optional",
+      "type": "application",
+      "version": "Ubuntu APT (un-pinned)"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "urn:aetherfall:component:com.unity.inputsystem:1.7.0",
+        "urn:aetherfall:component:com.unity.modules.ai:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.androidjni:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.animation:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.audio:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.hierarchycore:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.imageconversion:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.imgui:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.jsonserialize:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.particlesystem:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.physics:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.terrain:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.ui:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.uielements:1.0.0",
+        "urn:aetherfall:component:com.unity.modules.vehicles:1.0.0",
+        "urn:aetherfall:component:com.unity.ugui:2.0.0",
+        "urn:aetherfall:component:Unity-Editor-and-Runtime:6000.3.31f1",
+        "urn:aetherfall:component:Android-SDK-Platform:API-37",
+        "urn:aetherfall:component:Android-Build-Tools:36.0.0",
+        "urn:aetherfall:component:Android-NDK:27.2.12479018",
+        "urn:aetherfall:component:Eclipse-Adoptium-OpenJDK:17.0.21.1+2",
+        "urn:aetherfall:component:OpenJDK-blocked.certs:local-bundle",
+        "urn:aetherfall:component:GitHub-hosted-runner:ubuntu-24.04--mutable-label-",
+        "urn:aetherfall:component:GitHub-Action-actions-checkout:de0fac2e4500dabe0009e67214ff5f5447ce83dd",
+        "urn:aetherfall:component:GitHub-Action-game-ci-unity-builder:1d4ee0697f193f54668e98961d79907911f4b4f2",
+        "urn:aetherfall:component:Python-3:Ubuntu-runner-managed--un-pinned-",
+        "urn:aetherfall:component:eSpeak-NG---eSpeak:Ubuntu-APT--un-pinned-",
+        "urn:aetherfall:component:FFmpeg:Ubuntu-APT--un-pinned-"
+      ],
+      "ref": "urn:aetherfall:project:Project-Aetherfall:1.0.0"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "urn:aetherfall:project:Project-Aetherfall:1.0.0",
+      "name": "Project Aetherfall",
+      "type": "application",
+      "version": "1.0.0"
+    },
+    "properties": [
+      {
+        "name": "aetherfall:inventory-scope",
+        "value": "Source declarations and locally observed Android toolchain; not a rebuilt APK SBOM"
+      },
+      {
+        "name": "aetherfall:package-manifest-sha256",
+        "value": "b49bea52ab9228567cce75e8485763cc34c57f26583c549ec86611179b5ccedd"
+      },
+      {
+        "name": "aetherfall:security-review",
+        "value": "CVE-2026-111497, CVE-2026-111943, CVE-2026-114820; see docs/SECURITY-LEGAL-ACCEPTANCE.md"
+      },
+      {
+        "name": "aetherfall:build-status",
+        "value": "Android build blocked pending Android JDK truststore verification; no build run"
+      }
+    ],
+    "timestamp": "2026-12-18T00:00:00.000Z",
+    "tools": [
+      {
+        "name": "update_software_bom.py",
+        "vendor": "Project Aetherfall",
+        "version": "1"
+      }
+    ]
+  },
+  "serialNumber": "urn:uuid:9568eb86-5823-5c29-aef9-b99d64587cf1",
+  "specVersion": "1.6",
+  "version": 1
+}

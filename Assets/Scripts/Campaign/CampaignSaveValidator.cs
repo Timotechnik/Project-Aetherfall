@@ -1,0 +1,131 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Aetherfall.Core;
+
+namespace Aetherfall.Campaign
+{
+    public static class CampaignSaveValidator
+    {
+        private sealed class Rules
+        {
+            internal CampaignCatalog Campaign;
+            internal CampaignDialogues Dialogues;
+            internal InvestigationCatalog Investigations;
+            internal HashSet<string> FieldworkKeys;
+            internal HashSet<string> DefenseKeys;
+            internal HashSet<string> FreightKeys;
+            internal HashSet<string> SettlementIds;
+            internal HashSet<string> SettlementVisits;
+            internal HashSet<string> FieldArchiveIds;
+            internal HashSet<string> EnvironmentStoryIds;
+            internal HashSet<string> WorldLifeEventIds;
+            internal HashSet<string> WorldLifeCoreIds;
+        }
+
+        private static Rules cachedRules;
+
+        public static bool IsValid(SaveData save)
+        {
+            if (save == null || save.missionProgress == null || save.storyDecisions == null ||
+                save.investigationProgress == null || save.fieldworkProgress == null ||
+                save.defenses == null || save.inspectedFreight == null || save.settlementVisits == null ||
+                save.fieldArchiveIds == null || save.environmentStoryIds == null ||
+                save.worldLifeEvents == null || save.worldLifeCorePurchases == null)
+                return false;
+
+            Rules rules = cachedRules ?? (cachedRules = LoadRules());
+            var progress = new Dictionary<string, int>();
+            foreach (MissionProgress entry in save.missionProgress)
+            {
+                if (entry == null || !rules.Campaign.ById.TryGetValue(entry.id, out CampaignMission mission) ||
+                    entry.completedSteps < 0 || entry.completedSteps > mission.Objectives.Count)
+                    return false;
+                progress[entry.id] = entry.completedSteps;
+            }
+
+            foreach (MissionProgress entry in save.missionProgress)
+            {
+                if (entry.completedSteps == 0) continue;
+                CampaignMission mission = rules.Campaign.ById[entry.id];
+                foreach (string prerequisite in mission.Prerequisites)
+                    if (!progress.TryGetValue(prerequisite, out int steps) ||
+                        steps < rules.Campaign.ById[prerequisite].Objectives.Count)
+                        return false;
+            }
+
+            if (!string.IsNullOrEmpty(save.trackedMissionId) &&
+                !rules.Campaign.ById.ContainsKey(save.trackedMissionId))
+                return false;
+            if (!string.IsNullOrEmpty(save.trackedSettlementId) &&
+                !rules.SettlementIds.Contains(save.trackedSettlementId))
+                return false;
+            if (save.storyDecisions.Any(entry => entry == null ||
+                !rules.Dialogues.RecognizesDecision(entry.id, entry.value)))
+                return false;
+            if (save.investigationProgress.Any(entry => entry == null ||
+                !rules.Investigations.TryGetByKey(entry.id, out InvestigationCase file) ||
+                (entry.mask & ~file.FullMask) != 0))
+                return false;
+            if (save.fieldworkProgress.Any(entry => entry == null || !rules.FieldworkKeys.Contains(entry.id)))
+                return false;
+            if (save.defenses.Any(entry => entry == null || !rules.DefenseKeys.Contains(entry.id)))
+                return false;
+            if (save.inspectedFreight.Any(id => !rules.FreightKeys.Contains(id)) ||
+                save.settlementVisits.Any(id => !rules.SettlementVisits.Contains(id)) ||
+                save.fieldArchiveIds.Any(id => !rules.FieldArchiveIds.Contains(id)) ||
+                save.environmentStoryIds.Any(id => !rules.EnvironmentStoryIds.Contains(id)) ||
+                save.worldLifeEvents.Any(entry => entry == null || !rules.WorldLifeEventIds.Contains(entry.id)) ||
+                save.worldLifeCorePurchases.Any(id => !rules.WorldLifeCoreIds.Contains(id)))
+                return false;
+
+            bool allMainMissionsComplete = rules.Campaign.Missions
+                .Where(mission => mission.IsMain)
+                .All(mission => progress.TryGetValue(mission.Id, out int steps) && steps >= mission.Objectives.Count);
+            return !save.campaignCompleted || allMainMissionsComplete;
+        }
+
+        private static Rules LoadRules()
+        {
+            CampaignCatalog campaign = CampaignCatalog.Load();
+            CampaignDialogues dialogues = CampaignDialogues.Load(campaign);
+            InvestigationCatalog investigations = InvestigationCatalog.Load(campaign);
+            var fieldwork = MissionFieldwork.Load(campaign);
+            var settlements = SettlementCatalog.Load(campaign, dialogues);
+            WorldAtlas atlas = WorldAtlas.Load(campaign);
+            var residents = SettlementLife.Load(campaign, settlements);
+            var journeys = CivilianTraffic.Load(campaign, atlas);
+            var services = WorldLifeServices.Load(residents, journeys);
+
+            var result = new Rules
+            {
+                Campaign = campaign,
+                Dialogues = dialogues,
+                Investigations = investigations,
+                FieldworkKeys = new HashSet<string>(fieldwork.Keys.Select(key =>
+                    key.Item1 + "/" + (key.Item2 + 1).ToString(CultureInfo.InvariantCulture))),
+                DefenseKeys = new HashSet<string>(),
+                FreightKeys = new HashSet<string>(),
+                SettlementIds = new HashSet<string>(settlements.Select(site => site.Id)),
+                SettlementVisits = new HashSet<string>(settlements.SelectMany(site => site.Visits)
+                    .Select(visit => visit.Id)),
+                FieldArchiveIds = new HashSet<string>(FieldArchiveWorld.Load().Select(entry => entry.Id)),
+                EnvironmentStoryIds = new HashSet<string>(EnvironmentStoryWorld.Load(campaign)
+                    .Select(story => story.Id)),
+                WorldLifeEventIds = new HashSet<string>(services.Incidents.Select(incident => incident.Journey.Id)),
+                WorldLifeCoreIds = new HashSet<string>(services.Traders.Select(trader => trader.Resident.Id)),
+            };
+
+            foreach (CampaignMission mission in campaign.Missions)
+                for (int step = 0; step < mission.Objectives.Count; step++)
+                {
+                    string key = mission.Id + "/" + step;
+                    if (mission.Objectives[step].Kind == ObjectiveKind.Kinetic)
+                        result.FreightKeys.Add(key);
+                    if (mission.Objectives[step].Kind == ObjectiveKind.Defense)
+                        result.DefenseKeys.Add(key);
+                }
+            return result;
+        }
+    }
+}
