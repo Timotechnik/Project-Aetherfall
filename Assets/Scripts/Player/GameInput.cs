@@ -30,7 +30,7 @@ namespace Aetherfall.Player
         public bool Aim { get; private set; }
         public bool Melee { get; private set; }
         public bool Crouch { get; private set; }
-        public bool ControllerConnected => usePad && Gamepad.current != null;
+        public bool ControllerConnected => Gamepad.current != null && Gamepad.current.enabled;
         private bool usePad;
         private bool waitForTriggers;
         private bool suspended, unfocused;
@@ -57,6 +57,13 @@ namespace Aetherfall.Player
 
         private void DeviceChanged(InputDevice device, InputDeviceChange change)
         {
+            if (device is Gamepad connectedPad && (change == InputDeviceChange.Added || change == InputDeviceChange.Enabled))
+            {
+                activePad = connectedPad;
+                usePad = true;
+                ResetControls();
+                return;
+            }
             if (device != activePad || (change != InputDeviceChange.Removed &&
                 change != InputDeviceChange.Disconnected && change != InputDeviceChange.Disabled)) return;
             activePad = null;
@@ -88,15 +95,6 @@ namespace Aetherfall.Player
                 menu.OpenMenu(true);
         }
 
-        private static bool PadActivity(Gamepad pad) =>
-            pad.leftStick.ReadValue().sqrMagnitude > .09f || pad.rightStick.ReadValue().sqrMagnitude > .09f ||
-            pad.leftTrigger.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame ||
-            pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
-            pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame ||
-            pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame ||
-            pad.leftStickButton.wasPressedThisFrame || pad.rightStickButton.wasPressedThisFrame ||
-            pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame ||
-            pad.dpad.ReadValue().sqrMagnitude > .1f;
         private readonly System.Collections.Generic.Dictionary<int,int> touchRoles=new System.Collections.Generic.Dictionary<int,int>();
         private Rect movementArea;
         private Rect[] buttons;
@@ -130,6 +128,7 @@ namespace Aetherfall.Player
             ClearFrame();
             if (suspended || unfocused || resetFrame == Time.frameCount || WorldLifeServices.ConsumesInput) return;
             var pad = Gamepad.current;
+            bool padConnected = pad != null && pad.enabled;
             bool mobile = Application.isMobilePlatform;
             bool vehicle = PlayerController.Instance && PlayerController.Instance.IsInVehicle;
             if (driving != vehicle)
@@ -138,7 +137,7 @@ namespace Aetherfall.Player
                 ResetControls();
                 return;
             }
-            if (mobile && Input.touchCount > 0)
+            if (mobile && Input.touchCount > 0 && !padConnected)
             {
                 if (usePad)
                 {
@@ -149,12 +148,12 @@ namespace Aetherfall.Player
                     return;
                 }
             }
-            else if (pad != null && pad.enabled && PadActivity(pad))
+            else if (padConnected)
             {
                 activePad = pad;
                 usePad = true;
             }
-            if (pad == null || !pad.enabled) usePad = false;
+            else usePad = false;
             if (waitForTriggers && (mobile || !Input.GetMouseButton(0)) && (pad == null || !pad.enabled ||
                 (pad.leftTrigger.ReadValue() < .1f && pad.rightTrigger.ReadValue() < .1f)))
                 waitForTriggers = false;

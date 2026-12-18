@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Aetherfall.World;
 using UnityEngine;
 
@@ -5,6 +6,381 @@ namespace Aetherfall.Graphics
 {
     public static class ProceduralAssetFactory
     {
+        private static Mesh roundedCubeMesh;
+        private static Mesh buggyChassisMesh;
+        private static Mesh buggyTireMesh;
+        private static Mesh enemyTorsoMesh;
+        private static Mesh enemyHelmetMesh;
+        private static Mesh enemyLimbMesh;
+        private static Mesh apronMesh;
+
+        internal static Mesh RoundedCubeMesh
+        {
+            get
+            {
+                if (!roundedCubeMesh) roundedCubeMesh = BuildRoundedCubeMesh();
+                return roundedCubeMesh;
+            }
+        }
+
+        internal static Mesh BuggyChassisMesh
+        {
+            get
+            {
+                if (!buggyChassisMesh) buggyChassisMesh = BuildBuggyChassisMesh();
+                return buggyChassisMesh;
+            }
+        }
+
+        internal static Mesh BuggyTireMesh
+        {
+            get
+            {
+                if (!buggyTireMesh) buggyTireMesh = BuildBuggyTireMesh();
+                return buggyTireMesh;
+            }
+        }
+
+        internal static Mesh EnemyTorsoMesh
+        {
+            get
+            {
+                if (!enemyTorsoMesh) enemyTorsoMesh = BuildEnemyTorsoMesh();
+                return enemyTorsoMesh;
+            }
+        }
+
+        internal static Mesh EnemyHelmetMesh
+        {
+            get
+            {
+                if (!enemyHelmetMesh) enemyHelmetMesh = BuildEnemyHelmetMesh();
+                return enemyHelmetMesh;
+            }
+        }
+
+        internal static Mesh EnemyLimbMesh
+        {
+            get
+            {
+                if (!enemyLimbMesh) enemyLimbMesh = BuildEnemyLimbMesh();
+                return enemyLimbMesh;
+            }
+        }
+
+        internal static Mesh ApronMesh
+        {
+            get
+            {
+                if (!apronMesh) apronMesh = BuildRoundedBoxMesh("Beveled site apron", new Vector3(35f, .8f, 37f), .48f);
+                return apronMesh;
+            }
+        }
+
+        internal static bool CanUseRoundedCube(Vector3 scale)
+        {
+            float smallest = Mathf.Min(scale.x, Mathf.Min(scale.y, scale.z));
+            float largest = Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z));
+            return smallest > 0.001f && largest < 30f && largest / smallest < 7f;
+        }
+
+        private static Mesh BuildRoundedCubeMesh()
+        {
+            const int segments = 5;
+            return BuildRoundedBoxMesh("Shared chamfered hard-surface panel", Vector3.one, .065f);
+        }
+
+        private static Mesh BuildRoundedBoxMesh(string name, Vector3 size, float edgeBevel)
+        {
+            const int segments = 5;
+            Vector3 bevel = new Vector3(Mathf.Min(edgeBevel / size.x, .45f),
+                Mathf.Min(edgeBevel / size.y, .45f), Mathf.Min(edgeBevel / size.z, .45f));
+            var vertices = new List<Vector3>(6 * (segments + 1) * (segments + 1));
+            var normals = new List<Vector3>(vertices.Capacity);
+            var uv = new List<Vector2>(vertices.Capacity);
+            var triangles = new List<int>(6 * segments * segments * 6);
+            Vector3[] faceNormals = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+            Vector3[] faceU = { Vector3.back, Vector3.forward, Vector3.right, Vector3.right, Vector3.right, Vector3.left };
+            Vector3[] faceV = { Vector3.up, Vector3.up, Vector3.back, Vector3.forward, Vector3.up, Vector3.up };
+
+            for (int face = 0; face < faceNormals.Length; face++)
+            {
+                int first = vertices.Count;
+                Vector3 normal = faceNormals[face];
+                Vector3 uAxis = faceU[face];
+                Vector3 vAxis = faceV[face];
+                for (int y = 0; y <= segments; y++)
+                for (int x = 0; x <= segments; x++)
+                {
+                    Vector3 sharp = normal * .5f + uAxis * (x / (float)segments - .5f) + vAxis * (y / (float)segments - .5f);
+                    Vector3 inner = new Vector3(
+                        Mathf.Clamp(sharp.x, -.5f + bevel.x, .5f - bevel.x),
+                        Mathf.Clamp(sharp.y, -.5f + bevel.y, .5f - bevel.y),
+                        Mathf.Clamp(sharp.z, -.5f + bevel.z, .5f - bevel.z));
+                    Vector3 radial = new Vector3((sharp.x - inner.x) / bevel.x,
+                        (sharp.y - inner.y) / bevel.y, (sharp.z - inner.z) / bevel.z).normalized;
+                    vertices.Add(inner + Vector3.Scale(radial, bevel));
+                    normals.Add(Vector3.Scale(radial, size).normalized);
+                    uv.Add(new Vector2(x / (float)segments, y / (float)segments));
+                }
+
+                for (int y = 0; y < segments; y++)
+                for (int x = 0; x < segments; x++)
+                {
+                    int a = first + y * (segments + 1) + x;
+                    int b = a + 1;
+                    int c = a + segments + 1;
+                    int d = c + 1;
+                    if (Vector3.Dot(Vector3.Cross(uAxis, vAxis), normal) > 0f)
+                    {
+                        triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                        triangles.Add(a); triangles.Add(d); triangles.Add(c);
+                    }
+                    else
+                    {
+                        triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                        triangles.Add(a); triangles.Add(c); triangles.Add(d);
+                    }
+                }
+            }
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildBuggyChassisMesh()
+        {
+            Vector4[] sections =
+            {
+                new Vector4(-.50f, .34f, -.36f, .12f),
+                new Vector4(-.34f, .46f, -.49f, .29f),
+                new Vector4(-.08f, .50f, -.50f, .43f),
+                new Vector4(.16f, .47f, -.48f, .38f),
+                new Vector4(.39f, .38f, -.34f, .15f),
+                new Vector4(.50f, .28f, -.27f, .08f)
+            };
+            var vertices = new List<Vector3>(sections.Length * 8 + 2);
+            var uv = new List<Vector2>(vertices.Capacity);
+            var triangles = new List<int>((sections.Length - 1) * 8 * 6 + 48);
+            for (int section = 0; section < sections.Length; section++)
+            {
+                Vector4 profile = sections[section];
+                float chamfer = Mathf.Min(profile.y * .17f, (profile.w - profile.z) * .14f);
+                Vector2[] outline =
+                {
+                    new Vector2(-profile.y, profile.z + chamfer), new Vector2(-profile.y + chamfer, profile.z),
+                    new Vector2(profile.y - chamfer, profile.z), new Vector2(profile.y, profile.z + chamfer),
+                    new Vector2(profile.y, profile.w - chamfer), new Vector2(profile.y - chamfer, profile.w),
+                    new Vector2(-profile.y + chamfer, profile.w), new Vector2(-profile.y, profile.w - chamfer)
+                };
+                for (int point = 0; point < outline.Length; point++)
+                {
+                    vertices.Add(new Vector3(outline[point].x, outline[point].y, profile.x));
+                    uv.Add(new Vector2(point / (float)outline.Length, profile.x + .5f));
+                }
+            }
+
+            for (int section = 0; section < sections.Length - 1; section++)
+            for (int point = 0; point < 8; point++)
+            {
+                int a = section * 8 + point;
+                int b = section * 8 + (point + 1) % 8;
+                int c = (section + 1) * 8 + point;
+                int d = (section + 1) * 8 + (point + 1) % 8;
+                triangles.Add(a); triangles.Add(b); triangles.Add(c);
+                triangles.Add(b); triangles.Add(d); triangles.Add(c);
+            }
+
+            for (int end = 0; end < 2; end++)
+            {
+                int section = end == 0 ? 0 : sections.Length - 1;
+                int center = vertices.Count;
+                vertices.Add(new Vector3(0f, (sections[section].z + sections[section].w) * .5f, sections[section].x));
+                uv.Add(new Vector2(.5f, .5f));
+                for (int point = 0; point < 8; point++)
+                {
+                    int a = section * 8 + point;
+                    int b = section * 8 + (point + 1) % 8;
+                    triangles.Add(center);
+                    triangles.Add(end == 0 ? b : a);
+                    triangles.Add(end == 0 ? a : b);
+                }
+            }
+
+            var mesh = new Mesh { name = "Faceted all-terrain vehicle chassis" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildBuggyTireMesh()
+        {
+            const int radialSegments = 64;
+            Vector2[] profile =
+            {
+                new Vector2(-.50f, .35f), new Vector2(-.48f, .42f), new Vector2(-.43f, .47f),
+                new Vector2(-.36f, .49f), new Vector2(-.29f, .50f), new Vector2(-.20f, .50f),
+                new Vector2(-.16f, .47f), new Vector2(.16f, .47f), new Vector2(.20f, .50f),
+                new Vector2(.29f, .50f), new Vector2(.36f, .49f), new Vector2(.43f, .47f),
+                new Vector2(.48f, .42f), new Vector2(.50f, .35f)
+            };
+            var vertices = new List<Vector3>(profile.Length * radialSegments + radialSegments * 2);
+            var uv = new List<Vector2>(vertices.Capacity);
+            var triangles = new List<int>((profile.Length - 1) * radialSegments * 6 + radialSegments * 6);
+            for (int row = 0; row < profile.Length; row++)
+            for (int segment = 0; segment < radialSegments; segment++)
+            {
+                float angle = segment * Mathf.PI * 2f / radialSegments;
+                float tread = Mathf.Abs(profile[row].x) < .17f ? (segment % 4 < 2 ? .016f : -.006f) : 0f;
+                float radius = profile[row].y + tread;
+                vertices.Add(new Vector3(Mathf.Cos(angle) * radius, profile[row].x, Mathf.Sin(angle) * radius));
+                uv.Add(new Vector2(segment / (float)radialSegments, row / (float)(profile.Length - 1)));
+            }
+
+            for (int row = 0; row < profile.Length - 1; row++)
+            for (int segment = 0; segment < radialSegments; segment++)
+            {
+                int next = (segment + 1) % radialSegments;
+                int a = row * radialSegments + segment;
+                int b = row * radialSegments + next;
+                int c = (row + 1) * radialSegments + segment;
+                int d = (row + 1) * radialSegments + next;
+                triangles.Add(a); triangles.Add(c); triangles.Add(b);
+                triangles.Add(b); triangles.Add(c); triangles.Add(d);
+            }
+
+            for (int end = 0; end < 2; end++)
+            {
+                int row = end == 0 ? 0 : profile.Length - 1;
+                int center = vertices.Count;
+                vertices.Add(new Vector3(0f, profile[row].x, 0f));
+                uv.Add(new Vector2(.5f, .5f));
+                for (int segment = 0; segment < radialSegments; segment++)
+                {
+                    int a = row * radialSegments + segment;
+                    int b = row * radialSegments + (segment + 1) % radialSegments;
+                    triangles.Add(center);
+                    triangles.Add(end == 0 ? a : b);
+                    triangles.Add(end == 0 ? b : a);
+                }
+            }
+
+            var mesh = new Mesh { name = "Segmented all-terrain tire with tread blocks" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildEnemyTorsoMesh()
+        {
+            return BuildEllipticalArmorMesh("Articulated armored torso", new[]
+            {
+                new Vector3(-.50f, .32f, .34f), new Vector3(-.37f, .42f, .40f),
+                new Vector3(-.16f, .46f, .43f), new Vector3(.04f, .50f, .46f),
+                new Vector3(.24f, .45f, .42f), new Vector3(.39f, .35f, .35f),
+                new Vector3(.50f, .24f, .28f)
+            }, 16);
+        }
+
+        private static Mesh BuildEnemyHelmetMesh()
+        {
+            return BuildEllipticalArmorMesh("Faceted synthetic helmet", new[]
+            {
+                new Vector3(-.50f, .34f, .33f), new Vector3(-.36f, .46f, .40f),
+                new Vector3(-.08f, .50f, .45f), new Vector3(.18f, .48f, .42f),
+                new Vector3(.36f, .39f, .36f), new Vector3(.47f, .25f, .27f),
+                new Vector3(.50f, .09f, .11f)
+            }, 16);
+        }
+
+        private static Mesh BuildEnemyLimbMesh()
+        {
+            return BuildEllipticalArmorMesh("Segmented armored limb", new[]
+            {
+                new Vector3(-.50f, .25f, .26f), new Vector3(-.40f, .39f, .34f),
+                new Vector3(-.22f, .43f, .38f), new Vector3(-.08f, .34f, .31f),
+                new Vector3(.10f, .36f, .33f), new Vector3(.27f, .29f, .27f),
+                new Vector3(.43f, .22f, .22f), new Vector3(.50f, .15f, .16f)
+            }, 12);
+        }
+
+        private static Mesh BuildEllipticalArmorMesh(string name, Vector3[] profile, int radialSegments)
+        {
+            var vertices = new List<Vector3>(profile.Length * radialSegments + radialSegments * 2);
+            var uv = new List<Vector2>(vertices.Capacity);
+            var triangles = new List<int>((profile.Length - 1) * radialSegments * 6 + radialSegments * 6);
+            for (int row = 0; row < profile.Length; row++)
+            for (int segment = 0; segment < radialSegments; segment++)
+            {
+                float angle = segment * Mathf.PI * 2f / radialSegments;
+                vertices.Add(new Vector3(Mathf.Cos(angle) * profile[row].y, profile[row].x,
+                    Mathf.Sin(angle) * profile[row].z));
+                uv.Add(new Vector2(segment / (float)radialSegments, row / (float)(profile.Length - 1)));
+            }
+
+            for (int row = 0; row < profile.Length - 1; row++)
+            for (int segment = 0; segment < radialSegments; segment++)
+            {
+                int next = (segment + 1) % radialSegments;
+                int a = row * radialSegments + segment;
+                int b = row * radialSegments + next;
+                int c = (row + 1) * radialSegments + segment;
+                int d = (row + 1) * radialSegments + next;
+                triangles.Add(a); triangles.Add(c); triangles.Add(b);
+                triangles.Add(b); triangles.Add(c); triangles.Add(d);
+            }
+
+            for (int end = 0; end < 2; end++)
+            {
+                int row = end == 0 ? 0 : profile.Length - 1;
+                int center = vertices.Count;
+                vertices.Add(new Vector3(0f, profile[row].x, 0f));
+                uv.Add(new Vector2(.5f, .5f));
+                for (int segment = 0; segment < radialSegments; segment++)
+                {
+                    int a = row * radialSegments + segment;
+                    int b = row * radialSegments + (segment + 1) % radialSegments;
+                    triangles.Add(center);
+                    triangles.Add(end == 0 ? a : b);
+                    triangles.Add(end == 0 ? b : a);
+                }
+            }
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetMeshes()
+        {
+            if (roundedCubeMesh) Object.Destroy(roundedCubeMesh);
+            if (buggyChassisMesh) Object.Destroy(buggyChassisMesh);
+            if (buggyTireMesh) Object.Destroy(buggyTireMesh);
+            if (enemyTorsoMesh) Object.Destroy(enemyTorsoMesh);
+            if (enemyHelmetMesh) Object.Destroy(enemyHelmetMesh);
+            if (enemyLimbMesh) Object.Destroy(enemyLimbMesh);
+            if (apronMesh) Object.Destroy(apronMesh);
+            roundedCubeMesh = buggyChassisMesh = buggyTireMesh = null;
+            enemyTorsoMesh = enemyHelmetMesh = enemyLimbMesh = null;
+            apronMesh = null;
+        }
+
         public static Texture2D CreateTechGridTexture(Color baseCol, Color lineCol, int size = 256)
         {
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
@@ -41,10 +417,13 @@ noise, 1f);
                 obj.transform.localPosition=position;
                 obj.transform.localScale=scale;
                 obj.transform.localRotation=Quaternion.Euler(rotation);
+                if(type==PrimitiveType.Cube && CanUseRoundedCube(scale))
+                    obj.GetComponent<MeshFilter>().sharedMesh=RoundedCubeMesh;
                 var renderer=obj.GetComponent<Renderer>();
                 renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows=false;
                 renderer.sharedMaterial=WorldVisuals.SharedPrimitive(renderer.sharedMaterial);
+                WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Metal);
                 WorldVisuals.SetColor(renderer,color);
                 return obj.transform;
             }

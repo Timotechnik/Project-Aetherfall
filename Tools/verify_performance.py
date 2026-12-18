@@ -192,6 +192,32 @@ def check_android_privacy_surface():
     assert not found, f"Unexpected app networking or tracking surface: {', '.join(found)}"
 
 
+def check_procedural_gameplay_models():
+    root = Path(__file__).resolve().parents[1]
+    factory = (root / "Assets/Scripts/Graphics/ProceduralAssetFactory.cs").read_text()
+    world = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
+    input_source = (root / "Assets/Scripts/Player/GameInput.cs").read_text()
+    hud = (root / "Assets/Scripts/UI/GameHUD.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "BuildRoundedCubeMesh" in factory and "CanUseRoundedCube" in world
+    assert "BuildBuggyChassisMesh" in factory and "BuildBuggyTireMesh" in factory
+    assert "BuildEllipticalArmorMesh" in factory and "EnemyTorsoMesh" in world
+    assert "EnemyHelmetMesh" in world and "EnemyLimbMesh" in world
+    assert "WorldVisuals.Surface.Rubber" in world
+    assert "WorldVisuals.Surface.Fabric" in world
+    assert "Gamepad.current != null && Gamepad.current.enabled" in input_source
+    assert "Input.touchCount > 0 && !padConnected" in input_source
+    assert "if (ControllerConnected || !Application.isMobilePlatform" in input_source
+    assert "new InterfaceSurface(1120f, 630f)" in hud
+    assert "CaptureGameplayViews" in builder and "CaptureView(camera" in builder
+    ground_shader = (root / "Assets/Resources/GroundSurface.shader").read_text()
+    ground_generator = (root / "Tools/generate_ground_detail.py").read_text()
+    assert "#pragma surface surf Standard fullforwardshadows" in ground_shader
+    assert "SurfaceOutputStandard" in ground_shader and "o.Smoothness" in ground_shader
+    assert "BuildRoundedBoxMesh(\"Beveled site apron\"" in factory
+    assert "5 * v + 1.4 * u" in ground_generator and "9*v+2*u" not in ground_generator
+
+
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
@@ -203,6 +229,7 @@ if __name__ == "__main__":
     check_regional_tree_variants()
     check_android_dynamic_resolution_api()
     check_android_privacy_surface()
+    check_procedural_gameplay_models()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
@@ -210,3 +237,4 @@ if __name__ == "__main__":
     print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")
     print("Android-App-Quellen enthalten keine Netzwerk-/Tracking-APIs; APK-Manifest wird separat auf Berechtigungen geprüft.")
+    print("Hard-Surface-, Buggy-, humanoide Rüstungsmeshes und Controller-/HUD-Pfade sind statisch verknüpft; Laufzeitbild separat zu prüfen.")

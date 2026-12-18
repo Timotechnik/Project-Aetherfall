@@ -2,20 +2,34 @@ using System;
 using System.IO;
 using Aetherfall.Core;
 using Aetherfall.Audio;
+using Aetherfall.Player;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 
 namespace Aetherfall.Editor
 {
+    [InitializeOnLoad]
     public static class ProjectBuilder
     {
         private const string ScenePath = "Assets/Scenes/MainWorld.unity";
+        private const string CaptureSessionKey = "Aetherfall.VisualCapturePending";
         private const int AndroidMinimumApi = 25;
         private const int Android17TargetApi = 37;
         private const string AndroidAppCategory = "game";
+        private static int captureFrames;
+        private static int lastCaptureFrame = -1;
+        private static bool awaitingScreenCapture;
+        private static int screenCaptureFrames;
+
+        static ProjectBuilder()
+        {
+            EditorApplication.playModeStateChanged += PlayModeChanged;
+        }
 
         [MenuItem("Aetherfall/1. Generate Complete Playable Scene")]
         public static void CreateAndSaveScene()
@@ -88,6 +102,178 @@ namespace Aetherfall.Editor
                 throw new InvalidOperationException($"Build für {target} fehlgeschlagen: {report.summary.result}");
             if (!File.Exists(apkPath) || new FileInfo(apkPath).Length == 0)
                 throw new IOException("Build meldet Erfolg, aber APK fehlt oder ist leer.");
+        }
+
+        [MenuItem("Aetherfall/2. Capture rendered gameplay views")]
+        public static void CaptureGameplayViews()
+        {
+            if (!File.Exists(ScenePath)) throw new FileNotFoundException("Die Startszene fehlt.", ScenePath);
+            SessionState.SetBool(CaptureSessionKey, true);
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void PlayModeChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(CaptureSessionKey, false))
+            {
+                captureFrames = 0;
+                lastCaptureFrame = -1;
+                awaitingScreenCapture = false;
+                EditorApplication.update += CaptureGameplayFrame;
+            }
+            else if (state == PlayModeStateChange.ExitingPlayMode)
+            {
+                EditorApplication.update -= CaptureGameplayFrame;
+            }
+        }
+
+        private static void CaptureGameplayFrame()
+        {
+            if (!EditorApplication.isPlaying || Time.frameCount == lastCaptureFrame) return;
+            lastCaptureFrame = Time.frameCount;
+            if (awaitingScreenCapture)
+            {
+                if (++screenCaptureFrames < 6) return;
+                string completedScreenPath = Path.GetFullPath("build/visual-verification/gameplay-hud.png");
+                SessionState.SetBool(CaptureSessionKey, false);
+                if (!File.Exists(completedScreenPath) || new FileInfo(completedScreenPath).Length < 1024)
+                {
+                    if (Application.isBatchMode)
+                    {
+                        Debug.LogWarning("ScreenCapture is unavailable in batch mode; the RenderTexture gameplay views were captured, but HUD pixels remain unverified.");
+                        EditorApplication.Exit(0);
+                        return;
+                    }
+                    Debug.LogError("Gameplay-HUD-Aufnahme fehlt oder ist leer: " + completedScreenPath);
+                    EditorApplication.Exit(4);
+                    return;
+                }
+                Debug.Log("Full gameplay frame with HUD saved to " + completedScreenPath);
+                EditorApplication.Exit(0);
+                return;
+            }
+            if (++captureFrames < 24) return;
+
+            Camera camera = Camera.main;
+            GameManager game = GameManager.Instance;
+            if (!camera || !game)
+            {
+                if (captureFrames < 240) return;
+                SessionState.SetBool(CaptureSessionKey, false);
+                Debug.LogError("Gameplay-Capture fehlgeschlagen: Kamera oder Spielzustand fehlt.");
+                EditorApplication.Exit(2);
+                return;
+            }
+
+            game.ContinueCampaign();
+            var menu = UnityEngine.Object.FindObjectOfType<Aetherfall.UI.MainMenuAndPauseUI>();
+            if (menu) menu.OpenMenu(false);
+            Physics.SyncTransforms();
+
+            Gamepad verificationPad = InputSystem.AddDevice<Gamepad>();
+            InputSystem.QueueStateEvent(verificationPad, new GamepadState());
+            InputSystem.Update();
+            bool controllerConnected = GameInput.Current && GameInput.Current.ControllerConnected;
+            InputSystem.RemoveDevice(verificationPad);
+            bool controllerDisconnected = GameInput.Current && !GameInput.Current.ControllerConnected;
+            if (!controllerConnected || !controllerDisconnected)
+            {
+                SessionState.SetBool(CaptureSessionKey, false);
+                Debug.LogError($"Controller hot-plug check failed: connected={controllerConnected}, disconnected={controllerDisconnected}.");
+                EditorApplication.Exit(5);
+                return;
+            }
+            Debug.Log("Virtual Gamepad hot-plug check passed; controller presence and removal were detected.");
+            if (menu) menu.OpenMenu(false);
+
+            GameObject buggy = GameObject.Find("AllTerrainBuggy");
+            Transform chassis = buggy ? buggy.transform.Find("Karosserie") : null;
+            Transform tire = buggy ? buggy.transform.Find("Rad") : null;
+            if (!chassis || chassis.GetComponent<MeshFilter>().sharedMesh.vertexCount < 40 ||
+                !tire || tire.GetComponent<MeshFilter>().sharedMesh.vertexCount < 500)
+            {
+                SessionState.SetBool(CaptureSessionKey, false);
+                Debug.LogError("Gameplay-Capture abgebrochen: das geformte Buggy-Mesh fehlt.");
+                EditorApplication.Exit(3);
+                return;
+            }
+            GameObject guard = GameObject.Find("Synthetischer Wächter");
+            Transform torso = guard ? guard.transform.Find("Torso") : null;
+            Transform helmet = guard ? guard.transform.Find("Kopf") : null;
+            Transform limb = guard ? guard.transform.Find("Arm") : null;
+            Mesh torsoMesh = torso ? torso.GetComponent<MeshFilter>().sharedMesh : null;
+            Mesh helmetMesh = helmet ? helmet.GetComponent<MeshFilter>().sharedMesh : null;
+            Mesh limbMesh = limb ? limb.GetComponent<MeshFilter>().sharedMesh : null;
+            if (!torsoMesh || torsoMesh.name != "Articulated armored torso" ||
+                !helmetMesh || helmetMesh.name != "Faceted synthetic helmet" ||
+                !limbMesh || limbMesh.name != "Segmented armored limb")
+            {
+                SessionState.SetBool(CaptureSessionKey, false);
+                string details = $"root={(guard ? guard.name : "missing")}, children={(guard ? guard.transform.childCount : 0)}, " +
+                    $"torso={(torsoMesh ? torsoMesh.name + "(" + torsoMesh.vertexCount + ")" : "missing")}, " +
+                    $"helmet={(helmetMesh ? helmetMesh.name + "(" + helmetMesh.vertexCount + ")" : "missing")}, " +
+                    $"limb={(limbMesh ? limbMesh.name + "(" + limbMesh.vertexCount + ")" : "missing")}";
+                Debug.LogError("Gameplay-Capture: humanoid mesh validation failed: " + details);
+                EditorApplication.Exit(3);
+                return;
+            }
+            Debug.Log("Generated buggy and synthetic-guardian meshes validated in the live scene.");
+
+            string output = Path.GetFullPath("build/visual-verification");
+            Directory.CreateDirectory(output);
+            guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
+            CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
+            CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
+            CaptureView(camera, new Vector3(20f, 2.4f, 4f), new Vector3(25f, 1.5f, 20f), Path.Combine(output, "synthetic-guardian.png"));
+            Vector3 guardTarget = guard.transform.position + Vector3.up * .05f;
+            Vector3 guardCamera = guardTarget + Vector3.forward * 4.5f + Vector3.up * .75f;
+            CaptureView(camera, guardCamera, guardTarget + Vector3.up * .75f, Path.Combine(output, "synthetic-guardian-closeup.png"));
+            string screenPath = Path.Combine(output, "gameplay-hud.png");
+            if (File.Exists(screenPath)) File.Delete(screenPath);
+            Screen.SetResolution(1280, 720, false);
+            ScreenCapture.CaptureScreenshot(screenPath);
+            awaitingScreenCapture = true;
+            screenCaptureFrames = 0;
+        }
+
+        private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path)
+        {
+            var previousPosition = camera.transform.position;
+            var previousRotation = camera.transform.rotation;
+            var previousTarget = camera.targetTexture;
+            var capture = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+            var image = new Texture2D(1280, 720, TextureFormat.RGBA32, false);
+            try
+            {
+                camera.transform.position = position;
+                camera.transform.rotation = Quaternion.LookRotation(target - position, Vector3.up);
+                camera.targetTexture = capture;
+                camera.Render();
+                RenderTexture previousActive = RenderTexture.active;
+                RenderTexture.active = capture;
+                image.ReadPixels(new Rect(0f, 0f, capture.width, capture.height), 0, 0);
+                image.Apply(false, false);
+                RenderTexture.active = previousActive;
+                Color32[] pixels = image.GetPixels32();
+                Color32 first = pixels[0];
+                int different = 0;
+                for (int i = pixels.Length / 128; i < pixels.Length; i += pixels.Length / 128)
+                    if (pixels[i].r != first.r || pixels[i].g != first.g || pixels[i].b != first.b) different++;
+                if (different < 24) throw new InvalidOperationException("Rendered scene is blank or nearly uniform: " + path);
+                File.WriteAllBytes(path, image.EncodeToPNG());
+                Debug.Log($"Captured {path} ({capture.width}x{capture.height}, {different} varied samples).");
+            }
+            finally
+            {
+                camera.targetTexture = previousTarget;
+                camera.transform.position = previousPosition;
+                camera.transform.rotation = previousRotation;
+                RenderTexture.active = null;
+                capture.Release();
+                UnityEngine.Object.DestroyImmediate(capture);
+                UnityEngine.Object.DestroyImmediate(image);
+            }
         }
     }
 }

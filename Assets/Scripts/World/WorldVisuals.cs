@@ -18,7 +18,7 @@ namespace Aetherfall.World
             return instance;
         }
 
-        internal enum Surface { Concrete, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark }
+        internal enum Surface { Concrete, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark, Rubber, Fabric }
         private static readonly System.Collections.Generic.Dictionary<Surface,Texture2D> Textures =
             new System.Collections.Generic.Dictionary<Surface,Texture2D>();
         private static readonly System.Collections.Generic.Dictionary<(Material,Surface),Material> Surfaces =
@@ -40,13 +40,13 @@ namespace Aetherfall.World
             {
                 material=new Material(original){name="World "+surface,enableInstancing=true};
                 material.mainTexture=SurfaceTexture(surface);
-                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:.15f);
+                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.15f);
                 if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.55f:0f);
                 if(!WorldRenderRange.LegacyMode&&material.HasProperty("_BumpMap"))
                 {
                     material.SetTexture("_BumpMap",SurfaceNormal(surface));
                     material.EnableKeyword("_NORMALMAP");
-                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:.35f);
+                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:surface==Surface.Fabric?.22f:.35f);
                 }
                 Surfaces[key]=material;
                 BaseMaterials[material]=original;
@@ -85,6 +85,10 @@ namespace Aetherfall.World
                     return .32f+broad*.18f+fine*.35f;
                 case Surface.Bark:
                     return .38f+broad*.15f+fine*.12f+.22f*Mathf.Pow(Mathf.Abs(Mathf.Sin(tau*(u*11f+TileNoise(u,v,4f,seed+23f)*.35f))),3f);
+                case Surface.Rubber:
+                    return .20f+broad*.08f+fine*.12f;
+                case Surface.Fabric:
+                    return .42f+broad*.12f+fine*.08f+.055f*Mathf.Sin(tau*(u*24f+TileNoise(u,v,4f,seed+23f)*.2f));
                 case Surface.Crystal:
                     return .55f+.22f*Mathf.Sin(tau*(u*2f+v*3f+broad*.25f))+fine*.06f;
                 default:
@@ -116,6 +120,8 @@ namespace Aetherfall.World
                     case Surface.Grass:tint=Color.Lerp(new Color(.55f,.70f,.38f),new Color(.92f,.98f,.77f),variation);break;
                     case Surface.Bark:tint=Color.Lerp(new Color(.49f,.39f,.29f),new Color(.88f,.79f,.65f),variation);break;
                     case Surface.Wood:tint=Color.Lerp(new Color(.86f,.72f,.57f),Color.white,variation);break;
+                    case Surface.Rubber:tint=Color.Lerp(new Color(.12f,.13f,.14f),new Color(.25f,.26f,.27f),variation*.35f);break;
+                    case Surface.Fabric:tint=Color.Lerp(new Color(.62f,.64f,.65f),new Color(.88f,.89f,.88f),variation*.4f);break;
                 }
                 pixels[y*size+x]=new Color32((byte)Mathf.RoundToInt(value*tint.r),(byte)Mathf.RoundToInt(value*tint.g),(byte)Mathf.RoundToInt(value*tint.b),255);
             }

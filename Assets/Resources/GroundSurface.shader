@@ -9,8 +9,8 @@ Shader "Aetherfall/GroundSurface"
     {
         Tags { "RenderType"="Opaque" }
         CGPROGRAM
-        #pragma surface surf Lambert
-        #pragma target 2.0
+        #pragma surface surf Standard fullforwardshadows
+        #pragma target 3.0
         #pragma multi_compile_local __ GROUND_BUMP
         sampler2D _MainTex, _DetailTex;
         float4 _DetailTex_TexelSize;
@@ -20,7 +20,7 @@ Shader "Aetherfall/GroundSurface"
             float2 uv2_DetailTex;
             fixed4 color : COLOR;
         };
-        void surf(Input IN, inout SurfaceOutput o)
+        void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half4 weights = saturate(IN.color);
             half total=dot(weights,half4(1,1,1,1));
@@ -34,7 +34,7 @@ Shader "Aetherfall/GroundSurface"
             half4 tone = weights * (.45h + detail * 1.15h);
             // Low-frequency variation breaks up repeating detail without extra samplers.
             half4 macro = tex2D(_DetailTex, uv * .137 + float2(.31,.67));
-            half ripple = .94h + .06h * sin(uv.y * 19.0 + macro.g * 6.0);
+            half ripple = .985h + .015h * sin(uv.y * 7.0 + uv.x * 2.7 + macro.g * 4.0);
             half dry=smoothstep(.35h,.72h,macro.r);
             grass=lerp(grass,half3(.39,.40,.22),dry*.35h);
             soil=lerp(soil,half3(.26,.19,.13),smoothstep(.45h,.8h,macro.a)*.28h);
@@ -42,7 +42,10 @@ Shader "Aetherfall/GroundSurface"
                 + sand*tone.g*ripple
                 + grass*tone.b*(.78h+.44h*macro.b)
                 + rock*tone.a*(.87h+.26h*macro.a);
-            o.Albedo = surface * (.70h + tex2D(_MainTex, IN.uv_MainTex).rgb);
+            o.Albedo = surface * (.58h + tex2D(_MainTex, IN.uv_MainTex).rgb * .72h);
+            o.Metallic = weights.a * .035h;
+            o.Smoothness = dot(weights, half4(.09h, .14h, .08h, .18h)) + .045h * smoothstep(.60h, .86h, macro.r);
+            o.Occlusion = lerp(.82h, 1.0h, macro.a);
             #ifdef GROUND_BUMP
             half h = dot(detail, weights);
             half dx = dot(tex2D(_DetailTex, uv + float2(_DetailTex_TexelSize.x,0)), weights) - h;
@@ -54,5 +57,5 @@ Shader "Aetherfall/GroundSurface"
         }
         ENDCG
     }
-    Fallback "Diffuse"
+    Fallback "Standard"
 }
