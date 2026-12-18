@@ -28,6 +28,8 @@ namespace Aetherfall.Player
         private Material waterSplashMaterial;
         private AudioClip waterStep;
         private float waterStepDistance;
+        private float groundStepDistance;
+        private AudioClip[] groundSteps;
         private static readonly int FoliageMotion=Shader.PropertyToID("_AetherfallPlayerMotion");
         private static readonly int WaterMotion=Shader.PropertyToID("_AetherfallWaterMotion");
         private float pitch;
@@ -108,6 +110,20 @@ namespace Aetherfall.Player
             }
             waterStep=AudioClip.Create("Procedural water splash",samples.Length,1,sampleRate,false);
             waterStep.SetData(samples,0);
+            groundSteps=new AudioClip[3];
+            for(int kind=0;kind<groundSteps.Length;kind++)
+            {
+                var data=new float[sampleRate/6];
+                float noise=0f;
+                for(int i=0;i<data.Length;i++)
+                {
+                    float t=(float)i/data.Length;
+                    noise=Mathf.Lerp(noise,(float)random.NextDouble()*2f-1f,kind==0?.12f:kind==1?.35f:.75f);
+                    data[i]=(noise*.7f+Mathf.Sin(t*48f)*.3f)*Mathf.Sin(Mathf.PI*t)*Mathf.Exp(-5f*t);
+                }
+                groundSteps[kind]=AudioClip.Create("Ground contact "+kind,data.Length,1,sampleRate,false);
+                groundSteps[kind].SetData(data,0);
+            }
             var splashShader=Shader.Find("Particles/Standard Unlit");
             if(splashShader)
             {
@@ -217,6 +233,7 @@ namespace Aetherfall.Player
         {
             if (Instance == this) { Instance = null; Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero); }
             if(waterStep)Destroy(waterStep);
+            if(groundSteps!=null)foreach(var clip in groundSteps)if(clip)Destroy(clip);
             if(waterSplashMaterial)Destroy(waterSplashMaterial);
             if(gloveBeamMaterial)Destroy(gloveBeamMaterial);
             if(muzzleMaterial)Destroy(muzzleMaterial);
@@ -225,7 +242,13 @@ namespace Aetherfall.Player
         private void Update()
         {
             var input = GameInput.Current;
-            if (!input || Time.timeScale == 0f || currentHealth <= 0f) return;
+            if (!input || Time.timeScale == 0f || currentHealth <= 0f)
+            {
+                Shader.SetGlobalVector(FoliageMotion,Vector4.zero);
+                Shader.SetGlobalVector(WaterMotion,Vector4.zero);
+                groundStepDistance=waterStepDistance=0f;
+                return;
+            }
             float sensitivity=mouseSensitivity*(input.Aim&&!IsInVehicle?.48f:1f);
             playerCamera.fieldOfView=Mathf.Lerp(playerCamera.fieldOfView,input.Aim&&!IsInVehicle?normalFov*.68f:normalFov,1f-Mathf.Exp(-12f*Time.deltaTime));
             pitch = Mathf.Clamp(pitch - input.Look.y * sensitivity, -85f, 85f);
@@ -304,6 +327,23 @@ namespace Aetherfall.Player
                 }
             }
             else waterStepDistance=0f;
+            if(!wet&&Controller.isGrounded&&contactSpeed>.05f)
+            {
+                groundStepDistance+=new Vector2(velocity.x,velocity.z).magnitude*Time.deltaTime;
+                if(groundStepDistance>=(crouched?.65f:sprinting?1.8f:1.15f))
+                {
+                    groundStepDistance=0f;
+                    if(Physics.Raycast(feet+Vector3.up*.25f,Vector3.down,out var groundHit,.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                    {
+                        int kind=groundHit.normal.y<.82f?2:0;
+                        var surfaceName=groundHit.collider.gameObject.name.ToLowerInvariant();
+                        if(surfaceName.Contains("road")||surfaceName.Contains("asphalt")||surfaceName.Contains("straße"))kind=2;
+                        else if(surfaceName.Contains("grass")||surfaceName.Contains("wiese"))kind=1;
+                        if(waterAudio&&groundSteps!=null)waterAudio.PlayOneShot(groundSteps[kind],crouched?.12f:sprinting?.48f:.28f);
+                    }
+                }
+            }
+            else groundStepDistance=0f;
             if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
             if (transform.position.y < -15f) TakeDamage(currentHealth);
         }
