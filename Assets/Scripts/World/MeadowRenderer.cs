@@ -101,8 +101,8 @@ namespace Aetherfall.World
             }
             // Sample plants independently of blade density and visual quality.
             var plants = new System.Random(unchecked(key.x*83492791 ^ key.y*26544357 ^ 719));
-            var plantFootprints = new List<Vector3>(4);
-            for (int i=0;i<4;i++)
+            var plantFootprints = new List<Vector3>(8);
+            for (int i=0;i<8;i++)
             {
                 float dx = (float)plants.NextDouble()*PatchSize, dz = (float)plants.NextDouble()*PatchSize;
                 float wx = origin.x+dx, wz = origin.z+dz;

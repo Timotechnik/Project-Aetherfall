@@ -278,7 +278,8 @@ def check_regional_meadow_variants():
     assert 'GrassBase[region]' in meadow and 'GrassSunlit[region]' in meadow and 'GrassHeight[region]' in meadow
     assert 'regionalCoverage=region==2?.72f:region==4?1.12f:1f' in meadow
     assert 'if(region==2)blades=Mathf.Max(2,blades-1)' in meadow
-    assert 'var plantFootprints = new List<Vector3>(4)' in meadow
+    assert 'var plantFootprints = new List<Vector3>(8)' in meadow
+    assert 'for (int i=0;i<8;i++)' in meadow
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
     assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
