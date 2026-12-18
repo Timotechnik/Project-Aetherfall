@@ -43,13 +43,13 @@ public static class GroundMasterBaker
     }
     static void ExportHeightAndMesh(string folder,string name,int c,float amplitude)
     {
-        var height=new Texture2D(Size,Size,TextureFormat.RGBAFloat,false,true);
+        var height=new Texture2D(Size,Size,TextureFormat.RFloat,false,true);
         try {
-            var data=new Color[Size*Size];
+            var data=new float[Size*Size];
             System.Threading.Tasks.Parallel.For(0,Size,y=>{
-                for(int x=0;x<Size;x++) { float h=Height((float)x/Size,(float)y/Size,c); data[y*Size+x]=new Color(h,h,h,1); }
+                for(int x=0;x<Size;x++) { float h=Height((float)x/Size,(float)y/Size,c); data[y*Size+x]=h; }
             });
-            height.SetPixels(data);height.Apply();
+            height.SetPixelData(data,0);height.Apply();
             File.WriteAllBytes(Path.Combine(folder,name+"_4K_Height.exr"),height.EncodeToEXR(Texture2D.EXRFlags.OutputAsFloat | Texture2D.EXRFlags.CompressZIP));
         } finally {Object.DestroyImmediate(height);}
         foreach(int n in new[]{256,128,64,32}){
@@ -107,7 +107,16 @@ public static class GroundMasterBaker
         } finally { Object.DestroyImmediate(tex); }
     }
     [MenuItem("Aetherfall/Export Portable Ground Masters")]
-    public static void BakePortableMasters() { ExportMasters(); }
+    public static void BakePortableMasters() { ValidateProfiles(); ExportMasters(); Bake(); }
+    public static void ValidateProfiles()
+    {
+        for(int c=0;c<10;c++) for(int i=0;i<128;i++) {
+            float u=i/128f,v=((i*37)%128)/128f;
+            float h=Height(u,v,c);
+            if(float.IsNaN(h)||h<0||h>1||Mathf.Abs(h-Height(u+1,v,c))>0.001f||Mathf.Abs(h-Height(u,v-1,c))>0.001f)
+                throw new System.InvalidOperationException("Invalid periodic ground profile "+c);
+        }
+    }
     [MenuItem("Aetherfall/Bake 4K Ground Master")]
     public static void Bake()
     {
