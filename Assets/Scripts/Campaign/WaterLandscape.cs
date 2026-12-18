@@ -6,7 +6,7 @@ namespace Aetherfall.Campaign
 {
     internal static class WaterLandscape
     {
-        private const int HighQualityCoastSubdivisions=2;
+        private const int HighQualityCoastSubdivisions=3;
         private static float MainChannel(float x) =>
             -725f + 32f*Mathf.Sin(x*.009f) + 10f*Mathf.Sin(x*.022f);
 
@@ -34,7 +34,8 @@ namespace Aetherfall.Campaign
         internal static float Bed(float original,float level,float shore)
         {
             if (shore>=32f) return original;
-            float bed = Mathf.Max(.56f,level+shore*.105f);
+            float bankSlope=Mathf.Lerp(.075f,.135f,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-15f,8f,shore)));
+            float bed = Mathf.Max(.56f,level+shore*bankSlope);
             return Mathf.Lerp(bed,original,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(20f,32f,shore)));
         }
 
@@ -59,8 +60,9 @@ namespace Aetherfall.Campaign
                     ? ground[a].y*(1f-tx-tz)+ground[b].y*tx+ground[c].y*tz
                     : ground[d].y*(tx+tz-1f)+ground[b].y*(1f-tz)+ground[c].y*(1f-tx);
                 fineGround[index]=point;
-                float nearShore=Mathf.Lerp(shore[a],shore[b],tx),farShore=Mathf.Lerp(shore[c],shore[d],tx);
-                fineShore[index]=Mathf.Lerp(nearShore,farShore,tz);
+                // Evaluate the actual curved shoreline at each refined vertex.
+                // Clip against the triangulated terrain as well to avoid water over dry banks.
+                fineShore[index]=Mathf.Max(Shore(point.x,point.z),(point.y-Level(point.x))/.105f);
             }
             var vertices = new List<Vector3>();
             var depth = new List<Vector2>();
@@ -77,6 +79,7 @@ namespace Aetherfall.Campaign
             var mesh = new Mesh { name=subdivisions>1?"Südliches Gewässernetz – verfeinerte Ufer":"Südliches Gewässernetz" };
             if(vertices.Count>65535) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(vertices); mesh.SetUVs(0,depth); mesh.SetTriangles(indices,0);
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
 
