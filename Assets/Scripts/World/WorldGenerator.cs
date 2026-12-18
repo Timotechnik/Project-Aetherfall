@@ -409,6 +409,7 @@ namespace Aetherfall.World
                 StructureDetail(terminal.transform, "Anzeige", p + new Vector3(0,.37f,.33f), new Vector3(.46f,.27f,.025f), new Color(.24f,.72f,.66f));
                 for (int key = 0; key < 3; key++)
                     StructureDetail(terminal.transform, "Bedientaste", p + new Vector3((key-1)*.15f,.08f,.27f), new Vector3(.09f,.07f,.06f), Color.gray);
+                WorldRenderRange.Instance?.Register(terminal.transform,WorldRenderRange.SettlementRadius);
             }
 
             Vector3[] vaults = { new Vector3(35, 1.6f, -30), new Vector3(165, 1.6f, 35), new Vector3(-35, 1.6f, 165) };
@@ -425,6 +426,7 @@ namespace Aetherfall.World
                     StructureDetail(vault.transform, "Schutzkante", p + new Vector3(0,side*1.03f,1.12f), new Vector3(2.1f,.12f,.16f), frame);
                 }
                 StructureDetail(vault.transform, "Statusfeld", p + new Vector3(0,.48f,1.22f), new Vector3(.42f,.18f,.06f), new Color(.1f,.6f,1f));
+                WorldRenderRange.Instance?.Register(vault.transform,WorldRenderRange.SettlementRadius);
             }
         }
 

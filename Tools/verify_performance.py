@@ -358,6 +358,8 @@ def check_regional_tree_variants():
     assert 'Register(structure.transform,WorldRenderRange.SettlementRadius)' in world_generator
     assert 'Register(monolith.transform,WorldRenderRange.SettlementRadius)' in world_generator
     assert 'Register(rock.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(terminal.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(vault.transform,WorldRenderRange.SettlementRadius)' in world_generator
     assert 'Register(crate.transform' not in world_generator
     assert 'facade-emission.png' in builder and 'WorldVisuals.SetFacadeEmission(1f)' in builder
     assert 'WorldVisuals.SetFacadeEmission(previousEmission)' in builder
@@ -464,7 +466,7 @@ if __name__ == "__main__":
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
     print("Architektur: Fassadenfenster nutzen eine tag-/sturmabhängige Emissionsmaske ohne zusätzliche Lichtquellen.")
     print("Siedlungen: Gebäude-Rendergruppen werden bei 900 m (Qualität) bzw. 620 m (Legacy) ausgeblendet.")
-    print("Weltprops: Sektorstrukturen, Monolith und Kristalle sind statisch gruppiert; bewegliche Physikprops bleiben unverändert.")
+    print("Weltprops: Sektorstrukturen, Monolith, Kristalle, Lore-Terminals und Vaults statisch gruppiert; bewegliche Props bleiben unverändert.")
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
     print("Wiesen: zonenspezifische Halmvarianten und überlappungsarme Pflanzen bleiben in gebündelten Patches.")
