@@ -327,13 +327,17 @@ def check_regional_tree_variants():
     assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
     assert 'RegionalSpread = { 1.34f, .92f, 1.02f, .76f, 1.16f }' in trees
     assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
-    assert 'for(int root=0;root<5;root++)' in trees
-    assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,7,wood)' in trees
-    assert 'for(int l=0;l<7;l++)' in trees and 'outwards*.30f' in trees
+    assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
+    assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
+    assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
+    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?4:3' in trees
+    assert 'int leavesPerSpray=detail==0?7:5' in trees and 'outwards*(detail==0?.30f:.27f)' in trees
     assert 'Vector3.Cross(axis,halfWidth)' in trees and 'leafNormal * halfWidth.magnitude * .28f' in trees
     assert '#pragma surface surf Standard addshadow vertex:vert' in vegetation
     assert '#pragma multi_compile_instancing' in vegetation and 'UNITY_SETUP_INSTANCE_ID(v)' in vegetation
     assert 'enableInstancing = true' in trees
+    assert 'BuildTreeMesh(region,variant,0),BuildTreeMesh(region,variant,1)' in trees
+    assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]})' in trees
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
     assert 'saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem)' in vegetation
     assert 'o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h' in vegetation
@@ -347,7 +351,8 @@ def check_regional_tree_variants():
     assert 'facade-emission.png' in builder and 'WorldVisuals.SetFacadeEmission(1f)' in builder
     assert 'WorldVisuals.SetFacadeEmission(previousEmission)' in builder
     assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
-    assert 'treeRenderer.sharedMaterial.enableInstancing' in builder
+    assert 'lodGroup.GetLODs()' in builder and 'filters[1].sharedMesh.vertexCount>=filters[0].sharedMesh.vertexCount' in builder
+    assert 'lodGroup.ForceLOD(1)' in builder and 'tree-low-lod-closeup.png' in builder
     assert 'CaptureProceduralTreePreview' in builder and 'buildTree.Invoke(null' in builder
     assert 'Physics.Raycast(rayOrigin,Vector3.down,out RaycastHit ground,160f)' in builder
 

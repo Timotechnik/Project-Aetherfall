@@ -712,11 +712,17 @@ namespace Aetherfall.Editor
                 if(previewRoot.transform.childCount==0)
                     throw new InvalidOperationException("The production tree builder produced no preview object.");
                 GameObject tree=previewRoot.transform.GetChild(0).gameObject;
-                MeshFilter filter=tree.GetComponent<MeshFilter>();
-                if(!filter||!filter.sharedMesh)
-                    throw new InvalidOperationException("The production tree preview has no mesh.");
-                MeshRenderer treeRenderer=tree.GetComponent<MeshRenderer>();
-                if(!treeRenderer||!treeRenderer.sharedMaterial||!treeRenderer.sharedMaterial.enableInstancing)
+                MeshFilter[] filters=tree.GetComponentsInChildren<MeshFilter>(true);
+                MeshRenderer[] treeRenderers=tree.GetComponentsInChildren<MeshRenderer>(true);
+                LODGroup lodGroup=tree.GetComponent<LODGroup>();
+                LOD[] lods=lodGroup?lodGroup.GetLODs():null;
+                if(filters.Length!=2||!filters[0].sharedMesh||!filters[1].sharedMesh||
+                   !lodGroup||lods==null||lods.Length!=2||lods[0].renderers.Length!=1||lods[1].renderers.Length!=1)
+                    throw new InvalidOperationException("The production tree preview has an incomplete two-level LOD hierarchy.");
+                if(filters[1].sharedMesh.vertexCount>=filters[0].sharedMesh.vertexCount)
+                    throw new InvalidOperationException("The production tree far LOD did not reduce mesh detail.");
+                if(treeRenderers.Length!=2||!treeRenderers[0].sharedMaterial||!treeRenderers[0].sharedMaterial.enableInstancing||
+                   !treeRenderers[1].sharedMaterial||!treeRenderers[1].sharedMaterial.enableInstancing)
                     throw new InvalidOperationException("The production tree material is not configured for GPU instancing.");
                 Vector3 rootTarget=ground.point+Vector3.up*(.30f*scale);
                 Vector3 crownTarget=ground.point+Vector3.up*(1.25f*scale);
@@ -725,10 +731,15 @@ namespace Aetherfall.Editor
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
                 CaptureView(camera,crownTarget+crownOffset,crownTarget,Path.Combine(output,"tree-closeup.png"));
                 CaptureView(camera,rootTarget+rootOffset,rootTarget,Path.Combine(output,"tree-root-closeup.png"));
-                Debug.Log($"Production regional tree captured at crown and roots: region={region}, vertices={filter.sharedMesh.vertexCount}, instancing={treeRenderer.sharedMaterial.enableInstancing}.");
+                lodGroup.ForceLOD(1);
+                CaptureView(camera,crownTarget+crownOffset,crownTarget,Path.Combine(output,"tree-low-lod-closeup.png"));
+                lodGroup.ForceLOD(-1);
+                Debug.Log($"Production regional tree captured at crown and roots: region={region}, lodVertices={filters[0].sharedMesh.vertexCount}/{filters[1].sharedMesh.vertexCount}, instancing={treeRenderers[0].sharedMaterial.enableInstancing}.");
             }
             finally
             {
+                LODGroup lodGroup=previewRoot.GetComponentInChildren<LODGroup>();
+                if(lodGroup)lodGroup.ForceLOD(-1);
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
                 UnityEngine.Object.DestroyImmediate(previewRoot);
             }

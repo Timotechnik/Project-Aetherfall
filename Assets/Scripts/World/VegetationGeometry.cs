@@ -10,7 +10,7 @@ namespace Aetherfall.World
         private readonly List<int> indices = new List<int>();
         private readonly List<Vector2> uv = new List<Vector2>();
         private readonly List<Vector2> surfaceMask = new List<Vector2>();
-        private static readonly Dictionary<int, Mesh> models = new Dictionary<int, Mesh>();
+        private static readonly Dictionary<int, Mesh[]> models = new Dictionary<int, Mesh[]>();
         private static readonly Color[] RegionalBark =
         {
             new Color(.36f,.28f,.20f), new Color(.31f,.27f,.25f), new Color(.35f,.25f,.18f),
@@ -41,7 +41,8 @@ namespace Aetherfall.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
-            foreach (var mesh in models.Values) Object.Destroy(mesh);
+            foreach (var meshes in models.Values)
+                foreach(var mesh in meshes)if(mesh)Object.Destroy(mesh);
             models.Clear();
             if (material) Object.Destroy(material);
             material = null;
@@ -124,61 +125,75 @@ namespace Aetherfall.World
         {
             region = Mathf.Clamp(region, 0, RegionalBark.Length - 1);
             int key = region * 8 + variant;
-            if (!models.TryGetValue(key, out Mesh mesh))
+            if (!models.TryGetValue(key, out Mesh[] meshes))
             {
-                var g = new VegetationGeometry();
-                Color wood = RegionalBark[region];
-                Color green = RegionalFoliage[region];
-                Vector3 lean = Direction(variant) * RegionalLean[region];
-                float stature = .88f + RegionalStature[region] + (variant%4)*.085f;
-                Vector3 crown = Vector3.up*(2.45f*stature) + lean;
-                Vector3 fork = Vector3.up*(1.05f*stature) + lean*.16f;
-                Vector3 lower = Vector3.up*.48f + lean*.06f;
-                g.Stem(Vector3.down*.14f, lower, .23f,.15f,9,wood);
-                g.Stem(lower, fork, .15f,.11f,9,wood);
-                g.Stem(fork,crown,.12f,.023f,8,wood);
-                for(int root=0;root<5;root++)
+                meshes=new[] { BuildTreeMesh(region,variant,0),BuildTreeMesh(region,variant,1) };
+                models.Add(key,meshes);
+            }
+            var tree = Place(parent, meshes, ground.point, size, Quaternion.FromToRotation(Vector3.up,ground.normal));
+            var trunk = tree.AddComponent<CapsuleCollider>();
+            trunk.center = Vector3.up; trunk.height = 2f; trunk.radius = .14f;
+        }
+
+        private static Mesh BuildTreeMesh(int region,int variant,int detail)
+        {
+            var g = new VegetationGeometry();
+            Color wood = RegionalBark[region];
+            Color green = RegionalFoliage[region];
+            Vector3 lean = Direction(variant) * RegionalLean[region];
+            float stature = .88f + RegionalStature[region] + (variant%4)*.085f;
+            Vector3 crown = Vector3.up*(2.45f*stature) + lean;
+            Vector3 fork = Vector3.up*(1.05f*stature) + lean*.16f;
+            Vector3 lower = Vector3.up*.48f + lean*.06f;
+            int trunkSides=detail==0?9:6;
+            g.Stem(Vector3.down*.14f, lower, .23f,.15f,trunkSides,wood);
+            g.Stem(lower, fork, .15f,.11f,trunkSides,wood);
+            g.Stem(fork,crown,.12f,.023f,detail==0?8:5,wood);
+            for(int root=0;root<(detail==0?5:4);root++)
+            {
+                Vector3 direction=Direction(root*2.39996f+variant*.83f);
+                Vector3 tip=direction*(.32f+(root%3)*.06f)+Vector3.up*.015f;
+                g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood);
+            }
+            int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4);
+            int lateralCount=3;
+            int spraysPerBranch=detail==0?4:3;
+            int leavesPerSpray=detail==0?7:5;
+            for (int i=0; i<branchCount; i++)
+            {
+                Vector3 dir = Direction(i*2.39996f + variant*.57f);
+                Vector3 knee = dir*.23f + Vector3.up*.085f;
+                g.Stem(Vector3.up*.18f,knee,.12f,.07f,detail==0?6:4,wood);
+                g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,detail==0?5:3,wood);
+                float level = i/(float)branchCount;
+                Vector3 basePoint = Vector3.Lerp(fork,crown,level);
+                float spread = RegionalSpread[region] + (variant%3)*.08f;
+                Vector3 elbow = basePoint + dir*((.31f-.14f*level)*spread) + Vector3.up*.18f;
+                g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,detail==0?6:4,wood);
+                for (int j=0; j<lateralCount; j++)
                 {
-                    Vector3 direction=Direction(root*2.39996f+variant*.83f);
-                    Vector3 tip=direction*(.32f+(root%3)*.06f)+Vector3.up*.015f;
-                    g.Stem(Vector3.down*.10f,tip,.13f,.024f,7,wood);
-                }
-                for (int i=0; i<RegionalBranches[region]; i++)
-                {
-                    Vector3 dir = Direction(i*2.39996f + variant*.57f);
-                    Vector3 knee = dir*.23f + Vector3.up*.085f;
-                    g.Stem(Vector3.up*.18f,knee,.12f,.07f,6,wood);
-                    g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,5,wood);
-                    float level = i/(float)RegionalBranches[region];
-                    Vector3 basePoint = Vector3.Lerp(fork,crown,level);
-                    float spread = RegionalSpread[region] + (variant%3)*.08f;
-                    Vector3 elbow = basePoint + dir*((.31f-.14f*level)*spread) + Vector3.up*.18f;
-                    g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,6,wood);
-                    for (int j=0; j<3; j++)
+                    float sideAngle=(j-(lateralCount-1)*.5f)*38f;
+                    Vector3 side = Quaternion.Euler(0,sideAngle,0)*dir;
+                    Vector3 tip = elbow + side*((.52f-.22f*level)*spread) + Vector3.up*(.31f+.08f*j);
+                    g.Stem(elbow,tip,.042f,.013f,detail==0?5:3,wood);
+                    for (int n=0; n<spraysPerBranch; n++)
                     {
-                        Vector3 side = Quaternion.Euler(0,(j-1)*38f,0)*dir;
-                        Vector3 tip = elbow + side*((.52f-.22f*level)*spread) + Vector3.up*(.31f+.08f*j);
-                        g.Stem(elbow,tip,.042f,.013f,5,wood);
-                        for (int n=0; n<4; n++)
+                        Vector3 spray = Quaternion.Euler(0,(n%2==0?1:-1)*56f,0)*side;
+                        Vector3 start = Vector3.Lerp(elbow,tip,.27f+n*.21f);
+                        Vector3 end = start + spray*.25f + Vector3.up*.11f;
+                        g.Stem(start,end,.014f,.004f,detail==0?4:3,wood);
+                        for(int l=0;l<leavesPerSpray;l++)
                         {
-                            Vector3 spray = Quaternion.Euler(0,(n%2==0?1:-1)*56f,0)*side;
-                            Vector3 start = Vector3.Lerp(elbow,tip,.27f+n*.21f);
-                            Vector3 end = start + spray*.25f + Vector3.up*.11f;
-                            g.Stem(start,end,.014f,.004f,4,wood);
-                            for(int l=0;l<7;l++)
-                            {
-                                Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
-                                g.Leaf(Vector3.Lerp(start,end,(l+1)/7f),outwards*.30f + Vector3.up*(.10f-.028f*l),
-                                    Vector3.Cross(Vector3.up,outwards)*.078f,green*(.79f+.065f*((l+i)%6)));
-                            }
+                            Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
+                            float position=(l+1f)/leavesPerSpray;
+                            float width=detail==0?.078f:.071f;
+                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.30f:.27f)+Vector3.up*(.10f-.028f*l),
+                                Vector3.Cross(Vector3.up,outwards)*width,green*(.79f+.065f*((l+i)%6)));
                         }
                     }
                 }
-                models[key] = mesh = g.Finish("Verzweigter Laubbaum");
             }
-            var tree = Place(parent, mesh, ground.point, size, Quaternion.FromToRotation(Vector3.up,ground.normal));
-            var trunk = tree.AddComponent<CapsuleCollider>();
-            trunk.center = Vector3.up; trunk.height = 2f; trunk.radius = .14f;
+            return g.Finish(detail==0?"Verzweigter Laubbaum (nah)":"Verzweigter Laubbaum (fern)");
         }
 
         internal void Fern(Vector3 p, float scale, float angle)
@@ -248,14 +263,24 @@ namespace Aetherfall.World
             }
         }
 
-        private static GameObject Place(Transform parent, Mesh mesh, Vector3 position, float scale, Quaternion rotation)
+        private static GameObject Place(Transform parent, Mesh[] meshes, Vector3 position, float scale, Quaternion rotation)
         {
-            var item = new GameObject(mesh.name);
+            var item = new GameObject("Verzweigter Laubbaum");
             item.transform.SetParent(parent,false);
             item.transform.SetPositionAndRotation(position,rotation);
             item.transform.localScale = Vector3.one*scale;
-            item.AddComponent<MeshFilter>().sharedMesh = mesh;
-            item.AddComponent<MeshRenderer>().sharedMaterial = Material;
+            var renderers=new Renderer[meshes.Length];
+            for(int lod=0;lod<meshes.Length;lod++)
+            {
+                var part=new GameObject(lod==0?"Nahdetail":"Ferndetail");
+                part.transform.SetParent(item.transform,false);
+                part.AddComponent<MeshFilter>().sharedMesh=meshes[lod];
+                renderers[lod]=part.AddComponent<MeshRenderer>();
+                renderers[lod].sharedMaterial=Material;
+            }
+            var group=item.AddComponent<LODGroup>();
+            group.SetLODs(new[] { new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]}) });
+            group.RecalculateBounds();
             return item;
         }
     }
