@@ -2,6 +2,8 @@ Shader "Aetherfall/GroundSurface"
 {
     Properties
     {
+        _BakedAlbedo ("Baked material atlas", 2D) = "white" {}
+        _BakedSurface ("Baked normal XY / roughness / height atlas", 2D) = "gray" {}
         _MainTex ("Regional ground tint", 2D) = "white" {}
         _DetailTex ("Soil / sand / grass / rock heights", 2D) = "gray" {}
     }
@@ -12,7 +14,9 @@ Shader "Aetherfall/GroundSurface"
         #pragma surface surf Standard fullforwardshadows
         #pragma target 3.0
         #pragma multi_compile_local __ GROUND_BUMP
+        #pragma multi_compile_local __ GROUND_BAKED
         sampler2D _MainTex, _DetailTex;
+        sampler2D _BakedAlbedo, _BakedSurface;
         float4 _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
         struct Input
@@ -34,6 +38,11 @@ Shader "Aetherfall/GroundSurface"
             f=f*f*(3.0-2.0*f);
             return lerp(lerp(groundHash(i),groundHash(i+float2(1,0)),f.x),
                         lerp(groundHash(i+float2(0,1)),groundHash(i+float2(1,1)),f.x),f.y);
+        }
+        // Four horizontal material strips with periodic sampling and padded edges.
+        float2 bakedUV(float2 uv,float material)
+        {
+            return float2((material+lerp(.015,.985,frac(uv.x)))*.25,frac(uv.y));
         }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
@@ -73,6 +82,18 @@ Shader "Aetherfall/GroundSurface"
                 + rock*tone.a*(.87h+.26h*macro.a)*rockStrata;
             surface *= lerp(.84h,1.12h,grain);
             surface = lerp(surface,rock*(.75h+.35h*grain),stones*weights.r*.38h);
+            #ifdef GROUND_BAKED
+            float2 bakedCoord=world*.5;
+            half3 bakedColor=0;
+            half4 bakedData=0;
+            for(int material=0;material<4;material++)
+            {
+                float2 coord=bakedUV(bakedCoord,material);
+                bakedColor+=tex2D(_BakedAlbedo,coord).rgb*weights[material];
+                bakedData+=tex2D(_BakedSurface,coord)*weights[material];
+            }
+            surface=bakedColor*lerp(.85h,1.15h,patch);
+            #endif
             half roadMask=saturate(IN.uv3_SurfaceData.x);
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
@@ -95,6 +116,9 @@ Shader "Aetherfall/GroundSurface"
             o.Albedo=lerp(terrain,asphalt,roadMask);
             o.Metallic=0;
             half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
+            #ifdef GROUND_BAKED
+            terrainSmoothness=saturate(1.0h-bakedData.b+surfaceWetness*.48h);
+            #endif
             // Wet depressions form irregular glossy patches, not geometric water bodies.
             half depression=1.0h-smoothstep(.24h,.52h,dot(detail,weights));
             half wetPatch=smoothstep(.48h,.82h,macro.r)*depression;
@@ -125,6 +149,9 @@ Shader "Aetherfall/GroundSurface"
             float ex=ddx(erosionHeight),ey=ddy(erosionHeight);
             float2 erosionSlope=abs(det)>1e-8?float2(ex*dv.y-ey*du.y,ey*du.x-ex*dv.x)/det:float2(0,0);
             half2 slope=((half2(dx,dy)+fineSlope*.65h)*relief+clamp(erosionSlope/3.5,-.35,.35)*(1.0h-roadMask))*(1.0h-film*.55h);
+            #ifdef GROUND_BAKED
+            slope=lerp(slope,(bakedData.rg*2.0h-1.0h)*half2(-1,1),1.0h-roadMask);
+            #endif
             o.Normal = normalize(half3(-slope.x,-slope.y,1));
             #endif
             o.Alpha = 1;
