@@ -15,6 +15,7 @@ Shader "Aetherfall/SurfaceWater"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
+            float4 _AetherfallWind;
             struct Varyings
             {
                 float4 pos : SV_POSITION;
@@ -27,7 +28,17 @@ Shader "Aetherfall/SurfaceWater"
                 Varyings o;
                 float3 p=mul(unity_ObjectToWorld,v.vertex).xyz;
                 o.depth=v.texcoord.x;
-                p.y+=saturate(o.depth)*(.055*sin(p.x*.31+p.z*.19+_Time.y*1.6)+.025*sin(p.z*.41-_Time.y));
+                float2 wind=_AetherfallWind.xy;
+                float windLength=length(wind);
+                wind=windLength>.001?wind/windLength:float2(.6,.8);
+                float2 acrossWind=float2(-wind.y,wind.x);
+                float windStrength=saturate(_AetherfallWind.z);
+                float storm=saturate(_AetherfallWind.w);
+                float waveRate=.65+windStrength*1.35+storm*1.2;
+                float gust=.82+windStrength*.3+storm*.55;
+                float phase=_Time.y*waveRate;
+                p.y+=saturate(o.depth)*gust*(.045*sin(dot(p.xz,wind*.31+acrossWind*.13)+phase)
+                    +.022*sin(dot(p.xz,-wind*.09+acrossWind*.43)-phase*.62));
                 o.world=p;
                 o.pos=mul(UNITY_MATRIX_VP,float4(p,1));
                 UNITY_TRANSFER_FOG(o,o.pos);
@@ -36,17 +47,26 @@ Shader "Aetherfall/SurfaceWater"
             half4 frag(Varyings i) : SV_Target
             {
                 float2 p=i.world.xz;
-                half a=cos(dot(p,float2(.91,.42))+_Time.y*2.7);
-                half b=cos(dot(p,float2(-.52,1.31))-_Time.y*1.9);
-                half ripple=cos(dot(p,float2(2.7,-1.8))+_Time.y*3.1);
-                half ripple2=cos(dot(p,float2(1.9,3.2))-_Time.y*2.4);
+                float2 wind=_AetherfallWind.xy;
+                float windLength=length(wind);
+                wind=windLength>.001?wind/windLength:float2(.6,.8);
+                float2 acrossWind=float2(-wind.y,wind.x);
+                half windStrength=saturate(_AetherfallWind.z);
+                half storm=saturate(_AetherfallWind.w);
+                half waveScale=.78h+windStrength*.45h+storm*.65h;
+                half waveRate=.65h+windStrength*1.35h+storm*1.2h;
+                half a=cos(dot(p,wind*.91+acrossWind*.42)+_Time.y*waveRate);
+                half b=cos(dot(p,-wind*.52+acrossWind*1.31)-_Time.y*waveRate*.7h);
+                half ripple=cos(dot(p,wind*2.7-acrossWind*1.8)+_Time.y*waveRate*1.15h);
+                half ripple2=cos(dot(p,wind*1.9+acrossWind*3.2)-_Time.y*waveRate*.9h);
                 half shoreFade=smoothstep(.02,.35,i.depth);
-                half3 n=normalize(half3(-.12*a+.055*b+.026*ripple,1,-.059*a-.13*b+.022*ripple2)*half3(shoreFade,1,shoreFade));
+                half3 n=normalize(half3(-.12*a+.055*b+.026*ripple,1,-.059*a-.13*b+.022*ripple2)*half3(shoreFade*waveScale,1,shoreFade*waveScale));
                 half3 view=normalize(_WorldSpaceCameraPos-i.world);
                 half3 reflection=reflect(-view,n);
                 half3 sky=DecodeHDR(UNITY_SAMPLE_TEXCUBE(unity_SpecCube0,reflection),unity_SpecCube0_HDR);
                 half fresnel=.09+.84*pow(1-saturate(dot(view,n)),4);
                 half3 body=lerp(half3(.19,.46,.39),half3(.045,.19,.23),saturate(i.depth*.75));
+                body=lerp(body,body*half3(.74,.84,.92),storm*.42h);
                 half3 lighting=max(.12h,ShadeSH9(half4(0,1,0,1))+.4*_LightColor0.rgb);
                 half3 color=lerp(body*lighting,sky,fresnel);
                 // Subtle moving light bands in shallow water; fade before deep water.
@@ -57,8 +77,9 @@ Shader "Aetherfall/SurfaceWater"
                 half crest=smoothstep(.42,.88,.5+.28*a+.22*b);
                 half broken=smoothstep(-.35,.65,ripple*ripple2);
                 half foam=edge*crest*lerp(.35,1,broken);
-                foam=saturate(foam+edge*.12*smoothstep(.4,.9,a));
-                half4 result=half4(lerp(color,lighting*.76,foam*.55),lerp(.48,.90,saturate(i.depth+fresnel)));
+                foam=saturate(foam+edge*(.12h+.18h*storm)*smoothstep(.4,.9,a));
+                half waterDepth=saturate(i.depth*.8h+fresnel);
+                half4 result=half4(lerp(color,lighting*.76,foam*.55),lerp(.62h,.96h,waterDepth)*lerp(.94h,1.0h,storm));
                 UNITY_APPLY_FOG(i.fogCoord,result);
                 return result;
             }

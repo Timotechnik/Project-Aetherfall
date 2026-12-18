@@ -273,6 +273,7 @@ namespace Aetherfall.Editor
             Vector3 firstPersonTarget = firstPersonPosition + camera.transform.forward * 5f;
             CaptureView(camera, firstPersonPosition, firstPersonTarget, Path.Combine(output, "first-person-viewmodel.png"));
             CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
+            CaptureWaterMaterialComparison(camera,output);
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
@@ -390,6 +391,35 @@ namespace Aetherfall.Editor
                 Shader.SetGlobalFloat(property,previous);
             }
             Debug.Log("Dry/wet terrain material comparison captured; the live weather scalar was restored.");
+        }
+
+        private static void CaptureWaterMaterialComparison(Camera camera,string output)
+        {
+            GameObject water=GameObject.Find("Südliches Gewässernetz");
+            MeshFilter filter=water?water.GetComponent<MeshFilter>():null;
+            MeshRenderer renderer=water?water.GetComponent<MeshRenderer>():null;
+            if(!filter||!filter.sharedMesh||filter.sharedMesh.vertexCount<6||!renderer||
+                !renderer.sharedMaterial||renderer.sharedMaterial.shader.name!="Aetherfall/SurfaceWater")
+                throw new InvalidOperationException("The world water mesh or weathered-water material is missing.");
+
+            float x=-700f;
+            float z=-725f+32f*Mathf.Sin(x*.009f)+10f*Mathf.Sin(x*.022f);
+            float level=1.65f+1.2f*Mathf.InverseLerp(-900f,-410f,x)+1.65f*Mathf.InverseLerp(-190f,305f,x);
+            Vector3 target=new Vector3(x,level,z);
+            Vector3 position=target+new Vector3(12f,9f,-17f);
+            Vector4 previous=Shader.GetGlobalVector("_AetherfallWind");
+            try
+            {
+                Shader.SetGlobalVector("_AetherfallWind",new Vector4(.6f,.8f,.15f,0f));
+                CaptureView(camera,position,target,Path.Combine(output,"water-calm-wind.png"));
+                Shader.SetGlobalVector("_AetherfallWind",new Vector4(.6f,.8f,1f,1f));
+                CaptureView(camera,position,target,Path.Combine(output,"water-storm-wind.png"));
+            }
+            finally
+            {
+                Shader.SetGlobalVector("_AetherfallWind",previous);
+            }
+            Debug.Log("Water surface captured with calm and storm wind; the live foliage/water wind vector was restored.");
         }
 
         private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path, Vector3? viewUp = null)

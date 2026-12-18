@@ -153,6 +153,23 @@ def check_weather_driven_ground():
     assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
 
 
+def check_weather_driven_water():
+    root = Path(__file__).resolve().parents[1]
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    water_shader = (root / "Assets/Resources/SurfaceWater.shader").read_text()
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'new Vector4(wind.x, wind.y, foliageStrength, storm)' in weather
+    assert 'float4 _AetherfallWind;' in water_shader
+    assert 'float2 wind=_AetherfallWind.xy' in water_shader
+    assert 'storm=saturate(_AetherfallWind.w)' in water_shader
+    assert 'shoreFade*waveScale' in water_shader and 'edge*(.12h+.18h*storm)' in water_shader
+    assert 'lerp(.62h,.96h,waterDepth)' in water_shader
+    assert 'WaterLandscape.Build(vertices,shore,width,rows)' in atlas
+    assert 'Resources.Load<Shader>("SurfaceWater")' in atlas
+    assert 'water-calm-wind.png' in builder and 'water-storm-wind.png' in builder
+
+
 def check_celestial_cycle():
     root = Path(__file__).resolve().parents[1]
     weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
@@ -265,6 +282,7 @@ if __name__ == "__main__":
     check_rock_topology()
     check_weather_driven_foliage()
     check_weather_driven_ground()
+    check_weather_driven_water()
     check_celestial_cycle()
     check_regional_tree_variants()
     check_android_dynamic_resolution_api()
@@ -275,6 +293,7 @@ if __name__ == "__main__":
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
     print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
+    print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")

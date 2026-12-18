@@ -14,22 +14,24 @@
 
 ## Actual rendered evidence
 
-The software-rendered Unity Play Mode captured ten 1280x720 views in the ignored local directory `build/visual-verification/`:
+The software-rendered Unity Play Mode captured twelve 1280x720 views in the ignored local directory `build/visual-verification/`:
 
 | View | SHA-256 |
 | --- | --- |
-| `first-person-viewmodel.png` | `ca818350cf44598800a820d83634575b4d0c5c8190c07a773b3af5834e9538b0` |
-| `ground-weather-dry.png` | `ae2e7c580e4a03b88b6ee22994d77a1935829ecea3791ab2f7ae0f3579a8f161` |
-| `ground-weather-wet.png` | `e37e6fbcd4e66ded6758f0bfc14d58baa3d2a3843db7395a2fb36f35bbc02dcc` |
-| `buggy-closeup.png` | `6c481cc195a63a49f8aef4e9957d86c6c4230061a110a0c50f65d6ed3972339e` |
-| `sector-landscape.png` | `bc80dd745429fb6947f48756f71c3ffb30173790907e8299f231d2412393e155` |
-| `synthetic-guardian.png` | `dfab2f3324ac697cef0f8a169d6ddbd21d7433608486c87c18661ae42f447046` |
-| `synthetic-guardian-closeup.png` | `fbb67069fc7c1499f91ce29c46849b90ff9a8027f2ff3211ab44d1e0fdf16ad4` |
-| `night-world.png` | `bff9d8713391d0375f2f5b7f50944b5adf9990d130b2d98644acdb1e42db87ef` |
-| `night-sky-live-weather.png` | `370fd23ef3857893a1dbe662319266db8ac2ec3ee4e09bc2456e6c1a1a64d8d9` |
-| `night-sky.png` | `29535e495c064313805cac9b4762a7a4d752bea507d7867b9fcfe2665df4f71f` |
+| `first-person-viewmodel.png` | `60b63535d0b5b871edc4a57c19f43fdfd01b8dbc489356a3e005373a4244715e` |
+| `ground-weather-dry.png` | `02b4bdb8514096d0ac1eb6a395bef7956fe457980ee1ac7b2193eddc8a1f92b2` |
+| `ground-weather-wet.png` | `6febef8681bf52d2bb06983f0dedae6cb6ffdb84e5f09dfca40803ea77d86179` |
+| `water-calm-wind.png` | `ee71dabe12f0b4f5c2d5efd7393a52c7f5fbca73d3a80397c9a7b348ba257df1` |
+| `water-storm-wind.png` | `61b0fb86ccc09a584f092ba0bab058f8aad56ddce03643792dc52d49810850ed` |
+| `buggy-closeup.png` | `dc42aa7b998e11df9de30a16e5e28f9051c272459b5c081f00af279cb8677f6d` |
+| `sector-landscape.png` | `62a6879355df53a690b8769c8a8d683a8bcee1aed5fc6550f927104a9e2fdc98` |
+| `synthetic-guardian.png` | `44942be0be99c3e2b7117f597236ec6c3a43f2d0031f378a949751e460aac102` |
+| `synthetic-guardian-closeup.png` | `2d10295f168583dc8fe5a8a1e47f3522f481329e965df7112e859282e883c424` |
+| `night-world.png` | `69dee362eb6b1c6bdc1f915d4738d9e910cc439323b94b59d2bb178e34541169` |
+| `night-sky-live-weather.png` | `4c28996d31a5bfb937ae4ebb3e88961495fd27498aa209d6dcf9732cc8b4a33a` |
+| `night-sky.png` | `020ea516762b36e1278c965d2745f4c7fde3cbf25a8d191af06dae8cefe495af` |
 
-The images show actual generated terrain, buildings, the vehicle, weapon viewmodel, live-weather night scene, clear night sky, and synthetic guardian under Linux software OpenGL; they are not mockups. The controlled dry/wet captures changed 96,169 pixels, with mean absolute RGB difference `1.215` over the full frame and `10.046` in the visible terrain band; the ground global value was restored after capture. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.879` obscures the moon while the separate clear-sky capture shows it. The images also show that the world still has large flat areas, visibly simple structures, and stylized models. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward; live storm-night visibility still lacks device acceptance. Unity's `ScreenCapture` does not provide the HUD image in batch mode. The normal Editor cannot create its window under this server's Xvfb backend (`Selected window backend: (null)`), so HUD pixels and its physical size were not visually inspected; only the layout setting was verified.
+The images show actual generated terrain, buildings, vehicle, weapon viewmodel, weather-controlled water, live-weather night scene, clear night sky, and synthetic guardian under Linux software OpenGL; they are not mockups. Controlled dry/wet terrain captures changed `95,100` pixels; calm/storm water captures changed `560,831` pixels, with mean absolute RGB difference `12.81`. The ground and wind globals were restored after their comparisons. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.878` obscures the moon while the separate clear-sky capture shows it. Water waves and underwater terrain remain visibly stylized; the rest of the world also has large flat areas and simple models. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward; live storm-night visibility still lacks device acceptance. Unity's `ScreenCapture` does not provide the HUD image in batch mode. The normal Editor cannot create its window under this server's Xvfb backend (`Selected window backend: (null)`), so HUD pixels and its physical size were not visually inspected; only the layout setting was verified.
 
 ## Build and verification
 
