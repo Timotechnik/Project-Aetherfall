@@ -53,6 +53,23 @@ def bake(root,size=4096):
             assert np.array_equal(np.asarray(im),out[::-1])
         tmp.replace(target)
 
+def verify_outputs(root, size=4096):
+    for name, channels in PACKS.items():
+        with Image.open(root / (name + ".png")) as im:
+            if im.size != (size, size) or im.mode != "RGBA":
+                raise ValueError(f"Invalid texture: {name}")
+            pixels = np.asarray(im)
+            for i, c in enumerate(channels):
+                channel = pixels[:, :, i]
+                if c == 4:
+                    if np.any(channel):
+                        raise ValueError("Reserved snow channel must be empty")
+                elif channel.std() < 2:
+                    raise ValueError(f"Missing material detail: {name}/{i}")
+                for j in range(i):
+                    if channels[j] == c and not np.array_equal(channel, pixels[:, :, j]):
+                        raise ValueError(f"Inconsistent duplicate channel: {name}/{i}")
+
 def validate():
     x=np.arange(128)[None,:]/128
     y=np.arange(128)[:,None]/128
@@ -67,8 +84,12 @@ if __name__=="__main__":
     parser.add_argument("--output",type=Path,default=Path(__file__).resolve().parents[1]/"Assets/Resources")
     parser.add_argument("--size",type=int,default=4096)
     parser.add_argument("--validate-only",action="store_true")
+    parser.add_argument("--verify-only",action="store_true")
     args=parser.parse_args()
     validate()
-    if not args.validate_only:
+    if args.verify_only:
+        verify_outputs(args.output,args.size)
+    elif not args.validate_only:
         if args.size<16: parser.error("size must be at least 16")
         bake(args.output,args.size)
+        verify_outputs(args.output,args.size)
