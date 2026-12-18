@@ -52,3 +52,22 @@ if __name__ == "__main__":
     args=p.parse_args()
     for i,name in enumerate(("soil","sand","grass","rock")):
         bake(name,args.size,19021+i,args.output)
+
+    # Atlas strips include periodic horizontal padding matching the shader.
+    n=args.size
+    pad=round(n*.015)
+    width=n-2*pad
+    albedo=Image.new("RGB",(4*n,n))
+    surface=Image.new("RGBA",(4*n,n))
+    for i,name in enumerate(("soil","sand","grass","rock")):
+        def load(suffix):
+            with Image.open(args.output/f"{name}_{suffix}.png") as im:
+                return np.asarray(im.resize((width,n),Image.Resampling.LANCZOS))
+        rgb=load("albedo")
+        normal=load("normal")
+        data=np.stack((normal[:,:,0],normal[:,:,1],load("roughness"),load("height")),axis=-1)
+        for atlas,arr in ((albedo,rgb),(surface,data)):
+            padded=np.pad(arr,((0,0),(pad,pad),(0,0)),mode="wrap")
+            atlas.paste(Image.fromarray(padded),(i*n,0))
+    albedo.save(args.output/"GroundBakedAlbedo.png")
+    surface.save(args.output/"GroundBakedSurface.png")
