@@ -120,21 +120,26 @@ public static class GroundMasterBaker
     [MenuItem("Aetherfall/Bake 4K Ground Master")]
     public static void Bake()
     {
+        BakePacked("Assets/Resources/GroundDetail.png",0,1,2,3);
+        BakePacked("Assets/Resources/GroundSecondary.png",4,5,6,7);
+        BakePacked("Assets/Resources/GroundRoadForest.png",8,9,8,9);
+    }
+    static void BakePacked(string path,int a,int b,int c,int d)
+    {
         var pixels=new Color32[Size*Size];
         System.Threading.Tasks.Parallel.For(0,Size,y=>{
             for(int x=0;x<Size;x++){
                 float u=(float)x/Size,v=(float)y/Size;
-                float soil=Height(u,v,0);
-                float sand=Height(u,v,1);
-                float grass=Height(u,v,2);
-                float rock=Height(u,v,3);
+                float soil=Height(u,v,a);
+                float sand=Height(u,v,b);
+                float grass=Height(u,v,c);
+                float rock=Height(u,v,d);
                 pixels[y*Size+x]=new Color32(Byte(soil),Byte(sand),Byte(grass),Byte(rock));
             }
         });
         var tex=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
         try {
             tex.SetPixels32(pixels); tex.Apply();
-            const string path="Assets/Resources/GroundDetail.png";
             File.WriteAllBytes(path,tex.EncodeToPNG());
             AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
             var importer=(TextureImporter)AssetImporter.GetAtPath(path);
