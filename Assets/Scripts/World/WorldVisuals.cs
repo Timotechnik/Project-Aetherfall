@@ -18,7 +18,7 @@ namespace Aetherfall.World
             return instance;
         }
 
-        internal enum Surface { Concrete, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark, Rubber, Fabric }
+        internal enum Surface { Concrete, Asphalt, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark, Rubber, Fabric }
         private static readonly System.Collections.Generic.Dictionary<Surface,Texture2D> Textures =
             new System.Collections.Generic.Dictionary<Surface,Texture2D>();
         private static readonly System.Collections.Generic.Dictionary<(Material,Surface),Material> Surfaces =
@@ -28,6 +28,10 @@ namespace Aetherfall.World
             new System.Collections.Generic.Dictionary<Surface,Texture2D>();
         private static readonly System.Collections.Generic.Dictionary<Material,Material> BaseMaterials =
             new System.Collections.Generic.Dictionary<Material,Material>();
+        private static readonly System.Collections.Generic.List<Renderer> AsphaltRenderers=new System.Collections.Generic.List<Renderer>();
+        private static readonly System.Collections.Generic.Dictionary<Renderer,Color> AsphaltBaseColors=
+            new System.Collections.Generic.Dictionary<Renderer,Color>();
+        private static float asphaltWetness=-1f;
 
         internal static void ApplySurface(Renderer renderer, Surface surface)
         {
@@ -40,18 +44,61 @@ namespace Aetherfall.World
             {
                 material=new Material(original){name="World "+surface,enableInstancing=true};
                 material.mainTexture=SurfaceTexture(surface);
-                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.15f);
+                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Asphalt?.06f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.15f);
                 if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.55f:0f);
                 if(!WorldRenderRange.LegacyMode&&material.HasProperty("_BumpMap"))
                 {
                     material.SetTexture("_BumpMap",SurfaceNormal(surface));
                     material.EnableKeyword("_NORMALMAP");
-                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:surface==Surface.Fabric?.22f:.35f);
+                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:surface==Surface.Asphalt?.16f:surface==Surface.Fabric?.22f:.35f);
                 }
                 Surfaces[key]=material;
                 BaseMaterials[material]=original;
             }
             renderer.sharedMaterial=material;
+            if(surface==Surface.Asphalt)
+            {
+                if(!AsphaltRenderers.Contains(renderer))
+                {
+                    AsphaltRenderers.Add(renderer);
+                    asphaltWetness=-1f;
+                }
+                Tint.Clear();
+                renderer.GetPropertyBlock(Tint);
+                AsphaltBaseColors[renderer]=Tint.HasColor(ColorProperty)?Tint.GetColor(ColorProperty):
+                    material.HasProperty("_Color")?material.GetColor("_Color"):Color.white;
+                Tint.Clear();
+            }
+        }
+
+        internal static void SetAsphaltWetness(float wetness)
+        {
+            wetness=Mathf.Clamp01(wetness);
+            if(asphaltWetness>=0f&&Mathf.Abs(asphaltWetness-wetness)<.008f)return;
+            asphaltWetness=wetness;
+            float gloss=Mathf.Lerp(.06f,.46f,wetness);
+            foreach(var pair in Surfaces)
+            {
+                if(pair.Key.Item2!=Surface.Asphalt||!pair.Value||!pair.Value.HasProperty("_Glossiness"))continue;
+                pair.Value.SetFloat("_Glossiness",gloss);
+            }
+            for(int index=AsphaltRenderers.Count-1;index>=0;index--)
+            {
+                Renderer renderer=AsphaltRenderers[index];
+                if(!renderer)
+                {
+                    AsphaltBaseColors.Remove(renderer);
+                    AsphaltRenderers.RemoveAt(index);
+                    continue;
+                }
+                if(!AsphaltBaseColors.TryGetValue(renderer,out Color baseColor))baseColor=Color.white;
+                Color wetColor=Color.Lerp(baseColor,baseColor*.58f,wetness*.72f);
+                Tint.Clear();
+                renderer.GetPropertyBlock(Tint);
+                Tint.SetColor(ColorProperty,wetColor);
+                renderer.SetPropertyBlock(Tint);
+                Tint.Clear();
+            }
         }
 
         private static float TileNoise(float u,float v,float scale,float seed)
@@ -73,6 +120,8 @@ namespace Aetherfall.World
             {
                 case Surface.Concrete:
                     return .55f+broad*.18f+fine*.12f-.22f*Mathf.Pow(Mathf.Max(Mathf.Abs(Mathf.Cos(tau*u)),Mathf.Abs(Mathf.Cos(tau*v))),80f);
+                case Surface.Asphalt:
+                    return .24f+broad*.12f+fine*.11f;
                 case Surface.Metal:
                     return .65f+fine*.035f-.18f*Mathf.Pow(Mathf.Abs(Mathf.Cos(tau*v*2f)),90f);
                 case Surface.Soil:
@@ -112,6 +161,7 @@ namespace Aetherfall.World
                 switch(surface)
                 {
                     case Surface.Concrete:tint=Color.Lerp(new Color(.83f,.85f,.86f),Color.white,variation);break;
+                    case Surface.Asphalt:tint=Color.Lerp(new Color(.10f,.11f,.12f),new Color(.23f,.24f,.25f),variation*.5f);break;
                     case Surface.Metal:tint=Color.Lerp(new Color(.78f,.84f,.88f),Color.white,variation);break;
                     case Surface.Soil:tint=Color.Lerp(new Color(.82f,.72f,.60f),Color.white,variation);break;
                     case Surface.Crystal:tint=Color.Lerp(new Color(.76f,.86f,1f),Color.white,variation);break;
@@ -158,6 +208,7 @@ namespace Aetherfall.World
             renderer.GetPropertyBlock(Tint);
             Tint.SetColor(ColorProperty, color);
             renderer.SetPropertyBlock(Tint);
+            if(AsphaltBaseColors.ContainsKey(renderer))AsphaltBaseColors[renderer]=color;
             Tint.Clear();
         }
 
@@ -171,6 +222,7 @@ namespace Aetherfall.World
             foreach(var texture in Textures.Values)if(texture)Object.Destroy(texture);
             foreach(var texture in Normals.Values)if(texture)Object.Destroy(texture);
             Normals.Clear();BaseMaterials.Clear();Surfaces.Clear();Textures.Clear();
+            AsphaltRenderers.Clear();AsphaltBaseColors.Clear();asphaltWetness=-1f;
             Tint.Clear();
         }
     }

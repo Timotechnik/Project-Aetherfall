@@ -10,6 +10,7 @@
 - Corrected the solar path to pass below the horizon at night, added a saved-time-driven lunar phase and matching orbital direction with a weather-sensitive moon disc, and added live noon/midnight/full-quarter-new assertions to the capture path.
 - Connected regional storm strength to ground wetness and water waves, noise-shaped shoreline foam, reflection response, and depth opacity; fixed water shoreline clipping to use the same signed shore-distance field used for wet-cell selection.
 - Converted weathered rock from Lambert to Standard PBR; regional wetness now darkens exposed faces and changes rock smoothness and moss response.
+- Added a reusable rough asphalt surface and a separate per-vertex route mask; existing road renderers change color/smoothness with zone moisture without new colliders or render objects.
 - Added five-zone grass palettes, blade heights and coverage in the existing combined meadow patch mesh; the renderer keeps one mesh per patch and does not add collision objects.
 - Changed the mission-site apron to a beveled mesh with a sandy material, moved ground shading to Unity Standard/PBR with roughness and occlusion response, and replaced the striped sand relief with a deterministic, seamless four-channel PNG generator using only Python's standard library.
 - Reduced the HUD's logical reference surface from `960x540` to `1120x630`. Any enabled Unity `Gamepad` now takes precedence over touch input; connection and removal were exercised through Input System virtual-device hot-plug in Play Mode.
@@ -17,29 +18,31 @@
 
 ## Actual rendered evidence
 
-The software-rendered Unity Play Mode captured seventeen 1280x720 views in the ignored local directory `build/visual-verification/`:
+The software-rendered Unity Play Mode captured nineteen 1280x720 views in the ignored local directory `build/visual-verification/`:
 
 | View | SHA-256 |
 | --- | --- |
-| `buggy-closeup.png` | `9953117e8cc0e615a93b93a77d202c360e8c57824b339b32d10506a7ee38454b` |
-| `first-person-viewmodel.png` | `118b49d8735ea5ca5a3409cac982ba1a3814ba988143434968dd3fa2bf853809` |
-| `ground-weather-dry.png` | `31ba92a9d67cd1ae6c9d560a5b8d286f2d84f0d6ea1a5f487ee6e107c5fefaaa` |
-| `ground-weather-wet.png` | `44b1f5b90407f93fd7f35f4ee95c99831d1521f671b80715ed2fc7d1aaaf2eac` |
-| `meadow-closeup.png` | `9a27322dfcbda9da26bb540797bc11e4ceffbb54f01ad82f009b174c262ec858` |
-| `night-sky-live-weather.png` | `7632322acb4708852d8767b053f30fd49b364bda71d5d42801cee09d1193f21f` |
-| `night-sky.png` | `cfc2eb23776dcee483b5262141b0e6b2a20533a83dad3ac291fc5964d8da8c91` |
-| `night-world.png` | `8d253f6549a07c85472ece1cb39fccc9f7c84fb7ba0d461d2b977be2374b82e1` |
-| `rock-weather-dry.png` | `f44e42a4666f87dd874d1e2fa965d8988bd1967e693891363b876655a1491be4` |
-| `rock-weather-wet.png` | `4932af6a7c554dd85e97823da5fcfbeda35eb1159e43b8f77f33ac4a4a0bc89d` |
-| `sector-landscape.png` | `76aac6e0609e5cf12372e931a70b50ff2d1243fb0de6b12a22fa9cf6d0a3fefa` |
-| `synthetic-guardian-closeup.png` | `21d2dacae488f43fc324c8e792c1e685f0bed4ffa940cdddb1b358fffb371578` |
-| `synthetic-guardian.png` | `a428da336d0633fc0f23834fbfec5e525d072f81dc7f4ea67e352594920bcb1e` |
-| `tree-closeup.png` | `038751fa875c6b727589a6314dcf30bf19b2108a42955fd0a9a90e7a76c68b3a` |
-| `tree-root-closeup.png` | `44c8aff10130c2086604fd05f0652072c53ae3768f6e180aeee3e4fa33053042` |
-| `water-calm-wind.png` | `a3b838fb0815ac6701228af8a146475768ecac57f1db764de61dad759f0157fe` |
-| `water-storm-wind.png` | `9202fdda138b33c75d1c2c6bea18b1d9af05f7f140a15633cc4d65f426cb2460` |
+| `buggy-closeup.png` | `75a6477bcee49161587d2adeffb9401f7bab06909fe04df438afab218f50c35b` |
+| `first-person-viewmodel.png` | `c6762fa619b1993e96604a1d6317612b6e0876885448f821ce30b2e3b4841896` |
+| `ground-weather-dry.png` | `c6762fa619b1993e96604a1d6317612b6e0876885448f821ce30b2e3b4841896` |
+| `ground-weather-wet.png` | `90a163926853b1bf51452453e0c055e17f2f337751f0aed2f7e942bd1f039e32` |
+| `meadow-closeup.png` | `92c9af6847beb042a17b7d8c009d483f8ed80f9744a5a5f5c2806da37c67c7da` |
+| `night-sky-live-weather.png` | `2239e4f62195492592191be85225336e8a2b2648f75b598298b4607718ce3051` |
+| `night-sky.png` | `0fd9987551a86138805421ea23aa09371f41a44a9073b9720da58377c2bc9378` |
+| `night-world.png` | `9f4ebff79f79126671917d7e99b9014e2dc5a9406b0908d7f2bf3b197bc6a961` |
+| `rock-weather-dry.png` | `39aa5bad9e1e312fa1cad027162649bdead6023c83b9977e5d664ab55720cd40` |
+| `rock-weather-wet.png` | `7f11ec9d9005e587daec376063183c510b513385e9c7b7c7e517357249003174` |
+| `road-weather-dry.png` | `05a8b92e996dd6be372a7fe89603f7f0523b04abc93447f884c78624912e25d0` |
+| `road-weather-wet.png` | `5b7c0bc7e83f5b11e13e2d06103b37fdcf2c058c1907afdd677296e927cdb222` |
+| `sector-landscape.png` | `62e657d777406eb77d77e8e6e109e91adba7d517829ad56661df935497adcd5d` |
+| `synthetic-guardian-closeup.png` | `61d285a07071dbf7d58e3d61e1c7af582e0b8ec1221604ee611d0ceca9c4f9dd` |
+| `synthetic-guardian.png` | `78d9617312f188be251640de6d24eccddaa02a1a2683f0313678af3aafa341e9` |
+| `tree-closeup.png` | `f279f551627e2be8690c340e3dc0ae873d76173b2a8bc145becfed9ca7157348` |
+| `tree-root-closeup.png` | `5a05a744ec3ad9f4f704cef5c341363077639c8f9f0aba0cdab5506afbc44380` |
+| `water-calm-wind.png` | `94c9f0cd83c3ec786456ad0fbb3c6685dad3aaf7b93c6554a82b26357e0cb403` |
+| `water-storm-wind.png` | `ef7b3cc2aee3f7fd78a7ed2f7287f191babc535d8dba7e420ad372333bc0d2b4` |
 
-The images show actual generated terrain, buildings, vehicle, weapon viewmodel, weather-controlled water, regional grass patch, regional tree roots/crown, live-weather night scene, clear night sky, synthetic guardian, and dry/wet weathered-rock material under Linux software OpenGL; they are not mockups. Controlled terrain/water/rock comparisons use isolated global shader overrides and restore them after capture. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.878` obscures the moon while the separate clear-sky capture shows it. The grass and tree meshes are generated by the production builders but remain stylized and incomplete; water still uses procedural waves and retains a visible low-poly shoreline. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward; live storm-night visibility still lacks device acceptance. Unity's `ScreenCapture` does not provide the HUD image in batch mode. The normal Editor cannot create its window under this server's Xvfb backend (`Selected window backend: (null)`), so HUD pixels and its physical size were not visually inspected; only the layout setting was verified.
+The images show actual generated terrain, buildings, vehicle, weapon viewmodel, weather-controlled water, regional grass patch, regional tree roots/crown, live-weather night scene, clear night sky, synthetic guardian, and dry/wet rock/road surfaces under Linux software OpenGL; they are not mockups. Controlled dry/wet captures changed `96,278` terrain pixels (`1.009` mean absolute RGB), `376,957` rock pixels (`3.009`), and `194,548` road pixels (`2.074`); calm/storm water changed `622,605` pixels (`6.034`). Each comparison restores its live weather/material values after capture. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.878` obscures the moon while the separate clear-sky capture shows it. The grass and tree meshes are generated by the production builders but remain stylized and incomplete; roads and water remain low-poly, with no lane markings or measured device acceptance. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward. Unity's `ScreenCapture` does not provide the HUD image in batch mode. The normal Editor cannot create its window under this server's Xvfb backend (`Selected window backend: (null)`), so HUD pixels and its physical size were not visually inspected; only the layout setting was verified.
 
 ## Build and verification
 

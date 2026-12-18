@@ -19,6 +19,7 @@ Shader "Aetherfall/GroundSurface"
         {
             float2 uv_MainTex;
             float2 uv2_DetailTex;
+            float2 uv3_SurfaceData;
             fixed4 color : COLOR;
         };
         void surf(Input IN, inout SurfaceOutputStandard o)
@@ -43,12 +44,19 @@ Shader "Aetherfall/GroundSurface"
                 + sand*tone.g*ripple
                 + grass*tone.b*(.78h+.44h*macro.b)
                 + rock*tone.a*(.87h+.26h*macro.a);
-            half moistureResponse=dot(weights,half4(.85h,.42h,.18h,.62h));
+            half roadMask=saturate(IN.uv3_SurfaceData.x);
+            half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
-            o.Albedo = surface * (.58h + tex2D(_MainTex, IN.uv_MainTex).rgb * .72h)*(1.0h-surfaceWetness*.34h);
-            o.Metallic = weights.a * .035h;
-            o.Smoothness = dot(weights, half4(.09h, .14h, .08h, .18h)) + .045h * smoothstep(.60h, .86h, macro.r)+surfaceWetness*.48h;
-            o.Occlusion = lerp(.82h, 1.0h, macro.a)*lerp(1.0h,.90h,surfaceWetness);
+            half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
+            half aggregate=tex2D(_DetailTex,uv*2.7+float2(21.0,43.0)).r;
+            half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
+            o.Albedo=lerp(terrain,asphalt,roadMask);
+            o.Metallic=lerp(weights.a*.035h,.02h,roadMask);
+            half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
+            half asphaltSmoothness=.12h+surfaceWetness*.50h;
+            o.Smoothness=lerp(terrainSmoothness,asphaltSmoothness,roadMask);
+            half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
+            o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
             #ifdef GROUND_BUMP
             half h = dot(detail, weights);
             half dx = dot(tex2D(_DetailTex, uv + float2(_DetailTex_TexelSize.x,0)), weights) - h;

@@ -178,6 +178,16 @@ namespace Aetherfall.Editor
                 return;
             }
 
+            foreach(string shaderName in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            {
+                Shader shader=Resources.Load<Shader>(shaderName);
+                if(shader&& !ShaderUtil.ShaderHasError(shader))continue;
+                SessionState.SetBool(CaptureSessionKey,false);
+                Debug.LogError($"Gameplay-capture blocked by shader import error: {shaderName}.");
+                EditorApplication.Exit(9);
+                return;
+            }
+
             Vector3 noonSun=DynamicWeatherAndZones.SolarDirection(12f);
             Vector3 midnightSun=DynamicWeatherAndZones.SolarDirection(0f);
             float quarterElapsed=1440f*29.53f*.25f;
@@ -289,6 +299,7 @@ namespace Aetherfall.Editor
             CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
             CaptureWaterMaterialComparison(camera,output);
             CaptureRockWeatherComparison(camera,output);
+            CaptureRoadWeatherComparison(camera,output);
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
@@ -483,6 +494,67 @@ namespace Aetherfall.Editor
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
                 renderer.enabled=rendererWasEnabled;
+            }
+        }
+
+        private static void CaptureRoadWeatherComparison(Camera camera,string output)
+        {
+            Vector3 reference=PlayerController.Instance?PlayerController.Instance.transform.position:camera.transform.position;
+            MeshRenderer road=null;
+            float closest=float.PositiveInfinity;
+            foreach(MeshRenderer candidate in UnityEngine.Object.FindObjectsOfType<MeshRenderer>())
+            {
+                if(!candidate||!candidate.gameObject.name.StartsWith("Trasse ")||!candidate.sharedMaterial||
+                    !candidate.sharedMaterial.HasProperty("_Glossiness"))continue;
+                float distance=(candidate.bounds.center-reference).sqrMagnitude;
+                if(distance>=closest)continue;
+                closest=distance;
+                road=candidate;
+            }
+            if(!road)
+            {
+                Debug.LogWarning("No live asphalt road renderer is available for a wetness comparison.");
+                return;
+            }
+            Type worldVisualsType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.WorldVisuals");
+            MethodInfo setAsphaltWetness=worldVisualsType?.GetMethod("SetAsphaltWetness",BindingFlags.Static|BindingFlags.NonPublic);
+            if(setAsphaltWetness==null)
+            {
+                Debug.LogWarning("The production asphalt weather response is unavailable for visual capture.");
+                return;
+            }
+            float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
+            bool rendererWasEnabled=road.enabled;
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                road.enabled=true;
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                Vector3 target=road.bounds.center;
+                Vector3 roadDirection=road.transform.forward;
+                Vector3 roadSide=Vector3.Cross(Vector3.up,roadDirection).normalized;
+                Vector3 position=target-roadDirection*18f+Vector3.up*8f+roadSide*7f;
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
+                setAsphaltWetness.Invoke(null,new object[]{0f});
+                CaptureView(camera,position,target,Path.Combine(output,"road-weather-dry.png"));
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",1f);
+                setAsphaltWetness.Invoke(null,new object[]{1f});
+                CaptureView(camera,position,target,Path.Combine(output,"road-weather-wet.png"));
+                Debug.Log($"Live road captured at dry/wet glossiness: distance={Mathf.Sqrt(closest):F1}m.");
+            }
+            finally
+            {
+                try
+                {
+                    Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
+                    setAsphaltWetness.Invoke(null,new object[]{previousWetness});
+                }
+                finally
+                {
+                    if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+                    road.enabled=rendererWasEnabled;
+                }
             }
         }
 

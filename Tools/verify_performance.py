@@ -145,7 +145,9 @@ def check_weather_driven_ground():
     weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
     ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
     assert 'Shader.PropertyToID("_AetherfallWeatherWetness")' in weather
-    assert 'Shader.SetGlobalFloat(GroundWetness,storm*GroundMoisture[currentZone])' in weather
+    assert 'groundWetness=storm*GroundMoisture[currentZone]' in weather
+    assert 'Shader.SetGlobalFloat(GroundWetness,groundWetness)' in weather
+    assert 'WorldVisuals.SetAsphaltWetness(groundWetness)' in weather
     assert 'Shader.SetGlobalFloat(GroundWetness,0f)' in weather
     assert 'half _AetherfallWeatherWetness;' in ground
     assert '_AetherfallWeatherWetness (' not in ground.split("SubShader", 1)[0]
@@ -164,6 +166,28 @@ def check_weathered_rock_pbr():
     assert 'o.Smoothness=.08h+surfaceWetness*.35h+mineral*.08h' in rock
     assert 'CaptureRockWeatherComparison' in builder
     assert 'rock-weather-dry.png' in builder and 'rock-weather-wet.png' in builder
+
+
+def check_weathered_asphalt():
+    root = Path(__file__).resolve().parents[1]
+    visuals = (root / "Assets/Scripts/World/WorldVisuals.cs").read_text()
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'Surface { Concrete, Asphalt,' in visuals
+    assert 'SetAsphaltWetness(groundWetness)' in weather and 'SetAsphaltWetness(0f)' in weather
+    assert 'AsphaltBaseColors[renderer]=Tint.HasColor(ColorProperty)?Tint.GetColor(ColorProperty)' in visuals
+    assert 'Color wetColor=Color.Lerp(baseColor,baseColor*.58f,wetness*.72f)' in visuals
+    assert 'AsphaltBaseColors[renderer]=color' in visuals
+    assert 'WorldVisuals.Surface.Asphalt' in atlas
+    assert 'new Vector2(roadSurface[source],0f)' in atlas and 'mesh.SetUVs(2,surfaceData)' in atlas
+    assert 'float2 uv3_SurfaceData;' in ground and 'roadMask=saturate(IN.uv3_SurfaceData.x)' in ground
+    assert 'CaptureRoadWeatherComparison' in builder
+    assert 'road-weather-dry.png' in builder and 'road-weather-wet.png' in builder
+    assert 'setAsphaltWetness.Invoke(null,new object[]{0f})' in builder
+    assert 'setAsphaltWetness.Invoke(null,new object[]{1f})' in builder
+    assert 'ShaderUtil.ShaderHasError(shader)' in builder
 
 
 def check_weather_driven_water():
@@ -329,6 +353,7 @@ if __name__ == "__main__":
     check_weather_driven_foliage()
     check_weather_driven_ground()
     check_weathered_rock_pbr()
+    check_weathered_asphalt()
     check_weather_driven_water()
     check_regional_meadow_variants()
     check_celestial_cycle()
@@ -342,6 +367,7 @@ if __name__ == "__main__":
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
     print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
     print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
+    print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam.")
     print("Wiesen: zonenspezifische Farb-/Halmvarianten bleiben im gebündelten Patchmesh.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
