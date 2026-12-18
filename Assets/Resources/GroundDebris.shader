@@ -1,5 +1,6 @@
 Shader "Aetherfall/GroundDebris"
 {
+    Properties { _SoilAlbedo ("Soil master", 2D) = "white" {} _SoilRoughness ("Soil roughness", 2D) = "white" {} _UseSoilMaster ("Use soil master", Float) = 0 }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
@@ -7,6 +8,8 @@ Shader "Aetherfall/GroundDebris"
         #pragma surface surf Standard fullforwardshadows
         #pragma target 3.0
         half _AetherfallWeatherWetness;
+        sampler2D _SoilAlbedo, _SoilRoughness;
+        half _UseSoilMaster;
         struct Input { float3 worldPos; fixed4 color : COLOR; };
         void surf(Input IN,inout SurfaceOutputStandard o)
         {
@@ -20,6 +23,14 @@ Shader "Aetherfall/GroundDebris"
             o.Albedo=lerp(o.Albedo,half3(.48h,.45h,.39h),mineral*(1.0h-soil)*.18h);
             o.Metallic=0;
             o.Smoothness=lerp(.19h,.07h,soil)+wet*lerp(.43h,.23h,soil);
+            if(soil>.5h && _UseSoilMaster>.5h)
+            {
+                float2 uv=IN.worldPos.xz*.5;
+                half3 baked=tex2D(_SoilAlbedo,uv).rgb;
+                half rough=tex2D(_SoilRoughness,uv).r;
+                o.Albedo=baked*(.94h+grain*.06h)*(1-.40h*wet);
+                o.Smoothness=lerp(1-rough,.76h,wet*.65h);
+            }
             o.Occlusion=lerp(.84h,1.0h,saturate(.5h+coarse*.5h));
             o.Alpha=1;
         }
