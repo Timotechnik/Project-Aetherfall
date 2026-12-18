@@ -100,7 +100,7 @@ def check_rock_topology():
 
 
 def check_tiles():
-    for columns, rows, size in ((160,120,40),(320,240,80)):
+    for columns, rows, size in ((160,120,40),(400,300,100)):
         cells = Counter(
         (tile_x + x, tile_z + z)
         for tile_z in range(0, rows, size)
@@ -110,7 +110,17 @@ def check_tiles():
         )
         assert len(cells) == columns * rows and max(cells.values()) == 1
         assert min(cells) == (0, 0) and max(cells) == (columns-1, rows-1)
-    return 12, 2 * 160 * 120, 2 * 320 * 240
+    return 12, 2 * 160 * 120, 2 * 400 * 300
+
+
+def check_terrain_resolution():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    assert 'WorldRenderRange.LegacyMode?160:400' in atlas
+    assert 'WorldRenderRange.LegacyMode?120:300' in atlas
+    assert 'WorldRenderRange.LegacyMode?40:100' in atlas
+    assert 'WorldRenderRange.LegacyMode?15f:6f' in atlas
+    assert 400 * 6 == 2400 and 300 * 6 == 1800
 
 
 def check_zone_cache(sites):
@@ -470,6 +480,7 @@ if __name__ == "__main__":
     before, after = check_clearance(atlas_routes(registered_sites))
     check_disturbance(atlas_routes(registered_sites))
     tiles, triangles, normal_triangles = check_tiles()
+    check_terrain_resolution()
     check_zone_cache(registered_sites)
     check_rock_topology()
     check_weather_driven_foliage()

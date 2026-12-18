@@ -612,10 +612,10 @@ namespace Aetherfall.Campaign
 
         private ReliefAssets CreateReliefAssets()
         {
-            int columns = WorldRenderRange.LegacyMode?160:320;
-            int rows = WorldRenderRange.LegacyMode?120:240;
-            int tileSize = WorldRenderRange.LegacyMode?40:80;
-            float grid = WorldRenderRange.LegacyMode?15f:7.5f;
+            int columns = WorldRenderRange.LegacyMode?160:400;
+            int rows = WorldRenderRange.LegacyMode?120:300;
+            int tileSize = WorldRenderRange.LegacyMode?40:100;
+            float grid = WorldRenderRange.LegacyMode?15f:6f;
             int width = columns + 1;
             var vertices = new Vector3[width * (rows + 1)];
             var colors = new Color[vertices.Length];
