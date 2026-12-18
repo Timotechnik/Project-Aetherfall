@@ -23,6 +23,18 @@ Shader "Aetherfall/GroundSurface"
             float3 worldPos;
             fixed4 color : COLOR;
         };
+        // Continuous world-space variation, independent of terrain tile boundaries.
+        float groundHash(float2 p)
+        {
+            return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);
+        }
+        float groundNoise(float2 p)
+        {
+            float2 i=floor(p), f=frac(p);
+            f=f*f*(3.0-2.0*f);
+            return lerp(lerp(groundHash(i),groundHash(i+float2(1,0)),f.x),
+                        lerp(groundHash(i+float2(0,1)),groundHash(i+float2(1,1)),f.x),f.y);
+        }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half4 weights = saturate(IN.color);
@@ -31,10 +43,14 @@ Shader "Aetherfall/GroundSurface"
             half4 macro = tex2D(_DetailTex, uv * .137 + float2(.31,.67));
             half total=dot(weights,half4(1,1,1,1));
             weights=total>.001h?weights/total:half4(1,0,0,0);
-            half3 soil = half3(.34,.235,.155);
-            half3 sand = half3(.70,.61,.43);
-            half3 grass = half3(.28,.39,.19);
-            half3 rock = half3(.43,.42,.40);
+            float2 world=IN.worldPos.xz;
+            half patch=groundNoise(world*.075);
+            half grain=groundNoise(world*3.7);
+            half stones=smoothstep(.72h,.91h,groundNoise(world*1.9));
+            half3 soil = lerp(half3(.19,.125,.075),half3(.36,.25,.15),patch);
+            half3 sand = lerp(half3(.40,.30,.18),half3(.66,.54,.35),patch);
+            half3 grass = lerp(half3(.12,.19,.065),half3(.29,.36,.15),patch);
+            half3 rock = lerp(half3(.25,.24,.22),half3(.46,.43,.38),patch);
             half4 tone = weights * (.45h + detail * 1.15h);
             // Low-frequency variation breaks up repeating detail without extra samplers.
             half ripple = .98h + .04h * sin(uv.y * 7.0 + uv.x * 2.7 + macro.g * 4.0);
@@ -49,6 +65,8 @@ Shader "Aetherfall/GroundSurface"
                 + sand*tone.g*ripple*duneColor
                 + grass*tone.b*(.78h+.44h*macro.b)
                 + rock*tone.a*(.87h+.26h*macro.a)*rockStrata;
+            surface *= lerp(.84h,1.12h,grain);
+            surface = lerp(surface,rock*(.75h+.35h*grain),stones*weights.r*.38h);
             half roadMask=saturate(IN.uv3_SurfaceData.x);
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
@@ -56,17 +74,18 @@ Shader "Aetherfall/GroundSurface"
             half aggregate=saturate(detail.r*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,roadMask);
-            o.Metallic=lerp(weights.a*.035h,.02h,roadMask);
+            o.Metallic=0;
             half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
             half asphaltSmoothness=.12h+surfaceWetness*.50h;
-            o.Smoothness=lerp(terrainSmoothness,asphaltSmoothness,roadMask);
+            o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,roadMask));
             half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
             o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
             #ifdef GROUND_BUMP
-            half h = dot(detail, weights);
-            half dx = dot(tex2D(_DetailTex, uv + float2(_DetailTex_TexelSize.x,0)), weights) - h;
-            half dy = dot(tex2D(_DetailTex, uv + float2(0,_DetailTex_TexelSize.y)), weights) - h;
-            half relief=dot(weights,half4(1.3, .65, .9, 2.2));
+            half4 bumpWeights=lerp(weights,half4(.8h,0,0,.2h),roadMask);
+            half h = dot(detail, bumpWeights);
+            half dx = dot(tex2D(_DetailTex, uv + float2(_DetailTex_TexelSize.x,0)), bumpWeights) - h;
+            half dy = dot(tex2D(_DetailTex, uv + float2(0,_DetailTex_TexelSize.y)), bumpWeights) - h;
+            half relief=lerp(dot(weights,half4(2.4,1.2,1.5,3.0)),1.6h,roadMask);
             o.Normal = normalize(half3(-dx*relief,-dy*relief,1));
             #endif
             o.Alpha = 1;
