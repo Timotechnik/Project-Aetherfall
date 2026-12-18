@@ -163,6 +163,7 @@ def check_celestial_cycle():
     assert 'moonDirection=LunarDirection(elapsed,hour)' in weather
     assert 'float moonTerminator=.012*(1-2*saturate(_MoonPhase))' in sky
     assert 'moonVisibility' in sky and '_MoonDirection' in sky
+    assert 'saturate(_CloudCover)*smoothstep' in sky
     assert 'fullMoonAlignment' in builder and 'quarterMoonAlignment' in builder and 'newMoonAlignment' in builder
     assert 'LunarDirection(elapsed,DynamicWeatherAndZones.WorldHour)' in builder
 

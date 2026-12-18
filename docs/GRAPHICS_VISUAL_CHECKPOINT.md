@@ -18,14 +18,14 @@ The software-rendered Unity Play Mode captured eight 1280x720 views in the ignor
 
 | View | SHA-256 |
 | --- | --- |
-| `first-person-viewmodel.png` | `2e1fb52bc5eca3f3304816982249d7ff521b2cdc3b07c12dd96d6b5981ccc461` |
-| `ground-weather-dry.png` | `ed8eb3bcc7f2027cbd7b7567e00290bf77d525df75855655ad86a12a499ae972` |
-| `ground-weather-wet.png` | `06f4bca84fa03b1f5cc65dc8b6b9c2820346ac381b4bd0bf5c6e4514e55b5718` |
-| `buggy-closeup.png` | `f4587de42c5bccf30c00ca66c0bfa9fc2f4c49a3f7bf97dafb09793c4605304b` |
-| `sector-landscape.png` | `fe15c08a44cfd5d54cb85edb7bacbdbac3e2e533bc3efa844631e7dc10c0829c` |
-| `synthetic-guardian.png` | `07bed1e59602ea76d4e9f3e9c044322140599b2122a8d1e219736870f830166f` |
-| `synthetic-guardian-closeup.png` | `6f5ccd3ca9e0376a2c8c77a932bc24b7806fa5a7f67ef94680ad7eb8304ec099` |
-| `night-sky.png` | `0dfc677c3e39ae61eba5d671f08563ec38d8740ab117a06bae83f9c319be8a36` |
+| `first-person-viewmodel.png` | `41d8cf08891ee0e1dbb98a83b661eafe324c7600e41ba1819ed6242745ee0d9c` |
+| `ground-weather-dry.png` | `e27210e016bde012cf224026311878e9a0feea4c323723e5120c4ea90bbc2f69` |
+| `ground-weather-wet.png` | `c6671319ca1c31a42ce9cc7e1649097202412ffa1ee68d0947e6952540c212e8` |
+| `buggy-closeup.png` | `b27dbb3b7c477ef7e9af52a73bd95e1a45c62dba137325cb35d40b5d773bb3b7` |
+| `sector-landscape.png` | `e1f769d8e6de745fbc37486df1f92629961ebd84bb91363be0c20c7242a13c37` |
+| `synthetic-guardian.png` | `db4702d1d438631ce48148dcde17393beeb22ae5d3d471142592aa50b7772a35` |
+| `synthetic-guardian-closeup.png` | `ef06c421ad73560de681ec86622da4b2596ad01eb6ddaf473a7f730ac2338741` |
+| `night-sky.png` | `dbff04c7722a5fa432ea183a6aa687f666cda256603c4c918e1ca3e797013162` |
 
 The images show actual generated terrain, buildings, the vehicle, weapon viewmodel, night sky, and synthetic guardian under Linux software OpenGL; they are not mockups. The controlled dry/wet captures changed 95,182 pixels, with mean absolute RGB difference `1.326` over the full frame and `10.97` in the visible terrain band; the ground global value was restored after capture. They also show that the world still has large flat areas, visibly simple structures, and stylized models. The night-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward; live storm-night visibility is therefore not fully visually accepted. Unity's `ScreenCapture` does not provide the HUD image in batch mode. The normal Editor cannot create its window under this server's Xvfb backend (`Selected window backend: (null)`), so HUD pixels and its physical size were not visually inspected; only the layout setting was verified.
 
