@@ -82,8 +82,9 @@ Shader "Aetherfall/SurfaceWater"
                 half3 view=normalize(_WorldSpaceCameraPos-i.world);
                 half3 reflection=reflect(-view,n);
                 half3 sky=DecodeHDR(UNITY_SAMPLE_TEXCUBE(unity_SpecCube0,reflection),unity_SpecCube0_HDR);
-                half fresnel=.09+.84*pow(1-saturate(dot(view,n)),4);
-                half3 body=lerp(half3(.19,.46,.39),half3(.045,.19,.23),saturate(i.depth*.75));
+                half fresnel=.02+.98*pow(1-saturate(dot(view,n)),5);
+                half3 transmission=exp(-max(0,i.depth)*half3(.95h,.38h,.23h));
+                half3 body=lerp(half3(.035,.15,.19),half3(.22,.48,.39),transmission);
                 body=lerp(body,body*half3(.74,.84,.92),storm*.42h);
                 half3 lighting=max(.12h,ShadeSH9(half4(0,1,0,1))+.4*_LightColor0.rgb);
                 half3 color=lerp(body*lighting,sky,fresnel);
@@ -97,11 +98,12 @@ Shader "Aetherfall/SurfaceWater"
                 half foamPattern=broadNoise*.28h+detailNoise*.72h;
                 half foamBreakup=smoothstep(.31h,.73h,foamPattern+foamCrest*.12h);
                 half foamCoverage=foamBreakup*lerp(.45h,1.0h,foamCrest);
-                half foam=edge*foamCoverage*storm;
+                half wash=(1-smoothstep(.15h,1.8h,i.shoreDistance))*smoothstep(.38h,.78h,foamPattern+.12h*a);
+                half foam=saturate(wash*(.18h+.25h*windStrength)+edge*foamCoverage*storm);
                 half3 foamColor=lerp(half3(.90h,.96h,.99h),lighting,.08h);
                 color=lerp(color,foamColor,saturate(foam*1.4h));
-                half waterDepth=saturate(i.depth*.8h+fresnel);
-                half waterAlpha=saturate(lerp(.985h,.999h,waterDepth)+foam*.005h);
+                half waterDepth=1-exp(-max(0,i.depth)*1.25h);
+                half waterAlpha=saturate(lerp(.12h,.98h,waterDepth)*(1-fresnel)+fresnel+foam*.55h);
                 half4 result=half4(color,waterAlpha*lerp(.995h,1.0h,storm));
                 UNITY_APPLY_FOG(i.fogCoord,result);
                 return result;
