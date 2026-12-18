@@ -28,6 +28,7 @@ namespace Aetherfall.Campaign
         private static readonly Color Clay = new Color(0.37f, 0.29f, 0.21f);
         private static readonly Color Violet = new Color(0.46f, 0.35f, 0.58f);
         private static readonly Color Pale = new Color(0.54f, 0.67f, 0.73f);
+        private static readonly Color Glass = new Color(.035f,.09f,.12f);
         private readonly Transform root;
         private readonly Vector3 center;
         private readonly List<Action<CampaignDirector>> changes = new List<Action<CampaignDirector>>();
@@ -213,9 +214,11 @@ namespace Aetherfall.Campaign
             Box(name + " Rückwand-Kabelkanal", x, 3.38f, z + 4.65f, 9.3f, 0.16f, 0.18f, Steel);
             Box(name + " Türschildträger", x, 3.55f, z - 5.31f, 2.2f, 0.22f, 0.12f, roof);
             // Decorative facade details remain outside the physical room envelope.
-            void Trim(string label,float dx,float y,float dz,float w,float h,float l,Color color)
+            GameObject Trim(string label,float dx,float y,float dz,float w,float h,float l,Color color)
             {
-                Box(name+" "+label,x+dx,y,z+dz,w,h,l,color).GetComponent<Collider>().enabled=false;
+                GameObject item=Box(name+" "+label,x+dx,y,z+dz,w,h,l,color);
+                item.GetComponent<Collider>().enabled=false;
+                return item;
             }
             for(int side=-1;side<=1;side+=2)
             {
@@ -232,7 +235,20 @@ namespace Aetherfall.Campaign
             Trim("Dachabschluss",0,4.35f,-5.22f,10.6f,.32f,.18f,roof);
             Trim("Dachabschluss hinten",0,4.35f,5.22f,10.6f,.32f,.18f,roof);
             for(int bay=-2;bay<=2;bay++)
-                Trim("Rückfassadenplatte",bay*1.9f,2.25f,5.10f,1.78f,2.45f,.08f,Color.Lerp(wall,roof,.12f+(bay+2)%2*.12f));
+            {
+                float windowX=bay*1.9f;
+                GameObject pane=Trim("Rückfenster Glas",windowX,2.30f,5.115f,1.52f,2.14f,.035f,Glass);
+                Renderer paneRenderer=pane.GetComponent<Renderer>();
+                if(WorldVisuals.WindowGlassMaterial)paneRenderer.sharedMaterial=WorldVisuals.WindowGlassMaterial;
+                WorldVisuals.SetColor(paneRenderer,Glass);
+                Color frame=Color.Lerp(roof,Pale,.28f);
+                Trim("Rückfensterrahmen links",windowX-.82f,2.30f,5.16f,.12f,2.30f,.14f,frame);
+                Trim("Rückfensterrahmen rechts",windowX+.82f,2.30f,5.16f,.12f,2.30f,.14f,frame);
+                Trim("Rückfenster Sturz",windowX,3.45f,5.16f,1.78f,.16f,.14f,frame);
+                Trim("Rückfenster Sohlbank",windowX,1.15f,5.17f,1.92f,.16f,.22f,roof);
+                Trim("Rückfenster Mittelstrebe",windowX,2.30f,5.17f,.065f,2.08f,.15f,frame);
+                Trim("Rückfenster Quersprosse",windowX,2.30f,5.17f,1.50f,.065f,.15f,frame);
+            }
             // Shallow interior wall fittings leave floor space and quest interactions intact.
             for(int side=-1;side<=1;side+=2)
             {

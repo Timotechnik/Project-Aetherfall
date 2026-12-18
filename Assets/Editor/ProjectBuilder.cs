@@ -777,13 +777,29 @@ namespace Aetherfall.Editor
                 Debug.LogWarning("The production facade material is unavailable for a closeup.");
                 return;
             }
+            int glassCount=0;
+            foreach(Renderer pane in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if(!pane.gameObject.name.Contains("Fensterhaus Rückfenster Glas"))continue;
+                Collider collider=pane.GetComponent<Collider>();
+                if(!WorldVisuals.IsWindowGlassMaterial(pane.sharedMaterial)||
+                   (collider&&collider.enabled))
+                    throw new InvalidOperationException("The production facade window material or collision guard is invalid.");
+                glassCount++;
+            }
+            if(glassCount!=5)
+                throw new InvalidOperationException($"The production rear facade has {glassCount} glass panes instead of five.");
             bool rendererWasEnabled=renderer.enabled;
+            GameObject sign=GameObject.Find("Fensterhaus Beschriftung");
+            Renderer signRenderer=sign?sign.GetComponent<Renderer>():null;
+            bool signWasEnabled=signRenderer&&signRenderer.enabled;
             Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
             bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
             float previousEmission=WorldVisuals.FacadeEmissionIntensity;
             try
             {
                 renderer.enabled=true;
+                if(signRenderer)signRenderer.enabled=false;
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
                 Vector3 target=renderer.bounds.center;
                 Vector3 position=target+Vector3.forward*8f+Vector3.up*1.6f;
@@ -797,6 +813,7 @@ namespace Aetherfall.Editor
             {
                 WorldVisuals.SetFacadeEmission(previousEmission);
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+                if(signRenderer)signRenderer.enabled=signWasEnabled;
                 renderer.enabled=rendererWasEnabled;
             }
         }

@@ -393,6 +393,14 @@ def check_regional_tree_variants():
     assert 'WorldVisuals.SetFacadeEmission((1f-Mathf.SmoothStep(.04f,.55f,daylight))' in weather
     assert 'WorldRenderRange.Instance?.Register(building.Root,WorldRenderRange.SettlementRadius)' in settlements
     assert 'internal Transform Root => root' in settlement_architecture
+    assert 'internal static Material WindowGlassMaterial' in world_visuals
+    assert 'windowGlassMaterial.SetFloat("_Glossiness",.92f)' in world_visuals
+    assert 'if(windowGlassMaterial)Object.Destroy(windowGlassMaterial)' in world_visuals
+    assert 'Trim("Rückfenster Glas"' in settlement_architecture
+    assert 'paneRenderer.sharedMaterial=WorldVisuals.WindowGlassMaterial' in settlement_architecture
+    assert 'Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)' in builder
+    assert 'glassCount!=5' in builder and 'IsWindowGlassMaterial(pane.sharedMaterial)' in builder
+    assert 'signRenderer.enabled=false' in builder and 'signRenderer.enabled=signWasEnabled' in builder
     assert 'SettlementRadius => LegacyMode?620f:900f' in render_range
     assert 'Register(structure.transform,WorldRenderRange.SettlementRadius)' in world_generator
     assert 'Register(monolith.transform,WorldRenderRange.SettlementRadius)' in world_generator

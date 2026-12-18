@@ -10,6 +10,7 @@ namespace Aetherfall.World
         private static readonly MaterialPropertyBlock Tint = new MaterialPropertyBlock();
         private static readonly System.Collections.Generic.Dictionary<Material,Material> Instances = new System.Collections.Generic.Dictionary<Material,Material>();
         private static readonly System.Collections.Generic.List<Renderer> FacadeRenderers = new System.Collections.Generic.List<Renderer>();
+        private static Material windowGlassMaterial;
         private static Texture2D facadeEmission;
         private static float facadeEmissionIntensity=-1f;
 
@@ -22,6 +23,23 @@ namespace Aetherfall.World
             Instances[material] = instance;
             return instance;
         }
+
+        internal static Material WindowGlassMaterial
+        {
+            get
+            {
+                if(windowGlassMaterial)return windowGlassMaterial;
+                Shader shader=Shader.Find("Standard");
+                if(!shader)return null;
+                windowGlassMaterial=new Material(shader){name="World Window Glass",enableInstancing=true};
+                windowGlassMaterial.SetFloat("_Glossiness",.92f);
+                windowGlassMaterial.SetFloat("_Metallic",.08f);
+                return windowGlassMaterial;
+            }
+        }
+
+        public static bool IsWindowGlassMaterial(Material material) =>
+            windowGlassMaterial&&material==windowGlassMaterial;
 
         internal enum Surface { Concrete, Facade, Asphalt, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark, Rubber, Fabric }
         private static readonly System.Collections.Generic.Dictionary<Surface,Texture2D> Textures =
@@ -327,6 +345,8 @@ namespace Aetherfall.World
             foreach(Material instance in Instances.Values)
                 if(instance) Object.Destroy(instance);
             Instances.Clear();
+            if(windowGlassMaterial)Object.Destroy(windowGlassMaterial);
+            windowGlassMaterial=null;
             foreach(var material in Surfaces.Values)if(material)Object.Destroy(material);
             foreach(var texture in Textures.Values)if(texture)Object.Destroy(texture);
             foreach(var texture in Normals.Values)if(texture)Object.Destroy(texture);
