@@ -1,4 +1,5 @@
 using Aetherfall.Core;
+using Aetherfall.Campaign;
 using Aetherfall.World;
 using UnityEngine;
 
@@ -210,16 +211,26 @@ namespace Aetherfall.Player
             suitEnergy = Mathf.Clamp(suitEnergy + (sprinting ? -18f : 12f) * Time.deltaTime, 0f, 100f);
             Vector3 movement = Vector3.ClampMagnitude(transform.right * input.Move.x + transform.forward * input.Move.y,1f);
             float activeGravity = DynamicWeatherAndZones.GetZone(transform.position) == 1 ? gravity * 0.45f : gravity;
-            if (Controller.isGrounded)
+            Vector3 footPosition=transform.TransformPoint(Controller.center-Vector3.up*(Controller.height*.5f));
+            float waterDepth=WaterLandscape.Shore(footPosition.x,footPosition.z)<0f
+                ? Mathf.Max(0f,WaterLandscape.Level(footPosition.x)-footPosition.y):0f;
+            float immersion=Mathf.Clamp01(waterDepth/Mathf.Max(.1f,Controller.height));
+            bool swimming=immersion>.65f;
+            if(swimming)
+            {
+                float targetVertical=input.Jump?2.5f:Mathf.Clamp((waterDepth-Controller.height*.72f)*3f,-2f,2f);
+                verticalSpeed=Mathf.MoveTowards(verticalSpeed,targetVertical,8f*Time.deltaTime);
+            }
+            else if (Controller.isGrounded)
             {
                 if (verticalSpeed < 0f) verticalSpeed = -2f;
                 if (input.Jump&&!crouched) verticalSpeed = jumpForce;
             }
-            verticalSpeed += activeGravity * Time.deltaTime;
-            var collisions=Controller.Move((movement * (sprinting ? sprintSpeed : walkSpeed*(crouched?.48f:input.Aim?.65f:1f)) + Vector3.up * verticalSpeed) * Time.deltaTime);
+            if(!swimming)verticalSpeed += activeGravity * Time.deltaTime;
+            var collisions=Controller.Move((movement * (swimming?walkSpeed*.48f:(sprinting ? sprintSpeed : walkSpeed*(crouched?.48f:input.Aim?.65f:1f))*Mathf.Lerp(1f,.48f,immersion)) + Vector3.up * verticalSpeed) * Time.deltaTime);
             Vector3 feet=transform.TransformPoint(Controller.center-Vector3.up*(Controller.height*.5f));
             Vector3 velocity=Controller.velocity;
-            float contactSpeed=Controller.isGrounded?Mathf.Clamp01(new Vector2(velocity.x,velocity.z).magnitude/4f):0f;
+            float contactSpeed=(Controller.isGrounded||swimming)?Mathf.Clamp01(new Vector2(velocity.x,velocity.z).magnitude/4f):0f;
             Shader.SetGlobalVector(FoliageMotion,new Vector4(feet.x,feet.y,feet.z,contactSpeed));
             if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
             if (transform.position.y < -15f) TakeDamage(currentHealth);
