@@ -41,14 +41,14 @@ public static class GroundMasterBaker
     }
     static void ExportHeightAndMesh(string folder,string name,int c,float amplitude)
     {
-        var height=new Texture2D(Size,Size,TextureFormat.RFloat,false,true);
+        var height=new Texture2D(Size,Size,TextureFormat.RGBAFloat,false,true);
         try {
-            var data=new float[Size*Size];
+            var data=new Color[Size*Size];
             System.Threading.Tasks.Parallel.For(0,Size,y=>{
-                for(int x=0;x<Size;x++) data[y*Size+x]=Height((float)x/Size,(float)y/Size,c);
+                for(int x=0;x<Size;x++) { float h=Height((float)x/Size,(float)y/Size,c); data[y*Size+x]=new Color(h,h,h,1); }
             });
-            height.SetPixelData(data,0);height.Apply();
-            File.WriteAllBytes(Path.Combine(folder,name+"_4K_Height.exr"),height.EncodeToEXR(Texture2D.EXRFlags.OutputAsFloat));
+            height.SetPixels(data);height.Apply();
+            File.WriteAllBytes(Path.Combine(folder,name+"_4K_Height.exr"),height.EncodeToEXR(Texture2D.EXRFlags.OutputAsFloat | Texture2D.EXRFlags.CompressZIP));
         } finally {Object.DestroyImmediate(height);}
         foreach(int n in new[]{256,128,64,32}){
             using(var w=new StreamWriter(Path.Combine(folder,name+"_LOD_"+n+".obj"))){
@@ -68,7 +68,7 @@ public static class GroundMasterBaker
             }
         }
     }
-    static void ExportMasters(Color32[] packed)
+    static void ExportMasters()
     {
         const string folder="GroundMasters";
         Directory.CreateDirectory(folder);
@@ -76,7 +76,7 @@ public static class GroundMasterBaker
         Color[] tint={new Color(.34f,.235f,.155f),new Color(.70f,.61f,.43f),new Color(.28f,.39f,.19f),new Color(.43f,.42f,.40f),new Color(.86f,.91f,.96f),new Color(.20f,.13f,.08f),new Color(.48f,.45f,.40f),new Color(.19f,.32f,.08f),new Color(.24f,.15f,.08f)};
         float[] rough={.91f,.86f,.92f,.82f,.72f,.42f,.88f,.95f,.93f};
         float[] relief={.035f,.008f,.018f,.055f,.025f,.018f,.045f,.022f,.04f};
-        var output=new Color32[packed.Length];
+        var output=new Color32[Size*Size];
         var tex=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
         try {
             for(int c=0;c<names.Length;c++){
@@ -104,10 +104,8 @@ public static class GroundMasterBaker
             }
         } finally { Object.DestroyImmediate(tex); }
     }
-    static float Channel(Color32 p,int c)
-    {
-        return (c==0?p.r:c==1?p.g:c==2?p.b:p.a)/255f;
-    }
+    [MenuItem("Aetherfall/Export Portable Ground Masters")]
+    public static void BakePortableMasters() { ExportMasters(); }
     [MenuItem("Aetherfall/Bake 4K Ground Master")]
     public static void Bake()
     {
@@ -130,13 +128,16 @@ public static class GroundMasterBaker
             AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
             var importer=(TextureImporter)AssetImporter.GetAtPath(path);
             importer.sRGBTexture=false;
+            importer.alphaSource=TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency=false;
+            importer.npotScale=TextureImporterNPOTScale.None;
             importer.maxTextureSize=Size;
             importer.mipmapEnabled=true;
             importer.wrapMode=TextureWrapMode.Repeat;
             importer.anisoLevel=8;
             importer.textureCompression=TextureImporterCompression.Uncompressed;
             importer.SaveAndReimport();
-            ExportMasters(pixels);
+            
         } finally { Object.DestroyImmediate(tex); }
     }
 }
