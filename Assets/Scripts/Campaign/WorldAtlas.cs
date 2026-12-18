@@ -626,6 +626,7 @@ namespace Aetherfall.Campaign
         private sealed class ReliefTile
         {
             internal Mesh Mesh;
+            internal Mesh GroundDebris;
             internal Material[] Materials;
         }
 
@@ -679,7 +680,10 @@ namespace Aetherfall.Campaign
             rockMaterial=null;
             if (cachedRelief == null) return;
             foreach (ReliefTile tile in cachedRelief.Tiles)
+            {
                 if (tile.Mesh) UnityEngine.Object.Destroy(tile.Mesh);
+                if (tile.GroundDebris) UnityEngine.Object.Destroy(tile.GroundDebris);
+            }
             foreach (Material material in cachedRelief.Materials)
                 if (material) UnityEngine.Object.Destroy(material);
             foreach (Texture2D texture in cachedRelief.GroundTextures)
@@ -715,6 +719,13 @@ namespace Aetherfall.Campaign
                 chunk.AddComponent<MeshFilter>().sharedMesh = tile.Mesh;
                 chunk.AddComponent<MeshRenderer>().sharedMaterials = tile.Materials;
                 chunk.AddComponent<MeshCollider>().sharedMesh = tile.Mesh;
+                if (tile.GroundDebris)
+                {
+                    var debris = new GameObject("Bodensteine und Erdklumpen");
+                    debris.transform.SetParent(chunk.transform,false);
+                    debris.AddComponent<MeshFilter>().sharedMesh=tile.GroundDebris;
+                    debris.AddComponent<MeshRenderer>().sharedMaterial=cachedRelief.Materials[1];
+                }
                 WorldRenderRange.Instance?.Register(chunk.transform);
             }
         }
@@ -857,6 +868,8 @@ namespace Aetherfall.Campaign
             material.SetTexture("_DetailTex", Resources.Load<Texture2D>("GroundDetail"));
             if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
             assets.Materials[0] = material;
+            if (!WorldRenderRange.LegacyMode)
+                assets.Materials[1] = new Material(Shader.Find("Standard")) { color = new Color(.32f,.27f,.21f) };
 
             for (int z = 0; z < rows; z += tileSize)
             for (int x = 0; x < columns; x += tileSize)
@@ -915,7 +928,52 @@ namespace Aetherfall.Campaign
             }
             mesh.tangents = tangents;
             mesh.RecalculateBounds();
-            return new ReliefTile { Mesh = mesh, Materials = new[] { groundMaterial } };
+            return new ReliefTile { Mesh = mesh, Materials = new[] { groundMaterial },
+                GroundDebris = WorldRenderRange.LegacyMode ? null : BuildGroundDebris(startX,startZ,size,vertices,normals,colors,surfaceData) };
+        }
+
+        // Small visual-only stones follow the exact terrain triangles. No physics objects.
+        private static Mesh BuildGroundDebris(int startX,int startZ,int size,Vector3[] ground,
+            Vector3[] normals,Color[] weights,Vector2[] surface)
+        {
+            var rng=new System.Random(unchecked(17389+startX*73856093+startZ*19349663));
+            var points=new List<Vector3>();
+            var faces=new List<int>();
+            int side=size+1;
+            for(int z=0;z<size;z++)
+            for(int x=0;x<size;x++)
+            {
+                int a=z*side+x,b=a+1,c=a+side,d=c+1;
+                for(int sample=0;sample<2;sample++)
+                {
+                    float u=(float)rng.NextDouble(),v=(float)rng.NextDouble();
+                    int i=a,j=b,k=c;
+                    float wa=1f-u-v,wb=u,wc=v;
+                    if(u+v>1f){i=d;wa=u+v-1f;wb=1f-v;wc=1f-u;}
+                    Vector3 p=ground[i]*wa+ground[j]*wb+ground[k]*wc;
+                    Vector3 n=(normals[i]*wa+normals[j]*wb+normals[k]*wc).normalized;
+                    Color w=weights[i]*wa+weights[j]*wb+weights[k]*wc;
+                    float road=surface[i].x*wa+surface[j].x*wb+surface[k].x*wc;
+                    if(road>.05f || n.y<.85f || WaterLandscape.Shore(p.x,p.z)<3f)continue;
+                    if(rng.NextDouble()>Mathf.Clamp01(w.r*.65f+w.a*.85f+w.g*.12f+w.b*.15f))continue;
+                    float radius=Mathf.Lerp(.025f,.14f,(float)rng.NextDouble());
+                    float h=radius*Mathf.Lerp(.35f,.85f,(float)rng.NextDouble());
+                    int offset=points.Count;
+                    points.Add(p+n*h);
+                    float angle=(float)rng.NextDouble()*Mathf.PI*2f;
+                    for(int s=0;s<5;s++)
+                    {
+                        float t=angle+s*Mathf.PI*2f/5f;
+                        float r=radius*Mathf.Lerp(.72f,1.18f,(float)rng.NextDouble());
+                        points.Add(p+new Vector3(Mathf.Cos(t)*r,-radius*.35f,Mathf.Sin(t)*r));
+                    }
+                    for(int s=0;s<5;s++){faces.Add(offset);faces.Add(offset+1+(s+1)%5);faces.Add(offset+1+s);}
+                }
+            }
+            if(points.Count==0)return null;
+            var result=new Mesh {name="Boden-Mikrogeometrie",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            result.SetVertices(points);result.SetTriangles(faces,0);result.RecalculateNormals();result.RecalculateBounds();
+            return result;
         }
 
         private void BuildSilhouette(Transform parent,Place p)
