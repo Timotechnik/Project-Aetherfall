@@ -318,6 +318,7 @@ def check_regional_tree_variants():
     trees = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
     vegetation = (root / "Assets/Resources/Vegetation.shader").read_text()
     world_visuals = (root / "Assets/Scripts/World/WorldVisuals.cs").read_text()
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
     assert 'int key = region * 8 + variant;' in trees
@@ -337,6 +338,11 @@ def check_regional_tree_variants():
     assert 'WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark)' in trees
     assert 'internal static Texture2D SurfaceNormal(Surface surface)' in world_visuals
     assert 'mesh.RecalculateTangents();' in trees
+    assert 'FacadeEmissionTexture()' in world_visuals and 'material.EnableKeyword("_EMISSION")' in world_visuals
+    assert 'ApplyFacadeEmission(renderer,Mathf.Max(0f,facadeEmissionIntensity))' in world_visuals
+    assert 'WorldVisuals.SetFacadeEmission((1f-Mathf.SmoothStep(.04f,.55f,daylight))' in weather
+    assert 'facade-emission.png' in builder and 'WorldVisuals.SetFacadeEmission(1f)' in builder
+    assert 'WorldVisuals.SetFacadeEmission(previousEmission)' in builder
     assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
     assert 'CaptureProceduralTreePreview' in builder and 'buildTree.Invoke(null' in builder
     assert 'Physics.Raycast(rayOrigin,Vector3.down,out RaycastHit ground,160f)' in builder
@@ -436,10 +442,10 @@ if __name__ == "__main__":
     print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
     print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
-    print("Architektur: Fassadenmaterial erzeugt Fenster-/Rahmendetails ohne zusätzliche Mesh-Renderer.")
+    print("Architektur: Fassadenfenster nutzen eine tag-/sturmabhängige Emissionsmaske ohne zusätzliche Lichtquellen.")
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
-    print("Wiesen: zonenspezifische Farb-/Halmvarianten bleiben im gebündelten Patchmesh.")
+    print("Wiesen: zonenspezifische Halmvarianten und überlappungsarme Pflanzen bleiben in gebündelten Patches.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")

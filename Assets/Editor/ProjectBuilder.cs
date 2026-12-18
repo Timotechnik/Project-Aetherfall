@@ -743,17 +743,22 @@ namespace Aetherfall.Editor
             bool rendererWasEnabled=renderer.enabled;
             Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
             bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            float previousEmission=WorldVisuals.FacadeEmissionIntensity;
             try
             {
                 renderer.enabled=true;
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
                 Vector3 target=renderer.bounds.center;
                 Vector3 position=target+Vector3.forward*8f+Vector3.up*1.6f;
+                WorldVisuals.SetFacadeEmission(0f);
                 CaptureView(camera,position,target,Path.Combine(output,"facade-closeup.png"));
+                WorldVisuals.SetFacadeEmission(1f);
+                CaptureView(camera,position,target,Path.Combine(output,"facade-emission.png"));
                 Debug.Log($"Production facade closeup captured: vertices={facade.GetComponent<MeshFilter>().sharedMesh.vertexCount}.");
             }
             finally
             {
+                WorldVisuals.SetFacadeEmission(previousEmission);
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
                 renderer.enabled=rendererWasEnabled;
             }

@@ -2,11 +2,16 @@ using UnityEngine;
 
 namespace Aetherfall.World
 {
-    internal static class WorldVisuals
+    public static class WorldVisuals
     {
         private static readonly int ColorProperty = Shader.PropertyToID("_Color");
+        private static readonly int EmissionColorProperty = Shader.PropertyToID("_EmissionColor");
+        private static readonly int EmissionMapProperty = Shader.PropertyToID("_EmissionMap");
         private static readonly MaterialPropertyBlock Tint = new MaterialPropertyBlock();
         private static readonly System.Collections.Generic.Dictionary<Material,Material> Instances = new System.Collections.Generic.Dictionary<Material,Material>();
+        private static readonly System.Collections.Generic.List<Renderer> FacadeRenderers = new System.Collections.Generic.List<Renderer>();
+        private static Texture2D facadeEmission;
+        private static float facadeEmissionIntensity=-1f;
 
         internal static Material SharedPrimitive(Material material)
         {
@@ -46,6 +51,12 @@ namespace Aetherfall.World
                 material.mainTexture=SurfaceTexture(surface);
                 if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Facade?.31f:surface==Surface.Asphalt?.06f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.15f);
                 if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.55f:0f);
+                if(surface==Surface.Facade&&material.HasProperty(EmissionMapProperty)&&material.HasProperty(EmissionColorProperty))
+                {
+                    material.SetTexture(EmissionMapProperty,FacadeEmissionTexture());
+                    material.SetColor(EmissionColorProperty,Color.white);
+                    material.EnableKeyword("_EMISSION");
+                }
                 if(!WorldRenderRange.LegacyMode&&material.HasProperty("_BumpMap"))
                 {
                     material.SetTexture("_BumpMap",SurfaceNormal(surface));
@@ -56,6 +67,11 @@ namespace Aetherfall.World
                 BaseMaterials[material]=original;
             }
             renderer.sharedMaterial=material;
+            if(surface==Surface.Facade&&material.HasProperty(EmissionMapProperty)&&!FacadeRenderers.Contains(renderer))
+            {
+                FacadeRenderers.Add(renderer);
+                ApplyFacadeEmission(renderer,Mathf.Max(0f,facadeEmissionIntensity));
+            }
             if(surface==Surface.Asphalt)
             {
                 if(!AsphaltRenderers.Contains(renderer))
@@ -69,6 +85,54 @@ namespace Aetherfall.World
                     material.HasProperty("_Color")?material.GetColor("_Color"):Color.white;
                 Tint.Clear();
             }
+        }
+
+        public static float FacadeEmissionIntensity => Mathf.Max(0f,facadeEmissionIntensity);
+
+        public static void SetFacadeEmission(float intensity)
+        {
+            intensity=Mathf.Clamp01(intensity);
+            if(facadeEmissionIntensity>=0f&&Mathf.Abs(facadeEmissionIntensity-intensity)<.015f)return;
+            facadeEmissionIntensity=intensity;
+            for(int index=FacadeRenderers.Count-1;index>=0;index--)
+            {
+                Renderer renderer=FacadeRenderers[index];
+                if(!renderer)
+                {
+                    FacadeRenderers.RemoveAt(index);
+                    continue;
+                }
+                ApplyFacadeEmission(renderer,intensity);
+            }
+        }
+
+        private static void ApplyFacadeEmission(Renderer renderer,float intensity)
+        {
+            Tint.Clear();
+            renderer.GetPropertyBlock(Tint);
+            Tint.SetColor(EmissionColorProperty,new Color(.58f,.78f,1f)*intensity);
+            renderer.SetPropertyBlock(Tint);
+            Tint.Clear();
+        }
+
+        private static Texture2D FacadeEmissionTexture()
+        {
+            if(facadeEmission)return facadeEmission;
+            const int size=256;
+            var pixels=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float tileU=Mathf.Repeat((float)x/size*4f,1f),tileV=Mathf.Repeat((float)y/size*3f,1f);
+                bool window=tileU>.18f&&tileU<.82f&&tileV>.22f&&tileV<.78f;
+                bool frame=tileU<.21f||tileU>.79f||tileV<.25f||tileV>.75f||
+                    Mathf.Abs(tileU-.5f)<.022f||Mathf.Abs(tileV-.5f)<.025f;
+                pixels[y*size+x]=window&&!frame?new Color32(255,255,255,255):new Color32(0,0,0,255);
+            }
+            facadeEmission=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
+                {name="Procedural facade window emission",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
+            facadeEmission.SetPixels32(pixels);
+            facadeEmission.Apply(true,true);
+            return facadeEmission;
         }
 
         internal static void SetAsphaltWetness(float wetness)
@@ -266,6 +330,8 @@ namespace Aetherfall.World
             foreach(var material in Surfaces.Values)if(material)Object.Destroy(material);
             foreach(var texture in Textures.Values)if(texture)Object.Destroy(texture);
             foreach(var texture in Normals.Values)if(texture)Object.Destroy(texture);
+            if(facadeEmission)Object.Destroy(facadeEmission);
+            facadeEmission=null;FacadeRenderers.Clear();facadeEmissionIntensity=-1f;
             Normals.Clear();BaseMaterials.Clear();Surfaces.Clear();Textures.Clear();
             AsphaltRenderers.Clear();AsphaltBaseColors.Clear();asphaltWetness=-1f;
             Tint.Clear();

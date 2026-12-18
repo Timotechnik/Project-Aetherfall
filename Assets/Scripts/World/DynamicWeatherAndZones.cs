@@ -198,6 +198,7 @@ namespace Aetherfall.World
             Shader.SetGlobalVector(FoliageWind, new Vector4(1f, 0f, .3f, 0f));
             Shader.SetGlobalFloat(GroundWetness,0f);
             WorldVisuals.SetAsphaltWetness(0f);
+            WorldVisuals.SetFacadeEmission(0f);
             if(weatherParticles)Destroy(weatherParticles.gameObject);
             if(weatherMaterial)Destroy(weatherMaterial);
             if(regionalSky)
@@ -234,6 +235,7 @@ namespace Aetherfall.World
             float groundWetness=storm*GroundMoisture[currentZone];
             Shader.SetGlobalFloat(GroundWetness,groundWetness);
             WorldVisuals.SetAsphaltWetness(groundWetness);
+            WorldVisuals.SetFacadeEmission((1f-Mathf.SmoothStep(.04f,.55f,daylight))*Mathf.Lerp(.82f,1f,storm));
             Vector2 wind = new Vector2(Wind[currentZone], .7f).normalized;
             float foliageStrength = Mathf.Lerp(.3f, .8f, Mathf.InverseLerp(.8f, 5.6f, Wind[currentZone]));
             foliageStrength = Mathf.Clamp01(foliageStrength + storm * .2f);
