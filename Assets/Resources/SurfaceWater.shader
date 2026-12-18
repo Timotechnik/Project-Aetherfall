@@ -70,16 +70,16 @@ Shader "Aetherfall/SurfaceWater"
                 half3 lighting=max(.12h,ShadeSH9(half4(0,1,0,1))+.4*_LightColor0.rgb);
                 half3 color=lerp(body*lighting,sky,fresnel);
                 // Subtle moving light bands in shallow water; fade before deep water.
-                half caustic=pow(saturate(.5+.25*ripple+.25*ripple2),3);
-                color+=body*lighting*caustic*(1-smoothstep(.08,.65,i.depth))*(1-fresnel)*.22;
-                color+=_LightColor0.rgb*pow(saturate(dot(reflection,normalize(_WorldSpaceLightPos0.xyz))),72)*.75*shoreFade;
+                half caustic=pow(saturate(.5h+.23h*ripple+.17h*ripple2),2.0h);
+                color+=body*lighting*caustic*(1-smoothstep(.08,.65,i.depth))*(1-fresnel)*.065h;
+                color+=_LightColor0.rgb*pow(saturate(dot(reflection,normalize(_WorldSpaceLightPos0.xyz))),20)*(.08h+.12h*storm)*shoreFade;
                 half edge=1-smoothstep(.025,.25,i.depth);
                 half crest=smoothstep(.42,.88,.5+.28*a+.22*b);
                 half broken=smoothstep(-.35,.65,ripple*ripple2);
                 half foam=edge*crest*lerp(.35,1,broken);
                 foam=saturate(foam+edge*(.12h+.18h*storm)*smoothstep(.4,.9,a));
                 half waterDepth=saturate(i.depth*.8h+fresnel);
-                half4 result=half4(lerp(color,lighting*.76,foam*.55),lerp(.62h,.96h,waterDepth)*lerp(.94h,1.0h,storm));
+                half4 result=half4(lerp(color,lighting*.76,foam*.55),lerp(.90h,.995h,waterDepth)*lerp(.94h,1.0h,storm));
                 UNITY_APPLY_FOG(i.fogCoord,result);
                 return result;
             }

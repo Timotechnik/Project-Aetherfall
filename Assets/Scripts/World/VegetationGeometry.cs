@@ -70,12 +70,15 @@ namespace Aetherfall.World
         internal void Leaf(Vector3 basePoint, Vector3 axis, Vector3 halfWidth, Color color)
         {
             int k = vertices.Count;
-            Vector3 mid = basePoint + axis * .48f;
+            Vector3 horizontalAxis=new Vector3(axis.x,0f,axis.z);
+            Vector3 curve=horizontalAxis.sqrMagnitude>.001f?horizontalAxis.normalized*axis.magnitude*.10f:Vector3.zero;
+            Vector3 mid = basePoint + axis * .48f + curve*.55f;
+            Vector3 tip = basePoint + axis + curve;
             Vertex(basePoint, color * .74f);
             Vertex(mid + halfWidth, color);
             Vertex(mid + Vector3.up * halfWidth.magnitude * .28f, color * 1.12f);
             Vertex(mid - halfWidth, color * .91f);
-            Vertex(basePoint + axis, color);
+            Vertex(tip, color);
             // The broad face follows the light when the blade points outward.
             Triangle(k,k+2,k+1);
             Triangle(k,k+3,k+2);

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Reflection;
 using Aetherfall.Core;
 using Aetherfall.Audio;
 using Aetherfall.Player;
@@ -272,6 +273,18 @@ namespace Aetherfall.Editor
             Vector3 firstPersonPosition = camera.transform.position;
             Vector3 firstPersonTarget = firstPersonPosition + camera.transform.forward * 5f;
             CaptureView(camera, firstPersonPosition, firstPersonTarget, Path.Combine(output, "first-person-viewmodel.png"));
+            GameObject meadow=GameObject.Find("Wiesenabschnitt");
+            MeshFilter meadowMesh=meadow?meadow.GetComponent<MeshFilter>():null;
+            Renderer meadowRenderer=meadow?meadow.GetComponent<Renderer>():null;
+            if(meadowMesh&&meadowMesh.sharedMesh&&meadowRenderer)
+            {
+                Bounds meadowBounds=meadowRenderer.bounds;
+                Vector3 meadowTarget=meadowBounds.center;
+                CaptureView(camera,meadowTarget+new Vector3(2f,1.3f,-3f),meadowTarget,
+                    Path.Combine(output,"meadow-closeup.png"));
+                Debug.Log($"Regional meadow mesh captured: vertices={meadowMesh.sharedMesh.vertexCount}.");
+            }
+            else CaptureDenseMeadowPreview(camera,output);
             CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
             CaptureWaterMaterialComparison(camera,output);
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
@@ -408,8 +421,11 @@ namespace Aetherfall.Editor
             Vector3 target=new Vector3(x,level,z);
             Vector3 position=target+new Vector3(12f,9f,-17f);
             Vector4 previous=Shader.GetGlobalVector("_AetherfallWind");
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
             try
             {
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
                 Shader.SetGlobalVector("_AetherfallWind",new Vector4(.6f,.8f,.15f,0f));
                 CaptureView(camera,position,target,Path.Combine(output,"water-calm-wind.png"));
                 Shader.SetGlobalVector("_AetherfallWind",new Vector4(.6f,.8f,1f,1f));
@@ -418,8 +434,84 @@ namespace Aetherfall.Editor
             finally
             {
                 Shader.SetGlobalVector("_AetherfallWind",previous);
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
             }
             Debug.Log("Water surface captured with calm and storm wind; the live foliage/water wind vector was restored.");
+        }
+
+        private static void CaptureDenseMeadowPreview(Camera camera,string output)
+        {
+            const BindingFlags staticPrivate=BindingFlags.Static|BindingFlags.NonPublic;
+            const BindingFlags instancePrivate=BindingFlags.Instance|BindingFlags.NonPublic;
+            Type runtimeAssembly=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.WorldAtlas");
+            Type meadowType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.MeadowRenderer");
+            MethodInfo sample=runtimeAssembly?.GetMethod("MeadowSample",staticPrivate);
+            MethodInfo build=meadowType?.GetMethod("Build",instancePrivate);
+            if(runtimeAssembly==null||meadowType==null||sample==null||build==null)
+            {
+                Debug.LogWarning("The internal atlas meadow sampler is unavailable for visual capture.");
+                return;
+            }
+
+            MonoBehaviour driver=null;
+            foreach(MonoBehaviour component in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>())
+                if(component&&component.GetType()==meadowType){driver=component;break;}
+            FieldInfo minXField=runtimeAssembly.GetField("MinX",staticPrivate);
+            FieldInfo maxXField=runtimeAssembly.GetField("MaxX",staticPrivate);
+            FieldInfo minZField=runtimeAssembly.GetField("MinZ",staticPrivate);
+            FieldInfo maxZField=runtimeAssembly.GetField("MaxZ",staticPrivate);
+            if(!driver||minXField==null||maxXField==null||minZField==null||maxZField==null)
+            {
+                Debug.LogWarning("The live meadow driver or atlas bounds are unavailable for visual capture.");
+                return;
+            }
+
+            float minX=(float)minXField.GetRawConstantValue(),maxX=(float)maxXField.GetRawConstantValue();
+            float minZ=(float)minZField.GetRawConstantValue(),maxZ=(float)maxZField.GetRawConstantValue();
+            float bestDensity=0f;
+            Vector2Int bestKey=default;
+            for(float z=minZ+6f;z<maxZ-6f;z+=24f)
+            for(float x=minX+6f;x<maxX-6f;x+=24f)
+            {
+                object[] arguments={x,z,0f,0f};
+                if(!(bool)sample.Invoke(null,arguments))continue;
+                float density=(float)arguments[3];
+                if(density<=bestDensity)continue;
+                bestDensity=density;
+                bestKey=new Vector2Int(Mathf.FloorToInt(x/12f),Mathf.FloorToInt(z/12f));
+            }
+            if(bestDensity<.20f)
+            {
+                Debug.LogWarning("No sufficiently dense atlas meadow sample was found for a closeup.");
+                return;
+            }
+
+            GameObject patch=(GameObject)build.Invoke(driver,new object[]{bestKey});
+            if(!patch)
+            {
+                Debug.LogWarning($"The sampled meadow patch {bestKey} produced no vegetation mesh.");
+                return;
+            }
+            MeshFilter filter=patch.GetComponent<MeshFilter>();
+            Renderer meadowRenderer=patch.GetComponent<Renderer>();
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                if(!filter||!filter.sharedMesh||!meadowRenderer)
+                    throw new InvalidOperationException("Dense meadow preview did not produce a renderable mesh.");
+                Bounds bounds=meadowRenderer.bounds;
+                Vector3 target=bounds.center;
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                CaptureView(camera,target+new Vector3(2f,1.3f,-3f),target,Path.Combine(output,"meadow-closeup.png"));
+                Debug.Log($"Dense regional meadow preview captured: patch={bestKey}, density={bestDensity:F3}, vertices={filter.sharedMesh.vertexCount}.");
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+                if(filter&&filter.sharedMesh)UnityEngine.Object.DestroyImmediate(filter.sharedMesh);
+                UnityEngine.Object.DestroyImmediate(patch);
+            }
         }
 
         private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path, Vector3? viewUp = null)

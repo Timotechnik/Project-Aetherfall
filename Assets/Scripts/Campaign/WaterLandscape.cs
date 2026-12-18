@@ -71,9 +71,8 @@ namespace Aetherfall.Campaign
                     bool wet=shore[from]<0;
                     if(wet) polygon[count++]=Sample(from);
                     if(wet==(shore[to]<0)) return;
-                    Vector4 p=Sample(from),q=Sample(to);
-                    // Intersect the actual sloping bed triangle with the local water plane.
-                    polygon[count++]=Vector4.Lerp(p,q,p.w/(p.w-q.w));
+                    float t=shore[from]/(shore[from]-shore[to]);
+                    polygon[count++]=Vector4.Lerp(Sample(from),Sample(to),t);
                 }
                 Edge(a,b); Edge(b,c); Edge(c,a);
                 int start=vertices.Count;

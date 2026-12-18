@@ -164,10 +164,31 @@ def check_weather_driven_water():
     assert 'float2 wind=_AetherfallWind.xy' in water_shader
     assert 'storm=saturate(_AetherfallWind.w)' in water_shader
     assert 'shoreFade*waveScale' in water_shader and 'edge*(.12h+.18h*storm)' in water_shader
-    assert 'lerp(.62h,.96h,waterDepth)' in water_shader
+    assert 'lerp(.90h,.995h,waterDepth)' in water_shader
+    assert '))),20)*(.08h+.12h*storm)*shoreFade' in water_shader
+    assert 'pow(saturate(.5h+.23h*ripple+.17h*ripple2),2.0h)' in water_shader
     assert 'WaterLandscape.Build(vertices,shore,width,rows)' in atlas
     assert 'Resources.Load<Shader>("SurfaceWater")' in atlas
     assert 'water-calm-wind.png' in builder and 'water-storm-wind.png' in builder
+    geometry = (root / "Assets/Scripts/Campaign/WaterLandscape.cs").read_text()
+    assert 'float t=shore[from]/(shore[from]-shore[to]);' in geometry
+    assert 'Vector4.Lerp(Sample(from),Sample(to),t)' in geometry
+    for shore_from, shore_to, expected in ((-4.0, 8.0, 1/3), (4.0, -8.0, 1/3), (0.0, -8.0, 0.0), (-8.0, 0.0, 1.0)):
+        assert math.isclose(shore_from / (shore_from - shore_to), expected, abs_tol=1e-9)
+
+
+def check_regional_meadow_variants():
+    root = Path(__file__).resolve().parents[1]
+    meadow = (root / "Assets/Scripts/World/MeadowRenderer.cs").read_text()
+    geometry = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'DynamicWeatherAndZones.GetZone' in meadow
+    assert 'GrassBase[region]' in meadow and 'GrassSunlit[region]' in meadow and 'GrassHeight[region]' in meadow
+    assert 'regionalCoverage=region==2?.72f:region==4?1.12f:1f' in meadow
+    assert 'if(region==2)blades=Mathf.Max(2,blades-1)' in meadow
+    assert 'Vector3 curve=horizontalAxis.sqrMagnitude>.001f' in geometry and 'Vertex(tip, color)' in geometry
+    assert 'meadow-closeup.png' in builder and 'CaptureDenseMeadowPreview' in builder
+    assert 'GetRawConstantValue()' in builder and 'MeadowSample' in builder
 
 
 def check_celestial_cycle():
@@ -283,6 +304,7 @@ if __name__ == "__main__":
     check_weather_driven_foliage()
     check_weather_driven_ground()
     check_weather_driven_water()
+    check_regional_meadow_variants()
     check_celestial_cycle()
     check_regional_tree_variants()
     check_android_dynamic_resolution_api()
@@ -294,6 +316,7 @@ if __name__ == "__main__":
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
     print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam.")
+    print("Wiesen: zonenspezifische Farb-/Halmvarianten bleiben im gebündelten Patchmesh.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")
