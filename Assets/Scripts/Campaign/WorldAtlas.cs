@@ -758,12 +758,12 @@ namespace Aetherfall.Campaign
                 }
                 foreach(var route in Routes)
                 {
-                    if(disturbance>=1f)break;
+                    // Road coverage is independent of settlement disturbance.
                     if(wx<route.Minimum.x-18f||wx>route.Maximum.x+18f||
                        wz<route.Minimum.y-18f||wz>route.Maximum.y+18f)continue;
                     float distance=DistanceToRoute(groundPoint,route);
                     float halfWidth=route.A.Site.Chapter!=route.B.Site.Chapter?4.5f:3f;
-                    roadSurface[index]=Mathf.Max(roadSurface[index],1f-Mathf.SmoothStep(halfWidth,halfWidth+2f,distance));
+                    roadSurface[index]=Mathf.Max(roadSurface[index],1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(halfWidth,halfWidth+2f,distance)));
                     disturbance=Mathf.Max(disturbance,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(5f,18f,distance)));
                 }
                 developed[index]=disturbance;
