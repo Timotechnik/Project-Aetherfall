@@ -302,6 +302,31 @@ namespace Aetherfall.Campaign
                     else WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
                     continue;
                 }
+                // Continuous forest patches span cell boundaries; finer noise creates clearings.
+                for(int fz=0;fz<10;fz++)
+                for(int fx=0;fx<10;fx++)
+                {
+                    var forestRandom=new System.Random(unchecked(17431 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((fz*10+fx+1)*83492791)));
+                    float tx=x-45f+(fx+.2f+.6f*(float)forestRandom.NextDouble())*9f;
+                    float tz=z-45f+(fz+.2f+.6f*(float)forestRandom.NextDouble())*9f;
+                    if(tx<=MinX||tx>=MaxX||tz<=MinZ||tz>=MaxZ)continue;
+                    if(tx>-106f&&tx<241f&&tz>-106f&&tz<241f)continue;
+                    float broad=Mathf.PerlinNoise(tx*.0035f+71f,tz*.0035f+29f);
+                    float clearing=Mathf.PerlinNoise(tx*.018f+12f,tz*.018f+83f);
+                    float density=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.43f,.68f,broad));
+                    if(clearing<.28f||forestRandom.NextDouble()>density*.85f)continue;
+                    Relief(tx,tz,out _,out int forestRegion);
+                    if(forestRegion!=0&&forestRegion!=3)continue;
+                    var fp=new Vector2(tx,tz);
+                    if(Places.Any(p=>Vector2.Distance(fp,new Vector2(p.Site.Position.x,p.Site.Position.z))<100f)||
+                       Settlements.Any(t=>Vector2.Distance(fp,new Vector2(t.Center.x,t.Center.z))<80f)||
+                       Routes.Any(r=>fp.x>=r.Minimum.x-55f&&fp.x<=r.Maximum.x+55f&&fp.y>=r.Minimum.y-55f&&fp.y<=r.Maximum.y+55f&&DistanceToRoute(fp,r)<55f))continue;
+                    if(WaterLandscape.Shore(tx,tz)<15f)continue;
+                    if(!Physics.Raycast(new Vector3(tx,70f,tz),Vector3.down,out var forestHit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(forestHit.normal.y<.78f||!forestHit.collider.GetComponent<MeshCollider>()||!forestHit.collider.name.StartsWith("Geländekachel"))continue;
+                    float treeSize=1.1f+2.2f*(float)forestRandom.NextDouble();
+                    VegetationGeometry.Tree(root,forestHit,treeSize,forestRandom.Next(8),forestRegion);
+                }
                 for(int i=0;i<samples;i++)
                 {
                     var sampleRandom=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((i+1)*83492791)));
