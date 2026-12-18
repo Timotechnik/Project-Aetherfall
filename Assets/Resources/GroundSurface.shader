@@ -159,6 +159,18 @@ Shader "Aetherfall/GroundSurface"
             half4 amplitude=half4(.035h,.008h,.018h,.055h);
             float dx=dot((nextX-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.x,1e-6);
             float dy=dot((nextY-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            // Apply the same secondary blend order to physical height gradients.
+            float4 secondaryAmplitude=float4(0,.018,.045,.022);
+            float4 sx=lerp(float4(nextX.r,nextX.r,nextX.a,nextX.b),tex2D(_SecondaryTex,uv+stepX),saturate(_HasSecondary));
+            float4 sy=lerp(float4(nextY.r,nextY.r,nextY.a,nextY.b),tex2D(_SecondaryTex,uv+stepY),saturate(_HasSecondary));
+            float4 mx=(sx-secondary)*secondaryAmplitude/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float4 my=(sy-secondary)*secondaryAmplitude/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            dx=lerp(lerp(lerp(dx,mx.g,mudMask),mx.b,gravelMask),mx.a,mossMask);
+            dy=lerp(lerp(lerp(dy,my.g,mudMask),my.b,gravelMask),my.a,mossMask);
+            float fx=lerp(nextX.r,tex2D(_RoadForestTex,uv+stepX).r,saturate(_HasRoadForest));
+            float fy=lerp(nextY.r,tex2D(_RoadForestTex,uv+stepY).r,saturate(_HasRoadForest));
+            dx=lerp(dx,(fx-roadForest.r)*.04/max(3.5*_DetailTex_TexelSize.x,1e-6),forestMask);
+            dy=lerp(dy,(fy-roadForest.r)*.04/max(3.5*_DetailTex_TexelSize.y,1e-6),forestMask);
             float roadHeight=roadForest.g;
             float roadDx=(lerp(tex2D(_DetailTex,(uv+stepX)*2.8).a,tex2D(_RoadForestTex,uv+stepX).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.x,1e-6);
             float roadDy=(lerp(tex2D(_DetailTex,(uv+stepY)*2.8).a,tex2D(_RoadForestTex,uv+stepY).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.y,1e-6);
