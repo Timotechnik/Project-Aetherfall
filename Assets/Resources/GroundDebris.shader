@@ -14,8 +14,7 @@ Shader "Aetherfall/GroundDebris"
             half grain=sin(p.x+sin(p.z*1.7))*sin(p.y*1.3+p.z);
             half coarse=sin(p.x*.19+p.y*.27)*sin(p.z*.23-p.y*.11);
             half mineral=smoothstep(.72h,.98h,grain*.6h+coarse*.4h);
-            half soil=saturate(IN.color.r-IN.color.b)*3.0h;
-            soil=saturate(soil);
+            half soil=saturate(IN.color.a);
             half wet=saturate(_AetherfallWeatherWetness);
             o.Albedo=IN.color.rgb*(.90h+grain*.07h+coarse*.12h)*(1.0h-wet*lerp(.24h,.40h,soil));
             o.Albedo=lerp(o.Albedo,half3(.48h,.45h,.39h),mineral*(1.0h-soil)*.18h);
