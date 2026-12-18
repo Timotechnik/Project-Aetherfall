@@ -488,16 +488,38 @@ noise, 1f);
                         Part(shell,PrimitiveType.Cube,"Cooling inset",new Vector3(side*.056f,.025f,.08f+slot*.045f),new Vector3(.009f,.025f,.022f),dark,Vector3.zero);
                 }
                 if(index==0)
-                    Part(shell,PrimitiveType.Cube,"Pulse housing",new Vector3(0,.045f,.17f),new Vector3(.085f,.065f,.16f),finish,Vector3.zero);
+                {
+                    Part(shell,PrimitiveType.Capsule,"Pulse capacitor",new Vector3(0,.105f,.14f),new Vector3(.055f,.095f,.055f),new Color(.045f,.22f,.30f),new Vector3(90,0,0));
+                    Part(shell,PrimitiveType.Cylinder,"Pulse charge lens",new Vector3(0,.157f,.14f),new Vector3(.042f,.012f,.042f),new Color(.08f,.72f,.84f),Vector3.zero);
+                }
                 else if(index==1)
-                    Part(shell,PrimitiveType.Cube,"Rifle optic",new Vector3(0,.115f,-.035f),new Vector3(.052f,.055f,.095f),dark,Vector3.zero);
+                {
+                    Part(shell,PrimitiveType.Cube,"Optic mount",new Vector3(0,.09f,-.035f),new Vector3(.09f,.035f,.15f),dark,Vector3.zero);
+                    Part(shell,PrimitiveType.Cylinder,"Rifle optic tube",new Vector3(0,.18f,-.035f),new Vector3(.038f,.12f,.038f),dark,new Vector3(90,0,0));
+                    Part(shell,PrimitiveType.Cylinder,"Optic rear lens",new Vector3(0,.18f,-.098f),new Vector3(.035f,.012f,.035f),new Color(.08f,.48f,.65f),new Vector3(90,0,0));
+                    Part(shell,PrimitiveType.Cylinder,"Optic front lens",new Vector3(0,.18f,.028f),new Vector3(.035f,.012f,.035f),new Color(.08f,.48f,.65f),new Vector3(90,0,0));
+                }
                 else if(index==2)
-                    Part(shell,PrimitiveType.Cylinder,"Scatter housing",new Vector3(0,-.045f,.19f),new Vector3(.065f,.105f,.065f),finish,new Vector3(90,0,0));
-                else if(index==3)
+                {
                     for(int side=-1;side<=1;side+=2)
-                        Part(shell,PrimitiveType.Cube,"Bolt guide",new Vector3(side*.075f,.02f,.19f),new Vector3(.035f,.055f,.25f),finish,Vector3.zero);
+                    {
+                        Part(shell,PrimitiveType.Cylinder,"Twin scatter barrel",new Vector3(side*.045f,.025f,.23f),new Vector3(.043f,.30f,.043f),finish,new Vector3(90,0,0));
+                        Part(shell,PrimitiveType.Cylinder,"Scatter muzzle collar",new Vector3(side*.045f,.025f,.385f),new Vector3(.052f,.026f,.052f),accent,new Vector3(90,0,0));
+                    }
+                    Part(shell,PrimitiveType.Cube,"Scatter pump",new Vector3(0,-.055f,.14f),new Vector3(.13f,.065f,.19f),dark,Vector3.zero);
+                }
+                else if(index==3)
+                {
+                    for(int side=-1;side<=1;side+=2)
+                        Part(shell,PrimitiveType.Capsule,"Charged bolt guide",new Vector3(side*.08f,.04f,.12f),new Vector3(.018f,.19f,.018f),new Color(.10f,.24f,.31f),new Vector3(90,0,0));
+                    Part(shell,PrimitiveType.Cylinder,"Charged bolt",new Vector3(0,.115f,.19f),new Vector3(.014f,.28f,.014f),new Color(.28f,.78f,.94f),new Vector3(90,0,0));
+                }
                 else
-                    Part(shell,PrimitiveType.Cylinder,"Launcher shroud",new Vector3(0,.018f,.23f),new Vector3(.14f,.15f,.14f),finish,new Vector3(90,0,0));
+                {
+                    Part(shell,PrimitiveType.Cylinder,"Launcher tube",new Vector3(0,.025f,.22f),new Vector3(.115f,.36f,.115f),finish,new Vector3(90,0,0));
+                    Part(shell,PrimitiveType.Cylinder,"Launcher muzzle ring",new Vector3(0,.025f,.405f),new Vector3(.14f,.045f,.14f),accent,new Vector3(90,0,0));
+                    Part(shell,PrimitiveType.Cube,"Launcher sight",new Vector3(0,.12f,.015f),new Vector3(.06f,.06f,.10f),dark,Vector3.zero);
+                }
                 shell.gameObject.SetActive(index==0);
             }
             var glove=new GameObject("KineticGloveEmitter").transform;

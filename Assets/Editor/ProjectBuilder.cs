@@ -359,7 +359,9 @@ namespace Aetherfall.Editor
             Vector3 firstPersonPosition = camera.transform.position;
             Vector3 firstPersonTarget = firstPersonPosition + camera.transform.forward * 5f;
             CaptureView(camera, firstPersonPosition, firstPersonTarget, Path.Combine(output, "first-person-viewmodel.png"));
+            CaptureWeaponStyleViews(camera,output,firstPersonPosition,firstPersonTarget);
             CaptureStoryActorHand(camera,output);
+            CaptureStoryActorExpressionView();
             GameObject wreck=GameObject.Find("Wrackfeld Shuttle");
             int wreckVisuals=0;
             bool wreckCollisionless=true;
@@ -1080,6 +1082,35 @@ namespace Aetherfall.Editor
             }
         }
 
+        private static void CaptureWeaponStyleViews(Camera camera,string output,Vector3 position,Vector3 target)
+        {
+            Transform rifle=camera?camera.transform.Find("PlayerViewmodelRig/ModularRifleMesh"):null;
+            if(!rifle)throw new InvalidOperationException("The production camera rifle viewmodel is unavailable.");
+            var styles=new Transform[5];
+            var activeStates=new bool[5];
+            for(int i=0;i<styles.Length;i++)
+            {
+                styles[i]=rifle.Find("WeaponStyle"+i);
+                if(!styles[i]||styles[i].GetComponentsInChildren<Renderer>(true).Length<9)
+                    throw new InvalidOperationException($"Weapon viewmodel style {i} is missing its detailed shell.");
+                activeStates[i]=styles[i].gameObject.activeSelf;
+            }
+            try
+            {
+                for(int selected=0;selected<styles.Length;selected++)
+                {
+                    for(int i=0;i<styles.Length;i++)styles[i].gameObject.SetActive(i==selected);
+                    string path=Path.Combine(output,$"weapon-viewmodel-{selected}.png");
+                    CaptureView(camera,position,target,path);
+                    Debug.Log($"Captured live camera viewmodel weapon style {selected} with {styles[selected].GetComponentsInChildren<Renderer>(true).Length} shell renderers.");
+                }
+            }
+            finally
+            {
+                for(int i=0;i<styles.Length;i++)styles[i].gameObject.SetActive(activeStates[i]);
+            }
+        }
+
         private static Transform CreateStoryActorHandPreview(Transform parent,Vector3 position)
         {
             Type actorType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.StoryActor");
@@ -1087,17 +1118,21 @@ namespace Aetherfall.Editor
             if(create==null)throw new InvalidOperationException("The production story-actor builder is unavailable for a hand closeup.");
             var actor=(Transform)create.Invoke(null,new object[]{parent,"Lyra",position,false});
             int fingers=0,thumbs=0,mouthCorners=0;
+            bool faceProportions=true;
             foreach(Transform part in actor.GetComponentsInChildren<Transform>(true))
             {
                 if(part.name.StartsWith("Finger_",StringComparison.Ordinal))fingers++;
                 if(part.name=="Daumen")thumbs++;
                 if(part.name=="Linker Mundwinkel"||part.name=="Rechter Mundwinkel")mouthCorners++;
+                if(part.name=="Nase"&&part.localScale.x>.06f)faceProportions=false;
+                if(part.name=="Wange"&&(part.localScale.x>.045f||part.localScale.y>.04f||part.localScale.z>.015f))faceProportions=false;
+                if(part.name=="Seitenscheitel"&&(part.localScale.x>.05f||part.localScale.y>.10f||part.localScale.z>.045f))faceProportions=false;
             }
             bool collisionless=true;
             foreach(Collider collider in actor.GetComponentsInChildren<Collider>(true))
                 if(collider&&collider.enabled)collisionless=false;
-            if(fingers!=8||thumbs!=2||mouthCorners!=2||!collisionless)
-                throw new InvalidOperationException($"Story-actor geometry validation failed: fingers={fingers}, thumbs={thumbs}, mouthCorners={mouthCorners}, collisionless={collisionless}.");
+            if(fingers!=8||thumbs!=2||mouthCorners!=2||!faceProportions||!collisionless)
+                throw new InvalidOperationException($"Story-actor geometry validation failed: fingers={fingers}, thumbs={thumbs}, mouthCorners={mouthCorners}, faceProportions={faceProportions}, collisionless={collisionless}.");
             return actor;
         }
 
@@ -1108,15 +1143,19 @@ namespace Aetherfall.Editor
             var lightObject=new GameObject("Temporary story actor expression light");
             try
             {
+                const int previewLayer=31;
                 Transform actor=CreateStoryActorHandPreview(previewRoot.transform,Vector3.zero);
+                foreach(Transform child in previewRoot.GetComponentsInChildren<Transform>(true))child.gameObject.layer=previewLayer;
                 SetStoryActorExpression(actor,"Danke, du hast uns gerettet.");
                 Camera camera=cameraObject.AddComponent<Camera>();
+                camera.cullingMask=1<<previewLayer;
                 camera.clearFlags=CameraClearFlags.SolidColor;
                 camera.backgroundColor=new Color(.025f,.035f,.05f);
                 camera.nearClipPlane=.03f;
                 camera.farClipPlane=8f;
                 camera.fieldOfView=42f;
                 Light key=lightObject.AddComponent<Light>();
+                key.cullingMask=1<<previewLayer;
                 key.type=LightType.Directional;
                 key.intensity=1.4f;
                 key.color=new Color(1f,.88f,.72f);

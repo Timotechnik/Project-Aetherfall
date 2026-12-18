@@ -48,6 +48,10 @@ for role in speakers:
 
 require(len(speakers) == 51, f"expected 51 speakers, found {len(speakers)}")
 require("StoryActorDesign.For(name)" in actor, "StoryActor does not use role profiles")
+require("noseWidth*.45f" in actor and "new Vector3(.025f,.025f,.008f)" in actor,
+        "story actor cheeks and nose exceed the refined facial proportions")
+require('PrimitiveType.Capsule,"Seitenscheitel"' in actor and "sidePart.localRotation" in actor,
+        "story actor side part must be a compact swept lock")
 require("Linker Mundwinkel" in actor and "Rechter Mundwinkel" in actor and
         "Linker Mundwinkel" in performance and "Rechter Mundwinkel" in performance and
         "ApplyFacialPose" in performance,

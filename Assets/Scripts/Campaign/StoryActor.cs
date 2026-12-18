@@ -61,7 +61,7 @@ namespace Aetherfall.Campaign
             if(!appearance.Helmet)Add(root,PrimitiveType.Sphere,"Haar",new Vector3(0,1.34f,.025f),
                 new Vector3(.37f*appearance.FaceWidth,.19f,.35f*appearance.FaceWidth),hair);
             float noseWidth=appearance.NoseWidth;
-            Add(root,PrimitiveType.Sphere,"Nase",new Vector3(0,1.205f,-.176f),new Vector3(noseWidth*.82f,.058f,.05f),skin);
+            Add(root,PrimitiveType.Sphere,"Nase",new Vector3(0,1.205f,-.176f),new Vector3(noseWidth*.45f,.044f,.03f),skin);
             for(int side=-1;side<=1;side+=2)
             {
                 Add(root,PrimitiveType.Sphere,"Ohr",new Vector3(side*.17f,1.205f,.005f),new Vector3(.042f,.072f,.052f),skin);
@@ -71,11 +71,11 @@ namespace Aetherfall.Campaign
                 Add(root,PrimitiveType.Cube,"Gürteltasche",new Vector3(side*.29f,.17f,.035f),new Vector3(.13f,.19f,.22f),trim);
             }
             // Individual jaw, cheek and hair silhouettes remain deterministic across saves.
-            Add(root,PrimitiveType.Sphere,"Kiefer",new Vector3(0,1.105f,-.015f),
-                new Vector3(appearance.JawWidth,.19f,.29f*appearance.FaceWidth),skin);
+            Add(root,PrimitiveType.Sphere,"Kiefer",new Vector3(0,1.075f,.005f),
+                new Vector3(appearance.JawWidth*.9f,.22f,.24f*appearance.FaceWidth),skin);
             for(int side=-1;side<=1;side+=2)
             {
-                Add(root,PrimitiveType.Sphere,"Wange",new Vector3(side*.11f,1.17f,-.158f),new Vector3(.052f,.052f,.026f),skin);
+                Add(root,PrimitiveType.Sphere,"Wange",new Vector3(side*.115f,1.17f,-.162f),new Vector3(.025f,.025f,.008f),skin);
                 Add(root,PrimitiveType.Cube,"Jackennaht",new Vector3(side*.31f,.42f,-.12f),new Vector3(.025f,.43f,.035f),trim);
                 Add(root,PrimitiveType.Cube,side<0?"Linke Stiefelkappe":"Rechte Stiefelkappe",new Vector3(side*.19f,-.62f,-.10f),new Vector3(.18f,.12f,.18f),boots);
             }
@@ -86,7 +86,11 @@ namespace Aetherfall.Campaign
             if(!appearance.Helmet)
             {
                 if(appearance.HairStyle==0)Add(root,PrimitiveType.Sphere,"Hinterhaar",new Vector3(0,1.23f,.13f),new Vector3(.32f,.29f,.14f),hair);
-                else if(appearance.HairStyle==1)Add(root,PrimitiveType.Sphere,"Seitenscheitel",new Vector3(.045f,1.36f,-.045f),new Vector3(.17f,.085f,.22f),hair);
+                else if(appearance.HairStyle==1)
+                {
+                    var sidePart=Add(root,PrimitiveType.Capsule,"Seitenscheitel",new Vector3(.045f,1.35f,-.143f),new Vector3(.012f,.022f,.012f),hair);
+                    sidePart.localRotation=Quaternion.Euler(0f,0f,-80f);
+                }
                 else if(appearance.HairStyle==2)Add(root,PrimitiveType.Sphere,"Kurzer Haaransatz",new Vector3(0,1.36f,-.09f),new Vector3(.30f,.09f,.18f),hair);
                 else for(int side=-1;side<=1;side+=2)
                     Add(root,PrimitiveType.Capsule,side<0?"Linker Zopf":"Rechter Zopf",new Vector3(side*.25f,1.19f,.035f),new Vector3(.09f,.25f,.095f),hair);

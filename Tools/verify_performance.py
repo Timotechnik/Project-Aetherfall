@@ -597,6 +597,8 @@ def check_procedural_gameplay_models():
     hud = (root / "Assets/Scripts/UI/GameHUD.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert "BuildRoundedCubeMesh" in factory and "CanUseRoundedCube" in world
+    for weapon_detail in ("Pulse capacitor", "Optic rear lens", "Twin scatter barrel", "Scatter muzzle collar", "Charged bolt", "Launcher tube"):
+        assert weapon_detail in factory, f"missing distinct weapon silhouette detail: {weapon_detail}"
     assert "BuildBuggyChassisMesh" in factory and "BuildBuggyTireMesh" in factory
     assert "BuildEllipticalArmorMesh" in factory and "EnemyTorsoMesh" in world
     assert "EnemyHelmetMesh" in world and "EnemyLimbMesh" in world
@@ -607,6 +609,8 @@ def check_procedural_gameplay_models():
     assert "if (ControllerConnected || !Application.isMobilePlatform" in input_source
     assert "new InterfaceSurface(1120f, 630f)" in hud
     assert "CaptureGameplayViews" in builder and "CaptureView(camera" in builder
+    assert "CaptureWeaponStyleViews" in builder and '"weapon-viewmodel-{selected}.png"' in builder
+    assert "GetComponentsInChildren<Renderer>(true).Length<9" in builder
     ground_shader = (root / "Assets/Resources/GroundSurface.shader").read_text()
     ground_generator = (root / "Tools/generate_ground_detail.py").read_text()
     assert "#pragma surface surf Standard fullforwardshadows" in ground_shader
@@ -653,10 +657,12 @@ def check_story_actor_hand_detail():
     assert '"Schulterpolster"' in actor
     assert 'StoryActorDesign.For(name)' in actor and 'private static StoryActorAppearance Fallback' in design
     assert 'appearance.HairStyle' in actor and 'appearance.Helmet' in actor and 'appearance.Beard' in actor
-    assert 'fingers!=8||thumbs!=2||mouthCorners!=2||!collisionless' in builder
+    assert 'fingers!=8||thumbs!=2||mouthCorners!=2||!faceProportions||!collisionless' in builder
     assert 'public static void ValidateStoryActorHandGeometry()' in builder
     assert '"story-actor-hand-closeup.png"' in builder
     assert '"story-actor-expression-warm-closeup.png"' in builder
+    assert 'CaptureStoryActorExpressionView();' in builder
+    assert 'camera.cullingMask=1<<previewLayer' in builder and 'key.cullingMask=1<<previewLayer' in builder
     assert 'ApplyFacialPose' in performance and 'StoryActorEmotion.Warm' in performance
     assert 'UnityEngine.Object.DestroyImmediate(previewRoot)' in builder
 
