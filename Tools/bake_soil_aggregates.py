@@ -27,9 +27,28 @@ def mesh(seed, radius, sides=12, rings=5):
             faces.extend(((a,c,b),(b,c,d)))
         a=1+(rings-1)*sides+i;b=1+(rings-1)*sides+k
         faces.append((a,len(vertices)-1,b))
+    # Orient every triangle outward, including the caps.
     return vertices,faces
 
+def validate(vertices, faces):
+    from collections import Counter
+    edges=Counter()
+    volume=0.0
+    for a,b,c in faces:
+        if len({a,b,c})!=3 or not all(0<=i<len(vertices) for i in (a,b,c)):
+            raise ValueError("Invalid triangle")
+        for u,v in ((a,b),(b,c),(c,a)):
+            edges[u,v]+=1
+        x,y,z=vertices[a];p,q,r=vertices[b];s,t,u=vertices[c]
+        volume+=(x*(q*u-r*t)+y*(r*s-p*u)+z*(p*t-q*s))/6
+    if any(n!=1 or edges[v,u]!=1 for (u,v),n in edges.items()):
+        raise ValueError("Open or inconsistently wound aggregate")
+    if volume<=0:
+        raise ValueError("Non-positive signed volume")
+    return volume
+
 def export(path, vertices, faces):
+    validate(vertices,faces)
     with path.open("w") as f:
         f.write("# Soil aggregate, metres, Y up\n")
         for v in vertices:
