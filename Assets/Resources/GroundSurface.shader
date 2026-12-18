@@ -51,7 +51,13 @@ Shader "Aetherfall/GroundSurface"
             half3 sand = lerp(half3(.40,.30,.18),half3(.66,.54,.35),patch);
             half3 grass = lerp(half3(.12,.19,.065),half3(.29,.36,.15),patch);
             half3 rock = lerp(half3(.25,.24,.22),half3(.46,.43,.38),patch);
-            half4 tone = weights * (.45h + detail * 1.15h);
+            // Height-aware transitions retain small exposed stones and soil between grass.
+            half4 heightWeights=weights*(.65h+detail*.70h);
+            weights=heightWeights/max(dot(heightWeights,half4(1,1,1,1)),.001h);
+            // Rotate the second sampling domain to reduce directional repetition.
+            float2 uvFine=float2(dot(uv,float2(.8,.6)),dot(uv,float2(-.6,.8)))*3.1;
+            half4 fine=tex2D(_DetailTex,uvFine+float2(.37,.19));
+            half4 tone = weights * (.60h + detail * .65h + fine*.15h);
             // Low-frequency variation breaks up repeating detail without extra samplers.
             half ripple = .98h + .04h * sin(uv.y * 7.0 + uv.x * 2.7 + macro.g * 4.0);
             half duneColor=.80h+.40h*smoothstep(.28h,.76h,macro.r);
@@ -71,14 +77,15 @@ Shader "Aetherfall/GroundSurface"
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
             half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
-            half aggregate=saturate(detail.r*.70h+macro.a*.30h);
+            half aggregate=saturate(detail.r*.45h+fine.a*.40h+macro.r*.15h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,roadMask);
             o.Metallic=0;
             half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
             half asphaltSmoothness=.12h+surfaceWetness*.50h;
             o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,roadMask));
-            half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
+            half cavity=dot(detail,weights);
+            half terrainOcclusion=lerp(.70h,1.0h,smoothstep(.12h,.65h,cavity))*lerp(1.0h,.90h,surfaceWetness);
             o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
             #ifdef GROUND_BUMP
             half4 bumpWeights=lerp(weights,half4(.8h,0,0,.2h),roadMask);
@@ -86,7 +93,12 @@ Shader "Aetherfall/GroundSurface"
             half dx = dot(tex2D(_DetailTex, uv + float2(_DetailTex_TexelSize.x,0)), bumpWeights) - h;
             half dy = dot(tex2D(_DetailTex, uv + float2(0,_DetailTex_TexelSize.y)), bumpWeights) - h;
             half relief=lerp(dot(weights,half4(2.4,1.2,1.5,3.0)),1.6h,roadMask);
-            o.Normal = normalize(half3(-dx*relief,-dy*relief,1));
+            half fineHeight=dot(fine,bumpWeights);
+            half fx=dot(tex2D(_DetailTex,uvFine+float2(.37,.19)+float2(_DetailTex_TexelSize.x,0)),bumpWeights)-fineHeight;
+            half fy=dot(tex2D(_DetailTex,uvFine+float2(.37,.19)+float2(0,_DetailTex_TexelSize.y)),bumpWeights)-fineHeight;
+            half2 fineSlope=half2(.8h*fx-.6h*fy,.6h*fx+.8h*fy);
+            half2 slope=(half2(dx,dy)+fineSlope*.65h)*relief;
+            o.Normal = normalize(half3(-slope.x,-slope.y,1));
             #endif
             o.Alpha = 1;
         }
