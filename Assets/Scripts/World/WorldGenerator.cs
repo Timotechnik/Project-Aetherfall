@@ -380,6 +380,7 @@ namespace Aetherfall.World
             var mesh = part.GetComponent<MeshFilter>();
             if (name == "Torso") mesh.sharedMesh = ProceduralAssetFactory.EnemyTorsoMesh;
             else if (name == "Kopf") mesh.sharedMesh = ProceduralAssetFactory.EnemyHelmetMesh;
+            else if (name == "Brustplatte") mesh.sharedMesh = ProceduralAssetFactory.EnemyChestMesh;
             else if (type == PrimitiveType.Capsule) mesh.sharedMesh = ProceduralAssetFactory.EnemyLimbMesh;
             WorldVisuals.ApplySurface(part.GetComponent<Renderer>(),
                 name.Contains("Resonanz") || name.Contains("wuchs") ? WorldVisuals.Surface.Rock : WorldVisuals.Surface.Metal);

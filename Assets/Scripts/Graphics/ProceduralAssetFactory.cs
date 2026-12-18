@@ -12,6 +12,7 @@ namespace Aetherfall.Graphics
         private static Mesh enemyTorsoMesh;
         private static Mesh enemyHelmetMesh;
         private static Mesh enemyLimbMesh;
+        private static Mesh enemyChestMesh;
         private static Mesh apronMesh;
 
         internal static Mesh RoundedCubeMesh
@@ -65,6 +66,15 @@ namespace Aetherfall.Graphics
             {
                 if (!enemyLimbMesh) enemyLimbMesh = BuildEnemyLimbMesh();
                 return enemyLimbMesh;
+            }
+        }
+
+        internal static Mesh EnemyChestMesh
+        {
+            get
+            {
+                if(!enemyChestMesh)enemyChestMesh=BuildEnemyChestMesh();
+                return enemyChestMesh;
             }
         }
 
@@ -315,6 +325,26 @@ namespace Aetherfall.Graphics
             }, 12);
         }
 
+        private static Mesh BuildEnemyChestMesh()
+        {
+            Mesh body=BuildRoundedBoxMesh("Guardian chest base",Vector3.one,.16f);
+            Mesh plate=BuildRoundedBoxMesh("Guardian layered chest plate",Vector3.one,.18f);
+            Mesh crest=BuildRoundedBoxMesh("Guardian chest crest",Vector3.one,.14f);
+            var parts=new[]
+            {
+                new CombineInstance{mesh=body,transform=Matrix4x4.identity},
+                new CombineInstance{mesh=plate,transform=Matrix4x4.TRS(new Vector3(0f,.02f,.53f),Quaternion.identity,new Vector3(.68f,.63f,.30f))},
+                new CombineInstance{mesh=crest,transform=Matrix4x4.TRS(new Vector3(0f,.03f,.64f),Quaternion.identity,new Vector3(.29f,.42f,.18f))}
+            };
+            var mesh=new Mesh{name="Layered synthetic-guardian chest armor"};
+            mesh.CombineMeshes(parts,true,true);
+            Object.Destroy(body);
+            Object.Destroy(plate);
+            Object.Destroy(crest);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         private static Mesh BuildEllipticalArmorMesh(string name, Vector3[] profile, int radialSegments)
         {
             var vertices = new List<Vector3>(profile.Length * radialSegments + radialSegments * 2);
@@ -375,9 +405,10 @@ namespace Aetherfall.Graphics
             if (enemyTorsoMesh) Object.Destroy(enemyTorsoMesh);
             if (enemyHelmetMesh) Object.Destroy(enemyHelmetMesh);
             if (enemyLimbMesh) Object.Destroy(enemyLimbMesh);
+            if (enemyChestMesh) Object.Destroy(enemyChestMesh);
             if (apronMesh) Object.Destroy(apronMesh);
             roundedCubeMesh = buggyChassisMesh = buggyTireMesh = null;
-            enemyTorsoMesh = enemyHelmetMesh = enemyLimbMesh = null;
+            enemyTorsoMesh = enemyHelmetMesh = enemyLimbMesh = enemyChestMesh = null;
             apronMesh = null;
         }
 

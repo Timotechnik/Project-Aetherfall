@@ -206,6 +206,17 @@ def check_procedural_facades():
     assert 'facade-closeup.png' in builder
 
 
+def check_guardian_chest_mesh():
+    root = Path(__file__).resolve().parents[1]
+    factory = (root / "Assets/Scripts/Graphics/ProceduralAssetFactory.cs").read_text()
+    world = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'internal static Mesh EnemyChestMesh' in factory
+    assert 'mesh.CombineMeshes(parts,true,true)' in factory
+    assert 'name == "Brustplatte"' in world and 'ProceduralAssetFactory.EnemyChestMesh' in world
+    assert 'chestMesh.vertexCount<300' in builder and 'guardian-chest-closeup.png' in builder
+
+
 def check_weather_driven_water():
     root = Path(__file__).resolve().parents[1]
     weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
@@ -371,6 +382,7 @@ if __name__ == "__main__":
     check_weathered_rock_pbr()
     check_weathered_asphalt()
     check_procedural_facades()
+    check_guardian_chest_mesh()
     check_weather_driven_water()
     check_regional_meadow_variants()
     check_celestial_cycle()
@@ -386,6 +398,7 @@ if __name__ == "__main__":
     print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
     print("Architektur: Fassadenmaterial erzeugt Fenster-/Rahmendetails ohne zusätzliche Mesh-Renderer.")
+    print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam.")
     print("Wiesen: zonenspezifische Farb-/Halmvarianten bleiben im gebündelten Patchmesh.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")

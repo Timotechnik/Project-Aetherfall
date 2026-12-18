@@ -250,18 +250,22 @@ namespace Aetherfall.Editor
             Transform torso = guard ? guard.transform.Find("Torso") : null;
             Transform helmet = guard ? guard.transform.Find("Kopf") : null;
             Transform limb = guard ? guard.transform.Find("Arm") : null;
+            Transform chestPlate = guard ? guard.transform.Find("Brustplatte") : null;
             Mesh torsoMesh = torso ? torso.GetComponent<MeshFilter>().sharedMesh : null;
             Mesh helmetMesh = helmet ? helmet.GetComponent<MeshFilter>().sharedMesh : null;
             Mesh limbMesh = limb ? limb.GetComponent<MeshFilter>().sharedMesh : null;
+            Mesh chestMesh=chestPlate?chestPlate.GetComponent<MeshFilter>().sharedMesh:null;
             if (!torsoMesh || torsoMesh.name != "Articulated armored torso" ||
                 !helmetMesh || helmetMesh.name != "Faceted synthetic helmet" ||
-                !limbMesh || limbMesh.name != "Segmented armored limb")
+                !limbMesh || limbMesh.name != "Segmented armored limb"||
+                !chestMesh || chestMesh.name!="Layered synthetic-guardian chest armor"||chestMesh.vertexCount<300)
             {
                 SessionState.SetBool(CaptureSessionKey, false);
                 string details = $"root={(guard ? guard.name : "missing")}, children={(guard ? guard.transform.childCount : 0)}, " +
                     $"torso={(torsoMesh ? torsoMesh.name + "(" + torsoMesh.vertexCount + ")" : "missing")}, " +
                     $"helmet={(helmetMesh ? helmetMesh.name + "(" + helmetMesh.vertexCount + ")" : "missing")}, " +
-                    $"limb={(limbMesh ? limbMesh.name + "(" + limbMesh.vertexCount + ")" : "missing")}";
+                    $"limb={(limbMesh ? limbMesh.name + "(" + limbMesh.vertexCount + ")" : "missing")}, " +
+                    $"chest={(chestMesh ? chestMesh.name + "(" + chestMesh.vertexCount + ")" : "missing")}";
                 Debug.LogError("Gameplay-Capture: humanoid mesh validation failed: " + details);
                 EditorApplication.Exit(3);
                 return;
@@ -308,6 +312,19 @@ namespace Aetherfall.Editor
             Vector3 guardTarget = guard.transform.position + Vector3.up * .05f;
             Vector3 guardCamera = guardTarget + Vector3.forward * 4.5f + Vector3.up * .75f;
             CaptureView(camera, guardCamera, guardTarget + Vector3.up * .75f, Path.Combine(output, "synthetic-guardian-closeup.png"));
+            Transform viewmodelRig=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodelRig&&viewmodelRig.gameObject.activeSelf;
+            try
+            {
+                if(viewmodelRig)viewmodelRig.gameObject.SetActive(false);
+                Vector3 chestTarget=chestPlate.position+Vector3.forward*.03f;
+                CaptureView(camera,chestTarget+Vector3.forward*2.1f+Vector3.up*.35f,chestTarget,
+                    Path.Combine(output,"guardian-chest-closeup.png"));
+            }
+            finally
+            {
+                if(viewmodelRig)viewmodelRig.gameObject.SetActive(viewmodelWasActive);
+            }
             string screenPath = Path.Combine(output, "gameplay-hud.png");
             if (File.Exists(screenPath)) File.Delete(screenPath);
             Screen.SetResolution(1280, 720, false);
