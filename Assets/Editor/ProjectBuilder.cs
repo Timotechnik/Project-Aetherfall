@@ -1055,8 +1055,8 @@ namespace Aetherfall.Editor
                 Vector3 actorPosition=new Vector3(4096f,0f,4096f);
                 var actor=CreateStoryActorHandPreview(previewRoot.transform,actorPosition);
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
-                Vector3 handTarget=actor.position+new Vector3(-.35f,.31f,-.04f);
-                CaptureView(camera,handTarget+new Vector3(-.17f,.08f,-.72f),handTarget,
+                Vector3 handTarget=actor.position+new Vector3(-.425f,.31f,-.04f);
+                CaptureView(camera,handTarget+new Vector3(-.25f,.08f,-.68f),handTarget,
                     Path.Combine(output,"story-actor-hand-closeup.png"));
                 Debug.Log("Production story-actor hands captured: eight fingers, two thumbs, no enabled colliders.");
             }

@@ -644,7 +644,10 @@ def check_story_actor_hand_detail():
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'for(int finger=0;finger<4;finger++)' in actor
     assert '"Finger_"+(side<0?"L":"R")+finger' in actor
-    assert 'new Vector3(-side*.065f,-.53f,-.035f)' in actor
+    assert 'Vector3 handOffset=new Vector3(side*.075f,0f,0f);' in actor
+    assert 'float spread=(finger-1.5f)*.038f;' in actor
+    assert 'handOffset+new Vector3(side*.065f,-.54f,-.075f)' in actor
+    assert 'thumb.localRotation=Quaternion.Euler(0,0,-side*48f);' in actor
     assert '"Schulterpolster"' in actor
     assert 'fingers!=8||thumbs!=2||!collisionless' in builder
     assert 'public static void ValidateStoryActorHandGeometry()' in builder

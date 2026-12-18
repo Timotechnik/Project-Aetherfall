@@ -120,17 +120,19 @@ namespace Aetherfall.Campaign
             pivot.SetParent(root,false);pivot.localPosition=new Vector3(side*.35f,.83f,0);
             Add(pivot,PrimitiveType.Capsule,"Ärmel",new Vector3(0,-.24f,0),new Vector3(.19f,.26f,.19f),clothing);
             Add(pivot,PrimitiveType.Cylinder,"Ärmelbund",new Vector3(0,-.45f,0),new Vector3(.19f,.035f,.19f),clothing*.65f);
-            Add(pivot,PrimitiveType.Sphere,"Hand",new Vector3(0,-.52f,0),new Vector3(.14f,.18f,.13f),skin);
+            Vector3 handOffset=new Vector3(side*.075f,0f,0f);
+            Add(pivot,PrimitiveType.Sphere,"Hand",handOffset+new Vector3(0,-.52f,0),new Vector3(.14f,.18f,.13f),skin);
             Add(pivot,PrimitiveType.Sphere,"Schulterpolster",new Vector3(0,-.045f,0),new Vector3(.24f,.20f,.23f),clothing*.85f);
             for(int finger=0;finger<4;finger++)
             {
-                float spread=(finger-1.5f)*.032f;
-                float length=.045f-Mathf.Abs(finger-1.5f)*.004f;
+                float spread=(finger-1.5f)*.038f;
+                float length=.055f-Mathf.Abs(finger-1.5f)*.004f;
                 Add(pivot,PrimitiveType.Capsule,"Finger_"+(side<0?"L":"R")+finger,
-                    new Vector3(spread,-.59f,-.05f),new Vector3(.024f,length,.026f),skin);
+                    handOffset+new Vector3(spread,-.62f,-.05f),new Vector3(.024f,length,.026f),skin);
             }
-            Add(pivot,PrimitiveType.Capsule,"Daumen",new Vector3(-side*.065f,-.53f,-.035f),
-                new Vector3(.029f,.052f,.03f),skin);
+            Transform thumb=Add(pivot,PrimitiveType.Capsule,"Daumen",handOffset+new Vector3(side*.065f,-.54f,-.075f),
+                new Vector3(.029f,.055f,.03f),skin);
+            thumb.localRotation=Quaternion.Euler(0,0,-side*48f);
             return pivot;
         }
 
