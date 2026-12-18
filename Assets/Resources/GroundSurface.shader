@@ -24,12 +24,28 @@ Shader "Aetherfall/GroundSurface"
             fixed4 color : COLOR;
         };
         // Continuous, world-aligned soil relief; the same sampling is used for color and normals.
+        float SoilHash(float2 p)
+        {
+            return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);
+        }
+        float SoilGrain(float2 p)
+        {
+            float2 cell=floor(p);
+            float2 f=frac(p);
+            f=f*f*(3.0-2.0*f);
+            return lerp(lerp(SoilHash(cell),SoilHash(cell+float2(1,0)),f.x),
+                        lerp(SoilHash(cell+float2(0,1)),SoilHash(cell+float2(1,1)),f.x),f.y);
+        }
         half SoilHeight(float2 uv)
         {
             half fine = tex2D(_DetailTex, uv * 2.73 + float2(.17,.43)).r;
             half clods = tex2D(_DetailTex, uv * .63 + float2(.61,.23)).r;
             half pores = tex2D(_DetailTex, uv * 5.19 + float2(.37,.79)).r;
-            return saturate(.50h*clods + .34h*fine + .16h*pores);
+            // Fade subpixel grain to its mean to avoid distance shimmer.
+            float2 grainUV=uv*193.0;
+            float footprint=max(length(ddx(grainUV)),length(ddy(grainUV)));
+            half grain=lerp(SoilGrain(grainUV),.5h,smoothstep(.35,1.0,footprint));
+            return saturate(.46h*clods + .30h*fine + .14h*pores + .10h*grain);
         }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
