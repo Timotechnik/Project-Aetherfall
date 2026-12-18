@@ -964,7 +964,7 @@ namespace Aetherfall.Campaign
                     Color tint=Color.Lerp(new Color(.24f,.16f,.10f),new Color(.44f,.42f,.38f),Mathf.Clamp01(w.a+w.g*.45f));
                     if(clump)tint=Color.Lerp(tint,new Color(.26f,.17f,.095f),.8f);
                     tint*=Mathf.Lerp(.75f,1.22f,(float)rng.NextDouble());
-                    tint.a=1f;
+                    tint.a=clump?1f:0f;
                     Vector3 tangent=Vector3.ProjectOnPlane(Vector3.right,n).normalized;
                     Vector3 bitangent=Vector3.Cross(tangent,n).normalized;
                     points.Add(p+n*h);
