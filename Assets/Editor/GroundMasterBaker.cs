@@ -31,7 +31,12 @@ public static class GroundMasterBaker
             case 0:return .48f*Noise(u,v,24,11)+.32f*Noise(u,v,128,12)+.20f*Noise(u,v,1024,13);
             case 1:return .25f*Noise(u,v,16,21)+.35f*Noise(u,v,256,22)+.40f*Noise(u,v,2048,23);
             case 2:return .45f*Noise(u,v,32,31)+.35f*Noise(u,v,192,32)+.20f*Noise(u,v,1024,33);
-            default:return .55f*Noise(u,v,12,41)+.30f*Noise(u,v,96,42)+.15f*Noise(u,v,768,43);
+            case 3:return .55f*Noise(u,v,12,41)+.30f*Noise(u,v,96,42)+.15f*Noise(u,v,768,43);
+            case 4:return .75f*Noise(u,v,12,51)+.20f*Noise(u,v,96,52)+.05f*Noise(u,v,1024,53);
+            case 5:return .80f*Noise(u,v,24,61)+.15f*Noise(u,v,128,62)+.05f*Noise(u,v,512,63);
+            case 6:return .20f*Noise(u,v,24,71)+.65f*Noise(u,v,160,72)+.15f*Noise(u,v,1024,73);
+            case 7:return .35f*Noise(u,v,32,81)+.45f*Noise(u,v,256,82)+.20f*Noise(u,v,1024,83);
+            default:return .40f*Noise(u,v,24,91)+.40f*Noise(u,v,128,92)+.20f*Noise(u,v,768,93);
         }
     }
     static void ExportHeightAndMesh(string folder,string name,int c,float amplitude)
@@ -67,14 +72,14 @@ public static class GroundMasterBaker
     {
         const string folder="GroundMasters";
         Directory.CreateDirectory(folder);
-        string[] names={"Earth","Sand","Grass","Rock"};
-        Color[] tint={new Color(.34f,.235f,.155f),new Color(.70f,.61f,.43f),new Color(.28f,.39f,.19f),new Color(.43f,.42f,.40f)};
-        float[] rough={.91f,.86f,.92f,.82f};
-        float[] relief={.035f,.008f,.018f,.055f};
+        string[] names={"Earth","Sand","Grass","Rock","Snow","Mud","Gravel","Moss","ForestFloor"};
+        Color[] tint={new Color(.34f,.235f,.155f),new Color(.70f,.61f,.43f),new Color(.28f,.39f,.19f),new Color(.43f,.42f,.40f),new Color(.86f,.91f,.96f),new Color(.20f,.13f,.08f),new Color(.48f,.45f,.40f),new Color(.19f,.32f,.08f),new Color(.24f,.15f,.08f)};
+        float[] rough={.91f,.86f,.92f,.82f,.72f,.42f,.88f,.95f,.93f};
+        float[] relief={.035f,.008f,.018f,.055f,.025f,.018f,.045f,.022f,.04f};
         var output=new Color32[packed.Length];
         var tex=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
         try {
-            for(int c=0;c<4;c++){
+            for(int c=0;c<names.Length;c++){
                 ExportHeightAndMesh(folder,names[c],c,relief[c]);
                 for(int mode=0;mode<3;mode++){
                     for(int y=0;y<Size;y++) for(int x=0;x<Size;x++){
