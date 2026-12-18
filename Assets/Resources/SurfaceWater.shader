@@ -21,7 +21,8 @@ Shader "Aetherfall/SurfaceWater"
                 float4 pos : SV_POSITION;
                 float3 world : TEXCOORD0;
                 half depth : TEXCOORD1;
-                UNITY_FOG_COORDS(2)
+                half shoreDistance : TEXCOORD2;
+                UNITY_FOG_COORDS(3)
             };
             float waterHash(float2 p)
             {
@@ -41,6 +42,7 @@ Shader "Aetherfall/SurfaceWater"
                 Varyings o;
                 float3 p=mul(unity_ObjectToWorld,v.vertex).xyz;
                 o.depth=v.texcoord.x;
+                o.shoreDistance=v.texcoord.y;
                 float2 wind=_AetherfallWind.xy;
                 float windLength=length(wind);
                 wind=windLength>.001?wind/windLength:float2(.6,.8);
@@ -89,11 +91,16 @@ Shader "Aetherfall/SurfaceWater"
                 half caustic=pow(saturate(.30h+.42h*broadNoise+.28h*detailNoise),1.5h);
                 color+=body*lighting*caustic*(1-smoothstep(.08,.65,i.depth))*(1-fresnel)*.025h;
                 color+=_LightColor0.rgb*pow(saturate(dot(reflection,normalize(_WorldSpaceLightPos0.xyz))),12)*(.03h+.06h*storm)*shoreFade;
-                half edge=1-smoothstep(.025,.25,i.depth);
-                half foamCoverage=smoothstep(.70h,.93h,detailNoise+storm*.10h);
-                half foam=edge*foamCoverage*lerp(.18h,.55h,storm);
+                half edge=1-smoothstep(.05h,5.6h,i.shoreDistance);
+                half crestShape=saturate(.5h+.32h*a+.18h*b);
+                half foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h);
+                half foamCoverage=lerp(.86h,1.0h,foamCrest)*lerp(.92h,1.0h,detailNoise);
+                half foam=edge*foamCoverage*lerp(.03h,.84h,storm);
+                half3 foamColor=lerp(half3(.84h,.90h,.93h),lighting,.15h);
+                color=lerp(color,foamColor,saturate(foam*.95h));
                 half waterDepth=saturate(i.depth*.8h+fresnel);
-                half4 result=half4(lerp(color,lighting*.76,foam*.55),lerp(.96h,.999h,waterDepth)*lerp(.94h,1.0h,storm));
+                half waterAlpha=saturate(lerp(.985h,.999h,waterDepth)+foam*.005h);
+                half4 result=half4(color,waterAlpha*lerp(.995h,1.0h,storm));
                 UNITY_APPLY_FOG(i.fogCoord,result);
                 return result;
             }

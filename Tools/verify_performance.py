@@ -229,8 +229,13 @@ def check_weather_driven_water():
     assert 'storm=saturate(_AetherfallWind.w)' in water_shader
     assert 'float waterNoise(float2 p)' in water_shader
     assert 'waterNoise(p*.17+wind*(_Time.y*.035))' in water_shader
-    assert 'shoreFade*waveScale' in water_shader and 'foamCoverage=smoothstep(.70h,.93h,detailNoise+storm*.10h)' in water_shader
-    assert 'lerp(.96h,.999h,waterDepth)' in water_shader
+    assert 'shoreFade*waveScale' in water_shader
+    assert 'half shoreDistance : TEXCOORD2;' in water_shader and 'o.shoreDistance=v.texcoord.y;' in water_shader
+    assert 'edge=1-smoothstep(.05h,5.6h,i.shoreDistance)' in water_shader
+    assert 'foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h)' in water_shader
+    assert 'foamCoverage=lerp(.86h,1.0h,foamCrest)*lerp(.92h,1.0h,detailNoise)' in water_shader
+    assert 'foam=edge*foamCoverage*lerp(.03h,.84h,storm)' in water_shader
+    assert 'waterAlpha=saturate(lerp(.985h,.999h,waterDepth)+foam*.005h)' in water_shader
     assert 'float waveRate=.65+windStrength*1.35+storm*.55' in water_shader
     assert 'half waveScale=.45h+windStrength*.25h+storm*.35h' in water_shader
     assert '))),12)*(.03h+.06h*storm)*shoreFade' in water_shader
@@ -246,10 +251,13 @@ def check_weather_driven_water():
     assert 'ground[d].y*(tx+tz-1f)+ground[b].y*(1f-tz)+ground[c].y*(1f-tx)' in geometry
     assert 'fineGround[index]=point;' in geometry
     assert 'fineShore[index]=Mathf.Lerp(nearShore,farShore,tz);' in geometry
+    assert 'polygonShore[count++]=Mathf.Max(0f,-fineShore[from]);' in geometry
+    assert 'depth.Add(new Vector2(Mathf.Max(0,p.w),polygonShore[i]));' in geometry
     assert 'for(int z=0;z<fineRows;z++)' in geometry and 'for(int x=0;x<fineWidth-1;x++)' in geometry
     assert 'float t=fineShore[from]/(fineShore[from]-fineShore[to]);' in geometry
     assert 'Vector4.Lerp(Sample(from),Sample(to),t)' in geometry
     assert 'HasHalfGridWaterSample(filter.sharedMesh)' in builder
+    assert 'HasWaterShorelineBand(filter.sharedMesh)' in builder
     assert 'GameObject.Find("Südliches Gewässernetz – verfeinerte Ufer")' in builder
     for shore_from, shore_to, expected in ((-4.0, 8.0, 1/3), (4.0, -8.0, 1/3), (0.0, -8.0, 0.0), (-8.0, 0.0, 1.0)):
         assert math.isclose(shore_from / (shore_from - shore_to), expected, abs_tol=1e-9)

@@ -451,14 +451,28 @@ namespace Aetherfall.Editor
             return false;
         }
 
+        private static bool HasWaterShorelineBand(Mesh mesh)
+        {
+            if(!mesh)return false;
+            bool shoreline=false,shallowBand=false;
+            foreach(Vector2 sample in mesh.uv)
+            {
+                shoreline|=sample.y<=.001f;
+                shallowBand|=sample.y>.05f&&sample.y<5.6f;
+                if(shoreline&&shallowBand)return true;
+            }
+            return false;
+        }
+
         private static void CaptureWaterMaterialComparison(Camera camera,string output)
         {
             GameObject water=GameObject.Find("Südliches Gewässernetz – verfeinerte Ufer");
             MeshFilter filter=water?water.GetComponent<MeshFilter>():null;
             MeshRenderer renderer=water?water.GetComponent<MeshRenderer>():null;
-            if(!filter||!filter.sharedMesh||filter.sharedMesh.vertexCount<6||!HasHalfGridWaterSample(filter.sharedMesh)||!renderer||
+            if(!filter||!filter.sharedMesh||filter.sharedMesh.vertexCount<6||!HasHalfGridWaterSample(filter.sharedMesh)||
+                !HasWaterShorelineBand(filter.sharedMesh)||!renderer||
                 !renderer.sharedMaterial||renderer.sharedMaterial.shader.name!="Aetherfall/SurfaceWater")
-                throw new InvalidOperationException("The refined world-water mesh, half-grid shoreline samples, or water material is missing.");
+                throw new InvalidOperationException("The refined water mesh, signed shoreline band, or water material is missing.");
 
             float x=-700f;
             float z=-725f+32f*Mathf.Sin(x*.009f)+10f*Mathf.Sin(x*.022f);

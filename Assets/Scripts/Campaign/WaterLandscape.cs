@@ -66,6 +66,7 @@ namespace Aetherfall.Campaign
             var depth = new List<Vector2>();
             var indices = new List<int>();
             var polygon = new Vector4[4];
+            var polygonShore = new float[4];
             for(int z=0;z<fineRows;z++)
             for(int x=0;x<fineWidth-1;x++)
             {
@@ -93,10 +94,15 @@ namespace Aetherfall.Campaign
                 void Edge(int from,int to)
                 {
                     bool wet=fineShore[from]<0;
-                    if(wet) polygon[count++]=Sample(from);
+                    if(wet)
+                    {
+                        polygon[count]=Sample(from);
+                        polygonShore[count++]=Mathf.Max(0f,-fineShore[from]);
+                    }
                     if(wet==(fineShore[to]<0)) return;
                     float t=fineShore[from]/(fineShore[from]-fineShore[to]);
-                    polygon[count++]=Vector4.Lerp(Sample(from),Sample(to),t);
+                    polygon[count]=Vector4.Lerp(Sample(from),Sample(to),t);
+                    polygonShore[count++]=0f;
                 }
                 Edge(a,b); Edge(b,c); Edge(c,a);
                 int start=vertices.Count;
@@ -104,7 +110,7 @@ namespace Aetherfall.Campaign
                 {
                     Vector4 p=polygon[i];
                     vertices.Add(new Vector3(p.x,p.y,p.z));
-                    depth.Add(new Vector2(Mathf.Max(0,p.w),0));
+                    depth.Add(new Vector2(Mathf.Max(0,p.w),polygonShore[i]));
                 }
                 indices.Add(start); indices.Add(start+1); indices.Add(start+2);
                 if(count==4){indices.Add(start); indices.Add(start+2); indices.Add(start+3);}
