@@ -33,7 +33,27 @@ def bake(name, size, seed, output):
         aggregate = noise(256)
         clumps = np.maximum(0,(aggregate-.48)/.52)**1.5
         exposed = np.clip((compact-.35)*2.5,0,1)
-        cracks = np.exp(-((medium-.5)/.027)**2)*np.clip((compact-.55)*4,0,1)
+        # Periodic cellular fracture network: distances to the two closest
+        # irregular cell centers approximate polygon boundaries.
+        cells=24
+        centers=rng.random((cells,cells,2),dtype=np.float32)*.7+.15
+        t=np.arange(size,dtype=np.float32)*cells/size
+        ix=t.astype(np.int32)[None,:]
+        iz=t.astype(np.int32)[:,None]
+        fx=t[None,:]-ix
+        fz=t[:,None]-iz
+        nearest=np.full((size,size),np.inf,dtype=np.float32)
+        second=nearest.copy()
+        for oz in (-1,0,1):
+            for ox in (-1,0,1):
+                center=centers[(iz+oz)%cells,(ix+ox)%cells]
+                d=(fx-ox-center[:,:,0])**2+(fz-oz-center[:,:,1])**2
+                second=np.minimum(second,np.maximum(nearest,d))
+                nearest=np.minimum(nearest,d)
+        edge=np.sqrt(second)-np.sqrt(nearest)
+        cracks=np.exp(-(edge/(.025+.025*fine))**2)*np.clip((compact-.55)*4,0,1)
+        del nearest,second,edge,center,d
+
         height = np.clip(.28*broad+.20*medium+.12*fine+.06*grain+
                          .34*clumps*exposed-.13*cracks,0,1)
     if name == "sand":
