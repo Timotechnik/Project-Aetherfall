@@ -4,6 +4,10 @@ Shader "Aetherfall/GroundSurface"
     {
         _MainTex ("Regional ground tint", 2D) = "white" {}
         _DetailTex ("Soil / sand / grass / rock heights", 2D) = "gray" {}
+        _SecondaryTex ("Snow / mud / gravel / moss", 2D) = "gray" {}
+        _RoadForestTex ("Forest / asphalt", 2D) = "gray" {}
+        _HasSecondary ("Secondary available", Float) = 0
+        _HasRoadForest ("Road forest available", Float) = 0
     }
     SubShader
     {
@@ -12,7 +16,8 @@ Shader "Aetherfall/GroundSurface"
         #pragma surface surf Standard fullforwardshadows
         #pragma target 3.0
         #pragma multi_compile_local __ GROUND_BUMP
-        sampler2D _MainTex, _DetailTex;
+        sampler2D _MainTex, _DetailTex, _SecondaryTex, _RoadForestTex;
+        half _HasSecondary, _HasRoadForest;
         float4 _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
         struct Input
@@ -126,12 +131,14 @@ Shader "Aetherfall/GroundSurface"
             half gravelMask=weights.a*smoothstep(.42h,.78h,macro.g)*.55h;
             half mossMask=weights.a*smoothstep(.30h,.75h,macro.b)*saturate(_AetherfallWeatherWetness)*.65h;
             half forestMask=weights.b*smoothstep(.55h,.85h,macro.r)*.45h;
-            surface=lerp(surface,half3(.20h,.13h,.08h)*(.65h+.7h*detail.r),mudMask);
-            surface=lerp(surface,half3(.48h,.45h,.40h)*(.55h+.9h*detail.a),gravelMask);
-            surface=lerp(surface,half3(.19h,.32h,.08h)*(.65h+.7h*detail.b),mossMask);
-            surface=lerp(surface,half3(.24h,.15h,.08h)*(.65h+.7h*detail.r),forestMask);
+            half4 secondary=lerp(half4(detail.r,detail.r,detail.a,detail.b),tex2D(_SecondaryTex,uv),saturate(_HasSecondary));
+            half2 roadForest=lerp(half2(detail.r,tex2D(_DetailTex,uv*2.8).a),tex2D(_RoadForestTex,uv).rg,saturate(_HasRoadForest));
+            surface=lerp(surface,half3(.20h,.13h,.08h)*(.65h+.7h*secondary.g),mudMask);
+            surface=lerp(surface,half3(.48h,.45h,.40h)*(.55h+.9h*secondary.b),gravelMask);
+            surface=lerp(surface,half3(.19h,.32h,.08h)*(.65h+.7h*secondary.a),mossMask);
+            surface=lerp(surface,half3(.24h,.15h,.08h)*(.65h+.7h*roadForest.r),forestMask);
             half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
-            half aggregate=saturate(tex2D(_DetailTex,uv*2.8).a*.70h+macro.a*.30h);
+            half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,roadMask);
             o.Metallic=lerp(weights.a*.035h,.02h,roadMask);
@@ -152,9 +159,9 @@ Shader "Aetherfall/GroundSurface"
             half4 amplitude=half4(.035h,.008h,.018h,.055h);
             float dx=dot((nextX-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.x,1e-6);
             float dy=dot((nextY-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.y,1e-6);
-            float roadHeight=tex2D(_DetailTex,uv*2.8).a;
-            float roadDx=(tex2D(_DetailTex,(uv+stepX)*2.8).a-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.x,1e-6);
-            float roadDy=(tex2D(_DetailTex,(uv+stepY)*2.8).a-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            float roadHeight=roadForest.g;
+            float roadDx=(lerp(tex2D(_DetailTex,(uv+stepX)*2.8).a,tex2D(_RoadForestTex,uv+stepX).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float roadDy=(lerp(tex2D(_DetailTex,(uv+stepY)*2.8).a,tex2D(_RoadForestTex,uv+stepY).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.y,1e-6);
             float2 slope=lerp(float2(dx,dy),float2(roadDx,roadDy),roadMask);
             o.Normal = normalize(float3(-slope,1));
             #endif
