@@ -289,7 +289,7 @@ namespace Aetherfall.Campaign
                 if(h<2f)continue;
                 // Cluster density follows broad ecological patches rather than a uniform grid.
                 float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
-                int samples=Mathf.Clamp(Mathf.RoundToInt(2f+habitat*5f),2,6);
+                int samples=Mathf.Clamp(Mathf.RoundToInt(5f+habitat*11f),5,16);
                 var root=new GameObject("Wildlandschaft "+cellX+"_"+cellZ).transform;
                 root.SetParent(parent,false);
                 if(!centerClear)
@@ -302,8 +302,12 @@ namespace Aetherfall.Campaign
                 for(int i=0;i<samples;i++)
                 {
                     var sampleRandom=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((i+1)*83492791)));
-                    float sx=px+(float)(sampleRandom.NextDouble()-.5)*12f;
-                    float sz=pz+(float)(sampleRandom.NextDouble()-.5)*12f;
+                    // Spread large scenery across the habitat rather than one 12 m clump.
+                    float angleSample=i*2.39996323f+(float)sampleRandom.NextDouble()*.35f;
+                    float radiusSample=30f*Mathf.Sqrt((i+.5f)/samples);
+                    float sx=px+Mathf.Cos(angleSample)*radiusSample;
+                    float sz=pz+Mathf.Sin(angleSample)*radiusSample;
+                    if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
                     // Sample the actual terrain mesh rather than the continuous height function.
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     if(WaterLandscape.Shore(sx,sz)<10f)continue;
