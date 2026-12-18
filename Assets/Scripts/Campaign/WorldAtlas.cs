@@ -945,7 +945,11 @@ namespace Aetherfall.Campaign
             for(int x=0;x<size;x++)
             {
                 int a=z*side+x,b=a+1,c=a+side,d=c+1;
-                for(int sample=0;sample<2;sample++)
+                // Cluster debris in exposed patches rather than distributing it uniformly.
+                Vector3 cell=ground[a];
+                float deposit=Mathf.PerlinNoise(cell.x*.19f+31f,cell.z*.19f+79f);
+                int candidates=deposit>.65f?5:deposit>.35f?2:1;
+                for(int sample=0;sample<candidates;sample++)
                 {
                     float u=(float)rng.NextDouble(),v=(float)rng.NextDouble();
                     int i=a,j=b,k=c;
@@ -958,7 +962,9 @@ namespace Aetherfall.Campaign
                     if(road>.05f || n.y<.85f || WaterLandscape.Shore(p.x,p.z)<3f)continue;
                     if(rng.NextDouble()>Mathf.Clamp01(w.r*.65f+w.a*.85f+w.g*.12f+w.b*.15f))continue;
                     bool clump=w.r>w.a && rng.NextDouble()<.55;
-                    float radius=clump?Mathf.Lerp(.018f,.075f,(float)rng.NextDouble()):Mathf.Lerp(.025f,.14f,(float)rng.NextDouble());
+                    float sizeSample=(float)rng.NextDouble();
+                    sizeSample*=sizeSample;
+                    float radius=clump?Mathf.Lerp(.018f,.075f,sizeSample):Mathf.Lerp(.025f,.14f,sizeSample);
                     float h=radius*Mathf.Lerp(.35f,.85f,(float)rng.NextDouble())*(clump?.48f:1f);
                     int offset=points.Count;
                     Color tint=Color.Lerp(new Color(.24f,.16f,.10f),new Color(.44f,.42f,.38f),Mathf.Clamp01(w.a+w.g*.45f));
