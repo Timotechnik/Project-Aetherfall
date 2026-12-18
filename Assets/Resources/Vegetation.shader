@@ -9,9 +9,10 @@ Shader "Aetherfall/Vegetation"
         Tags { "RenderType"="Opaque" }
         Cull Off
         CGPROGRAM
-        #pragma surface surf Lambert addshadow vertex:vert
+        #pragma surface surf Standard addshadow vertex:vert
         sampler2D _BarkTex;
         float4 _AetherfallWind;
+        half _AetherfallWeatherWetness;
         struct Input { fixed4 color : COLOR; float2 uv_BarkTex; float2 uv2_BarkTex; };
         void vert(inout appdata_full v)
         {
@@ -28,11 +29,16 @@ Shader "Aetherfall/Vegetation"
             float3 displacement=float3(direction.x*sway,cos(phase*.83)*sway*.28,direction.y*sway);
             v.vertex.xyz+=mul((float3x3)unity_WorldToObject,displacement);
         }
-        void surf(Input IN, inout SurfaceOutput o)
+        void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half stem = saturate(IN.uv2_BarkTex.x);
             fixed3 bark = tex2D(_BarkTex, IN.uv_BarkTex * float2(2, 1)).rgb;
-            o.Albedo = IN.color.rgb * lerp(fixed3(1,1,1), bark, stem);
+            half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
+            fixed3 albedo = IN.color.rgb * lerp(fixed3(1,1,1), bark, stem);
+            o.Albedo = albedo * lerp(1.0h, .72h, wetness);
+            o.Metallic = 0;
+            o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h;
+            o.Occlusion = 1;
             o.Alpha = 1;
         }
         ENDCG
