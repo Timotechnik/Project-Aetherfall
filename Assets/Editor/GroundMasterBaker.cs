@@ -79,13 +79,13 @@ public static class GroundMasterBaker
                 for(int mode=0;mode<3;mode++){
                     for(int y=0;y<Size;y++) for(int x=0;x<Size;x++){
                         int i=y*Size+x;
-                        float h=Channel(packed[i],c);
+                        float h=Height((float)x/Size,(float)y/Size,c);
                         if(mode==0){
-                            Color col=tint[c]*(.45f+1.15f*h);
+                            Color col=(tint[c]*(.45f+1.15f*h)).gamma;
                             output[i]=new Color32(Byte(col.r),Byte(col.g),Byte(col.b),255);
                         } else if(mode==1){
-                            float dx=(Channel(packed[y*Size+(x+1)%Size],c)-Channel(packed[y*Size+(x+Size-1)%Size],c))*relief[c]*Size/7f;
-                            float dy=(Channel(packed[((y+1)%Size)*Size+x],c)-Channel(packed[((y+Size-1)%Size)*Size+x],c))*relief[c]*Size/7f;
+                            float dx=(Height((float)((x+1)%Size)/Size,(float)y/Size,c)-Height((float)((x+Size-1)%Size)/Size,(float)y/Size,c))*relief[c]*Size/7f;
+                            float dy=(Height((float)x/Size,(float)((y+1)%Size)/Size,c)-Height((float)x/Size,(float)((y+Size-1)%Size)/Size,c))*relief[c]*Size/7f;
                             Vector3 n=new Vector3(-dx,-dy,1).normalized;
                             output[i]=new Color32(Byte(n.x*.5f+.5f),Byte(n.y*.5f+.5f),Byte(n.z*.5f+.5f),255);
                         } else {
@@ -110,10 +110,10 @@ public static class GroundMasterBaker
         System.Threading.Tasks.Parallel.For(0,Size,y=>{
             for(int x=0;x<Size;x++){
                 float u=(float)x/Size,v=(float)y/Size;
-                float soil=.48f*Noise(u,v,24,11)+.32f*Noise(u,v,128,12)+.20f*Noise(u,v,1024,13);
-                float sand=.25f*Noise(u,v,16,21)+.35f*Noise(u,v,256,22)+.40f*Noise(u,v,2048,23);
-                float grass=.45f*Noise(u,v,32,31)+.35f*Noise(u,v,192,32)+.20f*Noise(u,v,1024,33);
-                float rock=.55f*Noise(u,v,12,41)+.30f*Noise(u,v,96,42)+.15f*Noise(u,v,768,43);
+                float soil=Height(u,v,0);
+                float sand=Height(u,v,1);
+                float grass=Height(u,v,2);
+                float rock=Height(u,v,3);
                 pixels[y*Size+x]=new Color32(Byte(soil),Byte(sand),Byte(grass),Byte(rock));
             }
         });
