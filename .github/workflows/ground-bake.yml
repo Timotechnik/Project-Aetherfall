@@ -1,13 +1,5 @@
 name: Ground material bake
 on:
-  push:
-    branches: [review/chatgpt-ground-20261218]
-    paths:
-      - 'Tools/bake_ground_materials.py'
-      - 'Tools/test_ground_bake.py'
-      - 'Tools/test_ground_relief_mesh.py'
-      - 'Tools/bake_ground_relief_mesh.py'
-      - '.github/workflows/ground-bake.yml'
   workflow_dispatch:
 jobs:
   bake:
