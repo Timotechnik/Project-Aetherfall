@@ -68,7 +68,7 @@ namespace Aetherfall.Core
             if ((HasSavedCampaign || HasUnreadableSave || HasStarted) && !confirmReplace) return;
             var newSave = new SaveData();
             // Do not discard the active campaign when the new save cannot be written.
-            if (!Persist(newSave, confirmReplace && HasUnreadableSave)) return;
+            if (!Persist(newSave, confirmReplace)) return;
             CurrentSave = newSave;
             HasStarted = true;
             HasUnreadableSave = false;

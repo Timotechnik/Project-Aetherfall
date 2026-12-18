@@ -244,12 +244,19 @@ namespace Aetherfall.Core
                     var newest = LatestObserved(fullPath);
                     if (newest != null && newest.data == null &&
                         (latest == null || newest.revision > latest.revision) && !allowReplacingUnreadable)
-                        throw new IOException("Neuester verschlüsselter Spielstand bleibt bis zur ausdrücklichen Bestätigung erhalten.");
+                        throw new IOException("Neuester unlesbarer Spielstand bleibt bis zur ausdrücklichen Bestätigung erhalten.");
                     if (latest == null && HasAnySaveAt(fullPath) && !allowReplacingUnreadable)
                         throw new IOException("Ungültiger Spielstand bleibt bis zur ausdrücklichen Bestätigung erhalten.");
                     // Never truncate the currently newest valid copy. Older .tmp saves
                     // remain readable but are not reused as a write target.
                     string target = latest?.path == fullPath ? fullPath + ".bak" : fullPath;
+                    var targetRecord = Read(target);
+                    bool legacyTempRecovery = latest != null && latest.path == fullPath + ".tmp" &&
+                        latest.storageFormat == 0;
+                    if (!allowReplacingUnreadable && targetRecord != null && targetRecord.data == null &&
+                        (latest == null || (targetRecord.revision >= latest.revision && !legacyTempRecovery) ||
+                         (target == fullPath && targetRecord.revision == 0 && !legacyTempRecovery)))
+                        throw new IOException("Unlesbarer neuer oder nicht einordenbarer Spielstand bleibt bis zur ausdrücklichen Bestätigung erhalten.");
                     long revision = checked(Math.Max(latest?.revision ?? 0L, newest?.revision ?? 0L) + 1L);
                     string payload = JsonUtility.ToJson(data);
                     SaveData validated = ParsePayload(payload);
@@ -396,32 +403,34 @@ namespace Aetherfall.Core
             try
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                if (stream.Length <= 0 || stream.Length > MaxFileBytes) return null;
+                if (stream.Length <= 0 || stream.Length > MaxFileBytes)
+                    return UnreadableRecord(path, 0, 0);
                 byte[] bytes = new byte[checked((int)stream.Length)];
                 int offset = 0;
                 while (offset < bytes.Length)
                 {
                     int count = stream.Read(bytes, offset, bytes.Length - offset);
-                    if (count == 0) return null;
+                    if (count == 0) return UnreadableRecord(path, 0, 0);
                     offset += count;
                 }
                 string json = new UTF8Encoding(false, true).GetString(bytes);
                 if (json.Length > 0 && json[0] == '\uFEFF') json = json.Substring(1);
-                if (!LooksLikeObject(json)) return null;
+                if (!LooksLikeObject(json)) return UnreadableRecord(path, 0, 0);
                 long revision = 0;
                 int storageFormat = 0;
                 string payload = json;
                 if (json.Contains("\"storageFormat\""))
                 {
                     var envelope = JsonUtility.FromJson<SaveEnvelope>(json);
-                    if (envelope == null) return null;
+                    if (envelope == null) return UnreadableRecord(path, 0, 0);
                     if ((envelope.storageFormat != PlaintextStorageFormat &&
                          envelope.storageFormat != EncryptedStorageFormat) || envelope.revision <= 0 ||
-                        string.IsNullOrEmpty(envelope.payload) ||
-                        envelope.checksum != Checksum(envelope.revision, envelope.payload)) return null;
+                        string.IsNullOrEmpty(envelope.payload)) return UnreadableRecord(path, 0, 0);
                     revision = envelope.revision;
                     storageFormat = envelope.storageFormat;
                     payload = envelope.payload;
+                    if (envelope.checksum != Checksum(envelope.revision, envelope.payload))
+                        return UnreadableRecord(path, revision, storageFormat);
                     if (envelope.storageFormat == EncryptedStorageFormat)
                     {
                         try
@@ -437,10 +446,8 @@ namespace Aetherfall.Core
                     }
                 }
                 var data = ParsePayload(payload);
-                if (data == null && storageFormat == EncryptedStorageFormat)
-                    return new Record { path = path, revision = revision,
-                        storageFormat = storageFormat, data = null };
-                return data == null ? null : new Record
+                if (data == null) return UnreadableRecord(path, revision, storageFormat);
+                return new Record
                 {
                     path = path,
                     revision = revision,
@@ -459,8 +466,14 @@ namespace Aetherfall.Core
             catch (Exception exception) when (!(exception is OutOfMemoryException))
             {
                 LogStorageFailure("geladen", exception);
-                return null;
+                return UnreadableRecord(path, 0, 0);
             }
+        }
+
+        private static Record UnreadableRecord(string path, long revision, int storageFormat)
+        {
+            return new Record { path = path, revision = revision,
+                storageFormat = storageFormat, data = null };
         }
 
         private static bool LooksLikeObject(string json)

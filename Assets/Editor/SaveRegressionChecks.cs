@@ -124,6 +124,28 @@ namespace Aetherfall.Editor
                     File.ReadAllText(missingKeyWithLegacyBackupPath) == unreadableNewestContents &&
                     File.ReadAllText(missingKeyWithLegacyBackupPath + ".bak") == legacyFallbackContents,
                     "Unlesbare neuere AEAD-Revision wird trotz gültiger Legacy-Sicherung nicht still überschrieben");
+                string checksumCorruptContents = CorruptEnvelopeChecksum(unreadableNewestContents);
+                File.WriteAllText(missingKeyWithLegacyBackupPath, checksumCorruptContents);
+                Require(SaveSystem.TryLoadAt(missingKeyWithLegacyBackupPath, out recoveredLegacy) &&
+                    recoveredLegacy.upgradeCores == legacyFallback.upgradeCores &&
+                    !SaveSystem.SaveAt(missingKeyWithLegacyBackupPath, new SaveData { upgradeCores = 13 }) &&
+                    File.ReadAllText(missingKeyWithLegacyBackupPath) == checksumCorruptContents &&
+                    File.ReadAllText(missingKeyWithLegacyBackupPath + ".bak") == legacyFallbackContents,
+                    "Beschädigte neuere AEAD-Prüfsumme bleibt trotz Legacy-Recovery erhalten");
+
+                string malformedNewestPath = Path.Combine(root, "malformed-newest-with-backup.json");
+                File.WriteAllText(malformedNewestPath, "{\"broken\":");
+                File.WriteAllText(malformedNewestPath + ".bak", legacyFallbackContents);
+                Require(SaveSystem.TryLoadAt(malformedNewestPath, out recoveredLegacy) &&
+                    recoveredLegacy.upgradeCores == legacyFallback.upgradeCores &&
+                    !SaveSystem.SaveAt(malformedNewestPath, new SaveData { upgradeCores = 14 }) &&
+                    File.ReadAllText(malformedNewestPath) == "{\"broken\":" &&
+                    File.ReadAllText(malformedNewestPath + ".bak") == legacyFallbackContents,
+                    "Nicht einordenbarer Hauptslot bleibt neben gültiger Recovery bis zur Bestätigung erhalten");
+                Require(SaveSystem.SaveAt(malformedNewestPath, new SaveData { upgradeCores = 14 },
+                    allowReplacingUnreadable: true) && Load(malformedNewestPath).upgradeCores == 14,
+                    "Nicht einordenbarer Hauptslot wird nach ausdrücklicher Bestätigung ersetzt");
+
                 SaveSystem.SetTestEncryptionForRegressionChecks(EncryptRegressionPayload, DecryptRegressionPayload);
                 Require(SaveSystem.SaveAt(missingKeyWithLegacyBackupPath,
                     new SaveData { upgradeCores = 12 }, allowReplacingUnreadable: true),
@@ -174,20 +196,23 @@ namespace Aetherfall.Editor
                     "Revisionsfeld vorhanden");
                 int revisionEnd = revisionIndex;
                 while (revisionEnd < forgedRevision.Length && char.IsDigit(forgedRevision[revisionEnd])) revisionEnd++;
-                forgedRevision = forgedRevision.Substring(0, revisionIndex) + "999999" + forgedRevision.Substring(revisionEnd);
+                forgedRevision = forgedRevision.Substring(0, revisionIndex) + "1" + forgedRevision.Substring(revisionEnd);
                 File.WriteAllText(path + ".bak", forgedRevision);
                 Require(Load(path).upgradeCores == 3, "Gefälschte Revision ohne passende Prüfsumme abgewiesen");
-                Require(SaveSystem.SaveAt(path, first) && Load(path).upgradeCores == 8,
-                    "Speichern nach ungültiger Revision stellt neueste Kopie wieder her");
+                Require(!SaveSystem.SaveAt(path, first) && File.ReadAllText(path + ".bak") == forgedRevision &&
+                    Load(path).upgradeCores == 3,
+                    "Unlesbare gleich hohe Revision wird trotz gültiger Kopie nicht still überschrieben");
+                Require(SaveSystem.SaveAt(path, first, allowReplacingUnreadable: true) && Load(path).upgradeCores == 8,
+                    "Ausdrücklich bestätigte Ersetzung der nicht authentifizierbaren Revision");
                 // Alter the checksum while retaining syntactically valid JSON.
                 string changed = File.ReadAllText(path + ".bak");
-                const string key = "\"checksum\":\"";
-                int index = changed.IndexOf(key, StringComparison.Ordinal) + key.Length;
-                Require(index >= key.Length && index < changed.Length, "Prüfsumme vorhanden");
-                changed = changed.Substring(0, index) + (changed[index] == 'A' ? "B" : "A") +
-                    changed.Substring(index + 1);
+                changed = CorruptEnvelopeChecksum(changed);
                 File.WriteAllText(path + ".bak", changed);
                 Require(Load(path).upgradeCores == 3, "Veränderte Prüfsumme abgewiesen");
+                Require(!SaveSystem.SaveAt(path, first) && File.ReadAllText(path + ".bak") == changed,
+                    "Beschädigter Slot bleibt bis zur ausdrücklichen Ersetzung erhalten");
+                Require(SaveSystem.SaveAt(path, first, allowReplacingUnreadable: true) && Load(path).upgradeCores == 8,
+                    "Beschädigte Prüfsumme nach ausdrücklicher Bestätigung ersetzt");
 
                 File.Delete(path + ".bak");
                 Directory.CreateDirectory(path + ".bak");
@@ -275,6 +300,16 @@ namespace Aetherfall.Editor
         {
             using (var sha = SHA256.Create())
                 return sha.ComputeHash(Encoding.UTF8.GetBytes("editor-only-save-regression/" + purpose));
+        }
+
+        private static string CorruptEnvelopeChecksum(string serialized)
+        {
+            const string key = "\"checksum\":\"";
+            int index = serialized.IndexOf(key, StringComparison.Ordinal) + key.Length;
+            if (index < key.Length || index >= serialized.Length || serialized[index] == '"')
+                throw new InvalidOperationException("Envelope-Prüfsumme fehlt.");
+            return serialized.Substring(0, index) + (serialized[index] == 'A' ? "B" : "A") +
+                serialized.Substring(index + 1);
         }
 
         private static string EncryptRegressionPayload(string plaintext, string associatedData)
