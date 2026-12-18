@@ -6,7 +6,7 @@ import random
 import struct
 import zlib
 
-size = 512
+size = 1024
 
 
 def periodic_noise(radius, seed):
@@ -47,7 +47,9 @@ fields = {
     "warp": periodic_noise(22, 0),
     "earth_broad": periodic_noise(4, 1),
     "earth_fine": periodic_noise(.7, 2),
-    "earth_rock": periodic_noise(2, 3),
+    "earth_rock": periodic_noise(3, 3),
+    "earth_clumps": periodic_noise(14, 12),
+    "sand_clusters": periodic_noise(9, 13),
     "sand_broad": periodic_noise(.55, 4),
     "sand_fine": periodic_noise(.12, 5),
     "grass_broad": periodic_noise(6, 6),
@@ -65,10 +67,13 @@ for y in range(size):
         index = y * size + x
         warp = fields["warp"][index]
         broad = fields["earth_broad"][index]
-        earth = .45 + .10 * broad + .065 * fields["earth_fine"][index] + .22 * max(0, fields["earth_rock"][index] - 1)
-        sand = (.50 + .065 * sin(2 * pi * (5 * v + 1.4 * u) + 1.15 * warp)
-                + .035 * sin(2 * pi * (3 * u - 1.2 * v) + .8 * warp)
-                + .045 * fields["sand_broad"][index] + .03 * fields["sand_fine"][index])
+        earth = (.43 + .085 * broad + .055 * fields["earth_fine"][index]
+                 + .16 * max(0, fields["earth_rock"][index] - .8)
+                 + .07 * fields["earth_clumps"][index])
+        sand = (.50 + .065 * sin(2 * pi * (5 * v + 2 * u) + 1.15 * warp)
+                + .035 * sin(2 * pi * (3 * u - v) + .8 * warp)
+                + .045 * fields["sand_broad"][index] + .03 * fields["sand_fine"][index]
+                + .035 * fields["sand_clusters"][index])
         blade = max(0, sin(2 * pi * (31 * u + 11 * v) + warp * .8)) ** 5
         cross_blade = max(0, sin(2 * pi * (23 * v - 7 * u) + warp * .6)) ** 7
         grass = .35 + .075 * fields["grass_broad"][index] + .11 * blade + .06 * cross_blade + .035 * fields["grass_fine"][index]
@@ -78,7 +83,7 @@ for y in range(size):
                 - .30 * joints + .06 * sin(2 * pi * (4 * u + 7 * v) + warp))
         for channel, relief in enumerate((earth, sand, grass, rock)):
             pixels[index * 4 + channel] = round(max(0, min(1, relief)) * 255)
-        pixels[index * 4 + 3] = 255
+        # Alpha stores rock relief, not opacity. Preserve the fourth channel.
 
 stride = size * 4
 scanlines = b"".join(b"\0" + pixels[y * stride:(y + 1) * stride] for y in range(size))
