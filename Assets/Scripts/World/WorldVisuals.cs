@@ -2,11 +2,16 @@ using UnityEngine;
 
 namespace Aetherfall.World
 {
-    internal static class WorldVisuals
+    public static class WorldVisuals
     {
         private static readonly int ColorProperty = Shader.PropertyToID("_Color");
+        private static readonly int EmissionColorProperty = Shader.PropertyToID("_EmissionColor");
+        private static readonly int EmissionMapProperty = Shader.PropertyToID("_EmissionMap");
         private static readonly MaterialPropertyBlock Tint = new MaterialPropertyBlock();
         private static readonly System.Collections.Generic.Dictionary<Material,Material> Instances = new System.Collections.Generic.Dictionary<Material,Material>();
+        private static readonly System.Collections.Generic.List<Renderer> FacadeRenderers = new System.Collections.Generic.List<Renderer>();
+        private static Texture2D facadeEmission;
+        private static float facadeEmissionIntensity=-1f;
 
         internal static Material SharedPrimitive(Material material)
         {
@@ -18,7 +23,7 @@ namespace Aetherfall.World
             return instance;
         }
 
-        internal enum Surface { Concrete, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark }
+        internal enum Surface { Concrete, Facade, Asphalt, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark, Rubber, Fabric }
         private static readonly System.Collections.Generic.Dictionary<Surface,Texture2D> Textures =
             new System.Collections.Generic.Dictionary<Surface,Texture2D>();
         private static readonly System.Collections.Generic.Dictionary<(Material,Surface),Material> Surfaces =
@@ -28,6 +33,10 @@ namespace Aetherfall.World
             new System.Collections.Generic.Dictionary<Surface,Texture2D>();
         private static readonly System.Collections.Generic.Dictionary<Material,Material> BaseMaterials =
             new System.Collections.Generic.Dictionary<Material,Material>();
+        private static readonly System.Collections.Generic.List<Renderer> AsphaltRenderers=new System.Collections.Generic.List<Renderer>();
+        private static readonly System.Collections.Generic.Dictionary<Renderer,Color> AsphaltBaseColors=
+            new System.Collections.Generic.Dictionary<Renderer,Color>();
+        private static float asphaltWetness=-1f;
 
         internal static void ApplySurface(Renderer renderer, Surface surface)
         {
@@ -40,18 +49,132 @@ namespace Aetherfall.World
             {
                 material=new Material(original){name="World "+surface,enableInstancing=true};
                 material.mainTexture=SurfaceTexture(surface);
-                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:.15f);
+                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Facade?.31f:surface==Surface.Asphalt?.06f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.15f);
                 if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.55f:0f);
+                if(surface==Surface.Facade&&material.HasProperty(EmissionMapProperty)&&material.HasProperty(EmissionColorProperty))
+                {
+                    material.SetTexture(EmissionMapProperty,FacadeEmissionTexture());
+                    material.SetColor(EmissionColorProperty,Color.white);
+                    material.EnableKeyword("_EMISSION");
+                }
                 if(!WorldRenderRange.LegacyMode&&material.HasProperty("_BumpMap"))
                 {
                     material.SetTexture("_BumpMap",SurfaceNormal(surface));
                     material.EnableKeyword("_NORMALMAP");
-                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:.35f);
+                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:surface==Surface.Asphalt?.16f:surface==Surface.Facade?.48f:surface==Surface.Fabric?.22f:.35f);
                 }
                 Surfaces[key]=material;
                 BaseMaterials[material]=original;
             }
             renderer.sharedMaterial=material;
+            if(surface==Surface.Facade&&material.HasProperty(EmissionMapProperty)&&!FacadeRenderers.Contains(renderer))
+            {
+                FacadeRenderers.Add(renderer);
+                ApplyFacadeEmission(renderer,Mathf.Max(0f,facadeEmissionIntensity));
+            }
+            if(surface==Surface.Asphalt)
+            {
+                if(!AsphaltRenderers.Contains(renderer))
+                {
+                    AsphaltRenderers.Add(renderer);
+                    asphaltWetness=-1f;
+                }
+                Tint.Clear();
+                renderer.GetPropertyBlock(Tint);
+                AsphaltBaseColors[renderer]=Tint.HasColor(ColorProperty)?Tint.GetColor(ColorProperty):
+                    material.HasProperty("_Color")?material.GetColor("_Color"):Color.white;
+                Tint.Clear();
+            }
+        }
+
+        public static float FacadeEmissionIntensity => Mathf.Max(0f,facadeEmissionIntensity);
+
+        public static void SetFacadeEmission(float intensity)
+        {
+            intensity=Mathf.Clamp01(intensity);
+            if(facadeEmissionIntensity>=0f&&Mathf.Abs(facadeEmissionIntensity-intensity)<.015f)return;
+            facadeEmissionIntensity=intensity;
+            for(int index=FacadeRenderers.Count-1;index>=0;index--)
+            {
+                Renderer renderer=FacadeRenderers[index];
+                if(!renderer)
+                {
+                    FacadeRenderers.RemoveAt(index);
+                    continue;
+                }
+                ApplyFacadeEmission(renderer,intensity);
+            }
+        }
+
+        private static void ApplyFacadeEmission(Renderer renderer,float intensity)
+        {
+            Tint.Clear();
+            renderer.GetPropertyBlock(Tint);
+            Tint.SetColor(EmissionColorProperty,new Color(.58f,.78f,1f)*intensity);
+            renderer.SetPropertyBlock(Tint);
+            Tint.Clear();
+        }
+
+        private static Texture2D FacadeEmissionTexture()
+        {
+            if(facadeEmission)return facadeEmission;
+            const int size=256;
+            var pixels=new Color32[size*size];
+            for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+            {
+                float tileU=Mathf.Repeat((float)x/size*4f,1f),tileV=Mathf.Repeat((float)y/size*3f,1f);
+                bool window=tileU>.18f&&tileU<.82f&&tileV>.22f&&tileV<.78f;
+                bool frame=tileU<.21f||tileU>.79f||tileV<.25f||tileV>.75f||
+                    Mathf.Abs(tileU-.5f)<.022f||Mathf.Abs(tileV-.5f)<.025f;
+                pixels[y*size+x]=window&&!frame?new Color32(255,255,255,255):new Color32(0,0,0,255);
+            }
+            facadeEmission=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
+                {name="Procedural facade window emission",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
+            facadeEmission.SetPixels32(pixels);
+            facadeEmission.Apply(true,true);
+            return facadeEmission;
+        }
+
+        internal static void SetAsphaltWetness(float wetness)
+        {
+            wetness=Mathf.Clamp01(wetness);
+            if(asphaltWetness>=0f&&Mathf.Abs(asphaltWetness-wetness)<.03f)return;
+            asphaltWetness=wetness;
+            float gloss=Mathf.Lerp(.06f,.46f,wetness);
+            foreach(var pair in Surfaces)
+            {
+                if(pair.Key.Item2!=Surface.Asphalt||!pair.Value||!pair.Value.HasProperty("_Glossiness"))continue;
+                pair.Value.SetFloat("_Glossiness",gloss);
+            }
+            for(int index=AsphaltRenderers.Count-1;index>=0;index--)
+            {
+                Renderer renderer=AsphaltRenderers[index];
+                if(!renderer)
+                {
+                    AsphaltBaseColors.Remove(renderer);
+                    AsphaltRenderers.RemoveAt(index);
+                    continue;
+                }
+                if(!AsphaltBaseColors.TryGetValue(renderer,out Color baseColor))baseColor=Color.white;
+                Color wetColor=Color.Lerp(baseColor,baseColor*.58f,wetness*.72f);
+                Tint.Clear();
+                renderer.GetPropertyBlock(Tint);
+                Tint.SetColor(ColorProperty,wetColor);
+                renderer.SetPropertyBlock(Tint);
+                Tint.Clear();
+            }
+        }
+
+        internal static void SetAsphaltTextureScale(Renderer renderer,float routeLength)
+        {
+            if(!renderer)return;
+            float repetitions=Mathf.Max(1f,routeLength/6f);
+            Tint.Clear();
+            renderer.GetPropertyBlock(Tint);
+            Tint.SetVector("_MainTex_ST",new Vector4(1f,repetitions,0f,0f));
+            Tint.SetVector("_BumpMap_ST",new Vector4(1f,repetitions,0f,0f));
+            renderer.SetPropertyBlock(Tint);
+            Tint.Clear();
         }
 
         private static float TileNoise(float u,float v,float scale,float seed)
@@ -73,6 +196,17 @@ namespace Aetherfall.World
             {
                 case Surface.Concrete:
                     return .55f+broad*.18f+fine*.12f-.22f*Mathf.Pow(Mathf.Max(Mathf.Abs(Mathf.Cos(tau*u)),Mathf.Abs(Mathf.Cos(tau*v))),80f);
+                case Surface.Facade:
+                {
+                    float tileU=Mathf.Repeat(u*4f,1f),tileV=Mathf.Repeat(v*3f,1f);
+                    bool window=tileU>.18f&&tileU<.82f&&tileV>.22f&&tileV<.78f;
+                    if(!window)return .50f+broad*.18f+fine*.10f;
+                    bool frame=tileU<.21f||tileU>.79f||tileV<.25f||tileV>.75f||
+                        Mathf.Abs(tileU-.5f)<.022f||Mathf.Abs(tileV-.5f)<.025f;
+                    return frame?.79f+fine*.04f:.18f+fine*.025f;
+                }
+                case Surface.Asphalt:
+                    return .24f+broad*.12f+fine*.11f;
                 case Surface.Metal:
                     return .65f+fine*.035f-.18f*Mathf.Pow(Mathf.Abs(Mathf.Cos(tau*v*2f)),90f);
                 case Surface.Soil:
@@ -85,6 +219,10 @@ namespace Aetherfall.World
                     return .32f+broad*.18f+fine*.35f;
                 case Surface.Bark:
                     return .38f+broad*.15f+fine*.12f+.22f*Mathf.Pow(Mathf.Abs(Mathf.Sin(tau*(u*11f+TileNoise(u,v,4f,seed+23f)*.35f))),3f);
+                case Surface.Rubber:
+                    return .20f+broad*.08f+fine*.12f;
+                case Surface.Fabric:
+                    return .42f+broad*.12f+fine*.08f+.055f*Mathf.Sin(tau*(u*24f+TileNoise(u,v,4f,seed+23f)*.2f));
                 case Surface.Crystal:
                     return .55f+.22f*Mathf.Sin(tau*(u*2f+v*3f+broad*.25f))+fine*.06f;
                 default:
@@ -105,9 +243,25 @@ namespace Aetherfall.World
                 float u=(float)x/size,v=(float)y/size;
                 float variation=TileNoise(u,v,11f,71f+(int)surface*19f);
                 Color tint=Color.white;
+                bool roadCenter=false,roadEdge=false;
                 switch(surface)
                 {
                     case Surface.Concrete:tint=Color.Lerp(new Color(.83f,.85f,.86f),Color.white,variation);break;
+                    case Surface.Facade:
+                    {
+                        float tileU=Mathf.Repeat(u*4f,1f),tileV=Mathf.Repeat(v*3f,1f);
+                        bool window=tileU>.18f&&tileU<.82f&&tileV>.22f&&tileV<.78f;
+                        if(!window)tint=Color.Lerp(new Color(.68f,.70f,.69f),new Color(.83f,.84f,.81f),variation*.55f);
+                        else
+                        {
+                            bool frame=tileU<.21f||tileU>.79f||tileV<.25f||tileV>.75f||
+                                Mathf.Abs(tileU-.5f)<.022f||Mathf.Abs(tileV-.5f)<.025f;
+                            tint=frame?Color.Lerp(new Color(.19f,.24f,.27f),new Color(.35f,.39f,.41f),variation*.3f):
+                                Color.Lerp(new Color(.09f,.23f,.30f),new Color(.32f,.63f,.69f),variation*.6f);
+                        }
+                        break;
+                    }
+                    case Surface.Asphalt:tint=Color.Lerp(new Color(.10f,.11f,.12f),new Color(.23f,.24f,.25f),variation*.5f);break;
                     case Surface.Metal:tint=Color.Lerp(new Color(.78f,.84f,.88f),Color.white,variation);break;
                     case Surface.Soil:tint=Color.Lerp(new Color(.82f,.72f,.60f),Color.white,variation);break;
                     case Surface.Crystal:tint=Color.Lerp(new Color(.76f,.86f,1f),Color.white,variation);break;
@@ -116,6 +270,17 @@ namespace Aetherfall.World
                     case Surface.Grass:tint=Color.Lerp(new Color(.55f,.70f,.38f),new Color(.92f,.98f,.77f),variation);break;
                     case Surface.Bark:tint=Color.Lerp(new Color(.49f,.39f,.29f),new Color(.88f,.79f,.65f),variation);break;
                     case Surface.Wood:tint=Color.Lerp(new Color(.86f,.72f,.57f),Color.white,variation);break;
+                    case Surface.Rubber:tint=Color.Lerp(new Color(.12f,.13f,.14f),new Color(.25f,.26f,.27f),variation*.35f);break;
+                    case Surface.Fabric:tint=Color.Lerp(new Color(.62f,.64f,.65f),new Color(.88f,.89f,.88f),variation*.4f);break;
+                }
+                if(surface==Surface.Asphalt)
+                {
+                    float tau=2f*Mathf.PI;
+                    roadCenter=Mathf.Abs(u-.5f)<.012f&&Mathf.Sin(tau*v)>.25f;
+                    roadEdge=Mathf.Abs(u-.06f)<.009f||Mathf.Abs(u-.94f)<.009f;
+                    if(roadCenter)tint=Color.Lerp(new Color(.72f,.57f,.27f),new Color(.94f,.82f,.48f),variation*.25f);
+                    else if(roadEdge)tint=Color.Lerp(new Color(.68f,.73f,.70f),Color.white,variation*.25f);
+                    if(roadCenter||roadEdge)value=(byte)Mathf.Max(value,209);
                 }
                 pixels[y*size+x]=new Color32((byte)Mathf.RoundToInt(value*tint.r),(byte)Mathf.RoundToInt(value*tint.g),(byte)Mathf.RoundToInt(value*tint.b),255);
             }
@@ -124,7 +289,7 @@ namespace Aetherfall.World
             return texture;
         }
 
-        private static Texture2D SurfaceNormal(Surface surface)
+        internal static Texture2D SurfaceNormal(Surface surface)
         {
             if(Normals.TryGetValue(surface,out var existing)&&existing)return existing;
             const int size=256;
@@ -152,6 +317,7 @@ namespace Aetherfall.World
             renderer.GetPropertyBlock(Tint);
             Tint.SetColor(ColorProperty, color);
             renderer.SetPropertyBlock(Tint);
+            if(AsphaltBaseColors.ContainsKey(renderer))AsphaltBaseColors[renderer]=color;
             Tint.Clear();
         }
 
@@ -164,7 +330,10 @@ namespace Aetherfall.World
             foreach(var material in Surfaces.Values)if(material)Object.Destroy(material);
             foreach(var texture in Textures.Values)if(texture)Object.Destroy(texture);
             foreach(var texture in Normals.Values)if(texture)Object.Destroy(texture);
+            if(facadeEmission)Object.Destroy(facadeEmission);
+            facadeEmission=null;FacadeRenderers.Clear();facadeEmissionIntensity=-1f;
             Normals.Clear();BaseMaterials.Clear();Surfaces.Clear();Textures.Clear();
+            AsphaltRenderers.Clear();AsphaltBaseColors.Clear();asphaltWetness=-1f;
             Tint.Clear();
         }
     }

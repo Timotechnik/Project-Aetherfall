@@ -27,7 +27,7 @@ namespace Aetherfall.UI
             var campaign = CampaignDirector.Instance;
             if (!game || !game.HasStarted || !player || !campaign || Time.timeScale == 0f) return;
 
-            using var surface = new InterfaceSurface(960f, 540f);
+            using var surface = new InterfaceSurface(1120f, 630f);
             GUIStyle text = InterfaceSurface.Text();
             bool compact = PlayerPrefs.GetInt(InterfaceSurface.CompactHudKey, 0) != 0;
             var settlements = SettlementWorld.Instance;

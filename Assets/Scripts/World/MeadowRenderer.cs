@@ -8,6 +8,17 @@ namespace Aetherfall.World
     internal sealed class MeadowRenderer : MonoBehaviour
     {
         private const int PatchSize = 12;
+        private static readonly Color[] GrassBase =
+        {
+            new Color(.25f,.37f,.16f),new Color(.22f,.33f,.27f),new Color(.36f,.31f,.18f),
+            new Color(.29f,.35f,.31f),new Color(.18f,.34f,.13f)
+        };
+        private static readonly Color[] GrassSunlit =
+        {
+            new Color(.57f,.62f,.29f),new Color(.48f,.57f,.45f),new Color(.64f,.52f,.29f),
+            new Color(.58f,.64f,.58f),new Color(.42f,.60f,.20f)
+        };
+        private static readonly float[] GrassHeight = {1.08f,.96f,.76f,.88f,1.18f};
         private readonly Dictionary<Vector2Int, GameObject> patches = new Dictionary<Vector2Int, GameObject>();
         private readonly List<Vector2Int> retired = new List<Vector2Int>();
         private Vector2Int previous;
@@ -61,6 +72,8 @@ namespace Aetherfall.World
             bool populated = false;
             int cells = WorldRenderRange.LegacyMode ? 10 : 19;
             Vector3 origin = new Vector3(key.x*PatchSize,0,key.y*PatchSize);
+            int region=Mathf.Clamp(DynamicWeatherAndZones.GetZone(origin+new Vector3(PatchSize*.5f,0,PatchSize*.5f)),0,GrassBase.Length-1);
+            float regionalCoverage=region==2?.72f:region==4?1.12f:1f;
             for (int z=0;z<cells;z++)
             for (int x=0;x<cells;x++)
             {
@@ -68,36 +81,55 @@ namespace Aetherfall.World
                 float wx = origin.x+dx, wz = origin.z+dz;
                 if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
                 float habitat = Mathf.PerlinNoise(wx*.045f+23f,wz*.045f+79f);
-                float coverage = Mathf.Clamp01(density*(.85f+.65f*habitat));
+                float coverage = Mathf.Clamp01(density*(.85f+.65f*habitat)*regionalCoverage);
                 if (Next()>coverage) continue;
                 populated = true;
                 var basePoint = new Vector3(dx,y-.025f,dz);
-                Color green = Color.Lerp(new Color(.22f,.33f,.12f), new Color(.44f,.53f,.23f), Mathf.Clamp01(habitat*.7f+Next()*.3f));
+                Color green = Color.Lerp(GrassBase[region],GrassSunlit[region],Mathf.Clamp01(habitat*.7f+Next()*.3f));
                 float angle = Next()*6.28f;
                 int blades = WorldRenderRange.LegacyMode ? 4 : (density>.65f ? 5 : 3);
+                if(region==2)blades=Mathf.Max(2,blades-1);
+                else if((region==0||region==4)&&density>.45f)blades=Mathf.Min(6,blades+1);
                 for (int blade=0;blade<blades;blade++)
                 {
                     angle += 2.4f;
                     Vector3 direction = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
-                    geometry.Leaf(basePoint + direction*.05f,Vector3.up*(.14f+Next()*.26f+habitat*.10f)+direction*(.10f+Next()*.09f),
+                    float regionalHeight=GrassHeight[region];
+                    geometry.Leaf(basePoint + direction*.05f,Vector3.up*(.14f+Next()*.26f+habitat*.10f)*regionalHeight+direction*(.10f+Next()*.09f)*regionalHeight,
                         Vector3.Cross(Vector3.up,direction)*.032f,green);
                 }
             }
             // Sample plants independently of blade density and visual quality.
             var plants = new System.Random(unchecked(key.x*83492791 ^ key.y*26544357 ^ 719));
-            for (int i=0;i<4;i++)
+            var plantFootprints = new List<Vector3>(8);
+            for (int i=0;i<8;i++)
             {
                 float dx = (float)plants.NextDouble()*PatchSize, dz = (float)plants.NextDouble()*PatchSize;
                 float wx = origin.x+dx, wz = origin.z+dz;
                 if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
                 float habitat = Mathf.PerlinNoise(wx*.033f+57f,wz*.033f+81f);
+                float plantDensity=region==2?.62f:region==4?1.18f:.92f;
+                if((float)plants.NextDouble()>Mathf.Clamp01(density*plantDensity))continue;
                 float choice = (float)plants.NextDouble();
                 float scale = .70f+(float)plants.NextDouble()*.65f;
                 float angle = (float)plants.NextDouble()*2f*Mathf.PI;
+                bool shrub=choice<(region==0?.36f:.28f);
+                bool fern=!shrub&&(((region==1||region==4)&&density>.45f&&habitat>.38f)||(density>.55f&&habitat>.45f));
+                float radius=(shrub?.60f:fern?.80f:.30f)*scale;
+                bool crowded=false;
+                for(int existing=0;existing<plantFootprints.Count;existing++)
+                {
+                    Vector3 previousPlant=plantFootprints[existing];
+                    float separation=radius+previousPlant.y;
+                    float offsetX=dx-previousPlant.x,offsetZ=dz-previousPlant.z;
+                    if(offsetX*offsetX+offsetZ*offsetZ<separation*separation){crowded=true;break;}
+                }
+                if(crowded)continue;
                 Vector3 plant = new Vector3(dx,y-.025f,dz);
-                if (choice < .28f) geometry.Shrub(plant,scale,angle,habitat>.50f);
-                else if (density>.55f && habitat>.45f) geometry.Fern(plant,scale,angle);
+                if (shrub) geometry.Shrub(plant,scale,angle,habitat>.50f);
+                else if (fern) geometry.Fern(plant,scale,angle);
                 else geometry.Flowers(plant,scale,angle,habitat<.48f);
+                plantFootprints.Add(new Vector3(dx,radius,dz));
                 populated = true;
             }
             if (!populated) return null;

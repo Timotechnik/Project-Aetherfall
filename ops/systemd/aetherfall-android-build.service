@@ -1,0 +1,23 @@
+[Unit]
+Description=Aetherfall Android ARM64 test build
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/development/grafikprojekt/Project-Aetherfall
+Environment=ANDROID_HOME=%h/Unity/Hub/Editor/6000.3.31f1/Editor/Data/PlaybackEngines/AndroidPlayer/SDK
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
+Environment=PATH=/usr/bin:/bin
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=UNITY_NO_UPDATE_CHECK=1
+UMask=0077
+TimeoutStartSec=30min
+StandardOutput=journal
+StandardError=journal
+ExecStartPre=/usr/bin/install -d -m 0700 %h/.local/state/aetherfall
+ExecStartPre=/usr/bin/python3 Tools/generate_voices.py --verify
+ExecStartPre=/usr/bin/python3 Tools/verify_campaign.py
+ExecStartPre=/usr/bin/python3 Tools/verify_performance.py
+ExecStartPre=/usr/bin/python3 Tools/verify_combat_budget.py
+ExecStartPre=/usr/bin/python3 Tools/verify_mission_routes.py
+ExecStart=%h/Unity/Hub/Editor/6000.3.31f1/Editor/Unity -batchmode -nographics -job-worker-count 2 -quit -projectPath %h/development/grafikprojekt/Project-Aetherfall -buildTarget Android -executeMethod Aetherfall.Editor.ProjectBuilder.BuildFromCI -logFile %h/.local/state/aetherfall/Unity-AndroidBuild.log
+ExecStartPost=/usr/bin/python3 Tools/sign_test_apk.py build/Android/ProjectAetherfall.apk

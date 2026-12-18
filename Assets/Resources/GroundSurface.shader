@@ -9,32 +9,34 @@ Shader "Aetherfall/GroundSurface"
     {
         Tags { "RenderType"="Opaque" }
         CGPROGRAM
-        #pragma surface surf Lambert
-        #pragma target 2.0
+        #pragma surface surf Standard fullforwardshadows
+        #pragma target 3.0
         #pragma multi_compile_local __ GROUND_BUMP
         sampler2D _MainTex, _DetailTex;
         float4 _DetailTex_TexelSize;
+        half _AetherfallWeatherWetness;
         struct Input
         {
             float2 uv_MainTex;
             float2 uv2_DetailTex;
+            float2 uv3_SurfaceData;
             fixed4 color : COLOR;
         };
-        void surf(Input IN, inout SurfaceOutput o)
+        void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half4 weights = saturate(IN.color);
-            half total=dot(weights,half4(1,1,1,1));
-            weights=total>.001h?weights/total:half4(1,0,0,0);
             float2 uv = IN.uv2_DetailTex;
             half4 detail = tex2D(_DetailTex, uv);
+            half4 macro = tex2D(_DetailTex, uv * .137 + float2(.31,.67));
+            half total=dot(weights,half4(1,1,1,1));
+            weights=total>.001h?weights/total:half4(1,0,0,0);
             half3 soil = half3(.34,.235,.155);
             half3 sand = half3(.70,.61,.43);
             half3 grass = half3(.28,.39,.19);
             half3 rock = half3(.43,.42,.40);
             half4 tone = weights * (.45h + detail * 1.15h);
             // Low-frequency variation breaks up repeating detail without extra samplers.
-            half4 macro = tex2D(_DetailTex, uv * .137 + float2(.31,.67));
-            half ripple = .94h + .06h * sin(uv.y * 19.0 + macro.g * 6.0);
+            half ripple = .985h + .015h * sin(uv.y * 7.0 + uv.x * 2.7 + macro.g * 4.0);
             half dry=smoothstep(.35h,.72h,macro.r);
             grass=lerp(grass,half3(.39,.40,.22),dry*.35h);
             soil=lerp(soil,half3(.26,.19,.13),smoothstep(.45h,.8h,macro.a)*.28h);
@@ -42,7 +44,19 @@ Shader "Aetherfall/GroundSurface"
                 + sand*tone.g*ripple
                 + grass*tone.b*(.78h+.44h*macro.b)
                 + rock*tone.a*(.87h+.26h*macro.a);
-            o.Albedo = surface * (.70h + tex2D(_MainTex, IN.uv_MainTex).rgb);
+            half roadMask=saturate(IN.uv3_SurfaceData.x);
+            half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
+            half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
+            half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
+            half aggregate=tex2D(_DetailTex,uv*2.7+float2(21.0,43.0)).r;
+            half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
+            o.Albedo=lerp(terrain,asphalt,roadMask);
+            o.Metallic=lerp(weights.a*.035h,.02h,roadMask);
+            half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
+            half asphaltSmoothness=.12h+surfaceWetness*.50h;
+            o.Smoothness=lerp(terrainSmoothness,asphaltSmoothness,roadMask);
+            half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
+            o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
             #ifdef GROUND_BUMP
             half h = dot(detail, weights);
             half dx = dot(tex2D(_DetailTex, uv + float2(_DetailTex_TexelSize.x,0)), weights) - h;
@@ -54,5 +68,5 @@ Shader "Aetherfall/GroundSurface"
         }
         ENDCG
     }
-    Fallback "Diffuse"
+    Fallback "Standard"
 }

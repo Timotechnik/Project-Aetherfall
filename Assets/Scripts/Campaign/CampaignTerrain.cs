@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Aetherfall.Graphics;
 using Aetherfall.World;
 using UnityEngine;
 
@@ -36,8 +37,9 @@ namespace Aetherfall.Campaign
                 var root = new GameObject(site.Name);
                 root.transform.SetParent(district.transform, false);
 
+                Color apronColor = Color.Lerp(color, new Color(.78f,.72f,.59f), .72f);
                 AddStructure(root.transform, PrimitiveType.Cube, "Vorplatz", center + Vector3.down * 0.85f,
-                    new Vector3(35f, 0.8f, 37f), color * 0.7f);
+                    new Vector3(35f, 0.8f, 37f), apronColor);
                 var profile=WorldAtlas.Current.Places.Find(p=>p.Site==site);
                 if(profile.IsOutpost) BuildOutpost(root.transform,site,profile.Style,color);
                 else BuildLandmark(root.transform, site, color);
@@ -47,7 +49,8 @@ namespace Aetherfall.Campaign
                 foreach(Renderer renderer in root.GetComponentsInChildren<Renderer>())
                 {
                     var surface=renderer.name.Contains("kristall")||renderer.name=="Glasader"?WorldVisuals.Surface.Crystal:
-                        renderer.name=="Vorplatz"||renderer.name=="Rückwand"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal;
+                        renderer.name=="Vorplatz"?WorldVisuals.Surface.Sand:
+                        renderer.name=="Rückwand"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal;
                     WorldVisuals.ApplySurface(renderer,surface);
                 }
                 if(profile.IsOutpost) AddOutpostCladding(root.transform,site,profile.Style,color);
@@ -444,6 +447,7 @@ namespace Aetherfall.Campaign
         private static void AddStructure(Transform parent, PrimitiveType shape, string name, Vector3 position, Vector3 scale, Color color)
         {
             var structure = WorldGenerator.Primitive(shape, name, position, scale, color);
+            if (name == "Vorplatz") structure.GetComponent<MeshFilter>().sharedMesh = ProceduralAssetFactory.ApronMesh;
             structure.transform.SetParent(parent, true);
         }
     }

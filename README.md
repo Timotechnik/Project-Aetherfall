@@ -11,12 +11,13 @@ einen Buggy. Lore-Terminals, Tresore und Relais ergänzen die Kampagne.
 
 ## Lokal mit Unity starten und bauen
 
-1. Im Unity Hub **2022.3.40f1** installieren und dieses Repository als Projekt öffnen.
+1. Im Unity Hub **6000.3.31f1 (Unity 6.3 LTS)** installieren und dieses Repository als Projekt öffnen.
 2. **Assets/Scenes/MainWorld.unity** laden und **Play** drücken. Die Szene
    erzeugt die Welt beim Start.
 3. Für einen lokalen Build **File → Build Settings** öffnen, **Windows x86_64**
    oder **Android** wählen und **Build** anklicken. Die entsprechenden Module
-   im Unity Hub ergänzen. Android benötigt zusätzlich SDK, NDK und OpenJDK.
+   im Unity Hub ergänzen. Android verwendet SDK/Target API 37, NDK r27c und OpenJDK 17;
+   Unity 6.3 benötigt mindestens Android 7.1 (API 25).
 4. Zum Neuanlegen der Startszene steht **Aetherfall → 1. Generate Complete
    Playable Scene** zur Verfügung. Die eingecheckte Startszene ist bereits
    unter den Build-Szenen registriert.
@@ -36,7 +37,7 @@ an den von Unity gemeldeten sicheren Bildschirmbereich.
 
 ## GitHub Actions
 
-Der Workflow **Build Project Aetherfall (Windows EXE & Android APK)** ist
+Der Workflow **Build Project Aetherfall (Android ARM64 test APK)** ist
 auf manuellen Start unter **Actions → Run workflow** eingestellt. Während
 der Arbeit an Geschichte und Welt lösen Commits keinen Unity-Build aus.
 
@@ -47,12 +48,15 @@ hinterlegen. Bei fehlenden Secrets stoppt die vorgeschaltete Lizenzprüfung.
 Für einen lokalen Unity-Build genügen die lokal aktivierte Unity-Installation
 und die Plattformmodule.
 
-Nach einem erfolgreichen Lauf stehen folgende **Artifacts** zur Verfügung:
+Für unbeaufsichtigte Linux-ARM64-Testbuilds und die Grenzen der Unity-Personal-
+Lizenz siehe [Headless Linux Android Builds](docs/HEADLESS_LINUX_BUILD.md).
+
+Nach einem erfolgreichen Lauf steht folgende **Testdatei** zur Verfügung.
+Der aktuelle Workflow erstellt keinen Windows-Build:
 
 | Artifact | Inhalt |
 | --- | --- |
-| `ProjectAetherfall-Windows` | `ProjectAetherfall.exe` und erforderliche Unity-Laufzeitdateien. Das vollständige Archiv entpacken. |
-| `ProjectAetherfall-Android` | `ProjectAetherfall.apk` für einen ARM64-Testbuild. |
+| `ProjectAetherfall-Android-TEST` | `ProjectAetherfall.apk` für einen ARM64-Testbuild. |
 
 ## Kampagne
 

@@ -129,6 +129,317 @@ def check_zone_cache(sites):
         assert moved[0][1] == ranked[0][1]
 
 
+def check_weather_driven_foliage():
+    root = Path(__file__).resolve().parents[1]
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    foliage = (root / "Assets/Resources/Vegetation.shader").read_text()
+    assert 'Shader.PropertyToID("_AetherfallWind")' in weather
+    assert 'new Vector2(Wind[currentZone], .7f).normalized' in weather
+    assert 'new Vector4(wind.x, wind.y, foliageStrength, storm)' in weather
+    assert 'float4 _AetherfallWind;' in foliage
+    assert 'dot(world.xz,direction)' in foliage and 'foliage*gust' in foliage
+
+
+def check_weather_driven_ground():
+    root = Path(__file__).resolve().parents[1]
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
+    assert 'Shader.PropertyToID("_AetherfallWeatherWetness")' in weather
+    assert 'groundWetness=storm*GroundMoisture[currentZone]' in weather
+    assert 'Shader.SetGlobalFloat(GroundWetness,groundWetness)' in weather
+    assert 'WorldVisuals.SetAsphaltWetness(groundWetness)' in weather
+    assert 'Shader.SetGlobalFloat(GroundWetness,0f)' in weather
+    assert 'half _AetherfallWeatherWetness;' in ground
+    assert '_AetherfallWeatherWetness (' not in ground.split("SubShader", 1)[0]
+    assert 'saturate(_AetherfallWeatherWetness)*moistureResponse' in ground
+    assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
+
+
+def check_weathered_rock_pbr():
+    root = Path(__file__).resolve().parents[1]
+    rock = (root / "Assets/Resources/WeatheredRock.shader").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert '#pragma surface surf Standard fullforwardshadows' in rock
+    assert 'half _AetherfallWeatherWetness;' in rock
+    assert 'surfaceWetness=saturate(max(moisture*.42h,_AetherfallWeatherWetness*.86h))' in rock
+    assert 'o.Metallic=.018h+mineral*.035h' in rock
+    assert 'o.Smoothness=.08h+surfaceWetness*.35h+mineral*.08h' in rock
+    assert 'CaptureRockWeatherComparison' in builder
+    assert 'rock-weather-dry.png' in builder and 'rock-weather-wet.png' in builder
+
+
+def check_weathered_asphalt():
+    root = Path(__file__).resolve().parents[1]
+    visuals = (root / "Assets/Scripts/World/WorldVisuals.cs").read_text()
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'Surface { Concrete, Facade, Asphalt,' in visuals
+    assert 'SetAsphaltWetness(groundWetness)' in weather and 'SetAsphaltWetness(0f)' in weather
+    assert 'AsphaltBaseColors[renderer]=Tint.HasColor(ColorProperty)?Tint.GetColor(ColorProperty)' in visuals
+    assert 'Color wetColor=Color.Lerp(baseColor,baseColor*.58f,wetness*.72f)' in visuals
+    assert 'AsphaltBaseColors[renderer]=color' in visuals
+    assert 'SetAsphaltTextureScale(Renderer renderer,float routeLength)' in visuals
+    assert 'roadCenter=Mathf.Abs(u-.5f)<.012f&&Mathf.Sin(tau*v)>.25f' in visuals
+    assert 'SetAsphaltTextureScale(roadRenderer,d.magnitude)' in atlas
+    assert 'WorldVisuals.Surface.Asphalt' in atlas
+    assert 'new Vector2(roadSurface[source],0f)' in atlas and 'mesh.SetUVs(2,surfaceData)' in atlas
+    assert 'float2 uv3_SurfaceData;' in ground and 'roadMask=saturate(IN.uv3_SurfaceData.x)' in ground
+    assert 'CaptureRoadWeatherComparison' in builder
+    assert 'road-weather-dry.png' in builder and 'road-weather-wet.png' in builder
+    assert 'setAsphaltWetness.Invoke(null,new object[]{0f})' in builder
+    assert 'setAsphaltWetness.Invoke(null,new object[]{1f})' in builder
+    assert 'ShaderUtil.ShaderHasError(shader)' in builder
+
+
+def check_procedural_facades():
+    root = Path(__file__).resolve().parents[1]
+    visuals = (root / "Assets/Scripts/World/WorldVisuals.cs").read_text()
+    architecture = (root / "Assets/Scripts/Campaign/SettlementArchitecture.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'Surface.Facade' in architecture
+    assert 'name.EndsWith("Seitenwand")||name.EndsWith("Rückwand")' in architecture
+    assert 'case Surface.Facade:' in visuals
+    assert 'tileU>.18f&&tileU<.82f&&tileV>.22f&&tileV<.78f' in visuals
+    assert 'Mathf.Abs(tileU-.5f)<.022f' in visuals
+    assert 'facade-closeup.png' in builder
+
+
+def check_guardian_chest_mesh():
+    root = Path(__file__).resolve().parents[1]
+    factory = (root / "Assets/Scripts/Graphics/ProceduralAssetFactory.cs").read_text()
+    world = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'internal static Mesh EnemyChestMesh' in factory
+    assert 'mesh.CombineMeshes(parts,true,true)' in factory
+    assert 'name == "Brustplatte"' in world and 'ProceduralAssetFactory.EnemyChestMesh' in world
+    assert 'chestMesh.vertexCount<300' in builder and 'guardian-chest-closeup.png' in builder
+
+
+def check_weather_driven_water():
+    root = Path(__file__).resolve().parents[1]
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    water_shader = (root / "Assets/Resources/SurfaceWater.shader").read_text()
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'new Vector4(wind.x, wind.y, foliageStrength, storm)' in weather
+    assert 'float4 _AetherfallWind;' in water_shader
+    assert 'float2 wind=_AetherfallWind.xy' in water_shader
+    assert 'storm=saturate(_AetherfallWind.w)' in water_shader
+    assert 'float waterNoise(float2 p)' in water_shader
+    assert 'waterNoise(p*.17+wind*(_Time.y*.035))' in water_shader
+    assert 'half detailNoise=waterNoise(p*.86-acrossWind*(_Time.y*.06))' in water_shader
+    assert 'shoreFade*waveScale' in water_shader
+    assert 'half shoreDistance : TEXCOORD2;' in water_shader and 'o.shoreDistance=v.texcoord.y;' in water_shader
+    assert 'edge=1-smoothstep(.05h,10.0h,i.shoreDistance)' in water_shader
+    assert 'foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h)' in water_shader
+    assert 'foamPattern=broadNoise*.28h+detailNoise*.72h' in water_shader
+    assert 'foamBreakup=smoothstep(.31h,.73h,foamPattern+foamCrest*.12h)' in water_shader
+    assert 'foamCoverage=foamBreakup*lerp(.45h,1.0h,foamCrest)' in water_shader
+    assert 'foam=edge*foamCoverage*storm' in water_shader
+    assert 'half3 foamColor=lerp(half3(.90h,.96h,.99h),lighting,.08h)' in water_shader
+    assert 'color=lerp(color,foamColor,saturate(foam*1.4h))' in water_shader
+    assert 'waterAlpha=saturate(lerp(.985h,.999h,waterDepth)+foam*.005h)' in water_shader
+    assert 'float waveRate=.65+windStrength*1.35+storm*.55' in water_shader
+    assert 'half waveScale=.45h+windStrength*.25h+storm*.35h' in water_shader
+    assert '))),12)*(.03h+.06h*storm)*shoreFade' in water_shader
+    assert ')*(1-fresnel)*.025h' in water_shader
+    assert 'pow(saturate(.30h+.42h*broadNoise+.28h*detailNoise),1.5h)' in water_shader
+    assert 'WaterLandscape.Build(vertices,shore,width,rows)' in atlas
+    assert 'Resources.Load<Shader>("SurfaceWater")' in atlas
+    assert 'water-calm-wind.png' in builder and 'water-storm-wind.png' in builder
+    geometry = (root / "Assets/Scripts/Campaign/WaterLandscape.cs").read_text()
+    assert 'private const int HighQualityCoastSubdivisions=2;' in geometry
+    assert 'int subdivisions=WorldRenderRange.LegacyMode?1:HighQualityCoastSubdivisions;' in geometry
+    assert 'point.y=tx+tz<=1f' in geometry
+    assert 'ground[d].y*(tx+tz-1f)+ground[b].y*(1f-tz)+ground[c].y*(1f-tx)' in geometry
+    assert 'fineGround[index]=point;' in geometry
+    assert 'fineShore[index]=Mathf.Lerp(nearShore,farShore,tz);' in geometry
+    assert 'polygonShore[count++]=Mathf.Max(0f,-fineShore[from]);' in geometry
+    assert 'depth.Add(new Vector2(Mathf.Max(0,p.w),polygonShore[i]));' in geometry
+    assert 'for(int z=0;z<fineRows;z++)' in geometry and 'for(int x=0;x<fineWidth-1;x++)' in geometry
+    assert 'float t=fineShore[from]/(fineShore[from]-fineShore[to]);' in geometry
+    assert 'Vector4.Lerp(Sample(from),Sample(to),t)' in geometry
+    assert 'HasHalfGridWaterSample(filter.sharedMesh)' in builder
+    assert 'HasWaterShorelineBand(filter.sharedMesh)' in builder
+    assert 'shallowBand|=sample.y>.05f&&sample.y<10f;' in builder
+    assert 'GameObject.Find("Südliches Gewässernetz – verfeinerte Ufer")' in builder
+    for shore_from, shore_to, expected in ((-4.0, 8.0, 1/3), (4.0, -8.0, 1/3), (0.0, -8.0, 0.0), (-8.0, 0.0, 1.0)):
+        assert math.isclose(shore_from / (shore_from - shore_to), expected, abs_tol=1e-9)
+
+
+def check_regional_meadow_variants():
+    root = Path(__file__).resolve().parents[1]
+    meadow = (root / "Assets/Scripts/World/MeadowRenderer.cs").read_text()
+    geometry = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'DynamicWeatherAndZones.GetZone' in meadow
+    assert 'GrassBase[region]' in meadow and 'GrassSunlit[region]' in meadow and 'GrassHeight[region]' in meadow
+    assert 'regionalCoverage=region==2?.72f:region==4?1.12f:1f' in meadow
+    assert 'if(region==2)blades=Mathf.Max(2,blades-1)' in meadow
+    assert 'var plantFootprints = new List<Vector3>(8)' in meadow
+    assert 'for (int i=0;i<8;i++)' in meadow
+    assert 'float separation=radius+previousPlant.y' in meadow
+    assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
+    assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
+    assert 'Vector3 curve=horizontalAxis.sqrMagnitude>.001f' in geometry and 'Vertex(tip, color)' in geometry
+    assert 'meadow-closeup.png' in builder and 'CaptureDenseMeadowPreview' in builder
+    assert 'GetRawConstantValue()' in builder and 'MeadowSample' in builder
+
+
+def check_celestial_cycle():
+    root = Path(__file__).resolve().parents[1]
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    sky = (root / "Assets/Resources/RegionalSky.shader").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'public static Vector3 LunarDirection(float elapsedSeconds,float hour)' in weather
+    assert 'Quaternion.AngleAxis(orbitalAngle,orbitalAxis)*-sunDirection' in weather
+    assert 'moonDirection=LunarDirection(elapsed,hour)' in weather
+    assert 'private static Quaternion LunarLightRotation(Vector3 moonDirection)' in weather
+    assert 'Quaternion.Slerp(lunarRotation,solarRotation,daylight)' in weather
+    assert 'float moonlight=(1f-daylight)*moonPhase' in weather
+    assert 'sun.transform.rotation=lightRotation' in weather
+    assert 'sun.intensity=Mathf.Lerp(sun.intensity,targetIntensity,speed)' in weather
+    assert 'RenderSettings.ambientLight=Color.Lerp(RenderSettings.ambientLight,targetAmbient,speed)' in weather
+    assert 'Mathf.Lerp(0f,.92f,storm)' in weather
+    assert 'float moonTerminator=.012*(1-2*saturate(_MoonPhase))' in sky
+    assert 'moonVisibility' in sky and '_MoonDirection' in sky
+    assert 'saturate(_CloudCover)*smoothstep' in sky
+    assert 'fullMoonAlignment' in builder and 'quarterMoonAlignment' in builder and 'newMoonAlignment' in builder
+    assert 'LunarDirection(elapsed,hour)' in builder
+    assert 'night-world.png' in builder and 'night-sky-live-weather.png' in builder
+    assert 'Time.unscaledTime-nightCaptureStartedAt<5f' in builder
+    assert 'ambientError>.06f' in builder and 'daylight>.01f' in builder
+
+
+def check_regional_tree_variants():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    trees = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
+    vegetation = (root / "Assets/Resources/Vegetation.shader").read_text()
+    world_visuals = (root / "Assets/Scripts/World/WorldVisuals.cs").read_text()
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    settlements = (root / "Assets/Scripts/Campaign/SettlementWorld.cs").read_text()
+    settlement_architecture = (root / "Assets/Scripts/Campaign/SettlementArchitecture.cs").read_text()
+    render_range = (root / "Assets/Scripts/World/WorldRenderRange.cs").read_text()
+    world_generator = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
+    assert 'int key = region * 8 + variant;' in trees
+    assert 'RegionalBark[region]' in trees and 'RegionalFoliage[region]' in trees
+    assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
+    assert 'RegionalSpread = { 1.34f, .92f, 1.02f, .76f, 1.16f }' in trees
+    assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
+    assert 'Vector3 crown = Vector3.up*(3.45f*stature)' in trees
+    assert 'float spread = (RegionalSpread[region] + (variant%3)*.08f)*1.2f' in trees
+    assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
+    assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
+    assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
+    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?4:3' in trees
+    assert 'int leavesPerSpray=detail==0?7:5' in trees and 'outwards*(detail==0?.46f:.39f)' in trees
+    assert 'float width=detail==0?.11f:.095f' in trees
+    assert 'Vector3.Cross(axis,halfWidth)' in trees and 'leafNormal * halfWidth.magnitude * .28f' in trees
+    assert '#pragma surface surf Standard addshadow vertex:vert' in vegetation
+    assert '#pragma multi_compile_instancing' in vegetation and 'UNITY_SETUP_INSTANCE_ID(v)' in vegetation
+    assert 'enableInstancing = true' in trees
+    assert 'BuildTreeMesh(region,variant,0),BuildTreeMesh(region,variant,1)' in trees
+    assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]})' in trees
+    assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
+    assert 'saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem)' in vegetation
+    assert 'o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h' in vegetation
+    assert 'UnpackNormal(tex2D(_BarkNormal, IN.uv_BarkNormal))' in vegetation
+    assert 'WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark)' in trees
+    assert 'internal static Texture2D SurfaceNormal(Surface surface)' in world_visuals
+    assert 'mesh.RecalculateTangents();' in trees
+    assert 'FacadeEmissionTexture()' in world_visuals and 'material.EnableKeyword("_EMISSION")' in world_visuals
+    assert 'ApplyFacadeEmission(renderer,Mathf.Max(0f,facadeEmissionIntensity))' in world_visuals
+    assert 'WorldVisuals.SetFacadeEmission((1f-Mathf.SmoothStep(.04f,.55f,daylight))' in weather
+    assert 'WorldRenderRange.Instance?.Register(building.Root,WorldRenderRange.SettlementRadius)' in settlements
+    assert 'internal Transform Root => root' in settlement_architecture
+    assert 'SettlementRadius => LegacyMode?620f:900f' in render_range
+    assert 'Register(structure.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(monolith.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(rock.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(terminal.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(vault.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(crate.transform' not in world_generator
+    assert 'facade-emission.png' in builder and 'WorldVisuals.SetFacadeEmission(1f)' in builder
+    assert 'WorldVisuals.SetFacadeEmission(previousEmission)' in builder
+    assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
+    assert 'lodGroup.GetLODs()' in builder and 'filters[1].sharedMesh.vertexCount>=filters[0].sharedMesh.vertexCount' in builder
+    assert 'lodGroup.ForceLOD(1)' in builder and 'tree-low-lod-closeup.png' in builder
+    assert 'CaptureProceduralTreePreview' in builder and 'buildTree.Invoke(null' in builder
+    assert 'Physics.Raycast(rayOrigin,Vector3.down,out RaycastHit ground,160f)' in builder
+
+
+def check_android_dynamic_resolution_api():
+    root = Path(__file__).resolve().parents[1]
+    monitor = (root / "Assets/Scripts/AndroidPerformanceMonitor.cs").read_text()
+    version = (root / "ProjectSettings/ProjectVersion.txt").read_text()
+    settings = (root / "ProjectSettings/ProjectSettings.asset").read_text()
+    connect_settings = (root / "ProjectSettings/UnityConnectSettings.asset").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    apk_validator = (root / "Tools/sign_test_apk.py").read_text()
+    assert "m_EditorVersion: 6000.3." in version
+    assert "AndroidMinSdkVersion: 25" in settings and "AndroidTargetSdkVersion: 37" in settings
+    assert "submitAnalytics: 0" in settings
+    assert "AndroidIsGame: 1" in settings and "androidAppCategory: 3" in settings
+    assert "useAndroidAppCategory: 1" in settings
+    assert "AndroidMinimumApi = 25" in builder and "Android17TargetApi = 37" in builder
+    assert 'AndroidAppCategory = "game"' in builder and "PlayerSettings.Android.appCategory = AndroidAppCategory" in builder
+    assert "(AndroidSdkVersions)AndroidMinimumApi" in builder
+    assert "(AndroidSdkVersions)Android17TargetApi" in builder
+    assert "ANDROID_MIN_API = 25" in apk_validator and "ANDROID_17_API = 37" in apk_validator
+    assert "ANDROID_GAME_CATEGORY = 0" in apk_validator and "android:appCategory" in apk_validator
+    assert "ACCESS_LOCAL_NETWORK" in apk_validator
+    assert "UnityAnalyticsSettings:\n    m_Enabled: 0" in connect_settings
+    assert "SystemInfo.supportsDynamicResolution" not in monitor
+    assert "SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Vulkan" in monitor
+    assert "ScalableBufferManager.ResizeBuffers" in monitor
+
+
+def check_android_privacy_surface():
+    root = Path(__file__).resolve().parents[1]
+    markers = (
+        "unitywebrequest", "httpclient", "webrequest", "system.net", "websocket", "socket(",
+        "unityservices", "analytics", "advertisement", "locationservice", "microphone", "webcamtexture",
+    )
+    found = []
+    for source in (root / "Assets").rglob("*.cs"):
+        content = source.read_text().lower()
+        found.extend(f"{source.relative_to(root)}:{marker}" for marker in markers if marker in content)
+    manifest = (root / "Packages/manifest.json").read_text().lower()
+    found.extend(name for name in ("com.unity.services.analytics", "com.unity.ads") if name in manifest)
+    assert not found, f"Unexpected app networking or tracking surface: {', '.join(found)}"
+
+
+def check_procedural_gameplay_models():
+    root = Path(__file__).resolve().parents[1]
+    factory = (root / "Assets/Scripts/Graphics/ProceduralAssetFactory.cs").read_text()
+    world = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
+    input_source = (root / "Assets/Scripts/Player/GameInput.cs").read_text()
+    hud = (root / "Assets/Scripts/UI/GameHUD.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "BuildRoundedCubeMesh" in factory and "CanUseRoundedCube" in world
+    assert "BuildBuggyChassisMesh" in factory and "BuildBuggyTireMesh" in factory
+    assert "BuildEllipticalArmorMesh" in factory and "EnemyTorsoMesh" in world
+    assert "EnemyHelmetMesh" in world and "EnemyLimbMesh" in world
+    assert "WorldVisuals.Surface.Rubber" in world
+    assert "WorldVisuals.Surface.Fabric" in world
+    assert "Gamepad.current != null && Gamepad.current.enabled" in input_source
+    assert "Input.touchCount > 0 && !padConnected" in input_source
+    assert "if (ControllerConnected || !Application.isMobilePlatform" in input_source
+    assert "new InterfaceSurface(1120f, 630f)" in hud
+    assert "CaptureGameplayViews" in builder and "CaptureView(camera" in builder
+    ground_shader = (root / "Assets/Resources/GroundSurface.shader").read_text()
+    ground_generator = (root / "Tools/generate_ground_detail.py").read_text()
+    assert "#pragma surface surf Standard fullforwardshadows" in ground_shader
+    assert "SurfaceOutputStandard" in ground_shader and "o.Smoothness" in ground_shader
+    assert "BuildRoundedBoxMesh(\"Beveled site apron\"" in factory
+    assert "5 * v + 1.4 * u" in ground_generator and "9*v+2*u" not in ground_generator
+
+
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
@@ -136,6 +447,34 @@ if __name__ == "__main__":
     tiles, triangles, normal_triangles = check_tiles()
     check_zone_cache(registered_sites)
     check_rock_topology()
+    check_weather_driven_foliage()
+    check_weather_driven_ground()
+    check_weathered_rock_pbr()
+    check_weathered_asphalt()
+    check_procedural_facades()
+    check_guardian_chest_mesh()
+    check_weather_driven_water()
+    check_regional_meadow_variants()
+    check_celestial_cycle()
+    check_regional_tree_variants()
+    check_android_dynamic_resolution_api()
+    check_android_privacy_surface()
+    check_procedural_gameplay_models()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
+    print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; animierte Laufzeitmessung offen.")
+    print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
+    print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
+    print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
+    print("Architektur: Fassadenfenster nutzen eine tag-/sturmabhängige Emissionsmaske ohne zusätzliche Lichtquellen.")
+    print("Siedlungen: Gebäude-Rendergruppen werden bei 900 m (Qualität) bzw. 620 m (Legacy) ausgeblendet.")
+    print("Weltprops: Sektorstrukturen, Monolith, Kristalle, Lore-Terminals und Vaults statisch gruppiert; bewegliche Props bleiben unverändert.")
+    print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
+    print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
+    print("Wiesen: zonenspezifische Halmvarianten und überlappungsarme Pflanzen bleiben in gebündelten Patches.")
+    print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
+    print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")
+    print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")
+    print("Android-App-Quellen enthalten keine Netzwerk-/Tracking-APIs; APK-Manifest wird separat auf Berechtigungen geprüft.")
+    print("Hard-Surface-, Buggy- und Rüstungsmeshes haben Software-Captures; HUD-/Controllerbild und Geräteleistung bleiben offen.")

@@ -24,6 +24,7 @@ namespace Aetherfall.World
         private bool renderingAtlas;
         internal static bool LegacyMode { get; } = System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-aetherfall-legacy")>=0;
         internal static float DetailRadius => LegacyMode?280f:400f;
+        internal static float SettlementRadius => LegacyMode?620f:900f;
         internal int RegisteredGroups => groups.Count;
         internal int VisibleGroups { get; private set; }
 

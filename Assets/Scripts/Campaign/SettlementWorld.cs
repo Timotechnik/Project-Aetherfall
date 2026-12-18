@@ -3,6 +3,7 @@ using System.Linq;
 using Aetherfall.Core;
 using Aetherfall.Player;
 using Aetherfall.UI;
+using Aetherfall.World;
 using UnityEngine;
 
 namespace Aetherfall.Campaign
@@ -33,7 +34,9 @@ namespace Aetherfall.Campaign
             Sites = SettlementCatalog.Load(director.Catalog, director.Dialogues);
             foreach (SettlementDefinition site in Sites)
             {
-                buildings.Add(new SettlementArchitecture(site, transform));
+                var building=new SettlementArchitecture(site,transform);
+                buildings.Add(building);
+                WorldRenderRange.Instance?.Register(building.Root,WorldRenderRange.SettlementRadius);
                 foreach (SettlementVisit visit in site.Visits)
                     visits.Add(new SceneVisit { Site = site, Visit = visit, Position = site.Center + visit.Offset });
             }

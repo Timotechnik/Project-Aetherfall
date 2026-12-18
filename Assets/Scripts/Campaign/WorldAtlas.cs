@@ -103,7 +103,10 @@ namespace Aetherfall.Campaign
                     mid, new Vector3(inter ? 9f : 6f,.028f,d.magnitude), new Color(.15f,.19f,.20f));
                 d.y=0f;
                 road.transform.rotation = Quaternion.LookRotation(d);
-                WorldVisuals.ApplySurface(road.GetComponent<Renderer>(),WorldVisuals.Surface.Concrete);
+                var roadRenderer=road.GetComponent<Renderer>();
+                WorldVisuals.ApplySurface(roadRenderer,WorldVisuals.Surface.Asphalt);
+                WorldVisuals.SetColor(roadRenderer,Color.white);
+                WorldVisuals.SetAsphaltTextureScale(roadRenderer,d.magnitude);
                 road.GetComponent<Collider>().enabled = false;
                 Vector2Int sector = new Vector2Int(Mathf.FloorToInt(mid.x / 240f), Mathf.FloorToInt(mid.z / 240f));
                 if (!roadSectors.TryGetValue(sector, out Transform sectorRoot))
@@ -342,7 +345,7 @@ namespace Aetherfall.Campaign
                     }
                     if(tree)
                     {
-                        VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region == 0);
+                        VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region);
                     }
                     else if(region==1)
                     {
@@ -619,6 +622,7 @@ namespace Aetherfall.Campaign
             var shore = new float[vertices.Length];
             var weights = new Color[vertices.Length];
             var developed = new float[vertices.Length];
+            var roadSurface = new float[vertices.Length];
             var mapPixels = new Color[vertices.Length];
             for (int z = 0; z <= rows; z++)
             for (int x = 0; x <= columns; x++)
@@ -645,6 +649,8 @@ namespace Aetherfall.Campaign
                     if(wx<route.Minimum.x-18f||wx>route.Maximum.x+18f||
                        wz<route.Minimum.y-18f||wz>route.Maximum.y+18f)continue;
                     float distance=DistanceToRoute(groundPoint,route);
+                    float halfWidth=route.A.Site.Chapter!=route.B.Site.Chapter?4.5f:3f;
+                    roadSurface[index]=Mathf.Max(roadSurface[index],1f-Mathf.SmoothStep(halfWidth,halfWidth+2f,distance));
                     disturbance=Mathf.Max(disturbance,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(5f,18f,distance)));
                 }
                 developed[index]=disturbance;
@@ -743,18 +749,19 @@ namespace Aetherfall.Campaign
 
             for (int z = 0; z < rows; z += tileSize)
             for (int x = 0; x < columns; x += tileSize)
-                assets.Tiles.Add(CreateTile(x, z, tileSize, width, vertices, normals, weights, assets.Materials[0], rows + 1));
+                assets.Tiles.Add(CreateTile(x,z,tileSize,width,vertices,normals,weights,roadSurface,assets.Materials[0],rows+1));
             return assets;
         }
 
         private static ReliefTile CreateTile(int startX, int startZ, int size, int gridWidth,
-            Vector3[] baseVertices, Vector3[] baseNormals, Color[] baseColors, Material groundMaterial, int gridHeight)
+            Vector3[] baseVertices, Vector3[] baseNormals, Color[] baseColors, float[] roadSurface, Material groundMaterial, int gridHeight)
         {
             int side = size + 1;
             var vertices = new Vector3[side * side];
             var normals = new Vector3[vertices.Length];
             var colors = new Color[vertices.Length];
             var uv = new Vector2[vertices.Length];
+            var surfaceData=new Vector2[vertices.Length];
             var triangles = new List<int>(size * size * 6);
 
             for (int z = 0; z <= size; z++)
@@ -766,6 +773,7 @@ namespace Aetherfall.Campaign
                 normals[index] = baseNormals[source];
                 colors[index] = baseColors[source];
                 uv[index] = new Vector2(vertex.x / 3.5f, vertex.z / 3.5f);
+                surfaceData[index]=new Vector2(roadSurface[source],0f);
                 if (x == size || z == size) continue;
                 var region = triangles;
                 int a = index, b = a + 1, c = a + side, d = c + 1;
@@ -778,6 +786,7 @@ namespace Aetherfall.Campaign
             mesh.normals = normals;
             mesh.colors = colors;
             mesh.uv2 = uv;
+            mesh.SetUVs(2,surfaceData);
             var worldUV = new Vector2[vertices.Length];
             for (int i = 0; i < vertices.Length; i++)
                 worldUV[i] = new Vector2((Mathf.InverseLerp(MinX,MaxX,vertices[i].x)*(gridWidth-1)+.5f)/gridWidth,

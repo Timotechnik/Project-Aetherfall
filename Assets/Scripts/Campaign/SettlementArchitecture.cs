@@ -31,6 +31,7 @@ namespace Aetherfall.Campaign
         private readonly Transform root;
         private readonly Vector3 center;
         private readonly List<Action<CampaignDirector>> changes = new List<Action<CampaignDirector>>();
+        internal Transform Root => root;
 
         internal SettlementArchitecture(SettlementDefinition town, Transform parent)
         {
@@ -331,7 +332,8 @@ namespace Aetherfall.Campaign
             var item = WorldGenerator.Primitive(type, name, center + new Vector3(x, y, z), new Vector3(w, h, l), color);
             if(!name.Contains("Setzling")&&!name.Contains("Anzeige")&&!name.Contains("Leuchte"))
             {
-                var surface=name.EndsWith("wand")||name.EndsWith("Boden")||name.EndsWith("Eingangspfeiler")?
+                bool facade=name.EndsWith("Seitenwand")||name.EndsWith("Rückwand")||name.EndsWith("Eingangspfeiler");
+                var surface=facade?WorldVisuals.Surface.Facade:name.EndsWith("Boden")||name.Contains("Hof")?
                     WorldVisuals.Surface.Concrete:name.Contains("Bank")||name.Contains("Tisch")?
                     WorldVisuals.Surface.Wood:name.Contains("Beet")?WorldVisuals.Surface.Soil:WorldVisuals.Surface.Metal;
                 WorldVisuals.ApplySurface(item.GetComponent<Renderer>(),surface);
