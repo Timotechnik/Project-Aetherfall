@@ -481,7 +481,7 @@
         },
         {
           "name": "aetherfall:evidence-sha256",
-          "value": "86c96d7ae91c8243a7ae32f639877bf2c0f91389d9fa0536d02485d42858293b"
+          "value": "481d20a1b762ed74d3d8da4c47b066657250fb3af3b2072b22ad1a74c638dad5"
         },
         {
           "name": "aetherfall:verification-status",
@@ -523,7 +523,7 @@
         },
         {
           "name": "aetherfall:evidence-sha256",
-          "value": "8f70b3298e0bf9c58676097c0b234ce3fa4b35d6b70772988c06b1d7276345bc"
+          "value": "9c502872e7878967a571e28257894c7252302491751d8e6996f88c70154465d0"
         },
         {
           "name": "aetherfall:verification-status",
@@ -544,7 +544,7 @@
         },
         {
           "name": "aetherfall:evidence-sha256",
-          "value": "86c96d7ae91c8243a7ae32f639877bf2c0f91389d9fa0536d02485d42858293b"
+          "value": "481d20a1b762ed74d3d8da4c47b066657250fb3af3b2072b22ad1a74c638dad5"
         },
         {
           "name": "aetherfall:verification-status",
@@ -565,7 +565,7 @@
         },
         {
           "name": "aetherfall:evidence-sha256",
-          "value": "8f70b3298e0bf9c58676097c0b234ce3fa4b35d6b70772988c06b1d7276345bc"
+          "value": "9c502872e7878967a571e28257894c7252302491751d8e6996f88c70154465d0"
         },
         {
           "name": "aetherfall:verification-status",
@@ -586,7 +586,7 @@
         },
         {
           "name": "aetherfall:evidence-sha256",
-          "value": "8f70b3298e0bf9c58676097c0b234ce3fa4b35d6b70772988c06b1d7276345bc"
+          "value": "9c502872e7878967a571e28257894c7252302491751d8e6996f88c70154465d0"
         },
         {
           "name": "aetherfall:verification-status",
@@ -667,7 +667,7 @@
       }
     ]
   },
-  "serialNumber": "urn:uuid:9568eb86-5823-5c29-aef9-b99d64587cf1",
+  "serialNumber": "urn:uuid:73f7391e-97b3-57fc-9d2d-7ac51b79ca8e",
   "specVersion": "1.6",
   "version": 1
 }

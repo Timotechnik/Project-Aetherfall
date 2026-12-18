@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using Aetherfall.Campaign;
 using Aetherfall.Core;
@@ -18,6 +20,7 @@ namespace Aetherfall.Editor
             Directory.CreateDirectory(root);
             try
             {
+                SaveSystem.SetTestEncryptionForRegressionChecks(EncryptRegressionPayload, DecryptRegressionPayload);
                 Require(CampaignSaveValidator.IsValid(new SaveData()), "Frischer Save passt zu den echten Spielkatalogen");
                 var validProgress = new SaveData { trackedMissionId = "H01" };
                 validProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 0 });
@@ -85,6 +88,42 @@ namespace Aetherfall.Editor
                 first.weaponAmmo = new[] { 10, 4, 3, 2, 1 };
                 first.weaponReserve = new[] { 0, 20, 15, 5, 0 };
                 first.selectedWeapon = 3;
+
+                string protectedPath = Path.Combine(root, "protected.json");
+                Require(SaveSystem.SaveAt(protectedPath, first), "Verschlüsselter Spielstand wird gespeichert");
+                string protectedContents = File.ReadAllText(protectedPath);
+                Require(protectedContents.Contains("\"storageFormat\":3") &&
+                    !protectedContents.Contains("playerHealth") &&
+                    !protectedContents.Contains("upgradeCores"),
+                    "Verschlüsseltes Envelope enthält keine lesbaren Save-Felder");
+                SaveSystem.SetTestEncryptionForRegressionChecks(null, null);
+                Require(!SaveSystem.TryLoadAt(protectedPath, out _) && SaveSystem.HasAnySaveAt(protectedPath) &&
+                    !SaveSystem.SaveAt(protectedPath, new SaveData()),
+                    "Fehlender Entschlüsselungsschlüssel bewahrt den verschlüsselten Slot");
+                SaveSystem.SetTestEncryptionForRegressionChecks(EncryptRegressionPayload, DecryptRegressionPayload);
+                Require(Load(protectedPath).upgradeCores == first.upgradeCores,
+                    "Verschlüsselter Spielstand wird nach Schlüsselverfügbarkeit wiederhergestellt");
+
+                string formatTwoPath = Path.Combine(root, "format-two.json");
+                SaveSystem.SetTestEncryptionForRegressionChecks(null, null);
+                Require(SaveSystem.SaveAt(formatTwoPath, first), "Vorhandenes Format 2 wird erzeugt");
+                string formatTwoContents = File.ReadAllText(formatTwoPath);
+                Require(formatTwoContents.Contains("\"storageFormat\":2") &&
+                    formatTwoContents.Contains("playerHealth"), "Format 2 bleibt als Legacy-Klartext erhalten");
+                SaveSystem.SetTestEncryptionForRegressionChecks(EncryptRegressionPayload, DecryptRegressionPayload);
+                Require(Load(formatTwoPath).upgradeCores == first.upgradeCores,
+                    "Format-2-Spielstand bleibt nach Update lesbar");
+                first.upgradeCores++;
+                Require(SaveSystem.SaveAt(formatTwoPath, first), "Format-2-Spielstand wird migriert");
+                string migratedContents = File.ReadAllText(formatTwoPath + ".bak");
+                Require(migratedContents.Contains("\"storageFormat\":3") &&
+                    !migratedContents.Contains("playerHealth"),
+                    "Nächstes Speichern migriert Format 2 in verschlüsseltes Format 3");
+                Require(!File.Exists(formatTwoPath), "Migrierter Klartext-Slot wird nach verifiziertem AEAD-Schreiben entfernt");
+                Require(Load(formatTwoPath).upgradeCores == first.upgradeCores,
+                    "Migrierter Spielstand bleibt der neueste gültige Stand");
+                first.upgradeCores = 3;
+
                 Require(SaveSystem.SaveAt(path, first), "Erster Speicherstand");
                 var loaded = Load(path);
                 Require(loaded.defenses.Count == 1 && loaded.defenses[0].id == "H02/1" &&
@@ -141,7 +180,7 @@ namespace Aetherfall.Editor
                 first.upgradeCores = 11;
                 Require(SaveSystem.SaveAt(legacy, first) && Load(legacy).upgradeCores == 11,
                     "Migration aus Legacy-Datei");
-                Require(File.Exists(legacy + ".tmp"), "Recovery-Kopie bleibt bei Migration erhalten");
+                Require(!File.Exists(legacy + ".tmp"), "Verifizierte Migration entfernt die gültige Klartext-Recovery-Kopie");
 
                 string concurrentPath = Path.Combine(root, "concurrent.json");
                 int concurrentFailures = 0;
@@ -199,8 +238,95 @@ namespace Aetherfall.Editor
             }
             finally
             {
+                SaveSystem.SetTestEncryptionForRegressionChecks(null, null);
                 Directory.Delete(root, true);
             }
+        }
+
+        private static readonly byte[] TestEncryptionKey = DeriveTestKey("encryption");
+        private static readonly byte[] TestAuthenticationKey = DeriveTestKey("authentication");
+
+        private static byte[] DeriveTestKey(string purpose)
+        {
+            using (var sha = SHA256.Create())
+                return sha.ComputeHash(Encoding.UTF8.GetBytes("editor-only-save-regression/" + purpose));
+        }
+
+        private static string EncryptRegressionPayload(string plaintext, string associatedData)
+        {
+            byte[] iv;
+            byte[] ciphertext;
+            using (var aes = Aes.Create())
+            {
+                aes.Key = TestEncryptionKey;
+                aes.GenerateIV();
+                iv = aes.IV;
+                using (var encryptor = aes.CreateEncryptor())
+                {
+                    byte[] bytes = Encoding.UTF8.GetBytes(plaintext);
+                    ciphertext = encryptor.TransformFinalBlock(bytes, 0, bytes.Length);
+                }
+            }
+
+            byte[] tag = RegressionTag(associatedData, iv, ciphertext);
+            byte[] frame = new byte[1 + iv.Length + ciphertext.Length + tag.Length];
+            frame[0] = 1;
+            Buffer.BlockCopy(iv, 0, frame, 1, iv.Length);
+            Buffer.BlockCopy(ciphertext, 0, frame, 1 + iv.Length, ciphertext.Length);
+            Buffer.BlockCopy(tag, 0, frame, 1 + iv.Length + ciphertext.Length, tag.Length);
+            return Convert.ToBase64String(frame);
+        }
+
+        private static string DecryptRegressionPayload(string encoded, string associatedData)
+        {
+            byte[] frame = Convert.FromBase64String(encoded);
+            const int ivLength = 16;
+            const int tagLength = 32;
+            if (frame.Length < 1 + ivLength + 16 + tagLength || frame[0] != 1)
+                throw new CryptographicException("Invalid editor regression envelope.");
+            int ciphertextLength = frame.Length - 1 - ivLength - tagLength;
+            if (ciphertextLength % 16 != 0)
+                throw new CryptographicException("Invalid editor regression ciphertext length.");
+
+            byte[] iv = new byte[ivLength];
+            byte[] ciphertext = new byte[ciphertextLength];
+            byte[] suppliedTag = new byte[tagLength];
+            Buffer.BlockCopy(frame, 1, iv, 0, iv.Length);
+            Buffer.BlockCopy(frame, 1 + iv.Length, ciphertext, 0, ciphertext.Length);
+            Buffer.BlockCopy(frame, 1 + iv.Length + ciphertext.Length, suppliedTag, 0, suppliedTag.Length);
+            if (!TagsMatch(suppliedTag, RegressionTag(associatedData, iv, ciphertext)))
+                throw new CryptographicException("Editor regression authentication failed.");
+
+            using (var aes = Aes.Create())
+            {
+                aes.Key = TestEncryptionKey;
+                aes.IV = iv;
+                using (var decryptor = aes.CreateDecryptor())
+                {
+                    byte[] plaintext = decryptor.TransformFinalBlock(ciphertext, 0, ciphertext.Length);
+                    return new UTF8Encoding(false, true).GetString(plaintext);
+                }
+            }
+        }
+
+        private static byte[] RegressionTag(string associatedData, byte[] iv, byte[] ciphertext)
+        {
+            byte[] aad = Encoding.UTF8.GetBytes(associatedData);
+            byte[] authenticated = new byte[4 + aad.Length + iv.Length + ciphertext.Length];
+            Buffer.BlockCopy(BitConverter.GetBytes(aad.Length), 0, authenticated, 0, 4);
+            Buffer.BlockCopy(aad, 0, authenticated, 4, aad.Length);
+            Buffer.BlockCopy(iv, 0, authenticated, 4 + aad.Length, iv.Length);
+            Buffer.BlockCopy(ciphertext, 0, authenticated, 4 + aad.Length + iv.Length, ciphertext.Length);
+            using (var hmac = new HMACSHA256(TestAuthenticationKey))
+                return hmac.ComputeHash(authenticated);
+        }
+
+        private static bool TagsMatch(byte[] actual, byte[] expected)
+        {
+            if (actual.Length != expected.Length) return false;
+            int difference = 0;
+            for (int i = 0; i < actual.Length; i++) difference |= actual[i] ^ expected[i];
+            return difference == 0;
         }
 
         private static SaveData Load(string path)

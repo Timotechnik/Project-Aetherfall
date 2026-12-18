@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
 using Aetherfall.Core;
 using Aetherfall.Audio;
 using Aetherfall.Player;
 using Aetherfall.World;
 using UnityEditor;
+using UnityEditor.Android;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -23,7 +25,13 @@ namespace Aetherfall.Editor
         private const string CaptureSessionKey = "Aetherfall.VisualCapturePending";
         private const int AndroidMinimumApi = 25;
         private const int Android17TargetApi = 37;
+        private const int AndroidTestVersionCode = 3;
+        private const string AndroidTestVersionName = "1.0.1";
         private const string AndroidAppCategory = "game";
+        private const string AndroidJdkBlockedCertificatesSha256 =
+            "2596bb6dda83c66d96c5a252d7b2ae1f24cc1ae3f1890223b4f3591a8d52bf10";
+        private const string AndroidJdkCacertsSha256 =
+            "dd739c984153ccdf85cd761486d197b06c257142bb3be199358c93a189379f4d";
         private static string VisualCaptureDirectory => Path.GetFullPath(
             Environment.GetEnvironmentVariable("AETHERFALL_CAPTURE_DIRECTORY") ?? "build/visual-verification");
         private static int captureFrames;
@@ -66,6 +74,7 @@ namespace Aetherfall.Editor
 
         public static void BuildFromCI()
         {
+            VerifyAndroidJdkSecurity();
             DialogueVoice.ValidatePackagedVoices();
             foreach (string shaderName in new[] { "GroundSurface", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
             {
@@ -90,12 +99,20 @@ namespace Aetherfall.Editor
             PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)AndroidMinimumApi;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)Android17TargetApi;
             PlayerSettings.Android.appCategory = AndroidAppCategory;
+            PlayerSettings.Android.forceInternetPermission = false;
+            PlayerSettings.Android.bundleVersionCode = AndroidTestVersionCode;
+            PlayerSettings.bundleVersion = AndroidTestVersionName;
             if ((int)PlayerSettings.Android.minSdkVersion != AndroidMinimumApi)
                 throw new InvalidOperationException($"Android-Mindest-API muss {AndroidMinimumApi} sein.");
             if ((int)PlayerSettings.Android.targetSdkVersion != Android17TargetApi)
                 throw new InvalidOperationException($"Android-Ziel-API muss {Android17TargetApi} sein.");
             if (PlayerSettings.Android.appCategory != AndroidAppCategory)
                 throw new InvalidOperationException("Android-App-Kategorie muss Game sein.");
+            if (PlayerSettings.Android.forceInternetPermission)
+                throw new InvalidOperationException("Android-Build darf INTERNET nicht erzwingen.");
+            if (PlayerSettings.Android.bundleVersionCode != AndroidTestVersionCode ||
+                PlayerSettings.bundleVersion != AndroidTestVersionName)
+                throw new InvalidOperationException("Android-Testbuild muss die Updateversion 1.0.1 (versionCode 3) verwenden.");
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
 
             var options = new BuildPlayerOptions
@@ -111,6 +128,58 @@ namespace Aetherfall.Editor
                 throw new InvalidOperationException($"Build für {target} fehlgeschlagen: {report.summary.result}");
             if (!File.Exists(apkPath) || new FileInfo(apkPath).Length == 0)
                 throw new IOException("Build meldet Erfolg, aber APK fehlt oder ist leer.");
+        }
+
+        public static void VerifyAndroidJdkSecurity()
+        {
+            string jdkRoot = AndroidExternalToolsSettings.jdkRootPath;
+            if (string.IsNullOrWhiteSpace(jdkRoot))
+                throw new InvalidOperationException("Unity hat keinen Android-JDK-Pfad für den Build konfiguriert.");
+            jdkRoot = Path.GetFullPath(jdkRoot);
+            string releasePath = Path.Combine(jdkRoot, "release");
+            string javaPath = Path.Combine(jdkRoot, "bin", "java");
+            string securityPath = Path.Combine(jdkRoot, "lib", "security");
+            string blockedCertificatesPath = Path.Combine(securityPath, "blocked.certs");
+            string cacertsPath = Path.Combine(securityPath, "cacerts");
+            if (!File.Exists(releasePath) || !File.Exists(javaPath) ||
+                !File.Exists(blockedCertificatesPath) || !File.Exists(cacertsPath))
+                throw new InvalidOperationException("Konfigurierter Android-JDK ist unvollständig; Build abgebrochen.");
+
+            string release = File.ReadAllText(releasePath);
+            if (!release.Contains("IMPLEMENTOR=\"Eclipse Adoptium\"") ||
+                !release.Contains("JAVA_VERSION=\"17.0.21.1\""))
+                throw new InvalidOperationException("Android-JDK-Version/Implementierung ist nicht für CVE-2026-114820 geprüft.");
+
+            var startInfo = new System.Diagnostics.ProcessStartInfo(javaPath, "-version")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            string javaVersion;
+            int javaExitCode;
+            using (var process = new System.Diagnostics.Process { StartInfo = startInfo })
+            {
+                if (!process.Start()) throw new IOException("Android-JDK-Version konnte nicht geprüft werden.");
+                javaVersion = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                javaExitCode = process.ExitCode;
+            }
+            if (javaExitCode != 0 || !javaVersion.Contains("17.0.21.1+2"))
+                throw new InvalidOperationException("Android-JDK-Buildversion entspricht nicht Temurin 17.0.21.1+2.");
+            if (FileSha256(blockedCertificatesPath) != AndroidJdkBlockedCertificatesSha256 ||
+                FileSha256(cacertsPath) != AndroidJdkCacertsSha256)
+                throw new InvalidOperationException("Android-JDK-Sperrliste/Truststore weicht vom geprüften Stand für CVE-2026-114820 ab.");
+
+            Debug.Log("Android-JDK verifiziert: Temurin 17.0.21.1+2 und geprüfte CVE-2026-114820-Truststore-Dateien.");
+        }
+
+        private static string FileSha256(string path)
+        {
+            using (var sha = SHA256.Create())
+            using (var stream = File.OpenRead(path))
+                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
         }
 
         [MenuItem("Aetherfall/2. Capture rendered gameplay views")]

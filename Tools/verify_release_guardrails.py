@@ -47,6 +47,7 @@ def check_workflows():
             assert re.search(r"^\s+workflow_dispatch:", text, re.MULTILINE)
             assert re.search(r"^\s+contents:\s*read\s*$", text, re.MULTILINE)
             assert "game-ci/unity-builder" not in text
+            assert "Tools/verify_save_crypto.py" in text
         else:
             assert re.search(r"^on:[ \t]*\n[ \t]+workflow_dispatch:[ \t]*$", text, re.MULTILINE)
             assert not re.search(r"^\s+(?:push|pull_request|release):", text, re.MULTILINE)
@@ -60,6 +61,7 @@ def check_workflows():
     project_version = (ROOT / "ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8")
     unity_version = re.search(r"^m_EditorVersion:\s*(\S+)", project_version, re.MULTILINE)
     assert unity_version and f"unityVersion: {unity_version.group(1)}" in build
+    assert "Tools/verify_save_crypto.py" in build
 
 
 def check_local_data_controls():
@@ -93,8 +95,10 @@ def check_local_data_controls():
     assert "secrets.token_urlsafe" not in signer
     build_workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
     assert "AETHERFALL_TEST_KEYSTORE_B64" in build_workflow
-    assert "AETHERFALL_ANDROID_JDK_SECURITY_VERIFIED" in build_workflow
-    assert "CVE-2026-114820" in build_workflow
+    assert "AETHERFALL_TEST_KEYSTORE_PASSWORD" in build_workflow
+    assert "AETHERFALL_ANDROID_JDK_SECURITY_VERIFIED" not in build_workflow
+    assert "EXPECTED_VERSION_CODE = 3" in signer
+    assert 'EXPECTED_VERSION_NAME = "1.0.1"' in signer
     used_preferences = set()
     for path in (ROOT / "Assets/Scripts").rglob("*.cs"):
         text = path.read_text(encoding="utf-8")
@@ -105,6 +109,36 @@ def check_local_data_controls():
                 assert value
                 used_preferences.add(value.group(1))
     assert used_preferences == PREFERENCE_KEYS
+
+
+def check_save_encryption():
+    save = (ROOT / "Assets/Scripts/Core/SaveSystem.cs").read_text(encoding="utf-8")
+    aead = (ROOT / "Assets/Plugins/AetherfallSaveCrypto/AetherfallSaveAead.java").read_text(encoding="utf-8")
+    keystore = (ROOT / "Assets/Plugins/AetherfallSaveCrypto/AetherfallSaveCrypto.java").read_text(encoding="utf-8")
+    regression = (ROOT / "Assets/Editor/SaveRegressionChecks.cs").read_text(encoding="utf-8")
+    host_test = (ROOT / "Tools/tests/AetherfallSaveAeadTest.java").read_text(encoding="utf-8")
+    builder = (ROOT / "Assets/Editor/ProjectBuilder.cs").read_text(encoding="utf-8")
+    assert "EncryptedStorageFormat = 3" in save
+    assert "AndroidJavaClass(\"com.aetherfall.security.AetherfallSaveCrypto\")" in save
+    assert "RemovePlaintextSaveCopies" in save
+    assert "AndroidKeyStore" in keystore
+    assert "KeyGenParameterSpec.Builder" in keystore
+    assert "setRandomizedEncryptionRequired(true)" in keystore
+    assert "setUserAuthenticationRequired(false)" in keystore
+    assert "Cipher.getInstance(\"AES/GCM/NoPadding\")" in aead
+    assert "new GCMParameterSpec(TAG_BITS, iv)" in aead
+    assert "cipher.updateAAD(associatedData)" in aead
+    assert "new SecretKeySpec" not in keystore
+    assert "Format-2-Spielstand wird migriert" in regression
+    assert "Fehlender Entschlüsselungsschlüssel bewahrt den verschlüsselten Slot" in regression
+    assert "ciphertext tampering is rejected" in host_test
+    assert "revision/AAD tampering is rejected" in host_test
+    assert "VerifyAndroidJdkSecurity();" in builder
+    assert "AndroidExternalToolsSettings.jdkRootPath" in builder
+    assert "AndroidJdkBlockedCertificatesSha256" in builder
+    assert "AndroidJdkCacertsSha256" in builder
+    assert "PlayerSettings.Android.forceInternetPermission = false" in builder
+    assert "AETHERFALL_ANDROID_JDK_SECURITY_VERIFIED" not in builder
 
 
 def check_runtime_network_surface():
@@ -166,10 +200,11 @@ def main():
     check_manifest()
     check_workflows()
     check_local_data_controls()
+    check_save_encryption()
     check_runtime_network_surface()
     check_asset_meta_guids()
     check_generated_asset_inventory_fallback()
-    print("Release guardrails verified: local save controls, no runtime network API, no INTERNET permission, no upload workflows.")
+    print("Release guardrails verified: Android AES-GCM saves, local data controls, no runtime network API, no INTERNET permission, no upload workflows.")
 
 
 if __name__ == "__main__":

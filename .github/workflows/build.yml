@@ -20,18 +20,15 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          ANDROID_JDK_SECURITY_VERIFIED: ${{ vars.AETHERFALL_ANDROID_JDK_SECURITY_VERIFIED }}
+          AETHERFALL_TEST_KEYSTORE_B64: ${{ secrets.AETHERFALL_TEST_KEYSTORE_B64 }}
+          AETHERFALL_TEST_KEYSTORE_PASSWORD: ${{ secrets.AETHERFALL_TEST_KEYSTORE_PASSWORD }}
         run: |
-          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD AETHERFALL_TEST_KEYSTORE_B64 AETHERFALL_TEST_KEYSTORE_PASSWORD; do
             if [[ -z "${!name}" ]]; then
-              echo "::error::GitHub Actions Secret $name fehlt. Siehe README."
+              echo "::error::Erforderliches GitHub Actions Secret $name fehlt; der Build startet nicht."
               missing=1
             fi
           done
-          if [[ "${ANDROID_JDK_SECURITY_VERIFIED:-}" != "true" ]]; then
-            echo "::error::Android-JDK-Zertifikatspeicher ist nicht extern gegen CVE-2026-114820 verifiziert; Build bleibt gesperrt."
-            missing=1
-          fi
           exit "${missing:-0}"
 
   build-all:
@@ -55,6 +52,7 @@ jobs:
       - name: Datenschutz- und Release-Guardrails prüfen
         run: |
           python3 Tools/verify_release_guardrails.py
+          python3 Tools/verify_save_crypto.py
           python3 Tools/update_asset_rights_inventory.py
           python3 Tools/update_software_bom.py
 

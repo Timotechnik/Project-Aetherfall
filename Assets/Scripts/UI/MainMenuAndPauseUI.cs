@@ -231,10 +231,10 @@ namespace Aetherfall.UI
             else
             {
                 privacyScroll=GUI.BeginScrollView(new Rect(x,y,width,255f),privacyScroll,
-                    new Rect(0,0,width-18f,490f));
-                GUI.Label(new Rect(0,0,width-18f,480f),
-                    "Offline-Einzelspiel: Das Spiel fordert keine persönlichen Angaben an und verwendet keine Konten, Werbung oder Telemetrie. Der Quellstand enthält keine Runtime-Netzwerkdienste; die Berechtigungen des zusammengeführten Android-Manifests sind im vorhandenen Testbuild noch nicht geprüft.\n\n"+
-                    "Lokal gespeichert werden Kampagnenfortschritt, Position, Spielzeit, Upgrades, Munition und Einstellungen für Empfindlichkeit, Lautstärke, Dialogfluss, HUD und Untertitel. Die Daten liegen im privaten App-Speicher.\n\n"+
+                    new Rect(0,0,width-18f,600f));
+                GUI.Label(new Rect(0,0,width-18f,590f),
+                    "Offline-Einzelspiel: Das Spiel fordert keine persönlichen Angaben an und verwendet keine Konten, Werbung oder Telemetrie. Der Quellstand enthält keine Runtime-Netzwerkdienste; das Quellmanifest entfernt INTERNET, doch die vorhandene Test-APK enthält diese Berechtigung weiterhin. Ein neuer Manifest-Merge wurde noch nicht geprüft.\n\n"+
+                    "Lokal gespeichert werden Kampagnenfortschritt, Position, Spielzeit, Upgrades, Munition und Einstellungen für Empfindlichkeit, Lautstärke, Dialogfluss, HUD und Untertitel. Android-Spielstände sind mit AES-GCM verschlüsselt; der nicht exportierbare Schlüssel liegt im Android Keystore. Der Unity-Editor nutzt für Teststände weiterhin Klartextformat 2.\n\n"+
                     "Komponentenhinweis: Unity Input System 1.7.0 steht unter der Unity Companion License. eSpeak NG und FFmpeg sind Buildwerkzeuge; die Lizenz dieser Werkzeuge klärt nicht die Weitergaberechte an den erzeugten Stimmen. Für Terraintextur, Projekttexte und generierte Clips ist die Herkunft/Freigabe noch nicht belegt.\n\n"+
                     "Dieser Teststand enthält Science-Fiction-Kampf- und Schusswaffendarstellungen. Eine offizielle Altersfreigabe sowie die vollständige Rechte- und Herkunftsbestätigung aller Projektinhalte stehen noch aus.",
                     InterfaceSurface.Text(15));

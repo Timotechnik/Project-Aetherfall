@@ -138,23 +138,37 @@ zwischen Haupt- und Nebenmission. Währenddessen bleibt der Export manuell.
 
 ### Robuste Offline-Spielstände
 
-Die Spielstände werden ab Speicherformat 2 als zwei wechselnde lokale Dateien
-(`aetherfall_save.json` und `aetherfall_save.json.bak`) geschrieben. Beide
-enthalten eine fortlaufende Revision und SHA-256-Prüfsumme über den originalen
-JSON-Inhalt. Der neueste gültige Stand wird geladen; ein abgebrochener
-Schreibvorgang kann den jeweils älteren Slot beschädigen, nicht aber zugleich
-den erhaltenen letzten gültigen Slot. Alte JSON-Spielstände einschließlich
-der früheren `.tmp`-Recovery-Dateien bleiben lesbar. Beide Slots gehören zum
-Backup; ältere Programmversionen können das neue Format nicht laden.
-Die Prüfsumme erkennt Beschädigungen, sie ist keine Verschlüsselung oder
-Manipulationssperre. Speichern meldet Schreib-/Prüffehler im HUD und Menü;
-bei manuellem Fehlschlag bleibt das Menü offen. Eine neue Kampagne wird erst
-nach erfolgreichem Schreiben aktiviert. Unlesbare oder semantisch ungültige
-Spielstände bleiben bis zu einer ausdrücklich bestätigten Ersetzung erhalten;
-der Speicherdienst blockiert stilles Überschreiben. Der Kampagnenvalidator
-prüft Missionsvoraussetzungen und tatsächliche IDs aus den Ressourcen vor
-Spielstart. `Datenschutz & Rechte` bietet die Bestätigung zum Löschen des
-Spielstands samt `.bak`/`.tmp`-Recovery und den sieben Aetherfall-Settings.
+Ältere direkte JSON- und Format-2-Spielstände bleiben lesbar. Auf Android
+schreibt Format 3 den Inhalt mit `AES/GCM/NoPadding` und einem pro Installation
+erzeugten, nicht exportierbaren `AndroidKeyStore`-Schlüssel. Jede Verschlüsselung
+verwendet eine frische 96-Bit-IV; die authentifizierten Zusatzdaten binden
+Paket-ID, Format und Revision. Ein 128-Bit-Tag erkennt Manipulationen. Eine
+SHA-256-Prüfsumme bleibt als zusätzliche Korruptionsprüfung erhalten, ist aber
+nicht der kryptografische Schutz. Gültige ältere Klartextkopien werden erst
+entfernt, nachdem der neue AEAD-Slot verifiziert wurde. Ohne verfügbaren
+Keystore-Schlüssel wird ein verschlüsselter Spielstand nicht still ersetzt;
+unlesbare oder semantisch ungültige Dateien erfordern weiterhin eine
+ausdrückliche Bestätigung. Nicht-Android-/Editor-Speicherstände bleiben für
+Entwicklungstests im älteren Klartextformat 2; daraus folgt keine
+Verschlüsselungszusage für diese Umgebungen. Hardwarebindung des Android-Schlüssels
+und Wiederherstellung auf echten Geräten sind nicht nachgewiesen.
+
+Die beiden wechselnden Slots (`aetherfall_save.json` und
+`aetherfall_save.json.bak`) schützen den neuesten gültigen Stand vor einem
+abgebrochenen Schreibvorgang. Alte `.tmp`-Dateien bleiben lesbar, bis ein neuer
+verschlüsselter Stand erfolgreich verifiziert ist. Speichern meldet
+Schreib-/Prüffehler im HUD und Menü; bei manuellem Fehlschlag bleibt das Menü
+offen. Eine neue Kampagne wird erst nach erfolgreichem Schreiben aktiviert.
+Der Kampagnenvalidator prüft Missionsvoraussetzungen und tatsächliche IDs aus
+den Ressourcen vor Spielstart. `Datenschutz & Rechte` bietet die Bestätigung
+zum Löschen der Save-Slots, des Keystore-Schlüsselaliases und der sieben
+Aetherfall-Settings.
+
+`PYTHONDONTWRITEBYTECODE=1 python3 Tools/verify_save_crypto.py` kompiliert und
+prüft dieselbe Java-AES-GCM-Klasse, die der Android-Player verwendet, mit einem
+temporären Host-Testschlüssel (Rundlauf, Zufalls-IV, falscher Schlüssel,
+veränderte AAD und Ciphertext sowie beschädigte Envelope-Version). Dies ersetzt
+keinen Android-Keystore-Test auf einem Gerät.
 
 **Aetherfall → 4. Spielstand-Wiederherstellung prüfen** führt isolierte Tests
 mit temporären Dateien aus (Rundlauf, abgebrochener Schreibvorgang, Prüfsumme,
@@ -166,16 +180,21 @@ Prozessabbruch getestet werden.
 
 ## Datenschutz, Rechte und Altersfreigabe
 
-Die Runtime fordert keine persönlichen Angaben an. Spielstandsdaten sind
+Die Runtime fordert keine persönlichen Angaben an. Android-Spielstände sind
+im privaten App-Speicher zusätzlich mit AES-GCM verschlüsselt; der Schlüssel
+liegt im Android Keystore, während der Editor Testspielstände unverschlüsselt
+im Format 2 schreibt. Spielstandsdaten sind
 Kampagnenfortschritt, Spielposition, Spielzeit, Upgrades, Munition und
 Sammelobjekte; die sieben verwendeten `PlayerPrefs` enthalten ausschließlich
 Empfindlichkeit, Lautstärke, Dialogfluss und HUD-/Untertitelpräferenzen. Das
 Pausenmenü `Datenschutz & Rechte` beschreibt diese Daten und bietet eine
-Bestätigung zum Entfernen von Spielstand, Recovery-Kopien und den Aetherfall-
-Einstellungen. Der Android-Quellmanifestentwurf entfernt `INTERNET` und
-deaktiviert App-Backup/Klartextverkehr; der bereits vorhandene APK-Build wurde
-noch nicht mit diesem Manifest neu erzeugt und enthält die Berechtigung noch.
-Die Löschfunktion entfernt keine bereits bestehenden Android-/Geräte-Backups.
+Bestätigung zum Entfernen von Spielstand, Recovery-Kopien, Keystore-Alias und
+den Aetherfall-Einstellungen. Das Android-Quellmanifest entfernt `INTERNET` und
+setzt App-Backup sowie Klartextverkehr explizit auf aus. Der vorhandene APK-Build
+wurde noch nicht neu erzeugt: seine tatsächliche Manifestdatei enthält weiterhin
+`INTERNET` und belegt weder die neuen Attribute noch die Verschlüsselung. Der
+APK-Prüfer weist solche Builds zurück. Eine Wiederherstellung über Geräte- oder
+Systembackups sowie der Keystore auf Android-Geräten sind noch nicht getestet.
 
 `docs/ASSET_RIGHTS_INVENTORY.csv` führt Projektdateien mit SHA-256-Belegen
 auf. Die 402 lokal generierten, Git-ignorierten Sprachdateien sind mit

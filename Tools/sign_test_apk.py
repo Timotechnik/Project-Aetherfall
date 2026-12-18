@@ -25,6 +25,9 @@ UNITY_SDK = Path.home() / "Unity/Hub/Editor" / UNITY_VERSION / "Editor/Data/Play
 ANDROID_MIN_API = 25
 ANDROID_17_API = 37
 ANDROID_GAME_CATEGORY = 0
+EXPECTED_PACKAGE_NAME = "com.aetherfallstudios.projectaetherfall"
+EXPECTED_VERSION_CODE = 3
+EXPECTED_VERSION_NAME = "1.0.1"
 KEYSTORE_ENV = "AETHERFALL_TEST_KEYSTORE_B64"
 PASSWORD_ENV = "AETHERFALL_TEST_KEYSTORE_PASSWORD"
 KEY_ALIAS = "androiddebugkey"
@@ -89,8 +92,18 @@ def android_sdk_versions(apk, aapt):
     minimum = re.search(r"^sdkVersion:'(\d+)'$", badging, re.MULTILINE)
     target = re.search(r"^targetSdkVersion:'(\d+)'$", badging, re.MULTILINE)
     compile_sdk = re.search(r"^package:.*\bcompileSdkVersion='(\d+)'", badging, re.MULTILINE)
-    if not minimum or not target or not compile_sdk:
+    package = re.search(
+        r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'",
+        badging, re.MULTILINE,
+    )
+    if not minimum or not target or not compile_sdk or not package:
         raise RuntimeError("Could not read minimum, target, and compile SDK versions from APK")
+    if package.group(1) != EXPECTED_PACKAGE_NAME:
+        raise RuntimeError("APK package identity differs from the installed Aetherfall test app")
+    if int(package.group(2)) != EXPECTED_VERSION_CODE:
+        raise RuntimeError(f"APK versionCode is {package.group(2)}, expected update version {EXPECTED_VERSION_CODE}")
+    if package.group(3) != EXPECTED_VERSION_NAME:
+        raise RuntimeError(f"APK versionName is {package.group(3)}, expected {EXPECTED_VERSION_NAME}")
     levels = int(minimum.group(1)), int(target.group(1)), int(compile_sdk.group(1))
     if levels[0] != ANDROID_MIN_API:
         raise RuntimeError(f"APK minimum SDK is {levels[0]}, expected supported API {ANDROID_MIN_API}")
@@ -104,6 +117,19 @@ def android_sdk_versions(apk, aapt):
     )
     if not category or int(category.group(1), 16) != ANDROID_GAME_CATEGORY:
         raise RuntimeError("APK manifest must declare android:appCategory=game")
+    for attribute in ("allowBackup", "usesCleartextTraffic"):
+        values = re.findall(
+            rf"^\s+A: android:{attribute}\(0x[0-9a-f]+\)=\(type 0x12\)(0x[0-9a-f]+)$",
+            manifest, re.MULTILINE | re.IGNORECASE,
+        )
+        if values != ["0x0"]:
+            raise RuntimeError(f"APK manifest must explicitly set android:{attribute}=false")
+    debuggable = re.findall(
+        r"^\s+A: android:debuggable\(0x[0-9a-f]+\)=\(type 0x12\)(0x[0-9a-f]+)$",
+        manifest, re.MULTILINE | re.IGNORECASE,
+    )
+    if any(value.lower() != "0x0" for value in debuggable):
+        raise RuntimeError("APK manifest must not be debuggable")
     permissions = command([str(aapt), "dump", "permissions", str(apk)])
     requested = set(re.findall(
         r"uses-permission(?:-sdk-\d+)?: name='android\.permission\.([A-Z0-9_]+)'", permissions

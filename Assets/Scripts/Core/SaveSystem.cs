@@ -96,12 +96,29 @@ namespace Aetherfall.Core
     public static class SaveSystem
     {
         private static string SavePath => Path.Combine(Application.persistentDataPath, "aetherfall_save.json");
-        private const int StorageFormat = 2;
+        private const int PlaintextStorageFormat = 2;
+        private const int EncryptedStorageFormat = 3;
         private const long MaxFileBytes = 16 * 1024 * 1024;
         private static readonly object SaveGate = new object();
+#if UNITY_EDITOR
+        private static Func<string, string, string> testPayloadEncryptor;
+        private static Func<string, string, string> testPayloadDecryptor;
 
-        // Version 2 frames the original SaveData JSON, so the hash protects the exact
-        // payload rather than depending on JsonUtility reserializing floats identically.
+        public static void SetTestEncryptionForRegressionChecks(
+            Func<string, string, string> encrypt, Func<string, string, string> decrypt)
+        {
+            if ((encrypt == null) != (decrypt == null))
+                throw new ArgumentException("Encryptor und Decryptor müssen gemeinsam gesetzt oder entfernt werden.");
+            lock (SaveGate)
+            {
+                testPayloadEncryptor = encrypt;
+                testPayloadDecryptor = decrypt;
+            }
+        }
+#endif
+
+        // The checksum covers the exact serialized payload; Android format 3 additionally
+        // authenticates and encrypts that payload with a non-exportable Keystore key.
         [System.Serializable]
         private sealed class SaveEnvelope
         {
@@ -115,6 +132,7 @@ namespace Aetherfall.Core
         {
             public string path;
             public long revision;
+            public int storageFormat;
             public SaveData data;
         }
 
@@ -124,6 +142,50 @@ namespace Aetherfall.Core
         public static SaveData Load() => TryLoad(out var data) ? data : new SaveData();
         public static bool Save(SaveData data, bool allowReplacingUnreadable = false) =>
             SaveAt(SavePath, data, allowReplacingUnreadable);
+
+        private static bool UsesAuthenticatedEncryption
+        {
+            get
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                return true;
+#elif UNITY_EDITOR
+                return testPayloadEncryptor != null;
+#else
+                return false;
+#endif
+            }
+        }
+
+        private static string AssociatedData(long revision) =>
+            "com.aetherfallstudios.projectaetherfall|save|format=3|revision=" +
+            revision.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        private static string ProtectPayload(string payload, long revision)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using (var crypto = new AndroidJavaClass("com.aetherfall.security.AetherfallSaveCrypto"))
+                return crypto.CallStatic<string>("encrypt", payload, AssociatedData(revision));
+#elif UNITY_EDITOR
+            return testPayloadEncryptor != null
+                ? testPayloadEncryptor(payload, AssociatedData(revision))
+                : payload;
+#else
+            return payload;
+#endif
+        }
+
+        private static string UnprotectPayload(string payload, long revision)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using (var crypto = new AndroidJavaClass("com.aetherfall.security.AetherfallSaveCrypto"))
+                return crypto.CallStatic<string>("decrypt", payload, AssociatedData(revision));
+#elif UNITY_EDITOR
+            if (testPayloadDecryptor != null)
+                return testPayloadDecryptor(payload, AssociatedData(revision));
+#endif
+            throw new CryptographicException("Für diesen verschlüsselten Spielstand ist kein Schlüssel verfügbar.");
+        }
 
         public static bool HasAnySaveAt(string path)
         {
@@ -189,9 +251,16 @@ namespace Aetherfall.Core
                     SaveData validated = ParsePayload(payload);
                     if (validated == null) throw new ArgumentException("Ungültige Spielstanddaten.");
                     payload = JsonUtility.ToJson(validated);
+                    bool encrypted = UsesAuthenticatedEncryption;
+                    if (encrypted)
+                    {
+                        payload = ProtectPayload(payload, revision);
+                        if (string.IsNullOrEmpty(payload))
+                            throw new CryptographicException("Verschlüsselter Spielstand ist leer.");
+                    }
                     var envelope = new SaveEnvelope
                     {
-                        storageFormat = StorageFormat,
+                        storageFormat = encrypted ? EncryptedStorageFormat : PlaintextStorageFormat,
                         revision = revision,
                         payload = payload,
                         checksum = Checksum(revision, payload)
@@ -209,6 +278,8 @@ namespace Aetherfall.Core
                     var verified = Read(target);
                     if (verified == null || verified.revision != revision)
                         throw new IOException("Spielstand konnte nicht verifiziert werden.");
+                    if (encrypted && !RemovePlaintextSaveCopies(fullPath, target))
+                        throw new IOException("Eine gültige Klartext-Recovery-Kopie konnte nicht entfernt werden.");
                     return true;
                 }
                 catch (Exception exception) when (!(exception is OutOfMemoryException))
@@ -219,7 +290,29 @@ namespace Aetherfall.Core
             }
         }
 
-        public static bool DeleteLocalSave() => DeleteAt(SavePath);
+        public static bool DeleteLocalSave()
+        {
+            lock (SaveGate)
+            {
+                if (!DeleteAt(SavePath)) return false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+                try
+                {
+                    using (var crypto = new AndroidJavaClass("com.aetherfall.security.AetherfallSaveCrypto"))
+                    {
+                        if (!crypto.CallStatic<bool>("deleteKey"))
+                            Debug.LogWarning("Android-Keystore-Spielstandschlüssel blieb erhalten.");
+                    }
+                }
+                catch (Exception exception) when (!(exception is OutOfMemoryException))
+                {
+                    Debug.LogWarning("Android-Keystore-Spielstandschlüssel konnte nicht entfernt werden (" +
+                        exception.GetType().Name + ").");
+                }
+#endif
+                return true;
+            }
+        }
 
         public static bool DeleteAt(string path)
         {
@@ -263,6 +356,19 @@ namespace Aetherfall.Core
             return best;
         }
 
+        private static bool RemovePlaintextSaveCopies(string path, string protectedPath)
+        {
+            foreach (string candidate in new[] { path, path + ".tmp", path + ".bak" })
+            {
+                if (candidate == protectedPath) continue;
+                Record record = Read(candidate);
+                if (record == null || record.storageFormat == EncryptedStorageFormat) continue;
+                File.Delete(candidate);
+                if (File.Exists(candidate) || Directory.Exists(candidate)) return false;
+            }
+            return true;
+        }
+
         private static string Checksum(long revision, string payload)
         {
             using var sha = SHA256.Create();
@@ -288,19 +394,30 @@ namespace Aetherfall.Core
                 if (json.Length > 0 && json[0] == '\uFEFF') json = json.Substring(1);
                 if (!LooksLikeObject(json)) return null;
                 long revision = 0;
+                int storageFormat = 0;
                 string payload = json;
                 if (json.Contains("\"storageFormat\""))
                 {
                     var envelope = JsonUtility.FromJson<SaveEnvelope>(json);
                     if (envelope == null) return null;
-                    if (envelope.storageFormat != StorageFormat || envelope.revision <= 0 ||
+                    if ((envelope.storageFormat != PlaintextStorageFormat &&
+                         envelope.storageFormat != EncryptedStorageFormat) || envelope.revision <= 0 ||
                         string.IsNullOrEmpty(envelope.payload) ||
                         envelope.checksum != Checksum(envelope.revision, envelope.payload)) return null;
                     revision = envelope.revision;
+                    storageFormat = envelope.storageFormat;
                     payload = envelope.payload;
+                    if (envelope.storageFormat == EncryptedStorageFormat)
+                        payload = UnprotectPayload(payload, revision);
                 }
                 var data = ParsePayload(payload);
-                return data == null ? null : new Record { path = path, revision = revision, data = data };
+                return data == null ? null : new Record
+                {
+                    path = path,
+                    revision = revision,
+                    storageFormat = storageFormat,
+                    data = data
+                };
             }
             catch (FileNotFoundException)
             {
