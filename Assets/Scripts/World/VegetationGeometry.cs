@@ -50,7 +50,7 @@ namespace Aetherfall.World
 
         internal Mesh Finish(string name)
         {
-            var mesh = new Mesh { name = name };
+            var mesh = new Mesh { name = name, indexFormat = vertices.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);
             mesh.SetUVs(0, uv);
@@ -172,7 +172,7 @@ namespace Aetherfall.World
             Vector3 crown = Vector3.up*(3.45f*stature) + lean;
             Vector3 fork = Vector3.up*(1.40f*stature) + lean*.16f;
             Vector3 lower = Vector3.up*.58f + lean*.06f;
-            int trunkSides=detail==0?9:6;
+            int trunkSides=detail==0?16:8;
             g.Stem(Vector3.down*.14f, lower, .23f,.15f,trunkSides,wood);
             g.Stem(lower, fork, .15f,.11f,trunkSides,wood);
             g.Stem(fork,crown,.12f,.023f,detail==0?8:5,wood);
@@ -184,8 +184,8 @@ namespace Aetherfall.World
             }
             int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4);
             int lateralCount=3;
-            int spraysPerBranch=detail==0?5:4;
-            int leavesPerSpray=detail==0?9:6;
+            int spraysPerBranch=detail==0?7:4;
+            int leavesPerSpray=detail==0?14:6;
             for (int i=0; i<branchCount; i++)
             {
                 Vector3 dir = Direction(i*2.39996f + variant*.57f);
@@ -213,8 +213,8 @@ namespace Aetherfall.World
                         {
                             Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
                             float position=(l+1f)/leavesPerSpray;
-                            float width=detail==0?.11f:.095f;
-                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.46f:.39f)+Vector3.up*(.10f-.028f*l),
+                            float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):.095f;
+                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.30f:.39f)+Vector3.up*(.10f-.028f*l),
                                 Vector3.Cross(Vector3.up,outwards)*width,green*(.79f+.065f*((l+i)%6)));
                         }
                     }
