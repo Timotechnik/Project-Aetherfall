@@ -28,7 +28,10 @@ if __name__=="__main__":
     p.add_argument("--master",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--resolution",type=int,default=128,choices=(32,64,128,256))
+    p.add_argument("--material",choices=("soil","sand","grass","rock"))
     a=p.parse_args()
     a.output.mkdir(parents=True,exist_ok=True)
     for name,amplitude in (("soil",.018),("sand",.008),("grass",.012),("rock",.045)):
+        if a.material and name!=a.material:
+            continue
         export(a.master/f"{name}_height.png",a.output/f"{name}_relief.obj",amplitude,a.resolution)
