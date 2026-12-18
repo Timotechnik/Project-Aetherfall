@@ -278,8 +278,12 @@ def check_regional_meadow_variants():
     assert 'GrassBase[region]' in meadow and 'GrassSunlit[region]' in meadow and 'GrassHeight[region]' in meadow
     assert 'regionalCoverage=region==2?.72f:region==4?1.12f:1f' in meadow
     assert 'if(region==2)blades=Mathf.Max(2,blades-1)' in meadow
-    assert 'var plantFootprints = new List<Vector3>(8)' in meadow
-    assert 'for (int i=0;i<8;i++)' in meadow
+    assert 'var plantFootprints = new List<Vector3>(plantAttempts)' in meadow
+    assert 'int plantAttempts=WorldRenderRange.LegacyMode||distant?4:8' in meadow
+    assert 'for (int i=0;i<plantAttempts;i++)' in meadow
+    assert 'private GameObject Build(Vector2Int key) => BuildTiered(key,false)' in meadow
+    assert 'BuildTiered(key,distant)' in meadow and 'int cells = WorldRenderRange.LegacyMode ? 10 : distant ? 12 : 19' in meadow
+    assert 'distantPatches.TryGetValue(pair.Key,out bool wasDistant)' in meadow
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
     assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
@@ -336,8 +340,8 @@ def check_regional_tree_variants():
     assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
     assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
     assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
-    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?4:3' in trees
-    assert 'int leavesPerSpray=detail==0?7:5' in trees and 'outwards*(detail==0?.46f:.39f)' in trees
+    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?5:4' in trees
+    assert 'int leavesPerSpray=detail==0?9:6' in trees and 'outwards*(detail==0?.46f:.39f)' in trees
     assert 'float width=detail==0?.11f:.095f' in trees
     assert 'Vector3.Cross(axis,halfWidth)' in trees and 'leafNormal * halfWidth.magnitude * .28f' in trees
     assert '#pragma surface surf Standard addshadow vertex:vert' in vegetation
@@ -472,7 +476,7 @@ if __name__ == "__main__":
     print("Weltprops: Sektorstrukturen, Monolith, Kristalle, Lore-Terminals und Vaults statisch gruppiert; bewegliche Props bleiben unverändert.")
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
-    print("Wiesen: zonenspezifische Halmvarianten und überlappungsarme Pflanzen bleiben in gebündelten Patches.")
+    print("Wiesen: innere/äußere Qualitätsringe nutzen 19×19/12×12 Sampling und 8/4 Pflanzen; Legacy bleibt 10×10.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")

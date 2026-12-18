@@ -157,8 +157,8 @@ namespace Aetherfall.World
             }
             int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4);
             int lateralCount=3;
-            int spraysPerBranch=detail==0?4:3;
-            int leavesPerSpray=detail==0?7:5;
+            int spraysPerBranch=detail==0?5:4;
+            int leavesPerSpray=detail==0?9:6;
             for (int i=0; i<branchCount; i++)
             {
                 Vector3 dir = Direction(i*2.39996f + variant*.57f);
