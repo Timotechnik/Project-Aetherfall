@@ -869,7 +869,7 @@ namespace Aetherfall.Campaign
             if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
             assets.Materials[0] = material;
             if (!WorldRenderRange.LegacyMode)
-                assets.Materials[1] = new Material(Shader.Find("Standard")) { color = new Color(.32f,.27f,.21f) };
+                assets.Materials[1] = new Material(Resources.Load<Shader>("GroundDebris")) { name="Bodensteinmaterial" };
 
             for (int z = 0; z < rows; z += tileSize)
             for (int x = 0; x < columns; x += tileSize)
@@ -938,6 +938,7 @@ namespace Aetherfall.Campaign
         {
             var rng=new System.Random(unchecked(17389+startX*73856093+startZ*19349663));
             var points=new List<Vector3>();
+            var debrisColors=new List<Color>();
             var faces=new List<int>();
             int side=size+1;
             for(int z=0;z<size;z++)
@@ -959,20 +960,36 @@ namespace Aetherfall.Campaign
                     float radius=Mathf.Lerp(.025f,.14f,(float)rng.NextDouble());
                     float h=radius*Mathf.Lerp(.35f,.85f,(float)rng.NextDouble());
                     int offset=points.Count;
+                    Color tint=Color.Lerp(new Color(.24f,.16f,.10f),new Color(.44f,.42f,.38f),Mathf.Clamp01(w.a+w.g*.45f));
+                    tint*=Mathf.Lerp(.75f,1.22f,(float)rng.NextDouble());
+                    tint.a=1f;
+                    Vector3 tangent=Vector3.ProjectOnPlane(Vector3.right,n).normalized;
+                    Vector3 bitangent=Vector3.Cross(tangent,n).normalized;
                     points.Add(p+n*h);
+                    debrisColors.Add(tint);
                     float angle=(float)rng.NextDouble()*Mathf.PI*2f;
-                    for(int s=0;s<5;s++)
+                    const int sides=7;
+                    for(int ring=0;ring<2;ring++)
+                    for(int s=0;s<sides;s++)
                     {
-                        float t=angle+s*Mathf.PI*2f/5f;
-                        float r=radius*Mathf.Lerp(.72f,1.18f,(float)rng.NextDouble());
-                        points.Add(p+new Vector3(Mathf.Cos(t)*r,-radius*.35f,Mathf.Sin(t)*r));
+                        float t=angle+s*Mathf.PI*2f/sides;
+                        float r=radius*Mathf.Lerp(.72f,1.18f,(float)rng.NextDouble())*(ring==0?.64f:1f);
+                        points.Add(p+(tangent*Mathf.Cos(t)+bitangent*Mathf.Sin(t))*r+n*(ring==0?h*.68f:-radius*.40f));
+                        debrisColors.Add(tint);
                     }
-                    for(int s=0;s<5;s++){faces.Add(offset);faces.Add(offset+1+(s+1)%5);faces.Add(offset+1+s);}
+                    for(int s=0;s<sides;s++)
+                    {
+                        int a0=offset+1+s,b0=offset+1+(s+1)%sides;
+                        int a1=a0+sides,b1=b0+sides;
+                        faces.Add(offset);faces.Add(b0);faces.Add(a0);
+                        faces.Add(a0);faces.Add(b0);faces.Add(a1);
+                        faces.Add(b0);faces.Add(b1);faces.Add(a1);
+                    }
                 }
             }
             if(points.Count==0)return null;
             var result=new Mesh {name="Boden-Mikrogeometrie",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
-            result.SetVertices(points);result.SetTriangles(faces,0);result.RecalculateNormals();result.RecalculateBounds();
+            result.SetVertices(points);result.SetColors(debrisColors);result.SetTriangles(faces,0);result.RecalculateNormals();result.RecalculateBounds();
             return result;
         }
 
