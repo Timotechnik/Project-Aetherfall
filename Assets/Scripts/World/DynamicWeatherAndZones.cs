@@ -40,6 +40,15 @@ namespace Aetherfall.World
         private const float DaySeconds=1440f;
         public static float WorldHour => GameManager.Instance && GameManager.Instance.CurrentSave!=null ? Mathf.Repeat(8f+GameManager.Instance.CurrentSave.playTimeSeconds/DaySeconds*24f,24f):8f;
         public static string Clock => $"{Mathf.FloorToInt(WorldHour):00}:{Mathf.FloorToInt((WorldHour%1)*60):00}";
+        internal static Quaternion SolarRotation(float hour)
+        {
+            float elevation=68f*Mathf.Sin((hour-6f)*Mathf.PI/12f);
+            float azimuth=Mathf.Repeat(hour/24f*360f+35f,360f);
+            return Quaternion.Euler(elevation,azimuth,0f);
+        }
+        public static Vector3 SolarDirection(float hour) => -(SolarRotation(hour)*Vector3.forward).normalized;
+        public static float LunarIllumination(float elapsedSeconds) =>
+            .5f+.5f*Mathf.Cos(elapsedSeconds/DaySeconds*(2f*Mathf.PI/29.53f));
         public static string WeatherLabel {get;private set;}="Ruhig";
         private static readonly string[] StormNames={"Seewind","Resonanznebel","Schlackestaub","Höhenwind","Kühlnebel"};
         private static CampaignCatalog cachedCatalog;
@@ -191,6 +200,10 @@ namespace Aetherfall.World
             float elapsed=GameManager.Instance&&GameManager.Instance.CurrentSave!=null?GameManager.Instance.CurrentSave.playTimeSeconds:0;
             float hour=WorldHour;
             float daylight=Mathf.Clamp01((Mathf.Sin((hour-6f)*Mathf.PI/12f)+.13f)*1.45f);
+            Quaternion solarRotation=SolarRotation(hour);
+            Vector3 sunDirection=-(solarRotation*Vector3.forward).normalized;
+            Vector3 moonDirection=-sunDirection;
+            float moonPhase=LunarIllumination(elapsed);
             float dusk=Mathf.Clamp01(1f-Mathf.Min(Mathf.Abs(hour-6f),Mathf.Abs(hour-18f))/1.5f);
             // Weather varies continuously, deterministically with saved play time and region.
             float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
@@ -219,9 +232,10 @@ namespace Aetherfall.World
                 {
                     regionalSky.SetFloat("_CloudCover",Mathf.Lerp(.18f,.92f,storm));
                     regionalSky.SetVector("_CloudOffset",new Vector4(elapsed*.002f,elapsed*.0007f,0,0));
-                    float elevation=Mathf.Lerp(8f,68f,Mathf.Clamp01(Mathf.Sin((hour-6f)*Mathf.PI/12f)));
-                    var direction=-(Quaternion.Euler(elevation,Mathf.Repeat(hour/24f*360f+35f,360f),0)*Vector3.forward);
-                    regionalSky.SetVector("_SunDirection",new Vector4(direction.x,direction.y,direction.z,0));
+                    regionalSky.SetVector("_SunDirection",new Vector4(sunDirection.x,sunDirection.y,sunDirection.z,0));
+                    if(regionalSky.HasProperty("_MoonDirection"))
+                        regionalSky.SetVector("_MoonDirection",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,0));
+                    if(regionalSky.HasProperty("_MoonPhase"))regionalSky.SetFloat("_MoonPhase",moonPhase);
                 }
                 if(!WorldRenderRange.LegacyMode&&Time.unscaledTime>=nextReflectionUpdate)
                 {
@@ -235,8 +249,7 @@ namespace Aetherfall.World
                 sunlight=Color.Lerp(sunlight,new Color(1f,.68f,.42f),dusk*daylight*.38f);
                 sun.color=Color.Lerp(sun.color,sunlight,speed);
                 sun.intensity=Mathf.Lerp(sun.intensity,intensity*(.16f+.84f*daylight)*(1-storm*.28f),speed);
-                float solarElevation=Mathf.Sin((hour-6f)*Mathf.PI/12f);
-                sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(8f,68f,Mathf.Clamp01(solarElevation)),Mathf.Repeat(hour/24f*360f+35f,360f),0);
+                sun.transform.rotation=solarRotation;
                 sun.shadowStrength=Mathf.Lerp(sun.shadowStrength,originalShadowStrength*(.35f+.65f*daylight)*(1f-storm*.55f),speed);
 
             }

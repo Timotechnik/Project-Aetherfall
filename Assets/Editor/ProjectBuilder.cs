@@ -3,6 +3,7 @@ using System.IO;
 using Aetherfall.Core;
 using Aetherfall.Audio;
 using Aetherfall.Player;
+using Aetherfall.World;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -25,6 +26,9 @@ namespace Aetherfall.Editor
         private static int lastCaptureFrame = -1;
         private static bool awaitingScreenCapture;
         private static int screenCaptureFrames;
+        private static bool awaitingNightCapture;
+        private static int nightCaptureFrames;
+        private static float originalCapturePlayTime;
 
         static ProjectBuilder()
         {
@@ -120,6 +124,7 @@ namespace Aetherfall.Editor
                 captureFrames = 0;
                 lastCaptureFrame = -1;
                 awaitingScreenCapture = false;
+                awaitingNightCapture = false;
                 EditorApplication.update += CaptureGameplayFrame;
             }
             else if (state == PlayModeStateChange.ExitingPlayMode)
@@ -132,6 +137,11 @@ namespace Aetherfall.Editor
         {
             if (!EditorApplication.isPlaying || Time.frameCount == lastCaptureFrame) return;
             lastCaptureFrame = Time.frameCount;
+            if (awaitingNightCapture)
+            {
+                CaptureNightGameplayView();
+                return;
+            }
             if (awaitingScreenCapture)
             {
                 if (++screenCaptureFrames < 6) return;
@@ -142,7 +152,7 @@ namespace Aetherfall.Editor
                     if (Application.isBatchMode)
                     {
                         Debug.LogWarning("ScreenCapture is unavailable in batch mode; the RenderTexture gameplay views were captured, but HUD pixels remain unverified.");
-                        EditorApplication.Exit(0);
+                        BeginNightGameplayCapture();
                         return;
                     }
                     Debug.LogError("Gameplay-HUD-Aufnahme fehlt oder ist leer: " + completedScreenPath);
@@ -150,7 +160,7 @@ namespace Aetherfall.Editor
                     return;
                 }
                 Debug.Log("Full gameplay frame with HUD saved to " + completedScreenPath);
-                EditorApplication.Exit(0);
+                BeginNightGameplayCapture();
                 return;
             }
             if (++captureFrames < 24) return;
@@ -165,6 +175,18 @@ namespace Aetherfall.Editor
                 EditorApplication.Exit(2);
                 return;
             }
+
+            Vector3 noonSun=DynamicWeatherAndZones.SolarDirection(12f);
+            Vector3 midnightSun=DynamicWeatherAndZones.SolarDirection(0f);
+            float newMoon=DynamicWeatherAndZones.LunarIllumination(1440f*14.765f);
+            if(noonSun.y<.9f||midnightSun.y>-.9f||DynamicWeatherAndZones.LunarIllumination(0f)<.99f||newMoon>.01f)
+            {
+                SessionState.SetBool(CaptureSessionKey,false);
+                Debug.LogError($"Celestial cycle validation failed: noon={noonSun}, midnight={midnightSun}, newMoon={newMoon}.");
+                EditorApplication.Exit(6);
+                return;
+            }
+            Debug.Log($"Celestial cycle validated: noon elevation {noonSun.y:F3}, midnight elevation {midnightSun.y:F3}, full/new moon phases verified.");
 
             game.ContinueCampaign();
             var menu = UnityEngine.Object.FindObjectOfType<Aetherfall.UI.MainMenuAndPauseUI>();
@@ -250,7 +272,74 @@ namespace Aetherfall.Editor
             screenCaptureFrames = 0;
         }
 
-        private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path)
+        private static void BeginNightGameplayCapture()
+        {
+            GameManager game=GameManager.Instance;
+            if(!game||game.CurrentSave==null)
+            {
+                SessionState.SetBool(CaptureSessionKey,false);
+                Debug.LogError("Night-sky capture cannot temporarily set the campaign clock.");
+                EditorApplication.Exit(7);
+                return;
+            }
+            originalCapturePlayTime=game.CurrentSave.playTimeSeconds;
+            game.CurrentSave.playTimeSeconds=Mathf.Floor(originalCapturePlayTime/1440f)*1440f+960f;
+            nightCaptureFrames=0;
+            awaitingNightCapture=true;
+            Debug.Log("Capturing the real gameplay sky at midnight; saved campaign time will be restored afterward.");
+        }
+
+        private static void CaptureNightGameplayView()
+        {
+            if(++nightCaptureFrames<24)return;
+            bool captured=false;
+            try
+            {
+                Camera camera=Camera.main;
+                if(!camera)throw new InvalidOperationException("Night-sky capture lost the gameplay camera.");
+                Vector3 position=camera.transform.position;
+                Vector3 moonDirection=-DynamicWeatherAndZones.SolarDirection(0f);
+                Vector3 moonViewUp=Vector3.ProjectOnPlane(Vector3.up,moonDirection).normalized;
+                Material skybox=RenderSettings.skybox;
+                string skyShader=skybox?skybox.shader.name:"missing";
+                Vector4 renderedMoonDirection=skybox&&skybox.HasProperty("_MoonDirection")?skybox.GetVector("_MoonDirection"):Vector4.zero;
+                float renderedMoonPhase=skybox&&skybox.HasProperty("_MoonPhase")?skybox.GetFloat("_MoonPhase"):-1f;
+                float previousCloudCover=skybox&&skybox.HasProperty("_CloudCover")?skybox.GetFloat("_CloudCover"):-1f;
+                Debug.Log($"Night sky runtime input: shader={skyShader}, direction={renderedMoonDirection}, phase={renderedMoonPhase:F3}.");
+                var skyCaptureObject=new GameObject("Temporary moon sky capture");
+                try
+                {
+                    Camera skyCamera=skyCaptureObject.AddComponent<Camera>();
+                    skyCamera.CopyFrom(camera);
+                    skyCamera.clearFlags=CameraClearFlags.Skybox;
+                    skyCamera.cullingMask=0;
+                    if(previousCloudCover>=0f)skybox.SetFloat("_CloudCover",0f);
+                    CaptureView(skyCamera,position,position+moonDirection*5f,
+                        Path.Combine(Path.GetFullPath("build/visual-verification"),"night-sky.png"),moonViewUp);
+                }
+                finally
+                {
+                    if(previousCloudCover>=0f&&skybox)skybox.SetFloat("_CloudCover",previousCloudCover);
+                    UnityEngine.Object.DestroyImmediate(skyCaptureObject);
+                }
+                captured=true;
+            }
+            catch(Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                GameManager game=GameManager.Instance;
+                if(game&&game.CurrentSave!=null)game.CurrentSave.playTimeSeconds=originalCapturePlayTime;
+                awaitingNightCapture=false;
+                SessionState.SetBool(CaptureSessionKey,false);
+            }
+            if(captured)Debug.Log("Night sky captured after live clock, moon phase and lighting updates.");
+            EditorApplication.Exit(captured?0:8);
+        }
+
+        private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path, Vector3? viewUp = null)
         {
             var previousPosition = camera.transform.position;
             var previousRotation = camera.transform.rotation;
@@ -260,7 +349,10 @@ namespace Aetherfall.Editor
             try
             {
                 camera.transform.position = position;
-                camera.transform.rotation = Quaternion.LookRotation(target - position, Vector3.up);
+                Vector3 lookDirection=(target-position).normalized;
+                camera.transform.rotation = Quaternion.LookRotation(lookDirection,viewUp??Vector3.up);
+                if(path.EndsWith("night-sky.png",StringComparison.Ordinal))
+                    Debug.Log($"Night sky camera alignment dot={Vector3.Dot(camera.transform.forward,lookDirection):F4}, requested={lookDirection}, forward={camera.transform.forward}.");
                 camera.targetTexture = capture;
                 camera.Render();
                 RenderTexture previousActive = RenderTexture.active;

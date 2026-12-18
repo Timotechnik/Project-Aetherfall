@@ -431,13 +431,14 @@ noise, 1f);
             Color steel=new Color(.18f,.20f,.24f), dark=new Color(.08f,.10f,.12f), accent=new Color(.72f,.42f,.12f);
             var rifle=new GameObject("ModularRifleMesh").transform;
             rifle.SetParent(root.transform,false);
-            rifle.localPosition=new Vector3(.32f,-.26f,.55f);
+            rifle.localPosition=new Vector3(.22f,-.19f,.72f);
+            rifle.localScale=Vector3.one*.72f;
             Part(rifle,PrimitiveType.Cube,"Receiver",Vector3.zero,new Vector3(.09f,.12f,.40f),steel,Vector3.zero);
             Part(rifle,PrimitiveType.Cylinder,"Barrel",new Vector3(0,.018f,.30f),new Vector3(.035f,.14f,.035f),dark,new Vector3(90,0,0));
             Part(rifle,PrimitiveType.Cylinder,"Muzzle",new Vector3(0,.018f,.43f),new Vector3(.055f,.035f,.055f),steel,new Vector3(90,0,0));
             Part(rifle,PrimitiveType.Cube,"Handguard",new Vector3(0,0,.17f),new Vector3(.105f,.10f,.19f),dark,Vector3.zero);
             Part(rifle,PrimitiveType.Cube,"Magazine",new Vector3(0,-.105f,-.025f),new Vector3(.065f,.13f,.095f),dark,new Vector3(-12,0,0));
-            Part(rifle,PrimitiveType.Cube,"Grip",new Vector3(0,-.025f,-.09f),new Vector3(.055f,.13f,.065f),steel,new Vector3(-18,0,0));
+            Part(rifle,PrimitiveType.Cube,"Grip",new Vector3(0,.03f,-.20f),new Vector3(.055f,.13f,.065f),steel,new Vector3(-18,0,0));
             Part(rifle,PrimitiveType.Cube,"Sight rail",new Vector3(0,.071f,-.02f),new Vector3(.055f,.025f,.24f),dark,Vector3.zero);
             for(int i=0;i<5;i++)
                 Part(rifle,PrimitiveType.Cube,"Rail notch",new Vector3(0,.087f,-.11f+i*.045f),new Vector3(.065f,.012f,.018f),steel,Vector3.zero);
@@ -486,33 +487,33 @@ noise, 1f);
 
             var firingArm=new GameObject("RightArmViewmodel").transform;
             firingArm.SetParent(rifle,false);
-            Color gloveColor=new Color(.30f,.33f,.36f);
-            Transform forearm=Part(firingArm,PrimitiveType.Capsule,"Armored firing forearm",new Vector3(-.03f,.09f,-.02f),
-                new Vector3(.05f,.13f,.05f),gloveColor,Vector3.zero,WorldVisuals.Surface.Fabric);
-            forearm.localRotation=Quaternion.FromToRotation(Vector3.up,new Vector3(.10f,-.08f,.05f).normalized);
-            Part(firingArm,PrimitiveType.Cylinder,"Wrist seal",new Vector3(-.045f,.075f,-.07f),
-                new Vector3(.07f,.025f,.07f),steel,new Vector3(90f,0f,18f));
-            Part(firingArm,PrimitiveType.Capsule,"Gloved palm",new Vector3(-.08f,.12f,-.05f),
-                new Vector3(.075f,.055f,.065f),gloveColor,new Vector3(8f,0f,-8f),WorldVisuals.Surface.Fabric);
-            Part(firingArm,PrimitiveType.Cube,"Palm impact plate",new Vector3(-.08f,.15f,-.045f),
-                new Vector3(.05f,.012f,.04f),steel,new Vector3(8f,0f,-8f));
+            Color gloveColor=new Color(.30f,.32f,.35f);
+            Transform forearm=Part(firingArm,PrimitiveType.Capsule,"Armored firing forearm",new Vector3(.05f,.10f,-.09f),
+                new Vector3(.025f,.08f,.025f),gloveColor,Vector3.zero,WorldVisuals.Surface.Fabric);
+            forearm.localRotation=Quaternion.FromToRotation(Vector3.up,new Vector3(.06f,-.02f,.08f).normalized);
+            Part(firingArm,PrimitiveType.Cylinder,"Wrist seal",new Vector3(.025f,.09f,-.14f),
+                new Vector3(.045f,.016f,.045f),steel,new Vector3(90f,0f,18f));
+            Part(firingArm,PrimitiveType.Capsule,"Gloved palm",new Vector3(0f,.14f,-.20f),
+                new Vector3(.045f,.035f,.035f),gloveColor,new Vector3(8f,0f,-8f),WorldVisuals.Surface.Fabric);
+            Part(firingArm,PrimitiveType.Cube,"Palm impact plate",new Vector3(0f,.17f,-.195f),
+                new Vector3(.03f,.008f,.024f),steel,new Vector3(8f,0f,-8f));
             for(int finger=0;finger<4;finger++)
             {
-                float x=-.12f+finger*.027f;
-                float bend=-12f+finger*8f;
-                Part(firingArm,PrimitiveType.Capsule,"Grip finger proximal",new Vector3(x,.055f,-.075f),
-                    new Vector3(.016f,.03f,.016f),gloveColor,new Vector3(0f,0f,bend),WorldVisuals.Surface.Fabric);
-                Part(firingArm,PrimitiveType.Capsule,"Grip finger curled tip",new Vector3(x+.005f,.03f,-.098f),
-                    new Vector3(.015f,.026f,.015f),gloveColor,new Vector3(0f,0f,bend-12f),WorldVisuals.Surface.Fabric);
-                Part(firingArm,PrimitiveType.Cube,"Finger armor",new Vector3(x,.075f,-.052f),
-                    new Vector3(.016f,.009f,.01f),steel,new Vector3(0f,0f,bend));
+                float x=-.022f+finger*.015f;
+                float bend=-8f+finger*5f;
+                Part(firingArm,PrimitiveType.Capsule,"Grip finger proximal",new Vector3(x,.12f,-.25f),
+                    new Vector3(.009f,.016f,.009f),gloveColor,new Vector3(0f,0f,bend),WorldVisuals.Surface.Fabric);
+                Part(firingArm,PrimitiveType.Capsule,"Grip finger curled tip",new Vector3(x+.003f,.09f,-.28f),
+                    new Vector3(.008f,.013f,.008f),gloveColor,new Vector3(0f,0f,bend-10f),WorldVisuals.Surface.Fabric);
+                Part(firingArm,PrimitiveType.Cube,"Finger armor",new Vector3(x,.13f,-.225f),
+                    new Vector3(.009f,.006f,.007f),steel,new Vector3(0f,0f,bend));
             }
-            Part(firingArm,PrimitiveType.Capsule,"Opposing grip thumb",new Vector3(-.015f,.075f,-.055f),
-                new Vector3(.02f,.04f,.02f),gloveColor,new Vector3(8f,0f,38f),WorldVisuals.Surface.Fabric);
-            Part(firingArm,PrimitiveType.Capsule,"Curled grip thumb tip",new Vector3(.005f,.045f,-.085f),
-                new Vector3(.018f,.03f,.018f),gloveColor,new Vector3(8f,0f,24f),WorldVisuals.Surface.Fabric);
-            Part(firingArm,PrimitiveType.Cube,"Thumb armor",new Vector3(-.005f,.10f,-.03f),
-                new Vector3(.022f,.012f,.018f),steel,new Vector3(8f,0f,38f));
+            Part(firingArm,PrimitiveType.Capsule,"Opposing grip thumb",new Vector3(.035f,.12f,-.22f),
+                new Vector3(.011f,.024f,.011f),gloveColor,new Vector3(8f,0f,38f),WorldVisuals.Surface.Fabric);
+            Part(firingArm,PrimitiveType.Capsule,"Curled grip thumb tip",new Vector3(.025f,.09f,-.25f),
+                new Vector3(.009f,.016f,.009f),gloveColor,new Vector3(8f,0f,24f),WorldVisuals.Surface.Fabric);
+            Part(firingArm,PrimitiveType.Cube,"Thumb armor",new Vector3(.03f,.15f,-.20f),
+                new Vector3(.012f,.007f,.009f),steel,new Vector3(8f,0f,38f));
             return root;
         }
     }
