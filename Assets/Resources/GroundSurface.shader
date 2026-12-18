@@ -76,13 +76,25 @@ Shader "Aetherfall/GroundSurface"
             half roadMask=saturate(IN.uv3_SurfaceData.x);
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
+            // Fine-scale deposits are restricted to existing material masks.
+            half dust=smoothstep(.55h,.82h,macro.g)*weights.r;
+            surface=lerp(surface,half3(.38h,.29h,.19h),dust*.22h);
+            half litter=smoothstep(.64h,.88h,fine.r)*weights.b;
+            surface=lerp(surface,half3(.23h,.16h,.075h),litter*.45h);
             half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
             half aggregate=saturate(detail.r*.45h+fine.a*.40h+macro.r*.15h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,roadMask);
             o.Metallic=0;
             half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
-            half asphaltSmoothness=.12h+surfaceWetness*.50h;
+            // Wet depressions form irregular glossy patches, not geometric water bodies.
+            half depression=1.0h-smoothstep(.24h,.52h,dot(detail,weights));
+            half wetPatch=smoothstep(.48h,.82h,macro.r)*depression;
+            half film=smoothstep(.55h,.95h,saturate(_AetherfallWeatherWetness))*wetPatch;
+            film*=lerp(1.0h-weights.b*.85h,1.0h,roadMask);
+            o.Albedo*=1.0h-film*.20h;
+            terrainSmoothness=lerp(terrainSmoothness,.84h,film*.65h);
+            half asphaltSmoothness=lerp(.12h+surfaceWetness*.50h,.90h,film*.75h);
             o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,roadMask));
             half cavity=dot(detail,weights);
             half terrainOcclusion=lerp(.70h,1.0h,smoothstep(.12h,.65h,cavity))*lerp(1.0h,.90h,surfaceWetness);
@@ -97,7 +109,7 @@ Shader "Aetherfall/GroundSurface"
             half fx=dot(tex2D(_DetailTex,uvFine+float2(.37,.19)+float2(_DetailTex_TexelSize.x,0)),bumpWeights)-fineHeight;
             half fy=dot(tex2D(_DetailTex,uvFine+float2(.37,.19)+float2(0,_DetailTex_TexelSize.y)),bumpWeights)-fineHeight;
             half2 fineSlope=half2(.8h*fx-.6h*fy,.6h*fx+.8h*fy);
-            half2 slope=(half2(dx,dy)+fineSlope*.65h)*relief;
+            half2 slope=(half2(dx,dy)+fineSlope*.65h)*relief*(1.0h-film*.55h);
             o.Normal = normalize(half3(-slope.x,-slope.y,1));
             #endif
             o.Alpha = 1;
