@@ -19,7 +19,7 @@ public static class GroundMasterBaker
         int ix=Mathf.FloorToInt(x), iy=Mathf.FloorToInt(y);
         float a=x-ix,b=y-iy;
         a=a*a*(3-2*a); b=b*b*(3-2*b);
-        int x0=ix%period,y0=iy%period,x1=(ix+1)%period,y1=(iy+1)%period;
+        int x0=((ix%period)+period)%period,y0=((iy%period)+period)%period,x1=(x0+1)%period,y1=(y0+1)%period;
         const float k=1f/16777215f;
         return Mathf.Lerp(Mathf.Lerp((Hash(x0,y0,seed)&0xffffff)*k,(Hash(x1,y0,seed)&0xffffff)*k,a),
             Mathf.Lerp((Hash(x0,y1,seed)&0xffffff)*k,(Hash(x1,y1,seed)&0xffffff)*k,a),b);
@@ -36,7 +36,9 @@ public static class GroundMasterBaker
             case 5:return .80f*Noise(u,v,24,61)+.15f*Noise(u,v,128,62)+.05f*Noise(u,v,512,63);
             case 6:return .20f*Noise(u,v,24,71)+.65f*Noise(u,v,160,72)+.15f*Noise(u,v,1024,73);
             case 7:return .35f*Noise(u,v,32,81)+.45f*Noise(u,v,256,82)+.20f*Noise(u,v,1024,83);
-            default:return .40f*Noise(u,v,24,91)+.40f*Noise(u,v,128,92)+.20f*Noise(u,v,768,93);
+            case 8:return .40f*Noise(u,v,24,91)+.40f*Noise(u,v,128,92)+.20f*Noise(u,v,768,93);
+            case 9:return .15f*Noise(u,v,32,101)+.55f*Noise(u,v,512,102)+.30f*Noise(u,v,2048,103);
+            default:throw new System.ArgumentOutOfRangeException(nameof(c));
         }
     }
     static void ExportHeightAndMesh(string folder,string name,int c,float amplitude)
@@ -72,10 +74,10 @@ public static class GroundMasterBaker
     {
         const string folder="GroundMasters";
         Directory.CreateDirectory(folder);
-        string[] names={"Earth","Sand","Grass","Rock","Snow","Mud","Gravel","Moss","ForestFloor"};
-        Color[] tint={new Color(.34f,.235f,.155f),new Color(.70f,.61f,.43f),new Color(.28f,.39f,.19f),new Color(.43f,.42f,.40f),new Color(.86f,.91f,.96f),new Color(.20f,.13f,.08f),new Color(.48f,.45f,.40f),new Color(.19f,.32f,.08f),new Color(.24f,.15f,.08f)};
-        float[] rough={.91f,.86f,.92f,.82f,.72f,.42f,.88f,.95f,.93f};
-        float[] relief={.035f,.008f,.018f,.055f,.025f,.018f,.045f,.022f,.04f};
+        string[] names={"Earth","Sand","Grass","Rock","Snow","Mud","Gravel","Moss","ForestFloor","Asphalt"};
+        Color[] tint={new Color(.34f,.235f,.155f),new Color(.70f,.61f,.43f),new Color(.28f,.39f,.19f),new Color(.43f,.42f,.40f),new Color(.86f,.91f,.96f),new Color(.20f,.13f,.08f),new Color(.48f,.45f,.40f),new Color(.19f,.32f,.08f),new Color(.24f,.15f,.08f),new Color(.09f,.095f,.10f)};
+        float[] rough={.91f,.86f,.92f,.82f,.72f,.42f,.88f,.95f,.93f,.88f};
+        float[] relief={.035f,.008f,.018f,.055f,.025f,.018f,.045f,.022f,.04f,.003f};
         var output=new Color32[Size*Size];
         var tex=new Texture2D(Size,Size,TextureFormat.RGBA32,false,true);
         try {
