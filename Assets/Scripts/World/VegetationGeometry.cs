@@ -33,6 +33,7 @@ namespace Aetherfall.World
                 if(material) return material;
                 material = new Material(Resources.Load<Shader>("Vegetation"));
                 material.SetTexture("_BarkTex", WorldVisuals.SurfaceTexture(WorldVisuals.Surface.Bark));
+                material.SetTexture("_BarkNormal", WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark));
                 return material;
             }
         }
@@ -55,6 +56,7 @@ namespace Aetherfall.World
             mesh.SetUVs(1, surfaceMask);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
             return mesh;
         }
 

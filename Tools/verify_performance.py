@@ -313,6 +313,7 @@ def check_regional_tree_variants():
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
     trees = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
     vegetation = (root / "Assets/Resources/Vegetation.shader").read_text()
+    world_visuals = (root / "Assets/Scripts/World/WorldVisuals.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
     assert 'int key = region * 8 + variant;' in trees
@@ -328,6 +329,10 @@ def check_regional_tree_variants():
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
     assert 'saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem)' in vegetation
     assert 'o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h' in vegetation
+    assert 'UnpackNormal(tex2D(_BarkNormal, IN.uv_BarkNormal))' in vegetation
+    assert 'WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark)' in trees
+    assert 'internal static Texture2D SurfaceNormal(Surface surface)' in world_visuals
+    assert 'mesh.RecalculateTangents();' in trees
     assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
     assert 'CaptureProceduralTreePreview' in builder and 'buildTree.Invoke(null' in builder
     assert 'Physics.Raycast(rayOrigin,Vector3.down,out RaycastHit ground,160f)' in builder

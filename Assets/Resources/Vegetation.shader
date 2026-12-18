@@ -3,6 +3,7 @@ Shader "Aetherfall/Vegetation"
     Properties
     {
         _BarkTex ("Bark detail", 2D) = "white" {}
+        _BarkNormal ("Bark normal", 2D) = "bump" {}
     }
     SubShader
     {
@@ -11,9 +12,10 @@ Shader "Aetherfall/Vegetation"
         CGPROGRAM
         #pragma surface surf Standard addshadow vertex:vert
         sampler2D _BarkTex;
+        sampler2D _BarkNormal;
         float4 _AetherfallWind;
         half _AetherfallWeatherWetness;
-        struct Input { fixed4 color : COLOR; float2 uv_BarkTex; float2 uv2_BarkTex; };
+        struct Input { fixed4 color : COLOR; float2 uv_BarkTex; float2 uv_BarkNormal; float2 uv2_BarkTex; };
         void vert(inout appdata_full v)
         {
             // Woody geometry stays rigid; foliage moves gently in world-space wind.
@@ -36,6 +38,7 @@ Shader "Aetherfall/Vegetation"
             half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
             fixed3 albedo = IN.color.rgb * lerp(fixed3(1,1,1), bark, stem);
             o.Albedo = albedo * lerp(1.0h, .72h, wetness);
+            o.Normal = normalize(lerp(half3(0,0,1), UnpackNormal(tex2D(_BarkNormal, IN.uv_BarkNormal)), stem * .65h));
             o.Metallic = 0;
             o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h;
             o.Occlusion = 1;

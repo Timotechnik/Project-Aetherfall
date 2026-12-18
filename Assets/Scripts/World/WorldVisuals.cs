@@ -225,7 +225,7 @@ namespace Aetherfall.World
             return texture;
         }
 
-        private static Texture2D SurfaceNormal(Surface surface)
+        internal static Texture2D SurfaceNormal(Surface surface)
         {
             if(Normals.TryGetValue(surface,out var existing)&&existing)return existing;
             const int size=256;
