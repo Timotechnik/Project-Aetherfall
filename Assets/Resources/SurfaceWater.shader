@@ -75,7 +75,7 @@ Shader "Aetherfall/SurfaceWater"
                 half ripple=cos(dot(p,wind*2.7-acrossWind*1.8)+_Time.y*waveRate*1.15h);
                 half ripple2=cos(dot(p,wind*1.9+acrossWind*3.2)-_Time.y*waveRate*.9h);
                 half broadNoise=waterNoise(p*.17+wind*(_Time.y*.035));
-                half detailNoise=waterNoise(p*.43-acrossWind*(_Time.y*.06));
+                half detailNoise=waterNoise(p*.86-acrossWind*(_Time.y*.06));
                 half shoreFade=smoothstep(.02,.35,i.depth);
                 half3 n=normalize(half3(-.12*a+.055*b+.026*ripple+(broadNoise-.5h)*.08h,1,
                     -.059*a-.13*b+.022*ripple2+(detailNoise-.5h)*.08h)*half3(shoreFade*waveScale,1,shoreFade*waveScale));
@@ -91,15 +91,15 @@ Shader "Aetherfall/SurfaceWater"
                 half caustic=pow(saturate(.30h+.42h*broadNoise+.28h*detailNoise),1.5h);
                 color+=body*lighting*caustic*(1-smoothstep(.08,.65,i.depth))*(1-fresnel)*.025h;
                 color+=_LightColor0.rgb*pow(saturate(dot(reflection,normalize(_WorldSpaceLightPos0.xyz))),12)*(.03h+.06h*storm)*shoreFade;
-                half edge=1-smoothstep(.05h,5.6h,i.shoreDistance);
+                half edge=1-smoothstep(.05h,10.0h,i.shoreDistance);
                 half crestShape=saturate(.5h+.32h*a+.18h*b);
                 half foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h);
-                half foamPattern=broadNoise*.62h+detailNoise*.38h;
+                half foamPattern=broadNoise*.28h+detailNoise*.72h;
                 half foamBreakup=smoothstep(.31h,.73h,foamPattern+foamCrest*.12h);
-                half foamCoverage=foamBreakup*lerp(.28h,1.0h,foamCrest);
-                half foam=edge*foamCoverage*lerp(.015h,.72h,storm);
-                half3 foamColor=lerp(half3(.84h,.90h,.93h),lighting,.15h);
-                color=lerp(color,foamColor,saturate(foam*.95h));
+                half foamCoverage=foamBreakup*lerp(.45h,1.0h,foamCrest);
+                half foam=edge*foamCoverage*storm;
+                half3 foamColor=lerp(half3(.90h,.96h,.99h),lighting,.08h);
+                color=lerp(color,foamColor,saturate(foam*1.4h));
                 half waterDepth=saturate(i.depth*.8h+fresnel);
                 half waterAlpha=saturate(lerp(.985h,.999h,waterDepth)+foam*.005h);
                 half4 result=half4(color,waterAlpha*lerp(.995h,1.0h,storm));

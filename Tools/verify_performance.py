@@ -229,14 +229,17 @@ def check_weather_driven_water():
     assert 'storm=saturate(_AetherfallWind.w)' in water_shader
     assert 'float waterNoise(float2 p)' in water_shader
     assert 'waterNoise(p*.17+wind*(_Time.y*.035))' in water_shader
+    assert 'half detailNoise=waterNoise(p*.86-acrossWind*(_Time.y*.06))' in water_shader
     assert 'shoreFade*waveScale' in water_shader
     assert 'half shoreDistance : TEXCOORD2;' in water_shader and 'o.shoreDistance=v.texcoord.y;' in water_shader
-    assert 'edge=1-smoothstep(.05h,5.6h,i.shoreDistance)' in water_shader
+    assert 'edge=1-smoothstep(.05h,10.0h,i.shoreDistance)' in water_shader
     assert 'foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h)' in water_shader
-    assert 'foamPattern=broadNoise*.62h+detailNoise*.38h' in water_shader
+    assert 'foamPattern=broadNoise*.28h+detailNoise*.72h' in water_shader
     assert 'foamBreakup=smoothstep(.31h,.73h,foamPattern+foamCrest*.12h)' in water_shader
-    assert 'foamCoverage=foamBreakup*lerp(.28h,1.0h,foamCrest)' in water_shader
-    assert 'foam=edge*foamCoverage*lerp(.015h,.72h,storm)' in water_shader
+    assert 'foamCoverage=foamBreakup*lerp(.45h,1.0h,foamCrest)' in water_shader
+    assert 'foam=edge*foamCoverage*storm' in water_shader
+    assert 'half3 foamColor=lerp(half3(.90h,.96h,.99h),lighting,.08h)' in water_shader
+    assert 'color=lerp(color,foamColor,saturate(foam*1.4h))' in water_shader
     assert 'waterAlpha=saturate(lerp(.985h,.999h,waterDepth)+foam*.005h)' in water_shader
     assert 'float waveRate=.65+windStrength*1.35+storm*.55' in water_shader
     assert 'half waveScale=.45h+windStrength*.25h+storm*.35h' in water_shader
@@ -260,6 +263,7 @@ def check_weather_driven_water():
     assert 'Vector4.Lerp(Sample(from),Sample(to),t)' in geometry
     assert 'HasHalfGridWaterSample(filter.sharedMesh)' in builder
     assert 'HasWaterShorelineBand(filter.sharedMesh)' in builder
+    assert 'shallowBand|=sample.y>.05f&&sample.y<10f;' in builder
     assert 'GameObject.Find("Südliches Gewässernetz – verfeinerte Ufer")' in builder
     for shore_from, shore_to, expected in ((-4.0, 8.0, 1/3), (4.0, -8.0, 1/3), (0.0, -8.0, 0.0), (-8.0, 0.0, 1.0)):
         assert math.isclose(shore_from / (shore_from - shore_to), expected, abs_tol=1e-9)

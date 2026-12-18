@@ -458,7 +458,7 @@ namespace Aetherfall.Editor
             foreach(Vector2 sample in mesh.uv)
             {
                 shoreline|=sample.y<=.001f;
-                shallowBand|=sample.y>.05f&&sample.y<5.6f;
+                shallowBand|=sample.y>.05f&&sample.y<10f;
                 if(shoreline&&shallowBand)return true;
             }
             return false;
