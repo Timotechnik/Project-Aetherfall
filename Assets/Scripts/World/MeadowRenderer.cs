@@ -101,6 +101,7 @@ namespace Aetherfall.World
             }
             // Sample plants independently of blade density and visual quality.
             var plants = new System.Random(unchecked(key.x*83492791 ^ key.y*26544357 ^ 719));
+            var plantFootprints = new List<Vector3>(4);
             for (int i=0;i<4;i++)
             {
                 float dx = (float)plants.NextDouble()*PatchSize, dz = (float)plants.NextDouble()*PatchSize;
@@ -112,11 +113,23 @@ namespace Aetherfall.World
                 float choice = (float)plants.NextDouble();
                 float scale = .70f+(float)plants.NextDouble()*.65f;
                 float angle = (float)plants.NextDouble()*2f*Mathf.PI;
+                bool shrub=choice<(region==0?.36f:.28f);
+                bool fern=!shrub&&(((region==1||region==4)&&density>.45f&&habitat>.38f)||(density>.55f&&habitat>.45f));
+                float radius=(shrub?.60f:fern?.80f:.30f)*scale;
+                bool crowded=false;
+                for(int existing=0;existing<plantFootprints.Count;existing++)
+                {
+                    Vector3 previousPlant=plantFootprints[existing];
+                    float separation=radius+previousPlant.y;
+                    float offsetX=dx-previousPlant.x,offsetZ=dz-previousPlant.z;
+                    if(offsetX*offsetX+offsetZ*offsetZ<separation*separation){crowded=true;break;}
+                }
+                if(crowded)continue;
                 Vector3 plant = new Vector3(dx,y-.025f,dz);
-                if (choice < (region==0?.36f:.28f)) geometry.Shrub(plant,scale,angle,habitat>.50f);
-                else if ((region==1||region==4)&&density>.45f&&habitat>.38f) geometry.Fern(plant,scale,angle);
-                else if (density>.55f && habitat>.45f) geometry.Fern(plant,scale,angle);
+                if (shrub) geometry.Shrub(plant,scale,angle,habitat>.50f);
+                else if (fern) geometry.Fern(plant,scale,angle);
                 else geometry.Flowers(plant,scale,angle,habitat<.48f);
+                plantFootprints.Add(new Vector3(dx,radius,dz));
                 populated = true;
             }
             if (!populated) return null;
