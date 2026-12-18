@@ -331,11 +331,14 @@ def check_regional_tree_variants():
     assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
     assert 'RegionalSpread = { 1.34f, .92f, 1.02f, .76f, 1.16f }' in trees
     assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
+    assert 'Vector3 crown = Vector3.up*(3.45f*stature)' in trees
+    assert 'float spread = (RegionalSpread[region] + (variant%3)*.08f)*1.2f' in trees
     assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
     assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
     assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
     assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?4:3' in trees
-    assert 'int leavesPerSpray=detail==0?7:5' in trees and 'outwards*(detail==0?.30f:.27f)' in trees
+    assert 'int leavesPerSpray=detail==0?7:5' in trees and 'outwards*(detail==0?.46f:.39f)' in trees
+    assert 'float width=detail==0?.11f:.095f' in trees
     assert 'Vector3.Cross(axis,halfWidth)' in trees and 'leafNormal * halfWidth.magnitude * .28f' in trees
     assert '#pragma surface surf Standard addshadow vertex:vert' in vegetation
     assert '#pragma multi_compile_instancing' in vegetation and 'UNITY_SETUP_INSTANCE_ID(v)' in vegetation

@@ -725,7 +725,7 @@ namespace Aetherfall.Editor
                    !treeRenderers[1].sharedMaterial||!treeRenderers[1].sharedMaterial.enableInstancing)
                     throw new InvalidOperationException("The production tree material is not configured for GPU instancing.");
                 Vector3 rootTarget=ground.point+Vector3.up*(.30f*scale);
-                Vector3 crownTarget=ground.point+Vector3.up*(1.25f*scale);
+                Vector3 crownTarget=ground.point+Vector3.up*(2.45f*scale);
                 Vector3 rootOffset=new Vector3(1.5f,1f,-2.2f)*scale;
                 Vector3 crownOffset=new Vector3(4f,2.5f,-6f)*scale;
                 if(viewmodel)viewmodel.gameObject.SetActive(false);

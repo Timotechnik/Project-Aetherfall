@@ -142,9 +142,9 @@ namespace Aetherfall.World
             Color green = RegionalFoliage[region];
             Vector3 lean = Direction(variant) * RegionalLean[region];
             float stature = .88f + RegionalStature[region] + (variant%4)*.085f;
-            Vector3 crown = Vector3.up*(2.45f*stature) + lean;
-            Vector3 fork = Vector3.up*(1.05f*stature) + lean*.16f;
-            Vector3 lower = Vector3.up*.48f + lean*.06f;
+            Vector3 crown = Vector3.up*(3.45f*stature) + lean;
+            Vector3 fork = Vector3.up*(1.40f*stature) + lean*.16f;
+            Vector3 lower = Vector3.up*.58f + lean*.06f;
             int trunkSides=detail==0?9:6;
             g.Stem(Vector3.down*.14f, lower, .23f,.15f,trunkSides,wood);
             g.Stem(lower, fork, .15f,.11f,trunkSides,wood);
@@ -167,7 +167,7 @@ namespace Aetherfall.World
                 g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,detail==0?5:3,wood);
                 float level = i/(float)branchCount;
                 Vector3 basePoint = Vector3.Lerp(fork,crown,level);
-                float spread = RegionalSpread[region] + (variant%3)*.08f;
+                float spread = (RegionalSpread[region] + (variant%3)*.08f)*1.2f;
                 Vector3 elbow = basePoint + dir*((.31f-.14f*level)*spread) + Vector3.up*.18f;
                 g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,detail==0?6:4,wood);
                 for (int j=0; j<lateralCount; j++)
@@ -186,8 +186,8 @@ namespace Aetherfall.World
                         {
                             Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
                             float position=(l+1f)/leavesPerSpray;
-                            float width=detail==0?.078f:.071f;
-                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.30f:.27f)+Vector3.up*(.10f-.028f*l),
+                            float width=detail==0?.11f:.095f;
+                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.46f:.39f)+Vector3.up*(.10f-.028f*l),
                                 Vector3.Cross(Vector3.up,outwards)*width,green*(.79f+.065f*((l+i)%6)));
                         }
                     }
