@@ -72,6 +72,7 @@ namespace Aetherfall.World
                         StructureDetail(structure.transform, "Dachabschluss", pos + new Vector3(0, 1.92f, side * 2.48f),
                             new Vector3(7f, .16f, .16f), trim);
                     }
+                    WorldRenderRange.Instance?.Register(structure.transform,WorldRenderRange.SettlementRadius);
                 }
             }
 
@@ -100,6 +101,7 @@ namespace Aetherfall.World
             }
             var material = monolith.GetComponent<Renderer>().material;
             material.mainTexture = ProceduralAssetFactory.CreateTechGridTexture(Color.white, new Color(0.6f, 0.4f, 0.85f));
+            WorldRenderRange.Instance?.Register(monolith.transform,WorldRenderRange.SettlementRadius);
 
             for (int i = 0; i < 15; i++)
             {
@@ -109,6 +111,7 @@ namespace Aetherfall.World
                 // Replace only the visual mesh; retain the existing box collider.
                 rock.GetComponent<MeshFilter>().sharedMesh = CrystalMesh();
                 WorldVisuals.ApplySurface(rock.GetComponent<Renderer>(),WorldVisuals.Surface.Crystal);
+                WorldRenderRange.Instance?.Register(rock.transform,WorldRenderRange.SettlementRadius);
             }
         }
 

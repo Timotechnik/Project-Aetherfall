@@ -323,6 +323,7 @@ def check_regional_tree_variants():
     settlements = (root / "Assets/Scripts/Campaign/SettlementWorld.cs").read_text()
     settlement_architecture = (root / "Assets/Scripts/Campaign/SettlementArchitecture.cs").read_text()
     render_range = (root / "Assets/Scripts/World/WorldRenderRange.cs").read_text()
+    world_generator = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
     assert 'int key = region * 8 + variant;' in trees
@@ -354,6 +355,10 @@ def check_regional_tree_variants():
     assert 'WorldRenderRange.Instance?.Register(building.Root,WorldRenderRange.SettlementRadius)' in settlements
     assert 'internal Transform Root => root' in settlement_architecture
     assert 'SettlementRadius => LegacyMode?620f:900f' in render_range
+    assert 'Register(structure.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(monolith.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(rock.transform,WorldRenderRange.SettlementRadius)' in world_generator
+    assert 'Register(crate.transform' not in world_generator
     assert 'facade-emission.png' in builder and 'WorldVisuals.SetFacadeEmission(1f)' in builder
     assert 'WorldVisuals.SetFacadeEmission(previousEmission)' in builder
     assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
@@ -459,6 +464,7 @@ if __name__ == "__main__":
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
     print("Architektur: Fassadenfenster nutzen eine tag-/sturmabhängige Emissionsmaske ohne zusätzliche Lichtquellen.")
     print("Siedlungen: Gebäude-Rendergruppen werden bei 900 m (Qualität) bzw. 620 m (Legacy) ausgeblendet.")
+    print("Weltprops: Sektorstrukturen, Monolith und Kristalle sind statisch gruppiert; bewegliche Physikprops bleiben unverändert.")
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
     print("Wiesen: zonenspezifische Halmvarianten und überlappungsarme Pflanzen bleiben in gebündelten Patches.")
