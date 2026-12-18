@@ -1,0 +1,25 @@
+name: Ground material bake
+on:
+  push:
+    branches: [review/chatgpt-ground-20261218]
+    paths:
+      - 'Tools/bake_ground_materials.py'
+      - 'Tools/test_ground_bake.py'
+      - '.github/workflows/ground-bake.yml'
+  workflow_dispatch:
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 Pillow==12.0.0
+      - run: python Tools/test_ground_bake.py
+      - run: python Tools/bake_ground_materials.py --size 4096 --atlas-size 1024 --output ground-master --unity-resources Assets/Resources
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ground-materials
+          path: ground-master/
+          if-no-files-found: error
