@@ -103,7 +103,10 @@ namespace Aetherfall.Campaign
                     mid, new Vector3(inter ? 9f : 6f,.028f,d.magnitude), new Color(.15f,.19f,.20f));
                 d.y=0f;
                 road.transform.rotation = Quaternion.LookRotation(d);
-                WorldVisuals.ApplySurface(road.GetComponent<Renderer>(),WorldVisuals.Surface.Asphalt);
+                var roadRenderer=road.GetComponent<Renderer>();
+                WorldVisuals.ApplySurface(roadRenderer,WorldVisuals.Surface.Asphalt);
+                WorldVisuals.SetColor(roadRenderer,Color.white);
+                WorldVisuals.SetAsphaltTextureScale(roadRenderer,d.magnitude);
                 road.GetComponent<Collider>().enabled = false;
                 Vector2Int sector = new Vector2Int(Mathf.FloorToInt(mid.x / 240f), Mathf.FloorToInt(mid.z / 240f));
                 if (!roadSectors.TryGetValue(sector, out Transform sectorRoot))

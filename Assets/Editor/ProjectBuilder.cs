@@ -296,6 +296,7 @@ namespace Aetherfall.Editor
             }
             else CaptureDenseMeadowPreview(camera,output);
             CaptureProceduralTreePreview(camera,output);
+            CaptureFacadeCloseup(camera,output);
             CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
             CaptureWaterMaterialComparison(camera,output);
             CaptureRockWeatherComparison(camera,output);
@@ -682,6 +683,34 @@ namespace Aetherfall.Editor
             {
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
                 UnityEngine.Object.DestroyImmediate(previewRoot);
+            }
+        }
+
+        private static void CaptureFacadeCloseup(Camera camera,string output)
+        {
+            GameObject facade=GameObject.Find("Fensterhaus Rückwand");
+            Renderer renderer=facade?facade.GetComponent<Renderer>():null;
+            if(!facade||!renderer||!renderer.sharedMaterial||renderer.sharedMaterial.name!="World Facade")
+            {
+                Debug.LogWarning("The production facade material is unavailable for a closeup.");
+                return;
+            }
+            bool rendererWasEnabled=renderer.enabled;
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                renderer.enabled=true;
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                Vector3 target=renderer.bounds.center;
+                Vector3 position=target+Vector3.forward*8f+Vector3.up*1.6f;
+                CaptureView(camera,position,target,Path.Combine(output,"facade-closeup.png"));
+                Debug.Log($"Production facade closeup captured: vertices={facade.GetComponent<MeshFilter>().sharedMesh.vertexCount}.");
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+                renderer.enabled=rendererWasEnabled;
             }
         }
 

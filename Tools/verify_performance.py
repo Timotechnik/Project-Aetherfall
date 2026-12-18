@@ -175,11 +175,14 @@ def check_weathered_asphalt():
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
     ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
-    assert 'Surface { Concrete, Asphalt,' in visuals
+    assert 'Surface { Concrete, Facade, Asphalt,' in visuals
     assert 'SetAsphaltWetness(groundWetness)' in weather and 'SetAsphaltWetness(0f)' in weather
     assert 'AsphaltBaseColors[renderer]=Tint.HasColor(ColorProperty)?Tint.GetColor(ColorProperty)' in visuals
     assert 'Color wetColor=Color.Lerp(baseColor,baseColor*.58f,wetness*.72f)' in visuals
     assert 'AsphaltBaseColors[renderer]=color' in visuals
+    assert 'SetAsphaltTextureScale(Renderer renderer,float routeLength)' in visuals
+    assert 'roadCenter=Mathf.Abs(u-.5f)<.012f&&Mathf.Sin(tau*v)>.25f' in visuals
+    assert 'SetAsphaltTextureScale(roadRenderer,d.magnitude)' in atlas
     assert 'WorldVisuals.Surface.Asphalt' in atlas
     assert 'new Vector2(roadSurface[source],0f)' in atlas and 'mesh.SetUVs(2,surfaceData)' in atlas
     assert 'float2 uv3_SurfaceData;' in ground and 'roadMask=saturate(IN.uv3_SurfaceData.x)' in ground
@@ -188,6 +191,19 @@ def check_weathered_asphalt():
     assert 'setAsphaltWetness.Invoke(null,new object[]{0f})' in builder
     assert 'setAsphaltWetness.Invoke(null,new object[]{1f})' in builder
     assert 'ShaderUtil.ShaderHasError(shader)' in builder
+
+
+def check_procedural_facades():
+    root = Path(__file__).resolve().parents[1]
+    visuals = (root / "Assets/Scripts/World/WorldVisuals.cs").read_text()
+    architecture = (root / "Assets/Scripts/Campaign/SettlementArchitecture.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert 'Surface.Facade' in architecture
+    assert 'name.EndsWith("Seitenwand")||name.EndsWith("Rückwand")' in architecture
+    assert 'case Surface.Facade:' in visuals
+    assert 'tileU>.18f&&tileU<.82f&&tileV>.22f&&tileV<.78f' in visuals
+    assert 'Mathf.Abs(tileU-.5f)<.022f' in visuals
+    assert 'facade-closeup.png' in builder
 
 
 def check_weather_driven_water():
@@ -354,6 +370,7 @@ if __name__ == "__main__":
     check_weather_driven_ground()
     check_weathered_rock_pbr()
     check_weathered_asphalt()
+    check_procedural_facades()
     check_weather_driven_water()
     check_regional_meadow_variants()
     check_celestial_cycle()
@@ -368,6 +385,7 @@ if __name__ == "__main__":
     print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
     print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
+    print("Architektur: Fassadenmaterial erzeugt Fenster-/Rahmendetails ohne zusätzliche Mesh-Renderer.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam.")
     print("Wiesen: zonenspezifische Farb-/Halmvarianten bleiben im gebündelten Patchmesh.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
