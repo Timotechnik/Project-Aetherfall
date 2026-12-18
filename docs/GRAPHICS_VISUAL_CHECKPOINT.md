@@ -18,6 +18,7 @@
 - Registered 20 static sector structures, the central monolith, 15 crystal props, six lore terminals and three upgrade vaults with the render-range system; their colliders remain active, while dynamic crates, enemies and the player-controlled buggy are not grouped.
 - Added highland-only ridgeline variation to the existing terrain relief, multiplied by its land profile and route clearance; the final software capture found a 60.3 m ridge without changing mission/driveway flattening.
 - Increased the quality terrain mesh from 7.5 m to 6 m vertex spacing (320×240 to 400×300 cells) while keeping the same 2.4×1.8 km footprint and 12 world-space tiles. The legacy 15 m profile, terrain-height function, cleared mission/drive corridors, and collision-mesh source remain unchanged; quality-mode terrain triangles increase from 153,600 to 240,000.
+- Added a meadow-only three-segment grass blade with tapered base and tip, a gently curved centerline, deterministic 0.018–0.028 m half-width variation, and per-blade color variation. Tree, fern, flower, and shrub foliage keeps the existing shared `Leaf` geometry; plant distribution and colliders are unchanged.
 - Added altitude-banded rock shading to the existing terrain PBR using its normalized rock weight and macro detail sample; it reuses existing texture channels and leaves slopes without rock weight unchanged.
 - Reused the existing fine/macro detail samples for asphalt aggregate, removing one redundant `_DetailTex` fetch per terrain pixel without claiming a measured FPS gain.
 - Curved each procedural leaf across its own surface normal, widened regional crowns and leaf blades, and added leaf groups to fill canopy gaps.
@@ -36,41 +37,41 @@ The software-rendered Unity Play Mode captured twenty-six 1280x720 views in the 
 
 | View | SHA-256 |
 | --- | --- |
-| `buggy-closeup.png` | `9bd23c6c56e5862b36fb2a23466060fd4877dc8e405aa60d895605858ae4f09b` |
-| `facade-closeup.png` | `af0c0ba124bb481331f45a2910974f4a5e9c9f386c915beb64dfc84b65fb9866` |
-| `facade-emission.png` | `b6a10153bfdab6fd0d5fd515ecde0291a580efb6b0689ba465ca76108575f8e5` |
-| `first-person-viewmodel.png` | `f0f58b24ba2805b1804d59c6f4531ccb9ba3bf3133125953e15a3674a852726e` |
-| `ground-weather-dry.png` | `f0f58b24ba2805b1804d59c6f4531ccb9ba3bf3133125953e15a3674a852726e` |
-| `ground-weather-wet.png` | `cb07795018e40a7b72e2ad5c56e61844b1d3ed881f697b5a82838ed54819ac73` |
-| `guardian-chest-closeup.png` | `9f9f6e16c50f5d17e374698206f2af96993b5c020132cc073b98d5e56eace297` |
-| `meadow-closeup.png` | `e897c9f84ddb8a16fe328d598eec93571af4ef86ea0cc5a60114546111a69208` |
-| `meadow-mid-lod.png` | `0633f0a3e273a78dab615a97d5743f77b2d7acf3efa10ebe88f561d89b093eef` |
-| `meadow-low-lod.png` | `273be1356010a957756add6fe482c00a44fa71d234ba226b5488f114ae7a472d` |
-| `night-sky-live-weather.png` | `05690ef6e519c5d59905b95688e041623e5c7b47c9b40ca6f4301d943762b3bc` |
-| `night-sky.png` | `0840c52d7b3d7e8b53e28067670460a9ceb63700df3b3062b6ed55aac84b79e6` |
-| `night-world.png` | `2abce99e3180d8eae3c2ae7f8ff9958e728df2c3609c8d2e0a91d4ebe08a5f65` |
-| `road-weather-dry.png` | `72f452729feb168fb8b1b43a883b8cec7540a843406881c899883c2e89e25f80` |
-| `road-weather-wet.png` | `52038264a5934dc9712c576fca759d3565413c37d5543b7e28342a37b5b3a1ef` |
-| `rock-weather-dry.png` | `1a03d66798c2aa2c714ae9e186d980d8ab983cc62482b34f9a04472d0e7678fa` |
-| `rock-weather-wet.png` | `cb5123cda8ee93e5941075126bcbd1e95ca1cc6faeb51a964b16cb0ffd1dd60c` |
-| `sector-landscape.png` | `1c9a0c502e01b997abf3f3bea0b223fa4ccf1b336951b3a8ccdf3183aa886893` |
-| `terrain-relief.png` | `3c5a987f75bacf1e7ca3e198e9f6652c3b6493017f0e8fa0c93412e698bf5694` |
-| `synthetic-guardian-closeup.png` | `d58d58362b684e5f6edbdba507f6ff537aa95147e09d57bc3f9a21d89dfd5bd7` |
-| `synthetic-guardian.png` | `43baaf596f4f252862019e204072a5d6e363be72c6fd6320bd4d89731b48d487` |
-| `tree-closeup.png` | `0c0c43dd8ea74d2d648c9e10aeeadbfcd249e8cc61c81f7c16785535366aa397` |
-| `tree-low-lod-closeup.png` | `4d94fb81e1c9e737de020efde77b81b2d40a906c72e8628c9cf0fe167b73fac4` |
-| `tree-root-closeup.png` | `1cf399bd670ffae5b3eb88e8d15e02159edbf618710d5c55d3fc0bdc9947e7e1` |
-| `water-calm-wind.png` | `b57b843e7305d07b4a2fe1b0affefe020535a52f5d59b7718a1a7eb268c73c8b` |
-| `water-storm-wind.png` | `93ace8daa8d8c7e49a3e0a3ae54a8c39e71fdef0aa9bfba6d30d88624039eeeb` |
+| `buggy-closeup.png` | `075411989fe86dd4b5cdcaa0c19da65bdcd506505d94219906112edfedfcb8a4` |
+| `facade-closeup.png` | `139c8f8cbe7e90f1dff6e3520616d71781848eb278484b368d26352915aea49e` |
+| `facade-emission.png` | `1ba92dc7338866d5e2266060b072ab3bb62008f9dab0cf3e4712f88c5f30ff2e` |
+| `first-person-viewmodel.png` | `10383a4a3aac74a7b57c823b540208622dde6cc8b11d07fe00aa45a2a8bf7582` |
+| `ground-weather-dry.png` | `10383a4a3aac74a7b57c823b540208622dde6cc8b11d07fe00aa45a2a8bf7582` |
+| `ground-weather-wet.png` | `5433aeb03d3b18abbb1b43f7b8cda7fcc67fc957093a20cd85ee67cd48bb7405` |
+| `guardian-chest-closeup.png` | `770833abf3a970d57b7f276c6da22ab88c1614a720e483e22a621c1ba2c0bcfb` |
+| `meadow-closeup.png` | `300a680cf9d615fa08f20b3d6cc6cf17a3ca6e58a3480ef03dfe4fabc9a15587` |
+| `meadow-mid-lod.png` | `8f8d905c34f5546e931d55da07b8f1771978aa773b74e3902d04601b97e0f52e` |
+| `meadow-low-lod.png` | `e28881fb53c84789b02d49e1faeff6e51d107550542fe2604a2f0ec3b3452201` |
+| `night-sky-live-weather.png` | `c91b10b36f9027a8146a3a5273c762d9f57cbb85655989447c19fcc4df3ffdd8` |
+| `night-sky.png` | `cae0db4721a124a85da600247a5cd0a6341ed2014c85b1d1a7dd95b52c18f10d` |
+| `night-world.png` | `aa25f5248ff3cf54cfb5ea104ec2e7c41d08b2825040feefb7cccda18675ba18` |
+| `road-weather-dry.png` | `01b9489e9a2a1844ce9f0e007cae8af0625efe9b747ddb726128d49bc6f0d8dd` |
+| `road-weather-wet.png` | `8a4db70f64cd03fe309b668117258b67c88fdcacefe47a5612e52af900e099b4` |
+| `rock-weather-dry.png` | `f740366ac62031cccb6a0a650e9353f80537953723c206a267e2a8039b5a7afe` |
+| `rock-weather-wet.png` | `8f7d6ea470449fe0c273c7ecaf31b6913c4164b68ee81da58d5da3cb1e7dfcac` |
+| `sector-landscape.png` | `2f03806f60b53a32a2275c802562d2e91d6def61e1b3b0d8125363c7edac01ee` |
+| `terrain-relief.png` | `515ecd9a25bb54b8d98a51a9c7378a820552d4482fb884506fcaf384c7171ce1` |
+| `synthetic-guardian-closeup.png` | `1a95c318fe5131c85158f9568e07d73756e45ac7a0863f92d29b9fb064df13fb` |
+| `synthetic-guardian.png` | `635f90fe953e206caec6ffa5ef89959ebd95fed2f46c0be2c35850d2b4868818` |
+| `tree-closeup.png` | `8c57a3c2e307c2b20aaa9a9224ed30e146022870a1df5b3da3ac1dfdbd5de85f` |
+| `tree-low-lod-closeup.png` | `efeb8905f784bf76f3fd61b7fbffdbaab187a8124fbf50bdef0c6e480b32bce5` |
+| `tree-root-closeup.png` | `35175cc9b8c42e0c4331a78239a8b3829011964f548abf6938a56f5021e5a877` |
+| `water-calm-wind.png` | `759239d5303119b978bbca974537b0779a3a8dfd27aa44d43460b78c854218b8` |
+| `water-storm-wind.png` | `05f681bf9060169b4fbf7741205a6f9911e9bee3b09603754641f3a73ac90798` |
 
 The images show actual generated terrain, buildings, vehicle, weather-controlled water, regional grass patch, regional tree roots/crown and LOD comparison, live-weather night scene, clear night sky, synthetic guardian, facade panes, and dry/wet rock/road surfaces under Linux software OpenGL; they are not mockups. `terrain-relief.png` captures the authored highland at 60.3 m with viewmodel hidden; its subtle, macro-warped stratum shading uses the existing rock weight and does not alter routes. `meadow-closeup.png`, `meadow-mid-lod.png` and `meadow-low-lod.png` render the same atlas patch at 15,678/9,717/5,304 vertices (38.0% and 45.4% reductions between consecutive tiers); the field remains stylized. `facade-emission.png` captures the production facade with its generated window-emission mask enabled; `facade-closeup.png` captures the unlit comparison. `tree-low-lod-closeup.png` forces the 3,128-vertex far mesh against the 6,445-vertex near mesh; both remain stylized. The PBR vegetation, bark-normal, subdued terrain strata, increased plant-candidate count and settlement-range wiring above were included; the water is not a fluid simulation. Asphalt includes dashed center/edge markings. The water mesh contains 65,735 vertices and the live capture verifies half-grid samples; its quality-profile coast spacing is 3.75 m. Controlled terrain/water/rock/asphalt comparisons restore their live weather/material values after capture. The night render settled at hour `00:05`, daylight `0`, ambient error `0.002`; its live cloud cover `0.878` obscures the moon while the separate clear-sky capture shows it. Grass, tree, facade and road meshes remain stylized and incomplete, and no device performance is measured. The clear-sky test temporarily removes cloud occlusion for one capture and restores the original cloud value immediately afterward. Unity's `ScreenCapture` does not provide the HUD image in batch mode. HUD pixels and physical size were not visually inspected; only the layout setting was verified.
 
 ## Build and verification
 
 - A prior Unity `6000.3.31f1` Android test build exists, but predates all graphics changes in this checkpoint. Per the current work instruction, no APK was rebuilt after these graphics edits.
-- Unity 6.3 software Play Mode completed after the quality terrain mesh increased to 400×300 cells at 6 m spacing; legacy remains 160×120 at 15 m. All 26 views were refreshed and SHA-256 values above were rechecked. The terrain-relief and sector-landscape images were visually inspected; terrain still reads as stylized procedural art, not photorealistic output. Capture guards asserted meadow tiers 15,678/9,717/5,304 and tree tiers 6,445/3,128, and the highest sampled terrain relief remains 60.3 m. Unity still reports the `ProjectSettings/TagManager.asset` parser failure at line 41 and an unrelated QuickSearch startup `ArgumentOutOfRangeException`; neither stopped capture. Headless FMOD could not initialize an audio output device, so this run proves no sound playback. No APK was built.
+- Unity 6.3 software Play Mode compiled and captured all 26 views after the 6 m terrain and tapered grass-blade updates; the meadow close-up was visually inspected and its mesh remains stylized. The terrain-relief and sector-landscape images are also visual evidence, not photorealism acceptance. Capture guards asserted meadow tiers 15,678/9,717/5,304 and tree tiers 6,445/3,128, and the highest sampled terrain relief remains 60.3 m. Unity still reports the `ProjectSettings/TagManager.asset` parser failure at line 41 and an unrelated QuickSearch startup `ArgumentOutOfRangeException`; neither stopped capture. Headless FMOD could not initialize an audio output device, so this run proves no sound playback. No APK was built.
 - Previous test APK: `build/Android/ProjectAetherfall.apk`, 35,623,783 bytes, SHA-256 `10d8a5a52a264fb057b5e92055118a1358e874a9cc454d0f8b2e13a882c9d80b`. Its manifest was ARM64, minimum API 25, target/compile API 37, category `game`, only `INTERNET` permission; APK alignment and v2 signature verified with the local Android Debug key, not a Play release key.
-- `Tools/verify_performance.py`, `Tools/verify_campaign.py`, `Tools/verify_mission_routes.py`, and `Tools/verify_combat_budget.py` passed after the terrain-resolution change. The static terrain model reports 38,400 legacy and 240,000 quality triangles with exact tile coverage; it is not an FPS benchmark. The texture generator produced a repeatable 512x512 RGBA PNG, SHA-256 `02f4eeebc1727b0278345fc3a261b0bb3335611c04d9c6c5dae106b31ae7f547`.
+- `Tools/verify_performance.py`, `Tools/verify_campaign.py`, `Tools/verify_mission_routes.py`, and `Tools/verify_combat_budget.py` passed after both geometry changes. Static terrain topology reports 38,400 legacy and 240,000 quality triangles with exact tile coverage; the checks do not measure FPS. The texture generator produced a repeatable 512x512 RGBA PNG, SHA-256 `02f4eeebc1727b0278345fc3a261b0bb3335611c04d9c6c5dae106b31ae7f547`.
 
 ## Open acceptance
 

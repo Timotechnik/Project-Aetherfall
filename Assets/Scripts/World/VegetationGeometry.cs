@@ -92,6 +92,33 @@ namespace Aetherfall.World
             Triangle(k+2,k+3,k+4);
         }
 
+        internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)
+        {
+            int k=vertices.Count;
+            Vector3 horizontalAxis=new Vector3(axis.x,0f,axis.z);
+            Vector3 bend=horizontalAxis.sqrMagnitude>.001f?horizontalAxis.normalized*axis.magnitude*.12f:Vector3.zero;
+            Vector3 normal=Vector3.Cross(axis,halfWidth);
+            normal=normal.sqrMagnitude>.001f?normal.normalized:Vector3.up;
+            if(normal.y<0f)normal=-normal;
+            for(int ring=0;ring<4;ring++)
+            {
+                float t=ring==0?0f:ring==1?.36f:ring==2?.74f:1f;
+                float taper=ring==0?.26f:ring==1?1f:ring==2?.52f:.045f;
+                Vector3 center=basePoint+axis*t+bend*t*t+
+                    normal*(halfWidth.magnitude*.08f*Mathf.Sin(t*Mathf.PI));
+                Vector3 width=halfWidth*taper;
+                Color shade=color*Mathf.Lerp(.76f,1.08f,t);
+                Vertex(center-width,shade*.88f);
+                Vertex(center+width,shade);
+            }
+            for(int segment=0;segment<3;segment++)
+            {
+                int a=k+segment*2;
+                Triangle(a,a+2,a+1);
+                Triangle(a+1,a+2,a+3);
+            }
+        }
+
         private void Stem(Vector3 a, Vector3 b, float bottom, float top, int sides, Color color, bool woody = true)
         {
             int k = vertices.Count;

@@ -106,8 +106,11 @@ namespace Aetherfall.World
                     angle += 2.4f;
                     Vector3 direction = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     float regionalHeight=GrassHeight[region];
-                    geometry.Leaf(basePoint + direction*.05f,Vector3.up*(.14f+Next()*.26f+habitat*.10f)*regionalHeight+direction*(.10f+Next()*.09f)*regionalHeight,
-                        Vector3.Cross(Vector3.up,direction)*.032f,green);
+                    Vector3 axis=Vector3.up*(.14f+Next()*.26f+habitat*.10f)*regionalHeight+
+                        direction*(.10f+Next()*.09f)*regionalHeight;
+                    float bladeWidth=.018f+Next()*.010f;
+                    geometry.GrassBlade(basePoint+direction*.05f,axis,
+                        Vector3.Cross(Vector3.up,direction)*bladeWidth,green*(.92f+Next()*.16f));
                 }
             }
             // Sample plants independently of blade density and visual quality.

@@ -306,6 +306,11 @@ def check_regional_meadow_variants():
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
     assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
+    assert 'geometry.GrassBlade(basePoint+direction*.05f,axis,' in meadow
+    assert 'float bladeWidth=.018f+Next()*.010f' in meadow
+    assert 'internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)' in geometry
+    assert 'ring==0?.26f:ring==1?1f:ring==2?.52f:.045f' in geometry
+    assert 'for(int segment=0;segment<3;segment++)' in geometry
     assert 'Vector3 curve=horizontalAxis.sqrMagnitude>.001f' in geometry and 'Vertex(tip, color)' in geometry
     assert 'meadow-closeup.png' in builder and 'CaptureDenseMeadowPreview' in builder
     assert 'meadow-mid-lod.png' in builder and 'meadow-low-lod.png' in builder
