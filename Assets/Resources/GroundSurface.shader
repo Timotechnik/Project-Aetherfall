@@ -71,6 +71,21 @@ Shader "Aetherfall/GroundSurface"
             half cracks=SoilCracks(crackUV)*dry*(1.0h-smoothstep(.25,1.0,max(length(ddx(crackUV)),length(ddy(crackUV)))));
             return saturate(.46h*clods + .30h*fine + .14h*pores + .10h*grain - .09h*cracks);
         }
+        // Material-specific relief, sampled consistently for shading and normals.
+        half4 MaterialRelief(float2 uv, half soilCoverage)
+        {
+            half4 baseHeight=tex2D(_DetailTex,uv);
+            half4 fine=tex2D(_DetailTex,uv*3.71+float2(.19,.57));
+            half4 coarse=tex2D(_DetailTex,uv*.47+float2(.43,.11));
+            float2 rippleUV=uv*float2(2.4,17.0);
+            half ripple=.5h+.5h*sin(rippleUV.y+coarse.g*5.0h+rippleUV.x);
+            ripple=lerp(ripple,.5h,smoothstep(.35,2.0,max(length(ddx(rippleUV)),length(ddy(rippleUV)))));
+            baseHeight.r=lerp(baseHeight.r,SoilHeight(uv),soilCoverage);
+            baseHeight.g=saturate(.48h*baseHeight.g+.22h*fine.g+.18h*coarse.g+.12h*ripple);
+            baseHeight.b=saturate(.45h*baseHeight.b+.35h*fine.b+.20h*coarse.b);
+            baseHeight.a=saturate(.48h*baseHeight.a+.32h*coarse.a+.20h*fine.a-.12h*SoilCracks(uv*3.0));
+            return baseHeight;
+        }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half4 weights = saturate(IN.color);
@@ -85,8 +100,8 @@ Shader "Aetherfall/GroundSurface"
             half3 rock = half3(.43,.42,.40);
             // Soil-only relief must not alter paved surfaces or other material channels.
             half soilCoverage = weights.r * (1.0h-saturate(IN.uv3_SurfaceData.x));
-            half soilHeight = lerp(detail.r, SoilHeight(uv), soilCoverage);
-            detail.r = soilHeight;
+            detail = MaterialRelief(uv, soilCoverage);
+            half soilHeight = detail.r;
             half4 tone = weights * (.45h + detail * 1.15h);
             half soilMoisture = saturate(_AetherfallWeatherWetness) * smoothstep(.25h,.75h,macro.r);
             soil = lerp(soil,half3(.22,.15,.095),soilMoisture*.35h);
@@ -107,7 +122,7 @@ Shader "Aetherfall/GroundSurface"
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
             half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
-            half aggregate=saturate(detail.r*.70h+macro.a*.30h);
+            half aggregate=saturate(tex2D(_DetailTex,uv*2.8).a*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,roadMask);
             o.Metallic=lerp(weights.a*.035h,.02h,roadMask);
@@ -121,10 +136,8 @@ Shader "Aetherfall/GroundSurface"
             half h = dot(detail, weights);
             float2 stepX = float2(_DetailTex_TexelSize.x,0);
             float2 stepY = float2(0,_DetailTex_TexelSize.y);
-            half4 nextX = tex2D(_DetailTex, uv + stepX);
-            half4 nextY = tex2D(_DetailTex, uv + stepY);
-            nextX.r = lerp(nextX.r, SoilHeight(uv + stepX), soilCoverage);
-            nextY.r = lerp(nextY.r, SoilHeight(uv + stepY), soilCoverage);
+            half4 nextX = MaterialRelief(uv + stepX, soilCoverage);
+            half4 nextY = MaterialRelief(uv + stepY, soilCoverage);
             half dx = dot(nextX, weights) - h;
             half dy = dot(nextY, weights) - h;
             half relief=dot(weights,half4(1.3, .65, .9, 2.2));
