@@ -59,7 +59,9 @@ Shader "Aetherfall/GroundSurface"
             half3 sand = half3(.70,.61,.43);
             half3 grass = half3(.28,.39,.19);
             half3 rock = half3(.43,.42,.40);
-            half soilHeight = SoilHeight(uv);
+            // Soil-only relief must not alter paved surfaces or other material channels.
+            half soilCoverage = weights.r * (1.0h-saturate(IN.uv3_SurfaceData.x));
+            half soilHeight = lerp(detail.r, SoilHeight(uv), soilCoverage);
             detail.r = soilHeight;
             half4 tone = weights * (.45h + detail * 1.15h);
             half soilMoisture = saturate(_AetherfallWeatherWetness) * smoothstep(.25h,.75h,macro.r);
@@ -89,7 +91,7 @@ Shader "Aetherfall/GroundSurface"
             half asphaltSmoothness=.12h+surfaceWetness*.50h;
             o.Smoothness=lerp(terrainSmoothness,asphaltSmoothness,roadMask);
             half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
-            terrainOcclusion *= lerp(1.0h, .86h + .14h*soilHeight, weights.r);
+            terrainOcclusion *= lerp(1.0h, .86h + .14h*soilHeight, soilCoverage);
             o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
             #ifdef GROUND_BUMP
             half h = dot(detail, weights);
@@ -97,8 +99,8 @@ Shader "Aetherfall/GroundSurface"
             float2 stepY = float2(0,_DetailTex_TexelSize.y);
             half4 nextX = tex2D(_DetailTex, uv + stepX);
             half4 nextY = tex2D(_DetailTex, uv + stepY);
-            nextX.r = SoilHeight(uv + stepX);
-            nextY.r = SoilHeight(uv + stepY);
+            nextX.r = lerp(nextX.r, SoilHeight(uv + stepX), soilCoverage);
+            nextY.r = lerp(nextY.r, SoilHeight(uv + stepY), soilCoverage);
             half dx = dot(nextX, weights) - h;
             half dy = dot(nextY, weights) - h;
             half relief=dot(weights,half4(1.3, .65, .9, 2.2));
