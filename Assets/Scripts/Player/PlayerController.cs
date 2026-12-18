@@ -22,6 +22,7 @@ namespace Aetherfall.Player
         public CharacterController Controller { get; private set; }
 
         private float verticalSpeed;
+        private static readonly int FoliageMotion=Shader.PropertyToID("_AetherfallPlayerMotion");
         private float pitch;
         private bool crouched;
         private float standingHeight;
@@ -170,7 +171,7 @@ namespace Aetherfall.Player
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this) { Instance = null; Shader.SetGlobalVector(FoliageMotion,Vector4.zero); }
             if(gloveBeamMaterial)Destroy(gloveBeamMaterial);
             if(muzzleMaterial)Destroy(muzzleMaterial);
         }
@@ -186,6 +187,7 @@ namespace Aetherfall.Player
             transform.Rotate(0f, input.Look.x * sensitivity, 0f);
             if (IsInVehicle)
             {
+                Shader.SetGlobalVector(FoliageMotion,Vector4.zero);
                 verticalSpeed=0f;
                 playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest,1f-Mathf.Exp(-12f*Time.deltaTime));
                 return;
@@ -215,6 +217,10 @@ namespace Aetherfall.Player
             }
             verticalSpeed += activeGravity * Time.deltaTime;
             var collisions=Controller.Move((movement * (sprinting ? sprintSpeed : walkSpeed*(crouched?.48f:input.Aim?.65f:1f)) + Vector3.up * verticalSpeed) * Time.deltaTime);
+            Vector3 feet=transform.TransformPoint(Controller.center-Vector3.up*(Controller.height*.5f));
+            Vector3 velocity=Controller.velocity;
+            float contactSpeed=Controller.isGrounded?Mathf.Clamp01(new Vector2(velocity.x,velocity.z).magnitude/4f):0f;
+            Shader.SetGlobalVector(FoliageMotion,new Vector4(feet.x,feet.y,feet.z,contactSpeed));
             if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
             if (transform.position.y < -15f) TakeDamage(currentHealth);
         }
