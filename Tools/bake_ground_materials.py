@@ -84,6 +84,10 @@ def bake(name, size, seed, output):
     normal=np.stack([-.5*dx/length+.5,.5*dy/length+.5,.5/length+.5],axis=-1)
     output.mkdir(parents=True,exist_ok=True)
     for suffix,data in (("albedo",rgb),("height",height),("roughness",roughness),("normal",normal)):
+        if not np.isfinite(data).all():
+            raise ValueError(f"{name}: non-finite {suffix}")
+        if suffix=="height" and np.ptp(data)<.05:
+            raise ValueError(f"{name}: insufficient height variation")
         Image.fromarray(np.rint(np.clip(data,0,1)*255).astype(np.uint8)).save(output/f"{name}_{suffix}.png")
 
 if __name__ == "__main__":
@@ -92,8 +96,16 @@ if __name__ == "__main__":
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--atlas-size",type=int,default=1024,choices=(512,1024,2048,4096))
     p.add_argument("--unity-resources",type=Path)
+    p.add_argument("--material",choices=("soil","sand","grass","rock"),
+                   help="Bake one material independently; do not rebuild shared atlas")
     args=p.parse_args()
-    for i,name in enumerate(("soil","sand","grass","rock")):
+    names=("soil","sand","grass","rock")
+    if args.material:
+        if args.unity_resources:
+            p.error("Single-material masters must be approved before shared atlas export")
+        bake(args.material,args.size,19021+names.index(args.material),args.output)
+        raise SystemExit(0)
+    for i,name in enumerate(names):
         bake(name,args.size,19021+i,args.output)
 
     # Atlas strips include periodic horizontal padding matching the shader.
