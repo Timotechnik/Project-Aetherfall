@@ -882,7 +882,18 @@ namespace Aetherfall.Campaign
             }
             assets.Materials[0] = material;
             if (!WorldRenderRange.LegacyMode)
+            {
                 assets.Materials[1] = new Material(Resources.Load<Shader>("GroundDebris")) { name="Bodensteinmaterial" };
+                var soilColor=Resources.Load<Texture2D>("SoilMaster/soil_albedo");
+                var soilRoughness=Resources.Load<Texture2D>("SoilMaster/soil_roughness");
+                if(soilColor!=null && soilRoughness!=null &&
+                    soilColor.width==soilRoughness.width && soilColor.height==soilRoughness.height)
+                {
+                    assets.Materials[1].SetTexture("_SoilAlbedo",soilColor);
+                    assets.Materials[1].SetTexture("_SoilRoughness",soilRoughness);
+                    assets.Materials[1].SetFloat("_UseSoilMaster",1f);
+                }
+            }
 
             for (int z = 0; z < rows; z += tileSize)
             for (int x = 0; x < columns; x += tileSize)
