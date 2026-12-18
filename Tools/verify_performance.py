@@ -332,6 +332,8 @@ def check_regional_tree_variants():
     assert 'for(int l=0;l<7;l++)' in trees and 'outwards*.30f' in trees
     assert 'Vector3.Cross(axis,halfWidth)' in trees and 'leafNormal * halfWidth.magnitude * .28f' in trees
     assert '#pragma surface surf Standard addshadow vertex:vert' in vegetation
+    assert '#pragma multi_compile_instancing' in vegetation and 'UNITY_SETUP_INSTANCE_ID(v)' in vegetation
+    assert 'enableInstancing = true' in trees
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
     assert 'saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem)' in vegetation
     assert 'o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h' in vegetation
@@ -345,6 +347,7 @@ def check_regional_tree_variants():
     assert 'facade-emission.png' in builder and 'WorldVisuals.SetFacadeEmission(1f)' in builder
     assert 'WorldVisuals.SetFacadeEmission(previousEmission)' in builder
     assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
+    assert 'treeRenderer.sharedMaterial.enableInstancing' in builder
     assert 'CaptureProceduralTreePreview' in builder and 'buildTree.Invoke(null' in builder
     assert 'Physics.Raycast(rayOrigin,Vector3.down,out RaycastHit ground,160f)' in builder
 
@@ -439,7 +442,7 @@ if __name__ == "__main__":
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
-    print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; Laufzeitbild nicht geprüft.")
+    print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; animierte Laufzeitmessung offen.")
     print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
     print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
@@ -448,7 +451,7 @@ if __name__ == "__main__":
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
     print("Wiesen: zonenspezifische Halmvarianten und überlappungsarme Pflanzen bleiben in gebündelten Patches.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
-    print("Baumarten: regionale Farben, Wuchsneigung, Kronenbreite und Astzahl im Mesh-Cache verankert.")
+    print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")
     print("Android-App-Quellen enthalten keine Netzwerk-/Tracking-APIs; APK-Manifest wird separat auf Berechtigungen geprüft.")
-    print("Hard-Surface-, Buggy-, humanoide Rüstungsmeshes und Controller-/HUD-Pfade sind statisch verknüpft; Laufzeitbild separat zu prüfen.")
+    print("Hard-Surface-, Buggy- und Rüstungsmeshes haben Software-Captures; HUD-/Controllerbild und Geräteleistung bleiben offen.")

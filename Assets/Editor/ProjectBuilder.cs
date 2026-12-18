@@ -715,6 +715,9 @@ namespace Aetherfall.Editor
                 MeshFilter filter=tree.GetComponent<MeshFilter>();
                 if(!filter||!filter.sharedMesh)
                     throw new InvalidOperationException("The production tree preview has no mesh.");
+                MeshRenderer treeRenderer=tree.GetComponent<MeshRenderer>();
+                if(!treeRenderer||!treeRenderer.sharedMaterial||!treeRenderer.sharedMaterial.enableInstancing)
+                    throw new InvalidOperationException("The production tree material is not configured for GPU instancing.");
                 Vector3 rootTarget=ground.point+Vector3.up*(.30f*scale);
                 Vector3 crownTarget=ground.point+Vector3.up*(1.25f*scale);
                 Vector3 rootOffset=new Vector3(1.5f,1f,-2.2f)*scale;
@@ -722,7 +725,7 @@ namespace Aetherfall.Editor
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
                 CaptureView(camera,crownTarget+crownOffset,crownTarget,Path.Combine(output,"tree-closeup.png"));
                 CaptureView(camera,rootTarget+rootOffset,rootTarget,Path.Combine(output,"tree-root-closeup.png"));
-                Debug.Log($"Production regional tree captured at crown and roots: region={region}, vertices={filter.sharedMesh.vertexCount}.");
+                Debug.Log($"Production regional tree captured at crown and roots: region={region}, vertices={filter.sharedMesh.vertexCount}, instancing={treeRenderer.sharedMaterial.enableInstancing}.");
             }
             finally
             {

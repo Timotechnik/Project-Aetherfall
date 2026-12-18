@@ -31,7 +31,7 @@ namespace Aetherfall.World
             get
             {
                 if(material) return material;
-                material = new Material(Resources.Load<Shader>("Vegetation"));
+                material = new Material(Resources.Load<Shader>("Vegetation")) { enableInstancing = true };
                 material.SetTexture("_BarkTex", WorldVisuals.SurfaceTexture(WorldVisuals.Surface.Bark));
                 material.SetTexture("_BarkNormal", WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark));
                 return material;

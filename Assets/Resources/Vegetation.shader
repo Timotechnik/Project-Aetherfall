@@ -11,6 +11,7 @@ Shader "Aetherfall/Vegetation"
         Cull Off
         CGPROGRAM
         #pragma surface surf Standard addshadow vertex:vert
+        #pragma multi_compile_instancing
         sampler2D _BarkTex;
         sampler2D _BarkNormal;
         float4 _AetherfallWind;
@@ -18,6 +19,7 @@ Shader "Aetherfall/Vegetation"
         struct Input { fixed4 color : COLOR; float2 uv_BarkTex; float2 uv_BarkNormal; float2 uv2_BarkTex; };
         void vert(inout appdata_full v)
         {
+            UNITY_SETUP_INSTANCE_ID(v);
             // Woody geometry stays rigid; foliage moves gently in world-space wind.
             float foliage=1-saturate(v.texcoord1.x);
             float3 world=mul(unity_ObjectToWorld,v.vertex).xyz;
