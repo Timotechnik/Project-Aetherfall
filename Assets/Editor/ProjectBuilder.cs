@@ -285,6 +285,7 @@ namespace Aetherfall.Editor
                 Debug.Log($"Regional meadow mesh captured: vertices={meadowMesh.sharedMesh.vertexCount}.");
             }
             else CaptureDenseMeadowPreview(camera,output);
+            CaptureProceduralTreePreview(camera,output);
             CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
             CaptureWaterMaterialComparison(camera,output);
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
@@ -511,6 +512,58 @@ namespace Aetherfall.Editor
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
                 if(filter&&filter.sharedMesh)UnityEngine.Object.DestroyImmediate(filter.sharedMesh);
                 UnityEngine.Object.DestroyImmediate(patch);
+            }
+        }
+
+        private static void CaptureProceduralTreePreview(Camera camera,string output)
+        {
+            GameObject source=GameObject.Find("Verzweigter Laubbaum");
+            if(!source)
+            {
+                Debug.LogWarning("No live regional tree is available for a production-mesh preview.");
+                return;
+            }
+            Type geometryType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.VegetationGeometry");
+            MethodInfo buildTree=geometryType?.GetMethod("Tree",BindingFlags.Static|BindingFlags.NonPublic);
+            if(buildTree==null)
+            {
+                Debug.LogWarning("The production regional-tree mesh builder is unavailable for visual capture.");
+                return;
+            }
+            float scale=Mathf.Max(.65f,source.transform.lossyScale.y);
+            Vector3 rayOrigin=source.transform.position+Vector3.right*5f+Vector3.forward*3f+Vector3.up*80f;
+            if(!Physics.Raycast(rayOrigin,Vector3.down,out RaycastHit ground,160f))
+            {
+                Debug.LogWarning("No terrain collider was found below the tree preview sample.");
+                return;
+            }
+
+            int region=DynamicWeatherAndZones.GetZone(ground.point);
+            var previewRoot=new GameObject("Temporary regional tree closeup");
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                buildTree.Invoke(null,new object[]{previewRoot.transform,ground,scale,3,region});
+                if(previewRoot.transform.childCount==0)
+                    throw new InvalidOperationException("The production tree builder produced no preview object.");
+                GameObject tree=previewRoot.transform.GetChild(0).gameObject;
+                MeshFilter filter=tree.GetComponent<MeshFilter>();
+                if(!filter||!filter.sharedMesh)
+                    throw new InvalidOperationException("The production tree preview has no mesh.");
+                Vector3 rootTarget=ground.point+Vector3.up*(.30f*scale);
+                Vector3 crownTarget=ground.point+Vector3.up*(1.25f*scale);
+                Vector3 rootOffset=new Vector3(1.5f,1f,-2.2f)*scale;
+                Vector3 crownOffset=new Vector3(4f,2.5f,-6f)*scale;
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                CaptureView(camera,crownTarget+crownOffset,crownTarget,Path.Combine(output,"tree-closeup.png"));
+                CaptureView(camera,rootTarget+rootOffset,rootTarget,Path.Combine(output,"tree-root-closeup.png"));
+                Debug.Log($"Production regional tree captured at crown and roots: region={region}, vertices={filter.sharedMesh.vertexCount}.");
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+                UnityEngine.Object.DestroyImmediate(previewRoot);
             }
         }
 

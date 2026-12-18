@@ -132,6 +132,12 @@ namespace Aetherfall.World
                 g.Stem(Vector3.down*.14f, lower, .23f,.15f,9,wood);
                 g.Stem(lower, fork, .15f,.11f,9,wood);
                 g.Stem(fork,crown,.12f,.023f,8,wood);
+                for(int root=0;root<5;root++)
+                {
+                    Vector3 direction=Direction(root*2.39996f+variant*.83f);
+                    Vector3 tip=direction*(.32f+(root%3)*.06f)+Vector3.up*.015f;
+                    g.Stem(Vector3.down*.10f,tip,.13f,.024f,7,wood);
+                }
                 for (int i=0; i<RegionalBranches[region]; i++)
                 {
                     Vector3 dir = Direction(i*2.39996f + variant*.57f);
@@ -154,11 +160,11 @@ namespace Aetherfall.World
                             Vector3 start = Vector3.Lerp(elbow,tip,.27f+n*.21f);
                             Vector3 end = start + spray*.25f + Vector3.up*.11f;
                             g.Stem(start,end,.014f,.004f,4,wood);
-                            for(int l=0;l<6;l++)
+                            for(int l=0;l<7;l++)
                             {
                                 Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
-                                g.Leaf(Vector3.Lerp(start,end,(l+1)/6f),outwards*.19f + Vector3.up*(.06f-.02f*l),
-                                    Vector3.Cross(Vector3.up,outwards)*.052f,green*(.79f+.065f*((l+i)%6)));
+                                g.Leaf(Vector3.Lerp(start,end,(l+1)/7f),outwards*.24f + Vector3.up*(.10f-.028f*l),
+                                    Vector3.Cross(Vector3.up,outwards)*.064f,green*(.79f+.065f*((l+i)%6)));
                             }
                         }
                     }

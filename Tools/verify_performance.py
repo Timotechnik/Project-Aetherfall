@@ -163,10 +163,15 @@ def check_weather_driven_water():
     assert 'float4 _AetherfallWind;' in water_shader
     assert 'float2 wind=_AetherfallWind.xy' in water_shader
     assert 'storm=saturate(_AetherfallWind.w)' in water_shader
-    assert 'shoreFade*waveScale' in water_shader and 'edge*(.12h+.18h*storm)' in water_shader
-    assert 'lerp(.90h,.995h,waterDepth)' in water_shader
-    assert '))),20)*(.08h+.12h*storm)*shoreFade' in water_shader
-    assert 'pow(saturate(.5h+.23h*ripple+.17h*ripple2),2.0h)' in water_shader
+    assert 'float waterNoise(float2 p)' in water_shader
+    assert 'waterNoise(p*.17+wind*(_Time.y*.035))' in water_shader
+    assert 'shoreFade*waveScale' in water_shader and 'foamCoverage=smoothstep(.70h,.93h,detailNoise+storm*.10h)' in water_shader
+    assert 'lerp(.96h,.999h,waterDepth)' in water_shader
+    assert 'float waveRate=.65+windStrength*1.35+storm*.55' in water_shader
+    assert 'half waveScale=.45h+windStrength*.25h+storm*.35h' in water_shader
+    assert '))),12)*(.03h+.06h*storm)*shoreFade' in water_shader
+    assert ')*(1-fresnel)*.025h' in water_shader
+    assert 'pow(saturate(.30h+.42h*broadNoise+.28h*detailNoise),1.5h)' in water_shader
     assert 'WaterLandscape.Build(vertices,shore,width,rows)' in atlas
     assert 'Resources.Load<Shader>("SurfaceWater")' in atlas
     assert 'water-calm-wind.png' in builder and 'water-storm-wind.png' in builder
@@ -220,11 +225,18 @@ def check_regional_tree_variants():
     root = Path(__file__).resolve().parents[1]
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
     trees = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
     assert 'int key = region * 8 + variant;' in trees
     assert 'RegionalBark[region]' in trees and 'RegionalFoliage[region]' in trees
     assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
     assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
+    assert 'for(int root=0;root<5;root++)' in trees
+    assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,7,wood)' in trees
+    assert 'for(int l=0;l<7;l++)' in trees and 'outwards*.24f' in trees
+    assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
+    assert 'CaptureProceduralTreePreview' in builder and 'buildTree.Invoke(null' in builder
+    assert 'Physics.Raycast(rayOrigin,Vector3.down,out RaycastHit ground,160f)' in builder
 
 
 def check_android_dynamic_resolution_api():
