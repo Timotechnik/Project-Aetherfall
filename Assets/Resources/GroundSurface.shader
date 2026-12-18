@@ -121,12 +121,23 @@ Shader "Aetherfall/GroundSurface"
             half roadMask=saturate(IN.uv3_SurfaceData.x);
             half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
+            // Continuous secondary surface profiles; roads remain independent.
+            half mudMask=weights.r*smoothstep(.35h,.85h,saturate(_AetherfallWeatherWetness))*smoothstep(.35h,.75h,macro.r);
+            half gravelMask=weights.a*smoothstep(.42h,.78h,macro.g)*.55h;
+            half mossMask=weights.a*smoothstep(.30h,.75h,macro.b)*saturate(_AetherfallWeatherWetness)*.65h;
+            half forestMask=weights.b*smoothstep(.55h,.85h,macro.r)*.45h;
+            surface=lerp(surface,half3(.20h,.13h,.08h)*(.65h+.7h*detail.r),mudMask);
+            surface=lerp(surface,half3(.48h,.45h,.40h)*(.55h+.9h*detail.a),gravelMask);
+            surface=lerp(surface,half3(.19h,.32h,.08h)*(.65h+.7h*detail.b),mossMask);
+            surface=lerp(surface,half3(.24h,.15h,.08h)*(.65h+.7h*detail.r),forestMask);
             half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
             half aggregate=saturate(tex2D(_DetailTex,uv*2.8).a*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,roadMask);
             o.Metallic=lerp(weights.a*.035h,.02h,roadMask);
             half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
+            terrainSmoothness=lerp(terrainSmoothness,.58h,mudMask);
+            terrainSmoothness=lerp(terrainSmoothness,.05h,mossMask);
             half asphaltSmoothness=.12h+surfaceWetness*.50h;
             o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,roadMask));
             half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
