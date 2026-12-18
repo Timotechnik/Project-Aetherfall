@@ -7,12 +7,15 @@ namespace Aetherfall.Editor
     {
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith("Assets/Resources/GroundRelief/") ||
-                !assetPath.EndsWith("_relief.obj")) return;
+            bool relief = assetPath.StartsWith("Assets/Resources/GroundRelief/") &&
+                assetPath.EndsWith("_relief.obj");
+            bool soil = assetPath.StartsWith("Assets/Resources/SoilAggregates/") &&
+                assetPath.EndsWith(".obj");
+            if (!relief && !soil) return;
             var importer = (ModelImporter)assetImporter;
             importer.globalScale = 1f;
             importer.importNormals = ModelImporterNormals.Calculate;
-            importer.importTangents = ModelImporterTangents.CalculateMikk;
+            importer.importTangents = soil ? ModelImporterTangents.None : ModelImporterTangents.CalculateMikk;
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.importAnimation = false;
             importer.importCameras = false;
