@@ -27,6 +27,15 @@ def bake(name, size, seed, output):
     }
     low, high, rough, amplitude = palette[name]
     height = .40*broad+.30*medium+.20*fine+.10*grain
+    if name == "soil":
+        # Separate compacted soil, rounded aggregates and fine organic deposits.
+        compact = noise(32)
+        aggregate = noise(256)
+        clumps = np.maximum(0,(aggregate-.48)/.52)**1.5
+        exposed = np.clip((compact-.35)*2.5,0,1)
+        cracks = np.exp(-((medium-.5)/.027)**2)*np.clip((compact-.55)*4,0,1)
+        height = np.clip(.28*broad+.20*medium+.12*fine+.06*grain+
+                         .34*clumps*exposed-.13*cracks,0,1)
     if name == "sand":
         phase = np.arange(size,dtype=np.float32)[:,None]*2*np.pi*12/size
         height = .65*height+.35*(.5+.5*np.sin(phase+broad*4))
@@ -36,6 +45,13 @@ def bake(name, size, seed, output):
     tone = np.clip(.55*height+.45*broad,0,1)
     rgb = np.stack([a+(b-a)*tone for a,b in zip(low,high)],axis=-1)
     roughness = np.clip(rough+(fine-.5)*.16,.05,1)
+    if name == "soil":
+        organic = np.clip((noise(64)-.65)*3,0,1)
+        mineral = np.clip((aggregate-.78)*5,0,1)*exposed
+        rgb = rgb*(1-organic[:,:,None]*.32)
+        rgb = rgb*(1-mineral[:,:,None]*.42)+np.array([.48,.44,.37],dtype=np.float32)*mineral[:,:,None]*.42
+        rgb *= 1-cracks[:,:,None]*.28
+        roughness = np.clip(.77+.17*exposed+.06*fine-.08*organic,.05,1)
     # Metric central differences on a seamless 2m material tile.
     dx=(np.roll(height,-1,1)-np.roll(height,1,1))*amplitude*size/4
     dy=(np.roll(height,-1,0)-np.roll(height,1,0))*amplitude*size/4
