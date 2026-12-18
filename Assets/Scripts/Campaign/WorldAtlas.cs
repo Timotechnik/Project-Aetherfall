@@ -957,10 +957,12 @@ namespace Aetherfall.Campaign
                     float road=surface[i].x*wa+surface[j].x*wb+surface[k].x*wc;
                     if(road>.05f || n.y<.85f || WaterLandscape.Shore(p.x,p.z)<3f)continue;
                     if(rng.NextDouble()>Mathf.Clamp01(w.r*.65f+w.a*.85f+w.g*.12f+w.b*.15f))continue;
-                    float radius=Mathf.Lerp(.025f,.14f,(float)rng.NextDouble());
-                    float h=radius*Mathf.Lerp(.35f,.85f,(float)rng.NextDouble());
+                    bool clump=w.r>w.a && rng.NextDouble()<.55;
+                    float radius=clump?Mathf.Lerp(.018f,.075f,(float)rng.NextDouble()):Mathf.Lerp(.025f,.14f,(float)rng.NextDouble());
+                    float h=radius*Mathf.Lerp(.35f,.85f,(float)rng.NextDouble())*(clump?.48f:1f);
                     int offset=points.Count;
                     Color tint=Color.Lerp(new Color(.24f,.16f,.10f),new Color(.44f,.42f,.38f),Mathf.Clamp01(w.a+w.g*.45f));
+                    if(clump)tint=Color.Lerp(tint,new Color(.26f,.17f,.095f),.8f);
                     tint*=Mathf.Lerp(.75f,1.22f,(float)rng.NextDouble());
                     tint.a=1f;
                     Vector3 tangent=Vector3.ProjectOnPlane(Vector3.right,n).normalized;
@@ -974,7 +976,8 @@ namespace Aetherfall.Campaign
                     {
                         float t=angle+s*Mathf.PI*2f/sides;
                         float r=radius*Mathf.Lerp(.72f,1.18f,(float)rng.NextDouble())*(ring==0?.64f:1f);
-                        points.Add(p+(tangent*Mathf.Cos(t)+bitangent*Mathf.Sin(t))*r+n*(ring==0?h*.68f:-radius*.40f));
+                        float ringHeight=ring==0?h*Mathf.Lerp(.48f,.78f,(float)rng.NextDouble()):-radius*.40f;
+                        points.Add(p+(tangent*Mathf.Cos(t)+bitangent*Mathf.Sin(t))*r+n*ringHeight);
                         debrisColors.Add(tint);
                     }
                     for(int s=0;s<sides;s++)
