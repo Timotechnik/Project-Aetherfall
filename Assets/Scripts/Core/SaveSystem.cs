@@ -241,12 +241,16 @@ namespace Aetherfall.Core
                     if (string.IsNullOrEmpty(directory)) return false;
                     Directory.CreateDirectory(directory);
                     var latest = Latest(fullPath);
+                    var newest = LatestObserved(fullPath);
+                    if (newest != null && newest.data == null &&
+                        (latest == null || newest.revision > latest.revision) && !allowReplacingUnreadable)
+                        throw new IOException("Neuester verschlüsselter Spielstand bleibt bis zur ausdrücklichen Bestätigung erhalten.");
                     if (latest == null && HasAnySaveAt(fullPath) && !allowReplacingUnreadable)
                         throw new IOException("Ungültiger Spielstand bleibt bis zur ausdrücklichen Bestätigung erhalten.");
                     // Never truncate the currently newest valid copy. Older .tmp saves
                     // remain readable but are not reused as a write target.
                     string target = latest?.path == fullPath ? fullPath + ".bak" : fullPath;
-                    long revision = checked((latest?.revision ?? 0L) + 1L);
+                    long revision = checked(Math.Max(latest?.revision ?? 0L, newest?.revision ?? 0L) + 1L);
                     string payload = JsonUtility.ToJson(data);
                     SaveData validated = ParsePayload(payload);
                     if (validated == null) throw new ArgumentException("Ungültige Spielstanddaten.");
@@ -345,11 +349,22 @@ namespace Aetherfall.Core
 
         private static Record Latest(string path)
         {
+            return Latest(path, includeUnreadable: false);
+        }
+
+        private static Record LatestObserved(string path)
+        {
+            return Latest(path, includeUnreadable: true);
+        }
+
+        private static Record Latest(string path, bool includeUnreadable)
+        {
             Record best = null;
             // Keep the historical primary/tmp/backup precedence for revision-zero files.
             foreach (string candidate in new[] { path, path + ".tmp", path + ".bak" })
             {
                 var record = Read(candidate);
+                if (!includeUnreadable && record?.data == null) continue;
                 if (record != null && (best == null || record.revision > best.revision))
                     best = record;
             }
@@ -408,9 +423,23 @@ namespace Aetherfall.Core
                     storageFormat = envelope.storageFormat;
                     payload = envelope.payload;
                     if (envelope.storageFormat == EncryptedStorageFormat)
-                        payload = UnprotectPayload(payload, revision);
+                    {
+                        try
+                        {
+                            payload = UnprotectPayload(payload, revision);
+                        }
+                        catch (Exception exception) when (!(exception is OutOfMemoryException))
+                        {
+                            LogStorageFailure("entschlüsselt", exception);
+                            return new Record { path = path, revision = revision,
+                                storageFormat = storageFormat, data = null };
+                        }
+                    }
                 }
                 var data = ParsePayload(payload);
+                if (data == null && storageFormat == EncryptedStorageFormat)
+                    return new Record { path = path, revision = revision,
+                        storageFormat = storageFormat, data = null };
                 return data == null ? null : new Record
                 {
                     path = path,

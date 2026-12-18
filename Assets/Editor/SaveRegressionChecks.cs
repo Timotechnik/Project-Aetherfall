@@ -104,6 +104,31 @@ namespace Aetherfall.Editor
                 Require(Load(protectedPath).upgradeCores == first.upgradeCores,
                     "Verschlüsselter Spielstand wird nach Schlüsselverfügbarkeit wiederhergestellt");
 
+                string missingKeyWithLegacyBackupPath = Path.Combine(root, "missing-key-legacy-backup.json");
+                SaveSystem.SetTestEncryptionForRegressionChecks(null, null);
+                var legacyFallback = new SaveData { upgradeCores = 4 };
+                Require(SaveSystem.SaveAt(missingKeyWithLegacyBackupPath, legacyFallback),
+                    "Legacy-Sicherung für den Schlüsselverlusttest wird erzeugt");
+                string legacyFallbackContents = File.ReadAllText(missingKeyWithLegacyBackupPath);
+                SaveSystem.SetTestEncryptionForRegressionChecks(EncryptRegressionPayload, DecryptRegressionPayload);
+                Require(SaveSystem.SaveAt(missingKeyWithLegacyBackupPath, new SaveData { upgradeCores = 9 }) &&
+                    SaveSystem.SaveAt(missingKeyWithLegacyBackupPath, new SaveData { upgradeCores = 11 }),
+                    "Neuere verschlüsselte Revisionen werden über der Legacy-Sicherung gespeichert");
+                string unreadableNewestContents = File.ReadAllText(missingKeyWithLegacyBackupPath);
+                File.WriteAllText(missingKeyWithLegacyBackupPath + ".bak", legacyFallbackContents);
+                SaveSystem.SetTestEncryptionForRegressionChecks(null, null);
+                Require(SaveSystem.TryLoadAt(missingKeyWithLegacyBackupPath, out var recoveredLegacy) &&
+                    recoveredLegacy.upgradeCores == legacyFallback.upgradeCores,
+                    "Ältere Legacy-Sicherung bleibt bei verlorenem Schlüssel ladbar");
+                Require(!SaveSystem.SaveAt(missingKeyWithLegacyBackupPath, new SaveData { upgradeCores = 12 }) &&
+                    File.ReadAllText(missingKeyWithLegacyBackupPath) == unreadableNewestContents &&
+                    File.ReadAllText(missingKeyWithLegacyBackupPath + ".bak") == legacyFallbackContents,
+                    "Unlesbare neuere AEAD-Revision wird trotz gültiger Legacy-Sicherung nicht still überschrieben");
+                SaveSystem.SetTestEncryptionForRegressionChecks(EncryptRegressionPayload, DecryptRegressionPayload);
+                Require(SaveSystem.SaveAt(missingKeyWithLegacyBackupPath,
+                    new SaveData { upgradeCores = 12 }, allowReplacingUnreadable: true),
+                    "Ausdrücklich bestätigter Ersatz eines unlesbaren neueren AEAD-Slots");
+
                 string formatTwoPath = Path.Combine(root, "format-two.json");
                 SaveSystem.SetTestEncryptionForRegressionChecks(null, null);
                 Require(SaveSystem.SaveAt(formatTwoPath, first), "Vorhandenes Format 2 wird erzeugt");
