@@ -641,6 +641,7 @@ def check_weathered_rock_capture_isolation():
 def check_story_actor_hand_detail():
     root = Path(__file__).resolve().parents[1]
     actor = (root / "Assets/Scripts/Campaign/StoryActor.cs").read_text()
+    performance = (root / "Assets/Scripts/Campaign/StoryActorPerformance.cs").read_text()
     design = (root / "Assets/Scripts/Campaign/StoryActorDesign.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'for(int finger=0;finger<4;finger++)' in actor
@@ -652,9 +653,11 @@ def check_story_actor_hand_detail():
     assert '"Schulterpolster"' in actor
     assert 'StoryActorDesign.For(name)' in actor and 'private static StoryActorAppearance Fallback' in design
     assert 'appearance.HairStyle' in actor and 'appearance.Helmet' in actor and 'appearance.Beard' in actor
-    assert 'fingers!=8||thumbs!=2||!collisionless' in builder
+    assert 'fingers!=8||thumbs!=2||mouthCorners!=2||!collisionless' in builder
     assert 'public static void ValidateStoryActorHandGeometry()' in builder
     assert '"story-actor-hand-closeup.png"' in builder
+    assert '"story-actor-expression-warm-closeup.png"' in builder
+    assert 'ApplyFacialPose' in performance and 'StoryActorEmotion.Warm' in performance
     assert 'UnityEngine.Object.DestroyImmediate(previewRoot)' in builder
 
 
@@ -705,5 +708,5 @@ if __name__ == "__main__":
     print("Android-Build nutzt Unity 6.3 und Target API 37; Gerätekompatibilität und Laufzeit-FPS bleiben ungemessen.")
     print("Android-App-Quellen enthalten keine Netzwerk-/Tracking-APIs; APK-Manifest wird separat auf Berechtigungen geprüft.")
     print("Hard-Surface-, Buggy- und Rüstungsmeshes haben Software-Captures; HUD-/Controllerbild und Geräteleistung bleiben offen.")
-    print("Siedlungsfiguren besitzen segmentierte Handdetails; Produktionsfigur wird im Software-Capture auf Geometrie und Colliderfreiheit geprüft.")
+    print("Siedlungsfiguren besitzen segmentierte Hand- und Gesichtsdetails; warmer Ausdruck und Produktionsgeometrie wurden im Software-Capture geprüft.")
     print("51 Sprecherrollen nutzen stabile Figurenprofile; reale Renderer-/Draw-Call- und Android-FPS-Messungen bleiben offen.")

@@ -48,6 +48,10 @@ for role in speakers:
 
 require(len(speakers) == 51, f"expected 51 speakers, found {len(speakers)}")
 require("StoryActorDesign.For(name)" in actor, "StoryActor does not use role profiles")
+require("Linker Mundwinkel" in actor and "Rechter Mundwinkel" in actor and
+        "Linker Mundwinkel" in performance and "Rechter Mundwinkel" in performance and
+        "ApplyFacialPose" in performance,
+        "story actors must create and animate separate mouth corners")
 require("ClassifyEmotion" in performance and "SetEmotion" in performance and
         "Linke Augenbraue" in performance and "Rechte Augenbraue" in performance,
         "story actors must animate brows from dialogue expression")

@@ -1086,18 +1086,68 @@ namespace Aetherfall.Editor
             MethodInfo create=actorType?.GetMethod("Create",BindingFlags.Static|BindingFlags.NonPublic);
             if(create==null)throw new InvalidOperationException("The production story-actor builder is unavailable for a hand closeup.");
             var actor=(Transform)create.Invoke(null,new object[]{parent,"Lyra",position,false});
-            int fingers=0,thumbs=0;
+            int fingers=0,thumbs=0,mouthCorners=0;
             foreach(Transform part in actor.GetComponentsInChildren<Transform>(true))
             {
                 if(part.name.StartsWith("Finger_",StringComparison.Ordinal))fingers++;
                 if(part.name=="Daumen")thumbs++;
+                if(part.name=="Linker Mundwinkel"||part.name=="Rechter Mundwinkel")mouthCorners++;
             }
             bool collisionless=true;
             foreach(Collider collider in actor.GetComponentsInChildren<Collider>(true))
                 if(collider&&collider.enabled)collisionless=false;
-            if(fingers!=8||thumbs!=2||!collisionless)
-                throw new InvalidOperationException($"Story-actor hand validation failed: fingers={fingers}, thumbs={thumbs}, collisionless={collisionless}.");
+            if(fingers!=8||thumbs!=2||mouthCorners!=2||!collisionless)
+                throw new InvalidOperationException($"Story-actor geometry validation failed: fingers={fingers}, thumbs={thumbs}, mouthCorners={mouthCorners}, collisionless={collisionless}.");
             return actor;
+        }
+
+        public static void CaptureStoryActorExpressionView()
+        {
+            var previewRoot=new GameObject("Temporary story actor expression preview");
+            var cameraObject=new GameObject("Temporary story actor expression camera");
+            var lightObject=new GameObject("Temporary story actor expression light");
+            try
+            {
+                Transform actor=CreateStoryActorHandPreview(previewRoot.transform,Vector3.zero);
+                SetStoryActorExpression(actor,"Danke, du hast uns gerettet.");
+                Camera camera=cameraObject.AddComponent<Camera>();
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=new Color(.025f,.035f,.05f);
+                camera.nearClipPlane=.03f;
+                camera.farClipPlane=8f;
+                camera.fieldOfView=42f;
+                Light key=lightObject.AddComponent<Light>();
+                key.type=LightType.Directional;
+                key.intensity=1.4f;
+                key.color=new Color(1f,.88f,.72f);
+                key.transform.rotation=Quaternion.Euler(35f,-28f,0f);
+                Vector3 target=actor.position+new Vector3(0f,1.24f,-.04f);
+                Vector3 position=target+new Vector3(0f,.035f,-.8f);
+                string path=Path.Combine(VisualCaptureDirectory,"story-actor-expression-warm-closeup.png");
+                Directory.CreateDirectory(VisualCaptureDirectory);
+                CaptureView(camera,position,target,path);
+                Debug.Log("Story-actor warm-expression closeup captured with separate animated mouth corners.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(previewRoot);
+                UnityEngine.Object.DestroyImmediate(cameraObject);
+                UnityEngine.Object.DestroyImmediate(lightObject);
+            }
+        }
+
+        private static void SetStoryActorExpression(Transform actor,string text)
+        {
+            Type type=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.StoryActorPerformance");
+            Component performance=type!=null?actor.GetComponent(type):null;
+            MethodInfo setEmotion=type?.GetMethod("SetEmotion",BindingFlags.Instance|BindingFlags.NonPublic);
+            MethodInfo applyPose=type?.GetMethod("ApplyFacialPose",BindingFlags.Instance|BindingFlags.NonPublic);
+            FieldInfo amount=type?.GetField("expressionAmount",BindingFlags.Instance|BindingFlags.NonPublic);
+            if(!performance||setEmotion==null||applyPose==null||amount==null)
+                throw new InvalidOperationException("The story actor expression preview is unavailable.");
+            setEmotion.Invoke(performance,new object[]{text});
+            amount.SetValue(performance,1f);
+            applyPose.Invoke(performance,new object[]{Quaternion.identity});
         }
 
         public static void ValidateStoryActorHandGeometry()
@@ -1106,7 +1156,7 @@ namespace Aetherfall.Editor
             try
             {
                 CreateStoryActorHandPreview(previewRoot.transform,Vector3.zero);
-                Debug.Log("Story-actor hand geometry validated: eight fingers, two thumbs, no enabled colliders.");
+                Debug.Log("Story-actor geometry validated: eight fingers, two thumbs, two mouth corners, no enabled colliders.");
             }
             finally
             {

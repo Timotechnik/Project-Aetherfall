@@ -53,6 +53,10 @@ namespace Aetherfall.Campaign
                 Add(root,PrimitiveType.Sphere,side<0?"Linke Pupille":"Rechte Pupille",new Vector3(side*eyeSpacing,1.25f,-.180f),new Vector3(.010f,.013f,.005f),new Color(.025f,.025f,.025f));
             }
             var mouth=Add(root,PrimitiveType.Sphere,"Mund",new Vector3(0,1.13f,-.169f),new Vector3(.095f*appearance.FaceWidth,.014f,.019f),new Color(.19f,.065f,.052f));
+            Color mouthColor=new Color(.19f,.065f,.052f);
+            var leftMouthCorner=Add(root,PrimitiveType.Capsule,"Linker Mundwinkel",new Vector3(-.04f,1.13f,-.176f),new Vector3(.012f,.014f,.012f),mouthColor);
+            var rightMouthCorner=Add(root,PrimitiveType.Capsule,"Rechter Mundwinkel",new Vector3(.04f,1.13f,-.176f),new Vector3(.012f,.014f,.012f),mouthColor);
+            leftMouthCorner.localRotation=rightMouthCorner.localRotation=Quaternion.Euler(0f,0f,90f);
             Color hair=appearance.Hair;
             if(!appearance.Helmet)Add(root,PrimitiveType.Sphere,"Haar",new Vector3(0,1.34f,.025f),
                 new Vector3(.37f*appearance.FaceWidth,.19f,.35f*appearance.FaceWidth),hair);
@@ -71,7 +75,7 @@ namespace Aetherfall.Campaign
                 new Vector3(appearance.JawWidth,.19f,.29f*appearance.FaceWidth),skin);
             for(int side=-1;side<=1;side+=2)
             {
-                Add(root,PrimitiveType.Sphere,"Wange",new Vector3(side*.105f,1.18f,-.108f),new Vector3(.105f,.105f,.10f),skin);
+                Add(root,PrimitiveType.Sphere,"Wange",new Vector3(side*.105f,1.18f,-.115f),new Vector3(.08f,.075f,.075f),skin);
                 Add(root,PrimitiveType.Cube,"Jackennaht",new Vector3(side*.31f,.42f,-.12f),new Vector3(.025f,.43f,.035f),trim);
                 Add(root,PrimitiveType.Cube,side<0?"Linke Stiefelkappe":"Rechte Stiefelkappe",new Vector3(side*.19f,-.62f,-.10f),new Vector3(.18f,.12f,.18f),boots);
             }

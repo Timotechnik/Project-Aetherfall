@@ -66,6 +66,9 @@ namespace Aetherfall.Editor
                 StoryActorDesign.For("Vex").Helmet,"protective silhouettes");
             Require(StoryActorDesign.For("Bo").Beard&&StoryActorDesign.For("Tarek").Beard,
                 "distinctive named-character facial hair");
+            string actorSource=File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath,"Scripts/Campaign/StoryActor.cs")));
+            Require(actorSource.Contains("Linker Mundwinkel")&&actorSource.Contains("Rechter Mundwinkel"),
+                "separate left and right animated mouth corners");
             RequireEmotion("Danke, du hast uns gerettet.","Warm",
                 "positive dialogue expression");
             RequireEmotion("Hörst du das?","Curious",

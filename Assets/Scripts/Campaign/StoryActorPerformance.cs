@@ -48,7 +48,7 @@ namespace Aetherfall.Campaign
             if(eyeB)eyeScaleB=eyeB.localScale;
             var parts=new System.Collections.Generic.List<Transform>();
             foreach(Transform child in transform)
-                if(child.name=="Kiefer"||child.name=="Wange"||child.name=="Hinterhaar"||child.name=="Seitenscheitel"||child.name=="Kurzer Haaransatz"||child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Linke Augenbraue"||child.name=="Rechte Augenbraue"||child.name.EndsWith(" Iris")||child.name.EndsWith(" Pupille")||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
+                if(child.name=="Kiefer"||child.name=="Wange"||child.name=="Hinterhaar"||child.name=="Seitenscheitel"||child.name=="Kurzer Haaransatz"||child.name=="Kopf"||child.name=="Kopfschutz"||child.name=="Haar"||child.name=="Nase"||child.name=="Ohr"||child.name=="Linke Augenbraue"||child.name=="Rechte Augenbraue"||child.name=="Linker Mundwinkel"||child.name=="Rechter Mundwinkel"||child.name.EndsWith(" Iris")||child.name.EndsWith(" Pupille")||child==eyeA||child==eyeB||child==mouth)parts.Add(child);
             faceParts=parts.ToArray();facePositions=new Vector3[faceParts.Length];faceRotations=new Quaternion[faceParts.Length];faceScales=new Vector3[faceParts.Length];
             for(int i=0;i<faceParts.Length;i++){facePositions[i]=faceParts[i].localPosition;faceRotations[i]=faceParts[i].localRotation;faceScales[i]=faceParts[i].localScale;}
         }
@@ -131,27 +131,7 @@ namespace Aetherfall.Campaign
             if(legB){legB.localPosition=legRestB+stepB*.45f;legB.localRotation=Quaternion.Euler(-stride*12f,0,0);}
             // Rotate the complete face around a common pivot without changing hierarchy or dialogue anchors.
             Quaternion nod=Quaternion.Euler(Mathf.Sin(now*2.7f+phase)*gesture*3f+stride*1.5f,Mathf.Sin(now*.8f+phase)*(1f-gesture)*3f,0);
-            if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i])
-            {
-                Vector3 expressionOffset=Vector3.zero;
-                float browTilt=0f;
-                if(faceParts[i].name=="Linke Augenbraue"||faceParts[i].name=="Rechte Augenbraue")
-                {
-                    float side=faceParts[i].name=="Linke Augenbraue"?-1f:1f;
-                    switch(emotion)
-                    {
-                        case StoryActorEmotion.Curious:expressionOffset.y=.025f;browTilt=-side*5f;break;
-                        case StoryActorEmotion.Warm:expressionOffset.y=.012f;browTilt=side*4f;break;
-                        case StoryActorEmotion.Concerned:expressionOffset.y=.018f;browTilt=-side*9f;break;
-                        case StoryActorEmotion.Angry:expressionOffset.y=-.012f;browTilt=side*12f;break;
-                        case StoryActorEmotion.Sad:expressionOffset.y=-.012f;browTilt=-side*7f;break;
-                    }
-                    expressionOffset*=expressionAmount;
-                    browTilt*=expressionAmount;
-                }
-                faceParts[i].localPosition=HeadCenter+nod*(facePositions[i]+expressionOffset-HeadCenter);
-                faceParts[i].localRotation=nod*faceRotations[i]*Quaternion.Euler(0,0,browTilt);
-            }
+            ApplyFacialPose(nod);
             float cycle=Mathf.Repeat(now+phase,4.7f);
             float blink=cycle<.16f?1f-Mathf.Sin(cycle/.16f*Mathf.PI)*.92f:1f;
             if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i]&&(faceParts[i].name.EndsWith(" Iris")||faceParts[i].name.EndsWith(" Pupille")))
@@ -166,6 +146,44 @@ namespace Aetherfall.Campaign
                 lastPerformance=-100f;
                 if(left)left.localRotation*=Quaternion.Euler(stride*18f,0,0);
                 if(right)right.localRotation*=Quaternion.Euler(-stride*18f,0,0);
+            }
+        }
+        private void ApplyFacialPose(Quaternion nod)
+        {
+            if(faceParts==null)return;
+            for(int i=0;i<faceParts.Length;i++)if(faceParts[i])
+            {
+                Vector3 expressionOffset=Vector3.zero;
+                float browTilt=0f;
+                float mouthTilt=0f;
+                float side=faceParts[i].name=="Linke Augenbraue"||faceParts[i].name=="Linker Mundwinkel"?-1f:1f;
+                if(faceParts[i].name=="Linke Augenbraue"||faceParts[i].name=="Rechte Augenbraue")
+                {
+                    switch(emotion)
+                    {
+                        case StoryActorEmotion.Curious:expressionOffset.y=.025f;browTilt=-side*5f;break;
+                        case StoryActorEmotion.Warm:expressionOffset.y=.012f;browTilt=side*4f;break;
+                        case StoryActorEmotion.Concerned:expressionOffset.y=.018f;browTilt=-side*9f;break;
+                        case StoryActorEmotion.Angry:expressionOffset.y=-.012f;browTilt=side*12f;break;
+                        case StoryActorEmotion.Sad:expressionOffset.y=-.012f;browTilt=-side*7f;break;
+                    }
+                    expressionOffset*=expressionAmount;
+                    browTilt*=expressionAmount;
+                }
+                else if(faceParts[i].name=="Linker Mundwinkel"||faceParts[i].name=="Rechter Mundwinkel")
+                {
+                    switch(emotion)
+                    {
+                        case StoryActorEmotion.Warm:expressionOffset.y=.003f;mouthTilt=side*20f;break;
+                        case StoryActorEmotion.Concerned:expressionOffset.y=-.002f;mouthTilt=-side*5f;break;
+                        case StoryActorEmotion.Angry:expressionOffset.y=-.004f;mouthTilt=-side*12f;break;
+                        case StoryActorEmotion.Sad:expressionOffset.y=-.005f;mouthTilt=-side*20f;break;
+                    }
+                    expressionOffset*=expressionAmount;
+                    mouthTilt*=expressionAmount;
+                }
+                faceParts[i].localPosition=HeadCenter+nod*(facePositions[i]+expressionOffset-HeadCenter);
+                faceParts[i].localRotation=nod*faceRotations[i]*Quaternion.Euler(0,0,browTilt+mouthTilt);
             }
         }
         internal void ResetPose()
