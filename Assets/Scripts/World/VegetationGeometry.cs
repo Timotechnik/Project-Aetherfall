@@ -206,7 +206,7 @@ namespace Aetherfall.World
                     for (int n=0; n<spraysPerBranch; n++)
                     {
                         Vector3 spray = Quaternion.Euler(0,(n%2==0?1:-1)*56f,0)*side;
-                        Vector3 start = Vector3.Lerp(elbow,tip,.27f+n*.21f);
+                        Vector3 start = Vector3.Lerp(elbow,tip,.27f+.70f*n/Mathf.Max(1f,spraysPerBranch-1f));
                         Vector3 end = start + spray*.25f + Vector3.up*.11f;
                         g.Stem(start,end,.014f,.004f,detail==0?4:3,wood);
                         for(int l=0;l<leavesPerSpray;l++)
