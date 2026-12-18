@@ -22,7 +22,7 @@ namespace Aetherfall.World
             new Color(.35f,.40f,.36f), new Color(.26f,.43f,.16f)
         };
         private static readonly float[] RegionalLean = { .30f, .07f, .12f, .035f, .09f };
-        private static readonly float[] RegionalSpread = { 1.18f, .82f, .86f, .66f, 1.02f };
+        private static readonly float[] RegionalSpread = { 1.34f, .92f, 1.02f, .76f, 1.16f };
         private static readonly float[] RegionalStature = { 0f, .10f, -.04f, .18f, .04f };
         private static readonly int[] RegionalBranches = { 7, 6, 6, 5, 7 };
         private static Material material;
@@ -74,9 +74,12 @@ namespace Aetherfall.World
             Vector3 curve=horizontalAxis.sqrMagnitude>.001f?horizontalAxis.normalized*axis.magnitude*.10f:Vector3.zero;
             Vector3 mid = basePoint + axis * .48f + curve*.55f;
             Vector3 tip = basePoint + axis + curve;
+            Vector3 leafNormal=Vector3.Cross(axis,halfWidth);
+            leafNormal=leafNormal.sqrMagnitude>.001f?leafNormal.normalized:Vector3.up;
+            if(Vector3.Dot(leafNormal,Vector3.up)<0f)leafNormal=-leafNormal;
             Vertex(basePoint, color * .74f);
             Vertex(mid + halfWidth, color);
-            Vertex(mid + Vector3.up * halfWidth.magnitude * .28f, color * 1.12f);
+            Vertex(mid + leafNormal * halfWidth.magnitude * .28f, color * 1.12f);
             Vertex(mid - halfWidth, color * .91f);
             Vertex(tip, color);
             // The broad face follows the light when the blade points outward.
@@ -163,8 +166,8 @@ namespace Aetherfall.World
                             for(int l=0;l<7;l++)
                             {
                                 Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
-                                g.Leaf(Vector3.Lerp(start,end,(l+1)/7f),outwards*.24f + Vector3.up*(.10f-.028f*l),
-                                    Vector3.Cross(Vector3.up,outwards)*.064f,green*(.79f+.065f*((l+i)%6)));
+                                g.Leaf(Vector3.Lerp(start,end,(l+1)/7f),outwards*.30f + Vector3.up*(.10f-.028f*l),
+                                    Vector3.Cross(Vector3.up,outwards)*.078f,green*(.79f+.065f*((l+i)%6)));
                             }
                         }
                     }

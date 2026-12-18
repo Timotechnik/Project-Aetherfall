@@ -94,8 +94,10 @@ Shader "Aetherfall/SurfaceWater"
                 half edge=1-smoothstep(.05h,5.6h,i.shoreDistance);
                 half crestShape=saturate(.5h+.32h*a+.18h*b);
                 half foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h);
-                half foamCoverage=lerp(.86h,1.0h,foamCrest)*lerp(.92h,1.0h,detailNoise);
-                half foam=edge*foamCoverage*lerp(.03h,.84h,storm);
+                half foamPattern=broadNoise*.62h+detailNoise*.38h;
+                half foamBreakup=smoothstep(.31h,.73h,foamPattern+foamCrest*.12h);
+                half foamCoverage=foamBreakup*lerp(.28h,1.0h,foamCrest);
+                half foam=edge*foamCoverage*lerp(.015h,.72h,storm);
                 half3 foamColor=lerp(half3(.84h,.90h,.93h),lighting,.15h);
                 color=lerp(color,foamColor,saturate(foam*.95h));
                 half waterDepth=saturate(i.depth*.8h+fresnel);

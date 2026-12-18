@@ -233,8 +233,10 @@ def check_weather_driven_water():
     assert 'half shoreDistance : TEXCOORD2;' in water_shader and 'o.shoreDistance=v.texcoord.y;' in water_shader
     assert 'edge=1-smoothstep(.05h,5.6h,i.shoreDistance)' in water_shader
     assert 'foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h)' in water_shader
-    assert 'foamCoverage=lerp(.86h,1.0h,foamCrest)*lerp(.92h,1.0h,detailNoise)' in water_shader
-    assert 'foam=edge*foamCoverage*lerp(.03h,.84h,storm)' in water_shader
+    assert 'foamPattern=broadNoise*.62h+detailNoise*.38h' in water_shader
+    assert 'foamBreakup=smoothstep(.31h,.73h,foamPattern+foamCrest*.12h)' in water_shader
+    assert 'foamCoverage=foamBreakup*lerp(.28h,1.0h,foamCrest)' in water_shader
+    assert 'foam=edge*foamCoverage*lerp(.015h,.72h,storm)' in water_shader
     assert 'waterAlpha=saturate(lerp(.985h,.999h,waterDepth)+foam*.005h)' in water_shader
     assert 'float waveRate=.65+windStrength*1.35+storm*.55' in water_shader
     assert 'half waveScale=.45h+windStrength*.25h+storm*.35h' in water_shader
@@ -311,10 +313,12 @@ def check_regional_tree_variants():
     assert 'int key = region * 8 + variant;' in trees
     assert 'RegionalBark[region]' in trees and 'RegionalFoliage[region]' in trees
     assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
+    assert 'RegionalSpread = { 1.34f, .92f, 1.02f, .76f, 1.16f }' in trees
     assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
     assert 'for(int root=0;root<5;root++)' in trees
     assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,7,wood)' in trees
-    assert 'for(int l=0;l<7;l++)' in trees and 'outwards*.24f' in trees
+    assert 'for(int l=0;l<7;l++)' in trees and 'outwards*.30f' in trees
+    assert 'Vector3.Cross(axis,halfWidth)' in trees and 'leafNormal * halfWidth.magnitude * .28f' in trees
     assert 'tree-root-closeup.png' in builder and 'tree-closeup.png' in builder
     assert 'CaptureProceduralTreePreview' in builder and 'buildTree.Invoke(null' in builder
     assert 'Physics.Raycast(rayOrigin,Vector3.down,out RaycastHit ground,160f)' in builder
