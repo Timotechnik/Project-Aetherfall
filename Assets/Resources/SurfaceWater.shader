@@ -16,7 +16,7 @@ Shader "Aetherfall/SurfaceWater"
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
             float4 _AetherfallWind;
-            float4 _AetherfallPlayerMotion;
+            float4 _AetherfallWaterMotion;
             struct Varyings
             {
                 float4 pos : SV_POSITION;
@@ -81,10 +81,10 @@ Shader "Aetherfall/SurfaceWater"
                 half3 n=normalize(half3(-.12*a+.055*b+.026*ripple+(broadNoise-.5h)*.08h,1,
                     -.059*a-.13*b+.022*ripple2+(detailNoise-.5h)*.08h)*half3(shoreFade*waveScale,1,shoreFade*waveScale));
                 // Local wake only when the moving player's feet intersect the water surface.
-                float2 wakeDelta=p-_AetherfallPlayerMotion.xz;
+                float2 wakeDelta=p-_AetherfallWaterMotion.xz;
                 float wakeDistance=length(wakeDelta);
-                float wakeContact=1-smoothstep(.15,.65,abs(i.world.y-_AetherfallPlayerMotion.y));
-                float wake=saturate(_AetherfallPlayerMotion.w)*wakeContact*(1-smoothstep(.25,3.5,wakeDistance));
+                float wakeContact=1-smoothstep(.15,.65,abs(i.world.y-_AetherfallWaterMotion.y));
+                float wake=saturate(_AetherfallWaterMotion.w)*wakeContact*(1-smoothstep(.25,3.5,wakeDistance));
                 float wakeWave=cos(wakeDistance*12-_Time.y*8)*wake*.16;
                 n=normalize(n+half3(wakeDelta.x/max(wakeDistance,.08)*wakeWave,0,wakeDelta.y/max(wakeDistance,.08)*wakeWave));
                 half3 view=normalize(_WorldSpaceCameraPos-i.world);
