@@ -209,7 +209,7 @@ namespace Aetherfall.Campaign
             int index=variant&3;
             Mesh cached=landscapeRocks[index];
             if(cached)return cached;
-            const int sides=8,rings=4;
+            const int sides=48,rings=32;
             float phase=index*2.399963f;
             float shapeHeight=index==0?.78f:index==1?1.24f:index==2?.92f:1.08f;
             float shapeWidth=index==0?1.12f:index==1?.84f:index==2?1.20f:.96f;
@@ -227,7 +227,10 @@ namespace Aetherfall.Campaign
                     float broad=Mathf.PerlinNoise(cosine*1.6f+phase+8f,sine*1.6f+v*3.2f+12f);
                     float fine=Mathf.PerlinNoise(cosine*4f+phase*2f+19f,sine*4f+v*7f+7f);
                     float variation=.72f+broad*.58f+(fine-.5f)*.26f;
-                    float ringFold=1f+Mathf.Sin(v*3f*Mathf.PI+phase)*.045f;
+                    float strata=v*11f+cosine*.19f+sine*.13f+phase*.11f;
+                    float ledge=Mathf.Pow(Mathf.Abs(Mathf.Sin(strata*Mathf.PI)),.38f);
+                    float fracture=Mathf.Pow(Mathf.Abs(Mathf.Sin(angle*3f+v*5f+phase)),.22f);
+                    float ringFold=1f+Mathf.Sin(v*3f*Mathf.PI+phase)*.045f+(ledge-.5f)*.12f-(1f-fracture)*.13f;
                     float radius=(j==0||j==rings)?0f:Mathf.Sin(latitude)*variation*shapeWidth*.5f*ringFold;
                     float height=Mathf.Cos(latitude)*.5f*shapeHeight+lean*Mathf.Sin(latitude)+
                         (broad-.5f)*Mathf.Sin(latitude)*.10f*shapeHeight;
