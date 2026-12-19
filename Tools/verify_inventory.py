@@ -28,6 +28,8 @@ campaign = source("Assets/Scripts/Campaign/CampaignDirector.cs")
 weapon = source("Assets/Scripts/Player/WeaponSystem.cs")
 game = source("Assets/Scripts/Core/GameManager.cs")
 workbench = source("Assets/Scripts/UI/WorkbenchAndInventoryUI.cs")
+settlements = source("Assets/Scripts/UI/SettlementDirectory.cs")
+journal = source("Assets/Scripts/UI/CampaignJournal.cs")
 hud = source("Assets/Scripts/UI/GameHUD.cs")
 world_life = source("Assets/Scripts/Campaign/WorldLifeServices.cs")
 relay = source("Assets/Scripts/World/RelayTowerSystem.cs")
@@ -96,6 +98,12 @@ require("InventoryRules.TryUpgrade" in workbench and "CurrentWeaponIndex" in wor
 require("GamepadMenuNavigation" in workbench and "menuNavigation.Read(pad)" in workbench and
         "menuInput.Up" in workbench and "menuInput.Left" in workbench,
         "workbench does not support analog-stick upgrade and weapon navigation")
+require("GamepadMenuNavigation" in settlements and "navigation.Read(pad)" in settlements and
+        "menuInput.Up" in settlements,
+        "settlement list does not support analog-stick navigation")
+require("GamepadMenuNavigation" in journal and "navigation.Read(pad)" in journal and
+        "menuInput.Left" in journal and "menuInput.Down" in journal,
+        "campaign journal does not support analog-stick chapter and mission navigation")
 require("characterLevel" in hud and "InventoryRules.Quantity" in hud,
         "HUD does not show saved progression/resources")
 for required in ("Schema-1-Migration", "Belohnung kann nicht doppelt beansprucht werden",

@@ -9,14 +9,16 @@ namespace Aetherfall.UI
     {
         private int selected;
         private Vector2 scroll;
+        private readonly GamepadMenuNavigation navigation = new GamepadMenuNavigation();
 
         internal void ReadController(Gamepad pad)
         {
             var world=SettlementWorld.Instance;
             if(!world||world.Sites.Count==0)return;
+            GamepadMenuInput menuInput=navigation.Read(pad);
             int next=selected;
-            if(pad.dpad.up.wasPressedThisFrame)next=(selected+world.Sites.Count-1)%world.Sites.Count;
-            if(pad.dpad.down.wasPressedThisFrame)next=(selected+1)%world.Sites.Count;
+            if(menuInput.Up)next=(selected+world.Sites.Count-1)%world.Sites.Count;
+            if(menuInput.Down)next=(selected+1)%world.Sites.Count;
             if(next!=selected){selected=next;scroll=Vector2.zero;}
             scroll.y=Mathf.Max(0,scroll.y-pad.rightStick.ReadValue().y*220f*Time.unscaledDeltaTime);
             var site=world.Sites[selected];
