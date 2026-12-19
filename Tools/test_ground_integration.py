@@ -95,6 +95,25 @@ class GroundIntegrationTests(unittest.TestCase):
             self.assertEqual(atlas.read_bytes(), before)
             self.assertFalse((project / integration.IMPORTER).exists())
 
+    def test_rejects_missing_middle_material_binding(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            project = self.project_fixture(Path(temporary))
+            integration.install(project, check_only=False)
+            atlas = project / integration.WORLD_ATLAS
+            source = atlas.read_text(encoding="utf-8")
+            atlas.write_text(source.replace('            SetGroundTexture(material, "_GrassMaps", "grass_maps");\n', ""), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "bindings are incomplete"):
+                integration.install(project, check_only=True)
+
+    def test_rejects_shader_payload_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            project = self.project_fixture(Path(temporary))
+            integration.install(project, check_only=False)
+            shader = project / integration.SHADER
+            shader.write_text(shader.read_text(encoding="utf-8") + "\n// drift\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "differs from the integration payload"):
+                integration.install(project, check_only=True)
+
     def test_detects_partial_installation(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             project = self.project_fixture(Path(temporary))
