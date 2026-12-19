@@ -144,3 +144,28 @@ The five `undergrowth-region-*.png` images show actual generated fern, shrub and
   - `weapon-viewmodel-3.png` — SHA-256 `578d40e40850501f1411ba59e33252ef0839ee25cbe3a2feaab2baa29ae1ba31`
   - `weapon-viewmodel-4.png` — SHA-256 `1e1ac3ed90b94da29314f1d4d448958f503bcef29630efe5e2afef1f27384669`
 - No APK/platform build was made. Facial quality in dialogue at varied weather, lighting and distance, other emotion poses, Android performance, and the broader named-character/model acceptance remain open; no terrain-material work was included.
+
+## GitHub Issues #17–24 — 2026-12-19 integration checkpoint
+
+**Status: substantial technical work integrated, not fully accepted.** No APK or platform build was created.
+
+- Commit `00b0cc9` is on `review/aetherfall-world-integration-20261219` and its matching `origin` branch; `main` was not changed.
+- Terrain sampling now shares integral world coordinates, mesh/collider heights, central-difference normals and normalized nine-channel material weights. Buffered conservative erosion runs only inside the 240 m reference sector; road/developed/Ufer protection and the material transition gate remain in place. The same camera can capture legacy and advanced terrain materials without changing other sectors.
+- Water uses two gravity-dispersed wave components (`ω = √(gk)`) for CPU surface height and shader displacement/normals, with constant lake basins and a dry/wading/swimming `.70/.55` hysteresis. Player buoyancy targets head clearance; sprint energy is not consumed while swimming.
+- Grass blades have five cross-sections, 11 vertices and nine triangles; segmented leaves have 35 vertices and 44 triangles at 12 sections. Trunk sweeps use parallel-transported frames, smoothed seams and caps. The 48×24 stratified rock profile has 1,106 vertices/2,208 triangles; native undergrowth stumps replace the previous eight visible cylinders.
+- Existing routes are resampled at ≤1 m into terrain-conforming asphalt/shoulder ribbons with matching `MeshCollider`s; connected approaches receive triangulated junction meshes. The existing `Fensterhaus` reference room has five real rear apertures, a thick pitched roof and a depth-tested plaque; 45 collision probes test the opening, stairs, doors and road/junction surfaces.
+- One skinned reference deer is integrated into the existing atlas, with 13 weighted bones, articulated limbs, world-locked stance feet, and stand/graze/walk/flee/drink poses. Additional species remain gated; their original art templates were not present in the repository.
+
+### Rendered evidence and automated checks
+
+- Unity `6000.3.31f1`, Built-in Render Pipeline, software `OpenGLCore/llvmpipe`, rendered 100 images under `build/visual-verification-session/issue17-24-run-00b0cc9/`. The directory's `world-asset-manifest.json` records camera position/target, FOV, 4K dimensions, light, wetness, wind, material gate, mesh SHA-256, vertices/triangles, shader maps, LODs, collider bindings and per-sector G0–G6 status. Manifest size: 30,079,100 bytes; SHA-256: `413bc1f7da99544e1d8273c9ed507461c41d51207806138fb1da9d5a7ccd78c3`.
+- Manifest summary: 26,294 renderer meshes; G0–G4 `PASS`; G5 `REVIEW_PENDING`; G6 `NOT_RUN`; no capture-validation failures. The same-camera legacy/advanced material comparison changed 2,850,909 pixels; the deer walk sequence measured up to 0.1434 m skin deformation and the sun/rain pair changed 6,166,316 pixels. These are capture/model metrics, not Android FPS.
+- `WorldSurfaceRegressionChecks.Run`, `Tools/verify_performance.py`, `Tools/verify_campaign.py`, `Tools/verify_mission_routes.py`, `Tools/verify_story_actor_designs.py` and `Tools/verify_dialogue_visemes.py` passed.
+- Visual inspection still finds a stylized rather than photorealistic world; some open terrain and tree canopies remain sparse/low-poly, and the asphalt close-up remains comparatively smooth. The screenshots are evidence for review, not an automatic beauty verdict.
+
+### Open acceptance
+
+- G5 still requires a human to approve each reference sector, asset silhouette, exposure/material result, wetness transition, distance tier and motion capture. No human acceptance was inferred from image hashes.
+- G6 Android-device/GPU/FPS, physical controller, install/update, HUD pixels and collision/playthrough tests were not run. No APK was built.
+- The requested complete species/template set is unavailable locally; only one text-guided deer is integrated, and no additional fauna species were invented or rolled out before review.
+- External asset/licence approvals and any source/masterplan material not present in this repository remain unverified. No overall graphics completion claim is made.
