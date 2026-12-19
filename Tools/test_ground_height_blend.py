@@ -29,7 +29,7 @@ class GroundHeightBlendTests(unittest.TestCase):
         self.assertEqual(shader, payload)
         for name in NAMES:
             self.assertIn(f"{name}Weight > 0.0h ? {name}.a", shader)
-        self.assertIn("if (totalWeight < .0001h)", shader)
+        self.assertRegex(shader, r"if\s*\(totalWeight\s*<\s*\.0001h\)")
 
     def test_material_transfers_conserve_coverage(self):
         def smooth(a, b, x):
