@@ -47,11 +47,11 @@ namespace Aetherfall.Graphics
                 styles[i] = rifle.Find("WeaponStyle" + i);
                 var model = styles[i] ? styles[i].Find("DetailedWeapon") : null;
                 if (!model) continue;
-                magazines[i] = model.Find("MagazineAnchor");
-                pumps[i] = model.Find("PumpAnchor");
-                bolts[i] = model.Find("BoltAnchor");
-                hatches[i] = model.Find("Side loading hatch");
-                muzzles[i] = model.Find("MuzzleAnchor");
+                magazines[i] = WeaponVisualFactory.FindDeep(model, "MagazineAnchor");
+                pumps[i] = WeaponVisualFactory.FindDeep(model, "PumpAnchor");
+                bolts[i] = WeaponVisualFactory.FindDeep(model, "BoltAnchor");
+                hatches[i] = WeaponVisualFactory.FindDeep(model, "Side loading hatch");
+                muzzles[i] = WeaponVisualFactory.FindDeep(model, "MuzzleAnchor");
                 if (magazines[i])
                 {
                     magazineRest[i] = magazines[i].localPosition;
@@ -186,7 +186,7 @@ namespace Aetherfall.Graphics
             if (!muzzles[index]) return transform.position + transform.forward * .5f;
             if (index == 2)
             {
-                var side = left ? muzzles[index].parent.Find("MuzzleAnchorLeft") : right ? muzzles[index].parent.Find("MuzzleAnchorRight") : null;
+                var side = left ? WeaponVisualFactory.FindDeep(muzzles[index].parent, "MuzzleAnchorLeft") : right ? WeaponVisualFactory.FindDeep(muzzles[index].parent, "MuzzleAnchorRight") : null;
                 if (side) return side.position;
             }
             return muzzles[index].position;

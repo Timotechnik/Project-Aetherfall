@@ -1,0 +1,114 @@
+{
+  "capture": "Unity 6000.3.31f1 / OpenGLCore llvmpipe / isolated production viewmodel",
+  "dimensions": [
+    3840,
+    2160
+  ],
+  "views": [
+    {
+      "bytes": 1871175,
+      "file": "weapon-fire-0.png",
+      "height": 2160,
+      "sha256": "257c9874afc01b66fdcbdaa1ebbb22c73f942d62cb66201e5a9ecd3809664c40",
+      "width": 3840
+    },
+    {
+      "bytes": 1161161,
+      "file": "weapon-fire-1.png",
+      "height": 2160,
+      "sha256": "a0d4cb1b648524d715ff92a6905c4cfc632d87cbc3507e9f8a73e56747d38aec",
+      "width": 3840
+    },
+    {
+      "bytes": 1152183,
+      "file": "weapon-fire-2.png",
+      "height": 2160,
+      "sha256": "2b9e77f3f243724720e2f96c490e4ceae881d7c384fac1ed3fe80ec9869e0ee2",
+      "width": 3840
+    },
+    {
+      "bytes": 1045977,
+      "file": "weapon-fire-3.png",
+      "height": 2160,
+      "sha256": "5c345cd1e87541f3ecc92fb77b8004fe3558cb3d2372da40b68efb22cf6b6ac4",
+      "width": 3840
+    },
+    {
+      "bytes": 1335018,
+      "file": "weapon-fire-4.png",
+      "height": 2160,
+      "sha256": "49844c939ae0c22c08e60b10de88880fa280c6e47282c716edb8deb655b8f0d4",
+      "width": 3840
+    },
+    {
+      "bytes": 1697739,
+      "file": "weapon-reload-0.png",
+      "height": 2160,
+      "sha256": "5addfa305c8372df1a8d6c1e0577a89e87e27acec31021bcfba292d0c4a81b29",
+      "width": 3840
+    },
+    {
+      "bytes": 1176146,
+      "file": "weapon-reload-1.png",
+      "height": 2160,
+      "sha256": "226a43726ee381f67371eccdd358f6843e1f00a97f18b9c13c8ab1aa6e8ce2e7",
+      "width": 3840
+    },
+    {
+      "bytes": 1182840,
+      "file": "weapon-reload-2.png",
+      "height": 2160,
+      "sha256": "392718c74f8c876773f698dbc7bb299ab72e43f73bdb42ef84193b8c0cd4ded7",
+      "width": 3840
+    },
+    {
+      "bytes": 1111426,
+      "file": "weapon-reload-3.png",
+      "height": 2160,
+      "sha256": "16e11070cd2e3fc088d1c20198bbc79041dce171b19e7f36f5b8c40a00e68bff",
+      "width": 3840
+    },
+    {
+      "bytes": 1398214,
+      "file": "weapon-reload-4.png",
+      "height": 2160,
+      "sha256": "4501ce2b334c506889a53719be958563acea53b70555d1b4690d3e4e295ff795",
+      "width": 3840
+    },
+    {
+      "bytes": 1663023,
+      "file": "weapon-viewmodel-0.png",
+      "height": 2160,
+      "sha256": "2c66bb5468dcfbf5f9ed0810ce70ec1545730ddec9e2d03ca9ede52b14ef3fb8",
+      "width": 3840
+    },
+    {
+      "bytes": 1102810,
+      "file": "weapon-viewmodel-1.png",
+      "height": 2160,
+      "sha256": "b4224e311343b01c58b94f4f0e2c16b7672116a9849daaf9e810b9b37a58ef29",
+      "width": 3840
+    },
+    {
+      "bytes": 1096758,
+      "file": "weapon-viewmodel-2.png",
+      "height": 2160,
+      "sha256": "d2117ce1d4b3230d2f77f620891ff07cc57e8658d59836445c3579f323538379",
+      "width": 3840
+    },
+    {
+      "bytes": 992071,
+      "file": "weapon-viewmodel-3.png",
+      "height": 2160,
+      "sha256": "f7fd38e71b14ea695dea242ce1866668d79b042f031f57915fed4171cbbd7a30",
+      "width": 3840
+    },
+    {
+      "bytes": 1323554,
+      "file": "weapon-viewmodel-4.png",
+      "height": 2160,
+      "sha256": "d7734bc8e134382fc06bb3b3f37fafe6dd8c48d94ea7955e5c69c7bcb8e0cf0e",
+      "width": 3840
+    }
+  ]
+}

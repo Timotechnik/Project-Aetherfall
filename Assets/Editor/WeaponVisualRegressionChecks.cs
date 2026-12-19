@@ -31,7 +31,7 @@ namespace Aetherfall.Editor
                 var runtime = rifle.gameObject.AddComponent<WeaponVisualRuntime>();
                 runtime.Initialize(weapons);
 
-                string[] requiredMaps = { "albedo", "normal", "roughness", "metallic", "metallicgloss" };
+                string[] requiredMaps = { "albedo", "normal", "roughness", "metallic", "ao", "metallicgloss" };
                 foreach (string material in new[] { "metal", "wood", "polymer" })
                 {
                     foreach (string map in requiredMaps)
@@ -55,7 +55,13 @@ namespace Aetherfall.Editor
                     Require(style != null, $"Weapon style {i} is missing");
                     var model = style.Find("DetailedWeapon");
                     Require(model != null, $"Detailed model {i} is missing");
-                    Require(model.Find("MuzzleAnchor") != null, $"Muzzle anchor {i} is missing");
+                    Require(WeaponVisualFactory.FindDeep(model, "MuzzleAnchor") != null, $"Muzzle anchor {i} is missing");
+                    Require(model.localPosition == Vector3.zero && model.localRotation == Quaternion.identity && model.localScale == Vector3.one,
+                        $"Imported root {i} was not normalized to identity/metre scale");
+                    if (i == 0 || i == 1 || i == 3) Require(WeaponVisualFactory.FindDeep(model, "MagazineAnchor") != null, $"Magazine anchor {i} is missing");
+                    if (i == 2) Require(WeaponVisualFactory.FindDeep(model, "PumpAnchor") != null, "Pump anchor is missing");
+                    if (i == 3) Require(WeaponVisualFactory.FindDeep(model, "BoltAnchor") != null, "Bolt anchor is missing");
+                    if (i == 4) Require(WeaponVisualFactory.FindDeep(model, "Side loading hatch") != null, "Loading hatch anchor is missing");
                     var renderers = model.GetComponentsInChildren<Renderer>(true);
                     rendererCounts.Add(renderers.Length);
                     Require(renderers.Length >= 20, $"Weapon {i} lacks visible detail");
@@ -63,6 +69,11 @@ namespace Aetherfall.Editor
                     {
                         var collider = renderer.GetComponent<Collider>();
                         Require(!collider || !collider.enabled, $"Visual collider enabled on weapon {i}");
+                        Require(renderer.sharedMaterials.Length > 0 && System.Array.TrueForAll(renderer.sharedMaterials, material => material && material.shader),
+                            $"Missing material/shader on weapon {i} renderer {renderer.name}");
+                        var filter = renderer.GetComponent<MeshFilter>();
+                        Require(filter && filter.sharedMesh && filter.sharedMesh.uv.Length > 0,
+                            $"Missing UVs on weapon {i} renderer {renderer.name}");
                     }
                 }
                 Require(new HashSet<int>(rendererCounts).Count > 1, "Weapon silhouettes unexpectedly share one renderer count");
@@ -76,7 +87,10 @@ namespace Aetherfall.Editor
                     Require(particleRenderer.sharedMaterial != null, $"Particle material is missing for {effectName}");
                 }
                 var rifleModel=rifle.Find("WeaponStyle1/DetailedWeapon");
-                var magazine=rifleModel.Find("MagazineAnchor");
+                var opticTube=WeaponVisualFactory.FindDeep(rifleModel,"Optic tube");
+                Require(opticTube && opticTube.GetComponent<Renderer>().sharedMaterial.name.Contains("dark gunmetal"),
+                    "Optic housing was incorrectly assigned the glass material");
+                var magazine=WeaponVisualFactory.FindDeep(rifleModel,"MagazineAnchor");
                 Vector3 magazineRest=magazine.localPosition;
                 runtime.PreviewReload(1,.7f);
                 Require((magazine.localPosition-magazineRest).magnitude>.05f,"Reload did not move the detailed magazine");

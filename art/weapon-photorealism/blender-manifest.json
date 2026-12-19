@@ -1,0 +1,62 @@
+[
+  {
+    "index": 0,
+    "slug": "impulse-pistol",
+    "title": "Impulspistole",
+    "mesh_objects": 60,
+    "base_vertices": 7592,
+    "base_polygons": 7248,
+    "blend": "art/weapon-photorealism/blender/Weapon0_impulse-pistol.blend",
+    "fbx": "Assets/Resources/Weapons/Models/Weapon0.fbx",
+    "non_functional": true,
+    "gameplay_changed": false
+  },
+  {
+    "index": 1,
+    "slug": "storm-rifle",
+    "title": "Sturmgewehr",
+    "mesh_objects": 68,
+    "base_vertices": 4098,
+    "base_polygons": 3331,
+    "blend": "art/weapon-photorealism/blender/Weapon1_storm-rifle.blend",
+    "fbx": "Assets/Resources/Weapons/Models/Weapon1.fbx",
+    "non_functional": true,
+    "gameplay_changed": false
+  },
+  {
+    "index": 2,
+    "slug": "scatter-shotgun",
+    "title": "Schrotflinte",
+    "mesh_objects": 56,
+    "base_vertices": 3018,
+    "base_polygons": 2385,
+    "blend": "art/weapon-photorealism/blender/Weapon2_scatter-shotgun.blend",
+    "fbx": "Assets/Resources/Weapons/Models/Weapon2.fbx",
+    "non_functional": true,
+    "gameplay_changed": false
+  },
+  {
+    "index": 3,
+    "slug": "bolt-launcher",
+    "title": "Bolzenwerfer",
+    "mesh_objects": 68,
+    "base_vertices": 4476,
+    "base_polygons": 3789,
+    "blend": "art/weapon-photorealism/blender/Weapon3_bolt-launcher.blend",
+    "fbx": "Assets/Resources/Weapons/Models/Weapon3.fbx",
+    "non_functional": true,
+    "gameplay_changed": false
+  },
+  {
+    "index": 4,
+    "slug": "rocket-launcher",
+    "title": "Raketenwerfer",
+    "mesh_objects": 33,
+    "base_vertices": 4328,
+    "base_polygons": 3986,
+    "blend": "art/weapon-photorealism/blender/Weapon4_rocket-launcher.blend",
+    "fbx": "Assets/Resources/Weapons/Models/Weapon4.fbx",
+    "non_functional": true,
+    "gameplay_changed": false
+  }
+]

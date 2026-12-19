@@ -8,6 +8,13 @@
       "sha256": "2bd622e11dfbf22568241d6dffdbb403fc5bd7d01c170169c93103d371d4d985",
       "width": 4096
     },
+    "metal_ao.jpg": {
+      "bytes": 1370487,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/metal_ao.jpg",
+      "sha256": "c1fe9073d184af3301cd14f1559cac894d44764c8440d64a4e421b572a641a82",
+      "width": 4096
+    },
     "metal_metallic.jpg": {
       "bytes": 1387579,
       "height": 4096,
@@ -57,6 +64,13 @@
       "sha256": "8e4a19055548b56267cfbabbbfa0624e8a0e8b7ee6c9c48b7502288a199b12ba",
       "width": 4096
     },
+    "polymer_ao.jpg": {
+      "bytes": 1330671,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/polymer_ao.jpg",
+      "sha256": "f687172d99fa7a8ec704c3151308970d22c9bba63c982766bb0813eec65ca7fd",
+      "width": 4096
+    },
     "polymer_metallic.jpg": {
       "bytes": 220353,
       "height": 4096,
@@ -92,6 +106,13 @@
       "sha256": "324bdcf2f1e34f0e3d7cb9888bf1c4a64a0925d4020f871e45af7bf666d53070",
       "width": 4096
     },
+    "wood_ao.jpg": {
+      "bytes": 1338638,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/wood_ao.jpg",
+      "sha256": "da8bf8940724d3cb4231cf7edad2f1d6b79c2742ced3b7519c8f07a65e37f0e0",
+      "width": 4096
+    },
     "wood_metallic.jpg": {
       "bytes": 196892,
       "height": 4096,
@@ -121,10 +142,10 @@
       "width": 4096
     }
   },
-  "generator": "aetherfall-weapon-pbr-1",
+  "generator": "aetherfall-weapon-pbr-2",
   "generator_source": "Tools/generate_weapon_textures.py",
   "packing": "Unity Standard metallic/roughness: R=metallic, G=roughness (review), A=1-roughness (smoothness).",
-  "provenance": "Original mathematical noise, procedural grain, and drawn wear marks; no external images or scans.",
+  "provenance": "Original mathematical noise, procedural grain, drawn wear marks, and procedural AO review channel; no external images or scans.",
   "size": 4096,
   "third_party_source_assets": []
 }

@@ -18,6 +18,9 @@ namespace Aetherfall.Graphics
         private static Material emissive;
         private static Material rubber;
         private static Material brass;
+        private static Material composite;
+        private static Material cyan;
+        private static Material warning;
 
         private static Texture2D Texture(string name)
         {
@@ -32,6 +35,7 @@ namespace Aetherfall.Graphics
             material.SetTexture("_MainTex", Texture(texture + "_albedo"));
             material.SetTexture("_BumpMap", Texture(texture + "_normal"));
             material.SetTexture("_MetallicGlossMap", Texture(texture + "_metallicgloss"));
+            material.SetFloat("_BumpScale", .28f);
             material.SetColor("_Color", tint);
             material.SetFloat("_Glossiness", 1f);
             material.SetFloat("_Metallic", 1f);
@@ -59,15 +63,18 @@ namespace Aetherfall.Graphics
         private static void Materials()
         {
             if (metal) return;
-            metal = Pbr("metal", "Weapon | brushed steel with wear", Color.white);
+            metal = Pbr("metal", "Weapon | brushed steel with wear", new Color(.62f, .66f, .72f));
             darkMetal = Pbr("metal", "Weapon | dark gunmetal", new Color(.42f, .47f, .55f));
-            wood = Pbr("wood", "Weapon | oiled procedural wood", Color.white);
-            polymer = Pbr("polymer", "Weapon | textured polymer", Color.white);
-            accent = Pbr("metal", "Weapon | heat-treated accent", new Color(1f, .58f, .22f));
+            wood = Pbr("wood", "Weapon | oiled procedural wood", new Color(.20f, .11f, .055f));
+            polymer = Pbr("polymer", "Weapon | textured polymer", new Color(.58f, .64f, .72f));
+            accent = Pbr("metal", "Weapon | heat-treated accent", new Color(.65f, .48f, .30f));
             brass = Pbr("metal", "Weapon | brass cartridge", new Color(1f, .72f, .30f));
             rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.30f, .34f, .38f));
+            composite = Pbr("polymer", "Weapon | dark composite", new Color(.48f, .58f, .72f));
             glass = Simple("Weapon | coated optic glass", new Color(.025f, .16f, .22f), .92f, .15f, new Color(.01f, .08f, .12f));
             emissive = Simple("Weapon | aether energy", new Color(.02f, .18f, .24f), .65f, .1f, new Color(.04f, .65f, 1f));
+            cyan = Simple("Weapon | diffuse cyan optics", new Color(.010f, .075f, .10f), .34f, .12f, new Color(.005f, .10f, .13f));
+            warning = Simple("Weapon | fictional warning marks", new Color(.48f, .25f, .075f), .48f, .12f);
         }
 
         private static Transform Part(Transform parent, PrimitiveType type, string name, Vector3 position,
@@ -323,8 +330,136 @@ namespace Aetherfall.Graphics
             Cylinder(root, "Visible rocket tip", new Vector3(0f, .025f, .515f), new Vector3(.09f, .06f, .09f), accent);
         }
 
+        /// <summary>Find an imported anchor even when FBX added a wrapper node.</summary>
+        public static Transform FindDeep(Transform root, string name)
+        {
+            if (!root) return null;
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+            {
+                var found = FindDeep(child, name);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        private static bool IsAnchorName(string name)
+        {
+            return name.IndexOf("Anchor", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name == "Side loading hatch" || name == "SideLoadingHatch";
+        }
+
+        private static Material ImportedMaterial(Material source, string objectName)
+        {
+            // The Blender material name is authoritative. Object names such as
+            // "Optic tube" must not turn the complete optic into glass.
+            string key = (source ? source.name : objectName).ToLowerInvariant();
+            if (key.Contains("wood")) return wood;
+            if (key.Contains("composite")) return composite;
+            if (key.Contains("rubber")) return rubber;
+            if (key.Contains("warning")) return warning;
+            if (key.Contains("cyan") || key.Contains("energy")) return cyan;
+            if (key.Contains("glass")) return glass;
+            if (key.Contains("accent") || key.Contains("warm")) return accent;
+            if (key.Contains("dark")) return darkMetal;
+            if (key.Contains("polymer") || key.Contains("graphite")) return polymer;
+            if (key.Contains("metal")) return metal;
+            if (objectName.IndexOf("lens", System.StringComparison.OrdinalIgnoreCase) >= 0) return glass;
+            return metal;
+        }
+
+        private static void ConfigureImported(Transform root)
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var collider = renderer.GetComponent<Collider>();
+                if (collider) collider.enabled = false;
+                var source = renderer.sharedMaterials;
+                var mapped = new Material[source.Length];
+                for (int i = 0; i < source.Length; i++)
+                    mapped[i] = ImportedMaterial(source[i], renderer.name);
+                if (mapped.Length == 1) renderer.sharedMaterial = mapped[0];
+                else if (mapped.Length > 1) renderer.sharedMaterials = mapped;
+                renderer.shadowCastingMode = ShadowCastingMode.On;
+                renderer.receiveShadows = true;
+            }
+        }
+
+        private static void SetWorldMatrix(Transform target, Matrix4x4 world)
+        {
+            Matrix4x4 local = target.parent ? target.parent.worldToLocalMatrix * world : world;
+            Vector3 x = new Vector3(local.m00, local.m10, local.m20);
+            Vector3 y = new Vector3(local.m01, local.m11, local.m21);
+            Vector3 z = new Vector3(local.m02, local.m12, local.m22);
+            float sx = x.magnitude;
+            float sy = y.magnitude;
+            float sz = z.magnitude;
+            target.localPosition = new Vector3(local.m03, local.m13, local.m23);
+            target.localRotation = sx > 0.000001f && sy > 0.000001f && sz > 0.000001f
+                ? Quaternion.LookRotation(z / sz, y / sy) : Quaternion.identity;
+            target.localScale = new Vector3(sx, sy, sz);
+        }
+
+        private static void NormalizeImported(Transform imported, Transform style)
+        {
+            // Blender's FBX exporter stores centimetres and an axis conversion on
+            // the root.  Re-parent without changing world transforms, then give
+            // animation anchors a metre-scale, identity root.  Mesh geometry and
+            // the visual pose remain exactly as imported.
+            var normalized = new GameObject("DetailedWeapon");
+            normalized.transform.SetParent(style, false);
+            normalized.transform.localPosition = Vector3.zero;
+            normalized.transform.localRotation = Quaternion.identity;
+            normalized.transform.localScale = Vector3.one;
+            var topLevel = new Transform[imported.childCount];
+            for (int i = 0; i < imported.childCount; i++) topLevel[i] = imported.GetChild(i);
+            foreach (var child in topLevel) child.SetParent(normalized.transform, true);
+            if (Application.isPlaying) Object.Destroy(imported.gameObject);
+            else Object.DestroyImmediate(imported.gameObject);
+
+            var anchors = new System.Collections.Generic.List<Transform>();
+            foreach (Transform candidate in normalized.GetComponentsInChildren<Transform>(true))
+                if (candidate != normalized.transform && candidate.parent == normalized.transform && IsAnchorName(candidate.name))
+                    anchors.Add(candidate);
+            foreach (var anchor in anchors)
+            {
+                int count = anchor.childCount;
+                var children = new Transform[count];
+                var worlds = new Matrix4x4[count];
+                for (int i = 0; i < count; i++)
+                {
+                    children[i] = anchor.GetChild(i);
+                    worlds[i] = children[i].localToWorldMatrix;
+                }
+                Vector3 worldPosition = anchor.position;
+                Quaternion worldRotation = anchor.rotation;
+                anchor.localPosition = normalized.transform.InverseTransformPoint(worldPosition);
+                anchor.localRotation = Quaternion.Inverse(normalized.transform.rotation) * worldRotation;
+                anchor.localScale = Vector3.one;
+                for (int i = 0; i < count; i++)
+                {
+                    children[i].SetParent(anchor, false);
+                    SetWorldMatrix(children[i], worlds[i]);
+                }
+            }
+            ConfigureImported(normalized.transform);
+        }
+
+        private static bool TryBuildImported(Transform style, int index)
+        {
+            var template = Resources.Load<GameObject>("Weapons/Models/Weapon" + index);
+            if (!template) return false;
+            var instance = Object.Instantiate(template);
+            instance.name = "ImportedWeapon" + index;
+            instance.transform.SetParent(style, false);
+            NormalizeImported(instance.transform, style);
+            var model = style.Find("DetailedWeapon");
+            return model && model.GetComponentsInChildren<Renderer>(true).Length > 0;
+        }
+
         private static void BuildWeapon(Transform style, int index)
         {
+            if (TryBuildImported(style, index)) return;
             var root = Anchor(style, "DetailedWeapon", Vector3.zero);
             switch (index)
             {

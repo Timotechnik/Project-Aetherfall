@@ -17,3 +17,6 @@
 *.jks
 # Generated locally before export; sources and deterministic generation are versioned.
 /Assets/Resources/Voice/
+__pycache__/
+*.py[cod]
+*.blend1

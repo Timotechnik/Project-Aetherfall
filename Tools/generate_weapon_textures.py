@@ -2,7 +2,8 @@
 """Generate original, deterministic PBR textures for the Aetherfall weapons.
 
 No image, scan, model, or other third-party source asset is read by this script.
-The output is mathematical noise, procedural grain, and drawn scratches only.
+The output is mathematical noise, procedural grain, drawn scratches, and a
+subtle procedural AO review channel only.
 Pillow and NumPy are build-time tools; the generated assets are imported by Unity.
 """
 
@@ -20,7 +21,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "Assets/Resources/Weapons/Textures"
 DEFAULT_SIZE = 4096
-GENERATOR_VERSION = "aetherfall-weapon-pbr-1"
+GENERATOR_VERSION = "aetherfall-weapon-pbr-2"
 
 
 def sha256(path: Path) -> str:
@@ -125,6 +126,9 @@ def material_maps(name: str, size: int, seed: int) -> dict[str, np.ndarray]:
     albedo = np.rint(np.clip(albedo, 0, 1) * 255).astype(np.uint8)
     roughness = np.clip(roughness, 0.16, 0.92)
     metallic = np.clip(metallic, 0.0, 1.0)
+    # A deterministic local occlusion review channel. It is deliberately
+    # subtle and is not presented as a substitute for a baked mesh AO pass.
+    ao = np.clip(0.78 + (broad - 0.5) * 0.24 + detail * 0.05 - wear * 0.16, 0.42, 1.0)
     # Unity Standard metallic/roughness packing: R=metallic, A=smoothness.
     # G carries roughness as an additional review channel; A is the shader input.
     packed = np.zeros((size, size, 4), dtype=np.uint8)
@@ -137,6 +141,7 @@ def material_maps(name: str, size: int, seed: int) -> dict[str, np.ndarray]:
         "normal": normal_from_height(height, normal_strength),
         "roughness": gray_rgb(roughness),
         "metallic": gray_rgb(metallic),
+        "ao": gray_rgb(ao),
         "metallicgloss": packed,
     }
 
@@ -235,6 +240,8 @@ def generate(output: Path, size: int) -> dict:
         record(output / f"{name}_roughness.jpg")
         save_jpg(output / f"{name}_metallic.jpg", maps["metallic"])
         record(output / f"{name}_metallic.jpg")
+        save_jpg(output / f"{name}_ao.jpg", maps["ao"])
+        record(output / f"{name}_ao.jpg")
         packed_path = output / f"{name}_metallicgloss.png"
         Image.fromarray(maps["metallicgloss"], "RGBA").save(packed_path, "PNG", compress_level=6)
         record(packed_path)
@@ -250,7 +257,7 @@ def generate(output: Path, size: int) -> dict:
         "size": size,
         "deterministic": True,
         "third_party_source_assets": [],
-        "provenance": "Original mathematical noise, procedural grain, and drawn wear marks; no external images or scans.",
+        "provenance": "Original mathematical noise, procedural grain, drawn wear marks, and procedural AO review channel; no external images or scans.",
         "packing": "Unity Standard metallic/roughness: R=metallic, G=roughness (review), A=1-roughness (smoothness).",
         "files": files,
     }
