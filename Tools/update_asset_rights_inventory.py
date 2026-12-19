@@ -28,7 +28,9 @@ def asset_rows():
     music_generator = ROOT / "Tools/generate_soundtrack.py"
     music_source = "Tools/generate_soundtrack.py SHA-256 " + sha256(music_generator)
     weapon_generator = ROOT / "Tools/generate_weapon_textures.py"
+    blender_generator = ROOT / "Tools/build_weapon_blender.py"
     weapon_source = "Tools/generate_weapon_textures.py SHA-256 " + sha256(weapon_generator)
+    blender_source = "Tools/build_weapon_blender.py SHA-256 " + sha256(blender_generator)
     engine_path = voice_output / "engine.txt"
     engine_description = engine_path.read_text(encoding="utf-8").strip() if engine_path.is_file() else "voice-v2 espeak"
 
@@ -66,7 +68,11 @@ def asset_rows():
             elif path.name in {"manifest.json", "LICENSE.txt"}:
                 content_type = "Soundtrack provenance or license declaration"
         elif relative.startswith("Assets/Resources/Weapons/"):
-            if suffix in {".png", ".jpg", ".jpeg"} or path.name in {"PROVENANCE.txt", "manifest.json"}:
+            if suffix == ".fbx":
+                source_evidence = blender_source + "; PROVENANCE.txt declares original fictional non-functional Blender geometry"
+                rights_status = "Original project-generated Blender export; no third-party model; owner confirmation of authorship and redistribution scope remains required"
+                content_type = "Original Blender-exported fictional weapon exterior mesh"
+            elif suffix in {".png", ".jpg", ".jpeg"} or path.name in {"PROVENANCE.txt", "manifest.json"}:
                 source_evidence = weapon_source + "; PROVENANCE.txt and manifest.json declare original deterministic generation without third-party source assets"
                 rights_status = "Original procedural generation; no third-party assets; owner confirmation of authorship and redistribution scope remains required"
                 if suffix in {".png", ".jpg", ".jpeg"}:
@@ -167,6 +173,33 @@ def asset_rows():
                     "source_evidence": "File exists in generated output but is not present in the current dialogue voice catalog",
                     "rights_attribution_status": "Unexpected voice file; do not redistribute until source and rights are verified",
                 })
+    # Include the editable art masters and their review evidence as well as
+    # runtime assets. These are project-generated review artifacts, not external
+    # reference material; owner approval is still tracked separately.
+    for base in (ROOT / "art" / "weapon-photorealism", ROOT / "docs" / "weapon-photorealism"):
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            if not path.is_file() or path.name.endswith(".blend1"):
+                continue
+            relative = path.relative_to(ROOT).as_posix()
+            suffix = path.suffix.lower()
+            if relative.startswith("docs/weapon-photorealism/baseline/"):
+                source_evidence = "Original Vibe preview preserved unchanged as the V2 comparison baseline"
+            elif suffix == ".blend":
+                source_evidence = blender_source + "; editable original fictional exterior master"
+            elif suffix in {".png", ".jpg", ".jpeg"}:
+                source_evidence = "Original project-generated Blender/Unity review image; no external reference imagery"
+            else:
+                source_evidence = blender_source + "; project-authored pipeline documentation or manifest"
+            rows.append({
+                "path": relative,
+                "evidence_sha256": sha256(path),
+                "evidence_type": "file-bytes-sha256",
+                "content_type": "Editable Blender master" if suffix == ".blend" else "Weapon V2 review evidence or documentation",
+                "source_evidence": source_evidence,
+                "rights_attribution_status": "Original project-generated review artifact; owner confirmation of authorship and redistribution scope remains required",
+            })
     return rows
 
 

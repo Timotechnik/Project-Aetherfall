@@ -520,6 +520,16 @@ def model_objects(root):
 
 def export_fbx(root, path):
     objects = model_objects(root)
+    # The editable master has already been saved with non-destructive modifiers.
+    # Apply them only in this export pass, then unwrap the evaluated mesh so the
+    # FBX does not inherit compressed UVs from the unbevelled cage.
+    for obj in objects:
+        if obj.type != "MESH":
+            continue
+        select_only([obj])
+        for modifier in list(obj.modifiers):
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+        unwrap(obj)
     select_only(objects)
     kwargs = dict(
         filepath=str(path), use_selection=True, export_apply=True,
@@ -617,8 +627,8 @@ def save_source(root, weapon_index, slug, title):
     )
     BLEND_DIR.mkdir(parents=True, exist_ok=True)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    export_fbx(root, MODEL_DIR / f"Weapon{weapon_index}.fbx")
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_DIR / f"Weapon{weapon_index}_{slug}.blend"))
+    export_fbx(root, MODEL_DIR / f"Weapon{weapon_index}.fbx")
 
 
 def render_reviews(root, weapon_index, slug, title, resolution=3840, samples=32, all_lighting=False):
@@ -631,7 +641,7 @@ def render_reviews(root, weapon_index, slug, title, resolution=3840, samples=32,
     camera = scene.camera
     # Orthographic review framing is calculated per silhouette so long weapons
     # are never cropped. Close-ups intentionally use smaller review frames.
-    frame = (1.10, 1.45, 1.45, 1.45, 1.35)[weapon_index]
+    frame = (0.78, 1.05, 1.05, 1.05, 1.00)[weapon_index]
     views = {
         "hero": ((1.25, 0.65, 1.65), (0, 0, 0.02), frame),
         "side": ((1.65, 0.20, 0.05), (0, 0, 0.02), frame),
@@ -694,7 +704,6 @@ def main():
         root = empty("DetailedWeapon", (0, 0, 0))
         BUILDERS[index](root, mats)
         studio(root, index)
-        save_source(root, index, slug, title)
         mesh_objects = [o for o in model_objects(root) if o.type == "MESH"]
         stats = {
             "index": index, "slug": slug, "title": title,
@@ -705,6 +714,7 @@ def main():
             "fbx": str((MODEL_DIR / f"Weapon{index}.fbx").relative_to(ROOT)),
             "non_functional": True, "gameplay_changed": False,
         }
+        save_source(root, index, slug, title)
         manifest.append(stats)
         print("BUILT", json.dumps(stats), flush=True)
         if not args.no_render:

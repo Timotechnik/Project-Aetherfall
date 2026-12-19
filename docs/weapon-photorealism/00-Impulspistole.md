@@ -1,5 +1,5 @@
 # Impulspistole — visueller Bauplan
-Status OFFEN; WeaponStyle0; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
+Status UMGESETZT; ABNAHME OFFEN; WeaponStyle0; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
 ## Individuelles Designziel
 Kompakte futuristische Außenhülle mit fließenden Übergängen, mattem Polymer, satiniertem Metall und dezenten cyanfarbenen Lichtflächen. Weicher digitaler Lichtimpuls, keine Hülsen.
 
@@ -51,3 +51,9 @@ Bewerte jede Kategorie von 0 bis 5: Silhouette/Formensprache, Oberflächenqualit
 - Android-LOD und Texturkompression erst nach Freigabe der Mastergrafik. Speicher, Framezeiten und FPS auf echtem Zielgerät messen; fehlendes Gerät als offenen Gate dokumentieren.
 - Lieferumfang: Blender-Quellen, Laufzeitassets, Texturen, Materialdefinitionen, Vergleichsbilder, Prüfprotokoll, Rechteinventur und Commit-Referenzen. Große Binärdateien nur über vorhandene geeignete Repository-Mechanismen; keine fremden Arbeitsstände überschreiben.
 - Bei unzureichender Bildqualität gezielt nacharbeiten und erneut rendern. Keine Fertigmeldung aufgrund bestandener statischer Tests. Keine automatische Zusammenführung.
+
+## V2-Umsetzung und Nachweise
+- Editierbarer Blender-Master: `art/weapon-photorealism/blender/Weapon0_impulse-pistol.blend`; Unity-Export: `Assets/Resources/Weapons/Models/Weapon0.fbx`.
+- Silhouetten- und Materialstudien: `docs/weapon-photorealism/studies/`; UV-/Materiallabor und Rendervergleiche: gleiches Verzeichnis.
+- Die Sichtanimation und `MuzzleAnchor` bleiben erhalten; keine Änderung an `WeaponSystem`, Munition, Schaden oder Spiellogik.
+- Die finale visuelle Besitzerfreigabe sowie Android-Zielgerät-/FPS-Messung bleiben ausdrücklich offene Gates.

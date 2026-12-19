@@ -1,0 +1,13 @@
+{
+  "weapon": 0,
+  "engine": "CYCLES",
+  "device": "CPU",
+  "resolution": [
+    960,
+    540
+  ],
+  "samples": 16,
+  "color_management": "AgX / Medium High Contrast",
+  "camera": "orthographic review frames",
+  "lighting": {}
+}

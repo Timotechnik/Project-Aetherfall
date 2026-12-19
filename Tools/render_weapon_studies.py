@@ -82,15 +82,15 @@ def material_variant(obj, mats, original):
                     copy.node_tree.links.remove(link)
                 key = mat.name.lower()
                 if "wood" in key:
-                    color = (0.20, 0.075, 0.025, 1)
+                    color = (0.060, 0.018, 0.004, 1)
                 elif "cyan" in key:
-                    color = (0.008, 0.10, 0.13, 1)
+                    color = (0.001, 0.030, 0.050, 1)
                 elif "warning" in key or "accent" in key:
-                    color = (0.28, 0.12, 0.035, 1)
+                    color = (0.120, 0.035, 0.005, 1)
                 elif "metal" in key:
-                    color = (0.12, 0.15, 0.19, 1)
+                    color = (0.008, 0.012, 0.018, 1)
                 else:
-                    color = (0.035, 0.05, 0.07, 1)
+                    color = (0.003, 0.005, 0.008, 1)
                 bsdf.inputs["Base Color"].default_value = color
         converted.append(copy)
     obj.data.materials.clear()

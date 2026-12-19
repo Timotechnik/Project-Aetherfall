@@ -11,7 +11,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Tools"))
-from build_weapon_blender import WEAPONS, bp, point_at  # noqa: E402
+from build_weapon_blender import WEAPONS, bp, point_at, select_only, unwrap  # noqa: E402
 
 OUT = ROOT / "docs" / "weapon-photorealism" / "uv"
 
@@ -26,7 +26,7 @@ def checker_material():
     checker = nodes.new("ShaderNodeTexChecker")
     checker.inputs["Color1"].default_value = (0.8, 0.8, 0.8, 1)
     checker.inputs["Color2"].default_value = (0.025, 0.025, 0.025, 1)
-    checker.inputs["Scale"].default_value = 38
+    checker.inputs["Scale"].default_value = 12
     mat.node_tree.links.new(checker.outputs["Color"], emission.inputs["Color"])
     mat.node_tree.links.new(emission.outputs[0], out.inputs["Surface"])
     return mat
@@ -67,6 +67,13 @@ def main():
         scene.render.image_settings.file_format = "PNG"
         root = bpy.data.objects.get("DetailedWeapon")
         meshes = [o for o in descendants(root) if o.type == "MESH"]
+        # Match the evaluated FBX export pass without saving over the editable
+        # master: apply modifiers, then create the runtime UV layout.
+        for obj in meshes:
+            select_only([obj])
+            for modifier in list(obj.modifiers):
+                bpy.ops.object.modifier_apply(modifier=modifier.name)
+            unwrap(obj)
         stats = {"index": index, "slug": slug, "mesh_objects": len(meshes), "meshes": []}
         checker = checker_material()
         for obj in meshes:
@@ -79,7 +86,7 @@ def main():
                 "uv_bounds": None,
             }
             if uv_layers:
-                coords = [loop.uv for loop in obj.data.loops]
+                coords = [uv_layers[0].data[loop.index].uv for loop in obj.data.loops]
                 if coords:
                     entry["uv_bounds"] = {
                         "min_u": round(min(v.x for v in coords), 6), "max_u": round(max(v.x for v in coords), 6),
@@ -96,7 +103,7 @@ def main():
         scene.world.node_tree.nodes.get("Background").inputs["Color"].default_value = (0.08, 0.08, 0.08, 1)
         camera = scene.camera
         camera.data.type = "ORTHO"
-        camera.data.ortho_scale = (1.10, 1.45, 1.45, 1.45, 1.35)[index]
+        camera.data.ortho_scale = (0.78, 1.05, 1.05, 1.05, 1.00)[index]
         camera.location = bp((1.65, 0.20, 0.05))
         point_at(camera, (0, 0, 0.02))
         scene.render.filepath = str(OUT / f"Weapon{index}_{slug}_checker.png")
