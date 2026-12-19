@@ -16,17 +16,17 @@
       "width": 4096
     },
     "metal_metallic.jpg": {
-      "bytes": 877919,
+      "bytes": 527837,
       "height": 4096,
       "path": "Assets/Resources/Weapons/Textures/metal_metallic.jpg",
-      "sha256": "bb43e6ae2f7c8962ce9c1d553f3b0d5667eefe06af6f327a6d77026e39c16e5b",
+      "sha256": "36a97d1b73e8accefdb4e674ca3168de1138a28288d8642d82c753af8fe27001",
       "width": 4096
     },
     "metal_metallicgloss.png": {
-      "bytes": 4584490,
+      "bytes": 1606519,
       "height": 4096,
       "path": "Assets/Resources/Weapons/Textures/metal_metallicgloss.png",
-      "sha256": "665b768b400b1ae9a4906f3ab58cd3c273cf59bd9a8adedc39f9b0d6661fdd77",
+      "sha256": "ca18b8d0b03ea3c028e862b2e8f000afdd8104981ece2d054bd74c59be778bf1",
       "width": 4096
     },
     "metal_normal.png": {
@@ -72,17 +72,17 @@
       "width": 4096
     },
     "polymer_metallic.jpg": {
-      "bytes": 205806,
+      "bytes": 196892,
       "height": 4096,
       "path": "Assets/Resources/Weapons/Textures/polymer_metallic.jpg",
-      "sha256": "0d09bfe9ae05f6c5c84169a6fac2b14d48659786ff94b675472349e72db6de06",
+      "sha256": "a3843148a8bd9be952bfcfbac91df26a2d6f12ce4a602cf2edd3a72e8b10b54e",
       "width": 4096
     },
     "polymer_metallicgloss.png": {
-      "bytes": 296560,
+      "bytes": 266202,
       "height": 4096,
       "path": "Assets/Resources/Weapons/Textures/polymer_metallicgloss.png",
-      "sha256": "bfad96441f9b260d71c9d0c9723e25f82cccd799346cef519043dbac54159d88",
+      "sha256": "d54f5a9e3eff11dc1456fea96b8545215514542a8ae5275166c6646ca3b02b5a",
       "width": 4096
     },
     "polymer_normal.png": {
@@ -142,7 +142,7 @@
       "width": 4096
     }
   },
-  "generator": "aetherfall-weapon-pbr-3",
+  "generator": "aetherfall-weapon-pbr-4",
   "generator_source": "Tools/generate_weapon_textures.py",
   "packing": "Unity Standard metallic/roughness: R=metallic, G=roughness (review), A=1-roughness (smoothness).",
   "provenance": "Original mathematical noise, procedural grain, drawn wear marks, and procedural AO review channel; no external images or scans.",

@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "Assets/Resources/Weapons/Textures"
 DEFAULT_SIZE = 4096
-GENERATOR_VERSION = "aetherfall-weapon-pbr-3"
+GENERATOR_VERSION = "aetherfall-weapon-pbr-4"
 
 
 def sha256(path: Path) -> str:
@@ -101,7 +101,10 @@ def material_maps(name: str, size: int, seed: int) -> dict[str, np.ndarray]:
         albedo += wear[:, :, None] * np.array([0.020, 0.023, 0.026], dtype=np.float32)
         height = detail * 0.055 + brushed * 0.045 + wear * 0.035
         roughness = 0.36 + detail * 0.025 + (brushed - 0.5) * 0.040 + grime * 0.020 - wear * 0.020
-        metallic = 0.92 + detail * 0.04 - grime * 0.18
+        # Metallic is a material property, not a dirt mask. Keep it nearly
+        # uniform so broad noise cannot read as camouflage under studio light.
+        # Wear remains visible in albedo and roughness instead.
+        metallic = 0.94 + (brushed - 0.5) * 0.008
     elif name == "wood":
         y = np.linspace(0, 1, size, dtype=np.float32)[:, None]
         x = np.linspace(0, 1, size, dtype=np.float32)[None, :]
@@ -121,7 +124,7 @@ def material_maps(name: str, size: int, seed: int) -> dict[str, np.ndarray]:
         albedo += wear[:, :, None] * np.array([0.006, 0.007, 0.008], dtype=np.float32)
         height = detail * 0.080 + brushed * 0.035 + wear * 0.035
         roughness = 0.62 + detail * 0.025 - wear * 0.020
-        metallic = np.full_like(detail, 0.015) + detail * 0.008
+        metallic = np.full_like(detail, 0.015) + (brushed - 0.5) * 0.002
     else:
         raise ValueError(f"Unknown material: {name}")
 

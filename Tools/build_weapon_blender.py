@@ -132,7 +132,10 @@ def material(name, color, roughness=0.5, metallic=0.0, emission=None, texture=No
         if ao and color_output:
             ao_mix = nodes.new("ShaderNodeMixRGB")
             ao_mix.blend_type = "MULTIPLY"
-            ao_mix.inputs[0].default_value = 0.08
+            # AO is a separate review channel, not a baked mesh-AO pass.
+            # Keep it out of Base Color so procedural broad noise cannot create
+            # camouflage-like patches on the exterior surfaces.
+            ao_mix.inputs[0].default_value = 0.0
             ao_mix.location = (-250, 220)
             links.new(color_output, ao_mix.inputs[1])
             links.new(ao.outputs["Color"], ao_mix.inputs[2])
