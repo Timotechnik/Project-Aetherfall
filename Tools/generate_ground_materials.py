@@ -261,9 +261,17 @@ def save_material(name: str, size: int, seed: int, output_dir: Path) -> None:
                 image.load()
                 if image.size != (size, size) or image.mode != "RGBA":
                     raise RuntimeError(f"Invalid staged ground texture: {final.name}")
+        # A persistent marker makes an interrupted multi-file publication detectable.
+        marker = output_dir / (".ground-publish-" + name)
+        with marker.open("w", encoding="utf-8") as pending:
+            pending.write("Incomplete material publication; regenerate this material.\n")
+            pending.flush()
+            import os
+            os.fsync(pending.fileno())
         for final in (albedo_path, maps_path):
             (stage / final.name).replace(final)
             (stage / (final.name + ".meta")).replace(final.with_suffix(".png.meta"))
+        marker.unlink()
     print(f"{name}: {size}x{size} albedo + packed normal/roughness/AO")
 
 

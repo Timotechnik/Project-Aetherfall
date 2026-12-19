@@ -15,6 +15,8 @@ def verify(directory: Path, size: int) -> None:
         raise ValueError('Texture size must be at least two pixels.')
     errors: list[str] = []
     for material in MATERIALS:
+        if (directory / (".ground-publish-" + material)).exists():
+            errors.append(f"{material}: interrupted material publication; regenerate before use")
         albedo_path = directory / f"{material}_albedo.png"
         maps_path = directory / f"{material}_maps.png"
         decoded = {}
