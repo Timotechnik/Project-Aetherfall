@@ -13,6 +13,7 @@ namespace Aetherfall.World
         private readonly List<Vector2> uv = new List<Vector2>();
         private readonly List<Vector2> surfaceMask = new List<Vector2>();
         private readonly List<Vector2Int> seamPairs = new List<Vector2Int>();
+        private readonly float referenceMaterialBlend;
         private static readonly Dictionary<int, Mesh[]> models = new Dictionary<int, Mesh[]>();
         private static readonly Color[] RegionalBark =
         {
@@ -30,6 +31,11 @@ namespace Aetherfall.World
         private static readonly int[] RegionalBranches = { 7, 6, 6, 5, 7 };
         private static Material material;
         internal int VertexCount => vertices.Count;
+        internal VegetationGeometry() : this(0f) { }
+        internal VegetationGeometry(float referenceMaterialBlend=0f)
+        {
+            this.referenceMaterialBlend=Mathf.Clamp01(referenceMaterialBlend);
+        }
         internal static Material Material
         {
             get
@@ -110,7 +116,7 @@ namespace Aetherfall.World
             float uvWidth=width*2f*6f,uvLength=axis.magnitude*6f;
             Vertex(basePoint,color*.74f);
             uv[uv.Count-1]=new Vector2(uvWidth*.5f,0f);
-            surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f);
+            surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
             SetWindWeight(0f);
             for(int i=1;i<segments;i++)
             {
@@ -129,20 +135,20 @@ namespace Aetherfall.World
                 Vector3 edge=center-leafNormal*(halfWidthAtT*.15f);
                 Vertex(edge-side*halfWidthAtT,color*(.86f+.14f*t));
                 uv[uv.Count-1]=new Vector2(0f,t*uvLength);
-                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
                 SetWindWeight(t*t);
                 Vertex(center,color*1.12f);
                 uv[uv.Count-1]=new Vector2(uvWidth*.5f,t*uvLength);
-                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
                 SetWindWeight(t*t);
                 Vertex(edge+side*halfWidthAtT,color*(.91f+.09f*t));
                 uv[uv.Count-1]=new Vector2(uvWidth,t*uvLength);
-                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
                 SetWindWeight(t*t);
             }
             Vertex(basePoint+axis,color);
             uv[uv.Count-1]=new Vector2(uvWidth*.5f,uvLength);
-            surfaceMask[surfaceMask.Count-1]=Vector2.zero;
+            surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
             SetWindWeight(1f);
             int tip=start+2+3*(segments-1)-1;
             Triangle(start,start+1,start+2);
@@ -178,15 +184,15 @@ namespace Aetherfall.World
                 if(side.sqrMagnitude<1e-6f)side=Vector3.right;
                 Color shade=color*Mathf.Lerp(.76f,1.08f,t);
                 Vertex(center-side*halfWidthAtT,shade*.88f);
-                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
                 SetWindWeight(t*t);
                 Vertex(center+side*halfWidthAtT,shade);
-                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
                 SetWindWeight(t*t);
             }
             int tip=start+sections*2;
             Vertex(basePoint+Vector3.up*axis.y+lean,color);
-            surfaceMask[surfaceMask.Count-1]=Vector2.zero;
+            surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
             SetWindWeight(1f);
             for(int segment=0;segment<sections-1;segment++)
             {
@@ -260,7 +266,7 @@ namespace Aetherfall.World
                     Color bark=color*(.78f+.22f*Mathf.Cos(ring*2.4f));
                     Vertex(points[i]+radial*radii[i]*ridge,bark);
                     uv[uv.Count-1]=new Vector2((float)j/sides,distance);
-                    surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,rigidity);
+                    surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,referenceMaterialBlend);
                     SetWindWeight(1f-rigidity);
                     if(j==sides)seamPairs.Add(new Vector2Int(start+i*ringStride,start+i*ringStride+sides));
                 }
@@ -278,11 +284,11 @@ namespace Aetherfall.World
             }
             int bottomCenter=vertices.Count;
             Vertex(points[0],color*.76f);
-            surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,rigidity);
+            surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,referenceMaterialBlend);
             SetWindWeight(1f-rigidity);
             int topCenter=vertices.Count;
             Vertex(points[points.Count-1],color);
-            surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,rigidity);
+            surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,referenceMaterialBlend);
             SetWindWeight(1f-rigidity);
             int lastRing=start+(points.Count-1)*ringStride;
             for(int j=0;j<sides;j++)
@@ -297,10 +303,11 @@ namespace Aetherfall.World
         internal static void Tree(Transform parent, RaycastHit ground, float size, int variant, int region)
         {
             region = Mathf.Clamp(region, 0, RegionalBark.Length - 1);
-            int key = region * 8 + variant;
+            bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;
+            int key=(region*8+variant)*2+(referenceOak?1:0);
             if (!models.TryGetValue(key, out Mesh[] meshes))
             {
-                meshes=new[] { BuildTreeMesh(region,variant,0),BuildTreeMesh(region,variant,1) };
+                meshes=new[]{BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)};
                 models.Add(key,meshes);
             }
             var tree = Place(parent, meshes, ground.point, size, Quaternion.FromToRotation(Vector3.up,ground.normal));
@@ -308,13 +315,12 @@ namespace Aetherfall.World
             trunk.center = Vector3.up; trunk.height = 2f; trunk.radius = .14f;
         }
 
-        private static Mesh BuildTreeMesh(int region,int variant,int detail)
+        private static Mesh BuildTreeMesh(int region,int variant,int detail,bool referenceOak)
         {
-            var g = new VegetationGeometry();
+            var g=new VegetationGeometry(referenceOak?1f:0f);
             Color wood = RegionalBark[region];
             Color green = RegionalFoliage[region];
-            LeafForm leafForm=region==0?LeafForm.OakLobed:region==1?LeafForm.MaplePalmate:
-                region==2?LeafForm.Needle:region==3?LeafForm.BirchSerrated:LeafForm.Oval;
+            LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;
             Vector3 lean = Direction(variant) * RegionalLean[region];
             float stature = .88f + RegionalStature[region] + (variant%4)*.085f;
             Vector3 crown = Vector3.up*(3.45f*stature) + lean;
@@ -405,7 +411,7 @@ namespace Aetherfall.World
                     cut*(ring%2==0?1f:.82f));
                 uv[uv.Count-1]=new Vector2(.5f+Mathf.Cos(angle)*radial/(2f*radius),
                     .5f+Mathf.Sin(angle)*radial/(2f*radius));
-                surfaceMask[surfaceMask.Count-1]=Vector2.right;
+                surfaceMask[surfaceMask.Count-1]=new Vector2(1f,referenceMaterialBlend);
                 SetWindWeight(0f);
             }
             for(int ring=0;ring<ringRadii.Length-1;ring++)
@@ -419,7 +425,7 @@ namespace Aetherfall.World
             }
             int center=vertices.Count;
             Vertex(basePoint+Vector3.up*(height+.013f),cut*.93f);
-            surfaceMask[surfaceMask.Count-1]=Vector2.right;
+            surfaceMask[surfaceMask.Count-1]=new Vector2(1f,referenceMaterialBlend);
             SetWindWeight(0f);
             int finalRing=cutStart+(ringRadii.Length-1)*sides;
             for(int side=0;side<sides;side++)

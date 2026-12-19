@@ -59,16 +59,17 @@ Shader "Aetherfall/Vegetation"
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half stem = saturate(IN.uv2_BarkTex.x);
+            half referenceLeaf=saturate(IN.uv2_BarkTex.y);
             fixed3 bark=tex2D(_BarkTex,IN.uv_BarkTex*float2(2,1)).rgb;
             fixed3 leaf=tex2D(_LeafTex,IN.uv_LeafTex).rgb;
             half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
             fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a);
-            fixed3 leafAlbedo=lerp(tint,leaf,.45h);
+            fixed3 leafAlbedo=lerp(tint,leaf,.45h*referenceLeaf);
             fixed3 barkAlbedo=tint*bark;
             fixed3 albedo=lerp(leafAlbedo,barkAlbedo,stem);
             o.Albedo = albedo * lerp(1.0h, .72h, wetness);
             half3 barkNormal=UnpackNormal(tex2D(_BarkNormal,IN.uv_BarkNormal));
-            half3 leafNormal=UnpackNormal(tex2D(_LeafNormal,IN.uv_LeafNormal));
+            half3 leafNormal=lerp(half3(0,0,1),UnpackNormal(tex2D(_LeafNormal,IN.uv_LeafNormal)),referenceLeaf);
             half faceSign=IN.facing>=0?1.0h:-1.0h;
             barkNormal.z*=faceSign;
             leafNormal.z*=faceSign;

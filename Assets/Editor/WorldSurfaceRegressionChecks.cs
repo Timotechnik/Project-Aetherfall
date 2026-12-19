@@ -288,8 +288,8 @@ namespace Aetherfall.Editor
             Require(grassColors[0].r==0&&grassColors[10].r==255&&
                     grassColors[0].g==0&&grassColors[0].b>150&&grassColors[0].a==0,
                 "grass wind weight is COLOR.r and tint is packed in GBA");
-            Require(grassMask[0].y==1f&&grassMask[1].y==1f&&grassMask[grassMask.Count-1].y==0f,
-                "grass wind weight is anchored at the base and free at the tip");
+            Require(grassMask[0].y==0f&&grassMask[grassMask.Count-1].y==0f,
+                "unapproved grass receives no advanced leaf-material blend");
             Vector3 rootSide=(grassVertices[1]-grassVertices[0]).normalized;
             Vector3 upperSide=(grassVertices[9]-grassVertices[8]).normalized;
             Vector3 upperTangent=(Vector3.up*.8f+new Vector3(0f,0f,.15f)*1.6f).normalized;
@@ -312,8 +312,8 @@ namespace Aetherfall.Editor
             Require(leafColors[0].r==0&&leafColors[leafColors.Count-1].r==255,
                 "leaf wind weight rises from the petiole to the tip");
             Require(leafUv[leafUv.Count-1].y>4f,"leaf texture coordinates use world-scale detail");
-            Require(leafMask[0].y==1f&&leafMask[leafMask.Count-1].y==0f,
-                "leaf wind weight is anchored at the petiole and free at the tip");
+            Require(leafMask[0].y==0f&&leafMask[leafMask.Count-1].y==0f,
+                "unapproved leaf mesh remains on the legacy material profile");
             Mesh leafMesh=(Mesh)finishMethod.Invoke(leaf,new object[]{"Leaf regression"});
             RequireOrganicMesh(leafMesh,35,44,"segmented leaf");
             UnityEngine.Object.DestroyImmediate(leafMesh);
@@ -329,12 +329,11 @@ namespace Aetherfall.Editor
             Material vegetationMaterial=materialProperty!=null?(Material)materialProperty.GetValue(null):null;
             Require(vegetationMaterial&&vegetationMaterial.GetTexture("_LeafTex")&&
                     vegetationMaterial.GetTexture("_LeafNormal"),"procedural leaf albedo and normal maps are connected");
-
             object stem=Activator.CreateInstance(geometryType,true);
             stemMethod.Invoke(stem,new object[]{Vector3.zero,Vector3.up,.12f,.01f,8,Color.white,true,.5f});
             var stemMask=(List<Vector2>)maskField.GetValue(stem);
             var stemColors=(List<Color32>)colorsField.GetValue(stem);
-            Require(stemMask.Count==29&&stemMask[0].x==1f&&stemMask[0].y==.5f&&stemColors[0].r==128,
+            Require(stemMask.Count==29&&stemMask[0].x==1f&&stemMask[0].y==0f&&stemColors[0].r==128,
                 "bark classification and progressive trunk stiffness are encoded");
             Mesh stemMesh=(Mesh)finishMethod.Invoke(stem,new object[]{"Stem seam regression"});
             Vector3[] normals=stemMesh.normals;
@@ -343,6 +342,17 @@ namespace Aetherfall.Editor
             Require(normals[27].y<-.99f&&normals[28].y>.99f,"stem cap normals face outward");
             RequireOrganicMesh(stemMesh,29,48,"capped stem");
             UnityEngine.Object.DestroyImmediate(stemMesh);
+
+            MethodInfo buildTree=geometryType.GetMethod("BuildTreeMesh",BindingFlags.Static|BindingFlags.NonPublic);
+            Mesh legacyTree=(Mesh)buildTree.Invoke(null,new object[]{0,0,0,false});
+            Mesh referenceOak=(Mesh)buildTree.Invoke(null,new object[]{0,0,0,true});
+            Vector2[] legacyBlend=legacyTree.uv2,oakBlend=referenceOak.uv2;
+            Require(legacyTree.vertexCount>0&&referenceOak.vertexCount>0&&legacyBlend.Length==legacyTree.vertexCount&&
+                    oakBlend.Length==referenceOak.vertexCount,"regional tree meshes are generated through the production builder");
+            for(int i=0;i<legacyBlend.Length;i++)Require(legacyBlend[i].y==0f,"unapproved tree retains legacy leaf materials");
+            for(int i=0;i<oakBlend.Length;i++)Require(oakBlend[i].y==1f,"reference oak alone receives advanced leaf materials");
+            UnityEngine.Object.DestroyImmediate(legacyTree);
+            UnityEngine.Object.DestroyImmediate(referenceOak);
 
             object stump=Activator.CreateInstance(geometryType,true);
             stumpMethod.Invoke(stump,new object[]{Vector3.zero,.4f,1.2f,3,new Color(.3f,.2f,.1f),new Color(.72f,.55f,.34f)});

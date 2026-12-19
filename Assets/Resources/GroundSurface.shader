@@ -8,6 +8,7 @@ Shader "Aetherfall/GroundSurface"
         _RoadForestTex ("Forest / asphalt", 2D) = "gray" {}
         _HasSecondary ("Secondary available", Float) = 0
         _HasRoadForest ("Road forest available", Float) = 0
+        _AetherfallReferenceMaterialBlend ("Reference sector material approval", Range(0,1)) = 1
     }
     SubShader
     {

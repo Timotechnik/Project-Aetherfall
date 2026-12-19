@@ -610,7 +610,7 @@ def check_regional_meadow_variants():
     assert 'float halfWidthAtT=width*Mathf.Pow(1f-t,.8f);' in geometry
     assert 'Vector3 tangent=(Vector3.up*axis.y+lean*(2f*t)).normalized;' in geometry
     assert 'int tip=start+sections*2;' in geometry and 'Triangle(tip-2,tip,tip-1);' in geometry
-    assert 'surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);' in geometry
+    assert 'surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);' in geometry
     assert 'normals[pair.x]=normals[pair.y]=average;' in geometry
     assert 'seamPairs.Add(new Vector2Int(start+i*ringStride,start+i*ringStride+sides));' in geometry
     assert 'Triangle(bottomCenter,start+j+1,start+j);' in geometry
@@ -671,7 +671,7 @@ def check_regional_tree_variants():
     assert 'float ridgeNoise=1f-Mathf.Abs(2f*Mathf.PerlinNoise(x*.018f+74f,z*.018f+29f)-1f)' in atlas
     assert 'float ruggedness=highland*ridgeNoise*.16f' in atlas
     assert 'floor*(ruggedness+scree)' in atlas and 'if (distance < 66f) return 0' in atlas
-    assert 'int key = region * 8 + variant;' in trees
+    assert 'int key=(region*8+variant)*2+(referenceOak?1:0);' in trees
     assert 'RegionalBark[region]' in trees and 'RegionalFoliage[region]' in trees
     assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
     assert 'RegionalSpread = { 1.34f, .92f, 1.02f, .76f, 1.16f }' in trees
@@ -687,21 +687,28 @@ def check_regional_tree_variants():
     assert 'internal void Leaf(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color,int segments=12,' in trees
     assert 'LeafForm form=LeafForm.Oval,float serration=.08f)' in trees
     assert 'detail==0?12:5' in trees and '2+3*(segments-1)-1' in trees
-    assert 'LeafForm.OakLobed' in trees and 'LeafForm.MaplePalmate' in trees
-    assert 'LeafForm.BirchSerrated' in trees and 'LeafForm.Needle' in trees
+    assert 'bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;' in trees
+    assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
+    assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
+    assert 'BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)' in trees
     assert 'float uvWidth=width*2f*6f,uvLength=axis.magnitude*6f;' in trees
     assert 'SweepPath(points,radii,sides,color,woody,stiffness);' in trees
-    assert 'new Vector2(woody?1f:0f,rigidity)' in trees
+    assert 'new Vector2(woody?1f:0f,referenceMaterialBlend)' in trees
     assert 'frameNormal=Quaternion.FromToRotation(previousTangent,tangent)*frameNormal;' in trees
     assert 'SetWindWeight(1f-rigidity)' in trees and 'SetWindWeight(t*t)' in trees
     assert '#pragma surface surf Standard addshadow vertex:vert' in vegetation
     assert '#pragma target 3.0' in vegetation
     assert '#pragma multi_compile_instancing' in vegetation and 'UNITY_SETUP_INSTANCE_ID(v)' in vegetation
     assert 'enableInstancing = true' in trees
-    assert 'BuildTreeMesh(region,variant,0),BuildTreeMesh(region,variant,1)' in trees
+    assert 'bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;' in trees
+    assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
+    assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
+    assert 'BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)' in trees
     assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]})' in trees
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
     assert 'float foliage=saturate(v.color.r)' in vegetation
+    assert 'half referenceLeaf=saturate(IN.uv2_BarkTex.y)' in vegetation
+    assert 'leafAlbedo=lerp(tint,leaf,.45h*referenceLeaf)' in vegetation
     assert 'fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a)' in vegetation
     assert 'fixed facing : VFACE;' in vegetation
     assert 'half faceSign=IN.facing>=0?1.0h:-1.0h;' in vegetation and 'leafNormal.z*=faceSign;' in vegetation

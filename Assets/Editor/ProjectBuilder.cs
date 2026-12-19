@@ -90,12 +90,19 @@ namespace Aetherfall.Editor
             public List<WorldSectorEvidence> sectors=new List<WorldSectorEvidence>();
         }
 
+        private sealed class TerrainMaterialBlendSnapshot
+        {
+            internal Renderer Renderer;
+            internal MaterialPropertyBlock Properties;
+        }
+
         [Serializable]
         private sealed class WorldSectorEvidence
         {
             public string key,g0,g1,g2,g3,g4,g5,g6;
             public Vector2 center;
-            public int rendererMeshes,vertices,triangles;
+            public int rendererMeshes,visibleRenderers,vertices,triangles;
+            public bool allShadersValid=true,allMeshesValid=true;
             public List<string> families=new List<string>();
             public List<string> captures=new List<string>();
         }
@@ -127,6 +134,40 @@ namespace Aetherfall.Editor
         {
             SessionState.SetString(CaptureEvidenceKey,JsonUtility.ToJson(
                 new WorldCaptureEvidenceList{entries=CaptureEvidence}));
+        }
+
+        private static List<TerrainMaterialBlendSnapshot> SetReferenceMaterialBlend(float value,bool snapshot)
+        {
+            Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",value);
+            var snapshots=new List<TerrainMaterialBlendSnapshot>();
+            var properties=new MaterialPropertyBlock();
+            int matched=0;
+            foreach(Renderer renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if(!renderer||!renderer.sharedMaterial||!renderer.sharedMaterial.shader||
+                   renderer.sharedMaterial.shader.name!="Aetherfall/GroundSurface")continue;
+                if(snapshot)
+                {
+                    var previous=new MaterialPropertyBlock();
+                    renderer.GetPropertyBlock(previous);
+                    snapshots.Add(new TerrainMaterialBlendSnapshot{Renderer=renderer,Properties=previous});
+                }
+                properties.Clear();
+                renderer.GetPropertyBlock(properties);
+                properties.SetFloat("_AetherfallReferenceMaterialBlend",value);
+                renderer.SetPropertyBlock(properties);
+                matched++;
+            }
+            if(matched==0)throw new InvalidOperationException("No production GroundSurface renderers accept the reference material blend.");
+            return snapshots;
+        }
+
+        private static void RestoreReferenceMaterialBlend(List<TerrainMaterialBlendSnapshot> snapshots,float previousValue)
+        {
+            if(snapshots!=null)
+                foreach(TerrainMaterialBlendSnapshot snapshot in snapshots)
+                    if(snapshot.Renderer)snapshot.Renderer.SetPropertyBlock(snapshot.Properties);
+            Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",previousValue);
         }
 
         [MenuItem("Aetherfall/1. Generate Complete Playable Scene")]
@@ -1039,6 +1080,9 @@ namespace Aetherfall.Editor
                     sectors.Add(asset.sector,sector);
                 }
                 sector.rendererMeshes++;
+                if(asset.g0!="PASS")sector.allShadersValid=false;
+                if(asset.g1!="PASS")sector.allMeshesValid=false;
+                if(asset.rendererVisible)sector.visibleRenderers++;
                 sector.vertices+=asset.vertices;
                 sector.triangles+=asset.triangles;
                 if(!sector.families.Contains(asset.family))sector.families.Add(asset.family);
@@ -1053,10 +1097,10 @@ namespace Aetherfall.Editor
             {
                 sector.families.Sort(StringComparer.Ordinal);
                 sector.captures.Sort(StringComparer.Ordinal);
-                sector.g0=sector.rendererMeshes>0?"PASS":"FAIL";
-                sector.g1=sector.vertices>0&&sector.triangles>0?"PASS":"FAIL";
+                sector.g0=sector.rendererMeshes>0&&sector.allShadersValid?"PASS":"FAIL";
+                sector.g1=sector.rendererMeshes>0&&sector.allMeshesValid?"PASS":"FAIL";
                 sector.g2=sector.captures.Count>0?"PASS":"NOT_RUN";
-                sector.g3=SceneManager.GetActiveScene().isLoaded?"PASS":"BLOCKED";
+                sector.g3=SceneManager.GetActiveScene().isLoaded&&sector.visibleRenderers>0?"PASS":"BLOCKED";
                 sector.g4=sector.families.Contains("fauna")&&sector.captures.Exists(name=>name.Contains("deer-reference-walk-seq"))?"PASS":"NOT_RUN";
                 sector.g5="REVIEW_PENDING";
                 sector.g6="NOT_RUN";
@@ -1433,15 +1477,16 @@ namespace Aetherfall.Editor
                 string legacyMaterial=Path.Combine(output,"reference-material-2m-legacy-4k.png");
                 string advancedMaterial=Path.Combine(output,"reference-material-2m-advanced-4k.png");
                 bool meadowWasActive=referenceMeadow&&referenceMeadow.activeSelf;
+                List<TerrainMaterialBlendSnapshot> materialBlendSnapshots=null;
                 try
                 {
                     if(referenceMeadow)referenceMeadow.SetActive(false);
-                    Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
-                    Debug.Log($"Same-camera legacy material gate={Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"):F1}.");
+                    materialBlendSnapshots=SetReferenceMaterialBlend(0f,true);
+                    Debug.Log("Same-camera legacy material gate set on every production GroundSurface renderer.");
                     CaptureView(camera,comparisonPosition,comparisonTarget,legacyMaterial,
                         includeCulledWorld:true,width:3840,height:2160);
-                    Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
-                    Debug.Log($"Same-camera advanced material gate={Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"):F1}.");
+                    SetReferenceMaterialBlend(1f,false);
+                    Debug.Log("Same-camera advanced material gate set on every production GroundSurface renderer.");
                     CaptureView(camera,comparisonPosition,comparisonTarget,advancedMaterial,
                         includeCulledWorld:true,width:3840,height:2160);
                     int materialChanged=CountChangedPixels(legacyMaterial,advancedMaterial);
@@ -1452,7 +1497,7 @@ namespace Aetherfall.Editor
                 }
                 finally
                 {
-                    Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
+                    RestoreReferenceMaterialBlend(materialBlendSnapshots,previousMaterialBlend);
                     if(referenceMeadow)referenceMeadow.SetActive(meadowWasActive);
                 }
                 string overview=Path.Combine(output,"reference-sector-240m-overview-4k.png");
