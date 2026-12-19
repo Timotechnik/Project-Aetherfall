@@ -171,10 +171,10 @@ Shader "Aetherfall/GroundSurface"
             legacySurface=lerp(legacySurface,half3(.19h,.32h,.08h)*(.65h+.7h*secondary.b),legacyMossMask);
             legacySurface=lerp(legacySurface,half3(.24h,.15h,.08h)*(.65h+.7h*roadForest.r),legacyForestMask);
             half3 advancedSurface=advancedBaseSurface
-                +half3(.20h,.13h,.08h)*secondaryWeights.r*(.65h+.7h*secondary.r)
-                +half3(.48h,.45h,.40h)*secondaryWeights.g*(.55h+.9h*secondary.g)
-                +half3(.19h,.32h,.08h)*secondaryWeights.b*(.65h+.7h*secondary.b)
-                +half3(.24h,.15h,.08h)*forestFloorWeight*(.65h+.7h*roadForest.r);
+                +half3(.11h,.075h,.05h)*secondaryWeights.r*(.55h+.90h*secondary.r)
+                +half3(.58h,.53h,.45h)*secondaryWeights.g*(.50h+1.0h*secondary.g)
+                +half3(.15h,.30h,.095h)*secondaryWeights.b*(.60h+.85h*secondary.b)
+                +half3(.18h,.11h,.055h)*forestFloorWeight*(.60h+.85h*roadForest.r);
             half3 surface=lerp(legacySurface,advancedSurface,referenceBlend);
             half3 terrain=surface*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);

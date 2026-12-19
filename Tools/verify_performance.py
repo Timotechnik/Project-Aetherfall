@@ -425,6 +425,8 @@ def check_weather_driven_ground():
     assert 'half3 primaryRgb=saturate(IN.color.rgb)' in ground and 'half4 advancedWeights=half4(primaryRgb,primaryRock)' in ground
     assert 'half legacyMudMask=legacyWeights.r*smoothstep' in ground
     assert 'half3 surface=lerp(legacySurface,advancedSurface,referenceBlend)' in ground
+    assert 'half3(.11h,.075h,.05h)*secondaryWeights.r' in ground
+    assert 'half3(.58h,.53h,.45h)*secondaryWeights.g' in ground
     assert 'CheckGroundMaterialBlend();' in regression
     assert 'changed>32' in regression and 'material.SetFloat("_AetherfallReferenceMaterialBlend",0f)' in regression
     assert 'half asphaltWeight=secondaryWeights.a;' in ground
