@@ -1424,6 +1424,7 @@ namespace Aetherfall.Editor
                 if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(referenceMaterialPoint.x,referenceMaterialPoint.z,
                     out Aetherfall.World.WorldSurfaceSample materialSample))
                     throw new InvalidOperationException("The selected material A/B point is outside the shared terrain sampler.");
+                ValidateTerrainCaptureTarget(comparisonPosition,comparisonTarget);
                 float advancedMass=materialSample.Materials.Secondary.x+materialSample.Materials.Secondary.y+
                     materialSample.Materials.Secondary.z+materialSample.Materials.Secondary.w+materialSample.Materials.ForestFloor;
                 Debug.Log($"Same-camera material A/B point=({referenceMaterialPoint.x:F1},{referenceMaterialPoint.z:F1}), " +
@@ -1436,9 +1437,11 @@ namespace Aetherfall.Editor
                 {
                     if(referenceMeadow)referenceMeadow.SetActive(false);
                     Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
+                    Debug.Log($"Same-camera legacy material gate={Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"):F1}.");
                     CaptureView(camera,comparisonPosition,comparisonTarget,legacyMaterial,
                         includeCulledWorld:true,width:3840,height:2160);
                     Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
+                    Debug.Log($"Same-camera advanced material gate={Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"):F1}.");
                     CaptureView(camera,comparisonPosition,comparisonTarget,advancedMaterial,
                         includeCulledWorld:true,width:3840,height:2160);
                     int materialChanged=CountChangedPixels(legacyMaterial,advancedMaterial);
@@ -1502,6 +1505,21 @@ namespace Aetherfall.Editor
                     UnityEngine.Object.DestroyImmediate(referenceMeadow);
                 }
             }
+        }
+
+        private static void ValidateTerrainCaptureTarget(Vector3 position,Vector3 target)
+        {
+            Vector3 direction=(target-position).normalized;
+            if(!Physics.Raycast(position,direction,out RaycastHit hit,8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException("The reference material camera ray did not hit a world surface.");
+            Renderer renderer=hit.collider.GetComponent<Renderer>();
+            if(!renderer)renderer=hit.collider.GetComponentInParent<Renderer>();
+            string shader=renderer&&renderer.sharedMaterial&&renderer.sharedMaterial.shader?
+                renderer.sharedMaterial.shader.name:"missing";
+            Debug.Log($"Same-camera material target ray hit {hit.collider.name}/{shader} at {hit.point}; " +
+                $"reference material gate={Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"):F1}.");
+            if(shader!="Aetherfall/GroundSurface")
+                throw new InvalidOperationException("The material A/B camera is not hitting a production GroundSurface renderer.");
         }
 
         private static int CountChangedPixels(string firstPath,string secondPath)
