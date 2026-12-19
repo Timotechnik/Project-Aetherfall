@@ -280,12 +280,21 @@ def main() -> None:
     parser.add_argument("--size", type=int, default=4096, help="square texture size (default: 4096)")
     parser.add_argument("--seed", type=int, default=92173, help="deterministic generation seed")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--material", choices=MATERIALS, action="append", help="regenerate selected material(s), preserving their original seeds")
+    parser.add_argument("--recover", action="store_true", help="regenerate only materials with interrupted publication markers")
     args = parser.parse_args()
     if args.size < 256 or args.size & (args.size - 1):
         parser.error("--size must be a power of two of at least 256")
+    if args.recover and args.material:
+        parser.error("--recover and --material cannot be combined")
+    selected = set(args.material or MATERIALS)
+    if args.recover:
+        selected = {name for name in MATERIALS
+                    if (args.output_dir / (".ground-publish-" + name)).exists()}
     for index, name in enumerate(MATERIALS):
-        save_material(name, args.size, args.seed + index * 7919, args.output_dir)
-    print(f"Wrote {len(MATERIALS) * 2} texture maps to {args.output_dir}")
+        if name in selected:
+            save_material(name, args.size, args.seed + index * 7919, args.output_dir)
+    print(f"Wrote {len(selected) * 2} texture maps to {args.output_dir}")
 
 
 if __name__ == "__main__":
