@@ -34,6 +34,9 @@ namespace Aetherfall.Editor
                 var impossibleUnlock = new SaveData();
                 impossibleUnlock.missionProgress.Add(new MissionProgress { id = "N01", completedSteps = 1 });
                 Require(!CampaignSaveValidator.IsValid(impossibleUnlock), "Fortschritt ohne erfüllte Voraussetzung quarantänisiert");
+                var falseCampaignCompletion = new SaveData { campaignCompleted = true };
+                falseCampaignCompletion.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 1 });
+                Require(!CampaignSaveValidator.IsValid(falseCampaignCompletion), "Kampagnenabschluss ohne erledigte Hauptmissionen wird quarantänisiert");
                 var validFieldwork = new SaveData();
                 validFieldwork.fieldworkProgress.Add(new FieldworkProgress { id = "H01/2", stage = 4 });
                 Require(CampaignSaveValidator.IsValid(validFieldwork), "Bestätigte Missionsvertiefung bleibt gültig");
