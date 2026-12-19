@@ -59,8 +59,12 @@ namespace Aetherfall.Campaign
                 float span=coarseLengths[segment]-coarseLengths[segment-1];
                 float fraction=span>1e-6f?(distance-coarseLengths[segment-1])/span:0f;
                 Vector3 point=Vector3.Lerp(coarse[segment-1],coarse[segment],Mathf.Clamp01(fraction));
-                float terrain=heightSampler!=null?heightSampler(point.x,point.z):point.y;
-                point.y=WorldSurfaceSampler.Finite(terrain)?terrain+surfaceOffset:point.y+surfaceOffset;
+                if(heightSampler!=null)
+                {
+                    float terrain=heightSampler(point.x,point.z);
+                    if(WorldSurfaceSampler.Finite(terrain))point.y=terrain+surfaceOffset;
+                }
+                else point.y+=surfaceOffset;
                 points[i]=point;
                 arcLengths[i]=distance;
             }
@@ -79,8 +83,9 @@ namespace Aetherfall.Campaign
         {
             if(!WorldSurfaceSampler.Finite(halfWidth)||halfWidth<=0f||!WorldSurfaceSampler.Finite(crown)||crown<0f)
                 throw new ArgumentOutOfRangeException(nameof(halfWidth));
-            return BuildRibbon(centerline,new[]{-halfWidth,0f,halfWidth},new[]{0f,crown,0f},
-                new[]{0,1,1,2},"Spline asphalt",null);
+            return BuildRibbon(centerline,new[]{-halfWidth,-halfWidth*.75f,-halfWidth*.5f,-halfWidth*.25f,0f,halfWidth*.25f,halfWidth*.5f,halfWidth*.75f,halfWidth},
+                new[]{0f,crown*.4375f,crown*.75f,crown*.9375f,crown,crown*.9375f,crown*.75f,crown*.4375f,0f},
+                new[]{0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8},"Spline asphalt",null);
         }
 
         public static Mesh BuildSurface(RoadCenterline centerline,float halfWidth,float crown,
@@ -88,8 +93,9 @@ namespace Aetherfall.Campaign
         {
             if(!WorldSurfaceSampler.Finite(halfWidth)||halfWidth<=0f||!WorldSurfaceSampler.Finite(crown)||crown<0f)
                 throw new ArgumentOutOfRangeException(nameof(halfWidth));
-            return BuildRibbon(centerline,new[]{-halfWidth,0f,halfWidth},new[]{0f,crown,0f},
-                new[]{0,1,1,2},"Spline asphalt",heightSampler);
+            return BuildRibbon(centerline,new[]{-halfWidth,-halfWidth*.75f,-halfWidth*.5f,-halfWidth*.25f,0f,halfWidth*.25f,halfWidth*.5f,halfWidth*.75f,halfWidth},
+                new[]{0f,crown*.4375f,crown*.75f,crown*.9375f,crown,crown*.9375f,crown*.75f,crown*.4375f,0f},
+                new[]{0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8},"Spline asphalt",heightSampler);
         }
 
         public static Mesh BuildShoulders(RoadCenterline centerline,float halfWidth,float shoulderWidth,
@@ -99,8 +105,8 @@ namespace Aetherfall.Campaign
                !WorldSurfaceSampler.Finite(shoulderWidth)||shoulderWidth<=0f)
                 throw new ArgumentOutOfRangeException(nameof(shoulderWidth));
             return BuildRibbon(centerline,
-                new[]{-halfWidth-shoulderWidth,-halfWidth,halfWidth,halfWidth+shoulderWidth},
-                new[]{-.025f,0f,0f,-.025f},new[]{0,1,2,3},"Spline gravel shoulders",heightSampler);
+                new[]{-halfWidth-shoulderWidth,-halfWidth-shoulderWidth*.66f,-halfWidth-shoulderWidth*.33f,-halfWidth,halfWidth,halfWidth+shoulderWidth*.33f,halfWidth+shoulderWidth*.66f,halfWidth+shoulderWidth},
+                new[]{-.025f,-.018f,-.009f,0f,0f,-.009f,-.018f,-.025f},new[]{0,1,1,2,2,3,4,5,5,6,6,7},"Spline gravel shoulders",heightSampler);
         }
 
         public static Mesh BuildJunction(Vector3 center,IReadOnlyList<Vector2> outwardDirections,
@@ -178,8 +184,9 @@ namespace Aetherfall.Campaign
             if(centerline.Points==null||centerline.ArcLengths==null||centerline.Points.Length<2||
                centerline.Points.Length!=centerline.ArcLengths.Length)throw new ArgumentException("Invalid road centerline.");
             distance=Mathf.Clamp(distance,0f,centerline.Length);
-            int segment=1;
-            while(segment<centerline.ArcLengths.Length-1&&centerline.ArcLengths[segment]<distance)segment++;
+            int segment=Array.BinarySearch(centerline.ArcLengths,distance);
+            if(segment<0)segment=~segment;
+            segment=Mathf.Clamp(segment,1,centerline.ArcLengths.Length-1);
             float span=centerline.ArcLengths[segment]-centerline.ArcLengths[segment-1];
             float t=span>1e-6f?(distance-centerline.ArcLengths[segment-1])/span:0f;
             tangent=centerline.Points[segment]-centerline.Points[segment-1];
