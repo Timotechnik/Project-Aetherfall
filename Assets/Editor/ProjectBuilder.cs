@@ -879,7 +879,7 @@ namespace Aetherfall.Editor
             Vector4 previousWind=Shader.GetGlobalVector("_AetherfallWind");
             float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
             Vector3 target=deer.transform.position+Vector3.up*1.22f;
-            Vector3 position=deer.transform.position+new Vector3(0f,1.85f,-5f);
+            Vector3 position=deer.transform.position+new Vector3(2.8f,1.85f,-5f);
             try
             {
                 Directory.CreateDirectory(output);
