@@ -41,6 +41,17 @@ ALLOWED_FILES = {
     "Assets/Editor/DialogueVisemeRegressionChecks.cs.meta",
     "Assets/Editor/StoryActorDesignRegressionChecks.cs",
     "Assets/Editor/StoryActorDesignRegressionChecks.cs.meta",
+    "Assets/Editor/ProjectBuilder.cs",
+    "Assets/Editor/TouchInputRegressionChecks.cs",
+    "Assets/Editor/TouchInputRegressionChecks.cs.meta",
+    "Assets/Scripts/Campaign/WorldLifeServices.cs",
+    "Assets/Scripts/Player/GameInput.cs",
+    "Assets/Scripts/UI/CampaignConversation.cs",
+    "Assets/Scripts/UI/InvestigationBoard.cs",
+    "Assets/Scripts/UI/WorkbenchAndInventoryUI.cs",
+    "Assets/Scripts/UI/GamepadMenuNavigationRegressionChecks.cs",
+    "Assets/Scripts/UI/GamepadMenuNavigationRegressionChecks.cs.meta",
+    "Assets/Scripts/Vehicles/BuggyController.cs",
 }
 FORBIDDEN = {
     "Assets/Scripts/AI/EnemyAI.cs",

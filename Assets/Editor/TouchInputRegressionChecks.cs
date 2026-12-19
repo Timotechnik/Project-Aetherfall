@@ -1,4 +1,5 @@
 using Aetherfall.Player;
+using Aetherfall.UI;
 using UnityEditor;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace Aetherfall.Editor
         [MenuItem("Aetherfall/8. Touch-Steuerung prüfen")]
         public static void Run()
         {
+            GamepadMenuNavigationRegressionChecks.Run();
             Require(!TouchControlRouting.SelectController(true,true,true,true,true), "Touch übernimmt bei verbundenem Controller");
             Require(TouchControlRouting.SelectController(true,false,true,true,false), "Controlleraktivität übernimmt");
             Require(TouchControlRouting.SelectController(true,false,true,false,true), "Controller bleibt im Leerlauf aktiv");
