@@ -327,26 +327,41 @@ namespace Aetherfall.World
             var g=new VegetationGeometry(referenceOak?1f:0f);
             Color wood = RegionalBark[region];
             Color green = RegionalFoliage[region];
-            LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;
+            LeafForm leafForm=referenceOak?LeafForm.OakLobed:region==1?LeafForm.BirchSerrated:region==3?LeafForm.MaplePalmate:LeafForm.Oval;
             Vector3 lean = Direction(variant) * RegionalLean[region];
             float stature = .88f + RegionalStature[region] + (variant%4)*.085f;
             Vector3 crown = Vector3.up*(3.45f*stature) + lean;
             Vector3 fork = Vector3.up*(1.40f*stature) + lean*.16f;
             Vector3 lower = Vector3.up*.58f + lean*.06f;
             int trunkSides=detail==0?16:8;
-            g.Stem(Vector3.down*.14f, lower, .23f,.15f,trunkSides,wood);
-            g.Stem(lower, fork, .15f,.11f,trunkSides,wood);
-            g.Stem(fork,crown,.12f,.023f,detail==0?8:5,wood);
-            for(int root=0;root<(detail==0?5:4);root++)
+            // Continuous tapered trunk, with a flared base and irregular growth axis.
+            Vector3[] trunkPath={Vector3.down*.18f,Vector3.up*.12f,lower,
+                Vector3.Lerp(lower,fork,.52f)+lean*.04f,fork,
+                Vector3.Lerp(fork,crown,.45f)+Direction(variant+1)*.055f,crown};
+            float[] trunkRadii={.29f,.25f,.155f,.132f,.115f,.073f,.023f};
+            g.SweepPath(trunkPath,trunkRadii,detail==0?24:12,wood,true,1f);
+            int rootCount=detail==0?9:5;
+            for(int root=0;root<rootCount;root++)
             {
                 Vector3 direction=Direction(root*2.39996f+variant*.83f);
-                Vector3 tip=direction*(.32f+(root%3)*.06f)+Vector3.up*.015f;
-                g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood);
+                Vector3 lateral=Vector3.Cross(Vector3.up,direction);
+                float reach=.46f+(root%4)*.11f;
+                Vector3[] rootPath={direction*.10f+Vector3.up*.24f,
+                    direction*.24f+Vector3.up*.13f,
+                    direction*(reach*.62f)+lateral*.055f+Vector3.up*.035f,
+                    direction*reach+lateral*.09f-Vector3.up*.09f};
+                float[] rootRadii={.125f,.096f,.047f,.012f};
+                g.SweepPath(rootPath,rootRadii,detail==0?10:5,wood,true,1f);
+                if(detail==0)
+                {
+                    Vector3 branchEnd=direction*(reach*.86f)+lateral*(root%2==0?.23f:-.23f)-Vector3.up*.075f;
+                    g.Stem(rootPath[2],branchEnd,.032f,.009f,6,wood,true,1f);
+                }
             }
             int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4);
             int lateralCount=3;
-            int spraysPerBranch=detail==0?7:4;
-            int leavesPerSpray=detail==0?14:6;
+            int spraysPerBranch=detail==0?9:4;
+            int leavesPerSpray=detail==0?18:6;
             for (int i=0; i<branchCount; i++)
             {
                 Vector3 dir = Direction(i*2.39996f + variant*.57f);
@@ -374,8 +389,8 @@ namespace Aetherfall.World
                         {
                             Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
                             float position=(l+1f)/leavesPerSpray;
-                            float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):.095f;
-                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.30f:.39f)+Vector3.up*(.10f-.028f*l),
+                            float width=detail==0?.058f*(.72f+.09f*((l+variant)%6)):.095f;
+                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.19f+.025f*((l+variant)%5):.39f)+Vector3.up*(.10f-.018f*l),
                                 Vector3.Cross(Vector3.up,outwards)*width,green*(.79f+.065f*((l+i)%6)),
                                 detail==0?12:5,leafForm,.08f);
                         }
