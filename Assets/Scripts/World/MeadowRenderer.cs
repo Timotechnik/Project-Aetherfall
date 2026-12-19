@@ -81,7 +81,7 @@ namespace Aetherfall.World
             float Next() => (float)random.NextDouble();
             var geometry = new VegetationGeometry();
             bool populated = false;
-            int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 15 : 19;
+            int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 24 : detailTier==1 ? 36 : 48;
             Vector3 origin = new Vector3(key.x*PatchSize,0,key.y*PatchSize);
             int region=Mathf.Clamp(DynamicWeatherAndZones.GetZone(origin+new Vector3(PatchSize*.5f,0,PatchSize*.5f)),0,GrassBase.Length-1);
             float regionalCoverage=region==2?.72f:region==4?1.12f:1f;
@@ -92,7 +92,7 @@ namespace Aetherfall.World
                 float wx = origin.x+dx, wz = origin.z+dz;
                 if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
                 float habitat = Mathf.PerlinNoise(wx*.045f+23f,wz*.045f+79f);
-                float coverage = Mathf.Clamp01(density*(.85f+.65f*habitat)*regionalCoverage);
+                float coverage = Mathf.Clamp01(density*(1.15f+.65f*habitat)*regionalCoverage);
                 if (Next()>coverage) continue;
                 populated = true;
                 var basePoint = new Vector3(dx,y-.025f,dz);
@@ -108,8 +108,8 @@ namespace Aetherfall.World
                     float regionalHeight=GrassHeight[region];
                     Vector3 axis=Vector3.up*(.14f+Next()*.26f+habitat*.10f)*regionalHeight+
                         direction*(.10f+Next()*.09f)*regionalHeight;
-                    float bladeWidth=.018f+Next()*.010f;
-                    geometry.GrassBlade(basePoint+direction*.05f,axis,
+                    float bladeWidth=.006f+Next()*.010f;
+                    geometry.GrassBlade(basePoint+direction*(.025f+Next()*.075f),axis,
                         Vector3.Cross(Vector3.up,direction)*bladeWidth,green*(.92f+Next()*.16f));
                 }
             }
@@ -154,7 +154,7 @@ namespace Aetherfall.World
             patch.AddComponent<MeshFilter>().sharedMesh = geometry.Finish(patch.name);
             var renderer = patch.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = VegetationGeometry.Material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.shadowCastingMode = WorldRenderRange.LegacyMode ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
             renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             return patch;

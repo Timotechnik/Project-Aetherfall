@@ -168,38 +168,45 @@ namespace Aetherfall.World
 
         internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)
         {
-            const int sections=5;
+            const int sections=7;
             if(axis.y<=0f||halfWidth.sqrMagnitude<1e-8f)return;
             int start=vertices.Count;
             Vector3 lean=new Vector3(axis.x,0f,axis.z);
-            float width=halfWidth.magnitude*.5f;
+            float width=halfWidth.magnitude;
             for(int ring=0;ring<sections;ring++)
             {
                 float t=ring/(float)sections;
-                float halfWidthAtT=width*Mathf.Pow(1f-t,.8f);
+                float w=width*Mathf.Pow(1f-t,.85f)*Mathf.Lerp(.65f,1f,Mathf.Sin(Mathf.PI*t));
                 Vector3 center=basePoint+Vector3.up*(axis.y*t)+lean*t*t;
                 Vector3 tangent=(Vector3.up*axis.y+lean*(2f*t)).normalized;
                 Vector3 side=Vector3.ProjectOnPlane(halfWidth,tangent).normalized;
-                if(side.sqrMagnitude<1e-6f)side=Vector3.Cross(Vector3.up,tangent).normalized;
                 if(side.sqrMagnitude<1e-6f)side=Vector3.right;
-                Color shade=color*Mathf.Lerp(.76f,1.08f,t);
-                Vertex(center-side*halfWidthAtT,shade*.88f);
-                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
-                SetWindWeight(t*t);
-                Vertex(center+side*halfWidthAtT,shade);
-                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
-                SetWindWeight(t*t);
+                Vector3 normal=Vector3.Cross(tangent,side).normalized;
+                side=Quaternion.AngleAxis(24f*t,tangent)*side;
+                Color shade=color*Mathf.Lerp(.62f,1.12f,t);
+                for(int column=0;column<3;column++)
+                {
+                    Vector3 point=center+side*((column-1)*w);
+                    if(column==1)point+=normal*w*.24f;
+                    Vertex(point,shade*(column==1?1.06f:.90f));
+                    uv[uv.Count-1]=new Vector2(column*.5f,t);
+                    surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
+                    SetWindWeight(t*t);
+                }
             }
-            int tip=start+sections*2;
+            int tip=vertices.Count;
             Vertex(basePoint+Vector3.up*axis.y+lean,color);
+            uv[uv.Count-1]=new Vector2(.5f,1f);
             surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);
             SetWindWeight(1f);
             for(int segment=0;segment<sections-1;segment++)
+            for(int column=0;column<2;column++)
             {
-                int a=start+segment*2;
-                Triangle(a,a+2,a+1);
-                Triangle(a+1,a+2,a+3);
+                int a=start+segment*3+column;
+                Triangle(a,a+3,a+1);
+                Triangle(a+1,a+3,a+4);
             }
+            Triangle(tip-3,tip,tip-2);
             Triangle(tip-2,tip,tip-1);
         }
 
