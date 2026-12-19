@@ -831,23 +831,36 @@ namespace Aetherfall.Editor
                 Shader.SetGlobalVector("_AetherfallWind",previousWind);
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
                 var walkState=Enum.Parse(stateType,"Walk");
-                for(int frame=0;frame<8;frame++)
+                Vector3[] referencePose=null;
+                float maximumGaitDisplacement=0f;
+                var bakedPose=new Mesh{name="Temporary deer gait measurement"};
+                try
                 {
-                    float poseTime=Time.time+frame*.23f;
-                    setPreviewPose.Invoke(motion,new object[]{walkState,poseTime});
-                    updateWeather.Invoke(motion,new object[]{previousWind});
-                    string sequencePath=Path.Combine(output,$"deer-reference-walk-seq-{frame:00}.png");
-                    CaptureView(camera,position,target,sequencePath,includeCulledWorld:true);
-                    Debug.Log($"Integrated deer walk-cycle frame {frame}: SHA-256={FileSha256(sequencePath)}.");
+                    for(int frame=0;frame<8;frame++)
+                    {
+                        float poseTime=Time.time+frame*.23f;
+                        setPreviewPose.Invoke(motion,new object[]{walkState,poseTime});
+                        updateWeather.Invoke(motion,new object[]{previousWind});
+                        skin.BakeMesh(bakedPose);
+                        Vector3[] poseVertices=bakedPose.vertices;
+                        if(referencePose==null)referencePose=poseVertices;
+                        else if(poseVertices.Length==referencePose.Length)
+                            for(int i=0;i<poseVertices.Length;i++)
+                                maximumGaitDisplacement=Mathf.Max(maximumGaitDisplacement,
+                                    Vector3.Distance(referencePose[i],poseVertices[i]));
+                        string sequencePath=Path.Combine(output,$"deer-reference-walk-seq-{frame:00}.png");
+                        CaptureView(camera,position,target,sequencePath,includeCulledWorld:true);
+                        Debug.Log($"Integrated deer walk-cycle frame {frame}: max skin displacement={maximumGaitDisplacement:F4} m; SHA-256={FileSha256(sequencePath)}.");
+                    }
                 }
-                int gaitChange=CountChangedPixels(Path.Combine(output,"deer-reference-walk-seq-00.png"),
-                    Path.Combine(output,"deer-reference-walk-seq-07.png"));
-                if(gaitChange<128)throw new InvalidOperationException($"Deer walk sequence shows no visible gait change ({gaitChange} pixels).");
+                finally{UnityEngine.Object.DestroyImmediate(bakedPose);}
+                if(maximumGaitDisplacement<.015f)
+                    throw new InvalidOperationException($"Deer walk sequence shows no skin deformation ({maximumGaitDisplacement:F4} m maximum displacement).");
                 int changed=CountChangedPixels(Path.Combine(output,"deer-reference-sun-stand-4k.png"),
                     Path.Combine(output,"deer-reference-rain-stand-4k.png"));
                 if(changed<256)throw new InvalidOperationException($"Deer sun/rain capture is visually unchanged ({changed} pixels).");
                 Debug.Log($"Single integrated deer passed 13-bone skinning, five weather/pose captures and an eight-frame gait sequence; " +
-                    $"walk change={gaitChange} pixels, sun/rain change={changed} pixels.");
+                    $"walk skin displacement={maximumGaitDisplacement:F4} m, sun/rain change={changed} pixels.");
             }
             finally
             {

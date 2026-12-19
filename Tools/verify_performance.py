@@ -350,7 +350,8 @@ def check_weather_driven_ground():
     assert 'WildlifeReference.SpawnReferenceDeer(parent,0x0D33)' in atlas
     assert 'CaptureWildlifeReference(camera,output);' in builder
     assert 'deer-reference-{label}-4k.png' in builder and 'CaptureDeerPose' in builder
-    assert 'deer-reference-walk-seq-{frame:00}.png' in builder and 'gaitChange=CountChangedPixels' in builder
+    assert 'deer-reference-walk-seq-{frame:00}.png' in builder and 'skin.BakeMesh(bakedPose)' in builder
+    assert 'maximumGaitDisplacement<.015f' in builder
     assert 'new SkinnedMeshRenderer' not in wildlife and 'AddComponent<SkinnedMeshRenderer>()' in wildlife
     assert 'mesh.boneWeights=weights.ToArray()' in wildlife and 'mesh.bindposes=bindposes' in wildlife
     assert 'public void SetReferenceState(DeerMotionState state)' in wildlife
