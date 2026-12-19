@@ -92,8 +92,8 @@ namespace Aetherfall.Editor
 
         private sealed class TerrainMaterialBlendSnapshot
         {
-            internal Renderer Renderer;
-            internal MaterialPropertyBlock Properties;
+            internal Material Material;
+            internal float Value;
         }
 
         [Serializable]
@@ -140,22 +140,19 @@ namespace Aetherfall.Editor
         {
             Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",value);
             var snapshots=new List<TerrainMaterialBlendSnapshot>();
-            var properties=new MaterialPropertyBlock();
+            var seen=new HashSet<int>();
             int matched=0;
             foreach(Renderer renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
                 if(!renderer||!renderer.sharedMaterial||!renderer.sharedMaterial.shader||
-                   renderer.sharedMaterial.shader.name!="Aetherfall/GroundSurface")continue;
+                   renderer.sharedMaterial.shader.name!="Aetherfall/GroundSurface"||
+                   !renderer.sharedMaterial.HasProperty("_AetherfallReferenceMaterialBlend"))continue;
+                Material material=renderer.sharedMaterial;
+                if(!seen.Add(material.GetInstanceID()))continue;
                 if(snapshot)
-                {
-                    var previous=new MaterialPropertyBlock();
-                    renderer.GetPropertyBlock(previous);
-                    snapshots.Add(new TerrainMaterialBlendSnapshot{Renderer=renderer,Properties=previous});
-                }
-                properties.Clear();
-                renderer.GetPropertyBlock(properties);
-                properties.SetFloat("_AetherfallReferenceMaterialBlend",value);
-                renderer.SetPropertyBlock(properties);
+                    snapshots.Add(new TerrainMaterialBlendSnapshot{Material=material,
+                        Value=material.GetFloat("_AetherfallReferenceMaterialBlend")});
+                material.SetFloat("_AetherfallReferenceMaterialBlend",value);
                 matched++;
             }
             if(matched==0)throw new InvalidOperationException("No production GroundSurface renderers accept the reference material blend.");
@@ -166,7 +163,7 @@ namespace Aetherfall.Editor
         {
             if(snapshots!=null)
                 foreach(TerrainMaterialBlendSnapshot snapshot in snapshots)
-                    if(snapshot.Renderer)snapshot.Renderer.SetPropertyBlock(snapshot.Properties);
+                    if(snapshot.Material)snapshot.Material.SetFloat("_AetherfallReferenceMaterialBlend",snapshot.Value);
             Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",previousValue);
         }
 

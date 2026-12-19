@@ -396,6 +396,8 @@ def check_weather_driven_ground():
     assert 'materialChanged=CountChangedPixels(legacyMaterial,advancedMaterial)' in builder
     assert 'if(referenceMeadow)referenceMeadow.SetActive(false);' in builder
     assert 'referenceMaterialBlend=Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend")' in builder
+    assert 'material.SetFloat("_AetherfallReferenceMaterialBlend",value)' in builder
+    assert 'SetReferenceMaterialBlend(0f,true)' in builder and 'SetReferenceMaterialBlend(1f,false)' in builder
     assert 'int width=1280,int height=720' in builder and 'RenderTexture(width,height,24' in builder
     assert 'CaptureView(camera,position,target,path,includeCulledWorld:true)' in builder
     assert 'Reference-sector wetness comparison is visually unchanged' in builder
