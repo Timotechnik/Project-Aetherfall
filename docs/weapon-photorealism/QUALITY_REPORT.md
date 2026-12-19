@@ -56,6 +56,7 @@ Begründung: Die Formen und Materialidentitäten sind lesbar und die kritischen 
 - `uv/`: UV-Checker und messbare Mesh-/UV-Statistiken.
 - `material-lab/`: Material- und Lichtmatrix sowie Kanalübersichten.
 - `comparisons/`: finale Blender-/Unity-Vergleiche.
+- `comparisons-identical-camera/`: fünf zusätzliche Vergleiche mit identischer relativer Kamera (FOV 50°, 960×540 Quellbilder), inklusive aller zehn Quellbilder und Hash-Manifest.
 - `review-manifest.json`: technische Bild-Hashes, Dimensionen und Vergleichspfade für 70 Bilder.
 - `build/visual-verification-v10/weapon-previews/`: finale Unity-Idle-/Reload-/Fire-Captures.
 

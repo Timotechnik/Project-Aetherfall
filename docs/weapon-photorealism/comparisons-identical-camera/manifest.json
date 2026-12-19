@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "note": "Five direct Blender/Unity comparisons using the same relative camera perspective. Lighting, color management and materials remain engine-specific; this is not visual owner approval.",
+  "camera": {
+    "type": "perspective",
+    "vertical_fov_degrees": 50,
+    "unity_position": [
+      1.190919,
+      0.635157,
+      1.190919
+    ],
+    "unity_target": [
+      0,
+      0,
+      0
+    ],
+    "blender_position": [
+      -1.190919,
+      -1.190919,
+      0.635157
+    ],
+    "blender_target": [
+      0,
+      0,
+      0
+    ],
+    "blender_coordinate_conversion": "bp(x,y,z) = (-x,-z,y)",
+    "blender_sensor_fit": "VERTICAL",
+    "blender_sensor_height_mm": 24,
+    "blender_lens_mm": 25.734083,
+    "source_resolution": [
+      960,
+      540
+    ],
+    "blender_cycles_samples": 4,
+    "unity_capture": "Production detailed weapon viewmodel; temporary editor capture harness using ProjectBuilder.CaptureView"
+  },
+  "weapons": [
+    {
+      "index": 0,
+      "title": "Impulspistole",
+      "slug": "impulse-pistol",
+      "blender_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/blender/Weapon0_impulse-pistol.png",
+      "unity_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/unity/weapon-0.png",
+      "comparison": "docs/weapon-photorealism/comparisons-identical-camera/Weapon0_impulse-pistol_blender_unity_same_camera.jpg",
+      "blender_sha256": "ffbcfcb20789b797bf9f78e7c825267746f5eb73b481d86cb0fe071ebe88284d",
+      "unity_sha256": "df1d2f14384057da0eb542bad1ca996ab2513b0c58cb50d868aab943758ccd8f",
+      "comparison_sha256": "0e6bdd699635ef8931a0547dad721465cc36158d106a8602c189d12ba203afff"
+    },
+    {
+      "index": 1,
+      "title": "Sturmgewehr",
+      "slug": "storm-rifle",
+      "blender_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/blender/Weapon1_storm-rifle.png",
+      "unity_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/unity/weapon-1.png",
+      "comparison": "docs/weapon-photorealism/comparisons-identical-camera/Weapon1_storm-rifle_blender_unity_same_camera.jpg",
+      "blender_sha256": "999d7e1d08f7bd485d44db095f833e1fa0c1d0767639b72263bbf5e7af16dc60",
+      "unity_sha256": "c61c114250a8c30ffee11a23936bfdee12046235b0f28ce8d98b4f6357026327",
+      "comparison_sha256": "201d54e575c6c8641b5ccc02b3a2698a420702360aefa1c8fa9c311513dc0c5a"
+    },
+    {
+      "index": 2,
+      "title": "Schrotflinte",
+      "slug": "scatter-shotgun",
+      "blender_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/blender/Weapon2_scatter-shotgun.png",
+      "unity_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/unity/weapon-2.png",
+      "comparison": "docs/weapon-photorealism/comparisons-identical-camera/Weapon2_scatter-shotgun_blender_unity_same_camera.jpg",
+      "blender_sha256": "4febe64b8d1e82988368583eee9bd3ff835e178669f374f2668522efff570293",
+      "unity_sha256": "c600a4631bd93ba76dd7d560c4cda86950f812d1d02cd8fa5f921717da8e0081",
+      "comparison_sha256": "601c1a15ead899ce5edfb2a00c05729ada2c60b1834dbf84933c8463555fbbb5"
+    },
+    {
+      "index": 3,
+      "title": "Bolzenwerfer",
+      "slug": "bolt-launcher",
+      "blender_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/blender/Weapon3_bolt-launcher.png",
+      "unity_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/unity/weapon-3.png",
+      "comparison": "docs/weapon-photorealism/comparisons-identical-camera/Weapon3_bolt-launcher_blender_unity_same_camera.jpg",
+      "blender_sha256": "a46f984f19835e1e70642e530590bfc8c1a0769a8b8df83e86346ae3479e2c4d",
+      "unity_sha256": "bf40ee9ce70032df61e98268149ad899eacd7ab2a93171a6e87688270d7aa365",
+      "comparison_sha256": "7e872402cf2c8c7bdbf6ccb35d8c655c1d9981dbf8888027cdf4b85f1e058233"
+    },
+    {
+      "index": 4,
+      "title": "Raketenwerfer",
+      "slug": "rocket-launcher",
+      "blender_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/blender/Weapon4_rocket-launcher.png",
+      "unity_source": "docs/weapon-photorealism/comparisons-identical-camera/sources/unity/weapon-4.png",
+      "comparison": "docs/weapon-photorealism/comparisons-identical-camera/Weapon4_rocket-launcher_blender_unity_same_camera.jpg",
+      "blender_sha256": "e40dc62dd05a8dcaf010aa0a548ef344fb38f1e2665fa56bc63ee2396725f054",
+      "unity_sha256": "c595f0ea1603f457aa85ff901c8087c81ed4d7c55a7b883293574b2afafea82b",
+      "comparison_sha256": "12bbfec6a709b504c1e1692a7f944783565c4c323426de3c3c1ef03986438705"
+    }
+  ]
+}

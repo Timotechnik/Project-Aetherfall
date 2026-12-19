@@ -39,7 +39,7 @@ Die Captures verwenden denselben produktiven Viewmodel-Builder, Materials und Ef
 
 Die finalen Blender-Bilder, Lichtmodi, Unity-Captures und Side-by-side-Vergleiche wurden tatsächlich angezeigt und geprüft. Korrigiert wurden FBX-Achsen-/Skalierungsfehler, gespiegelte asymmetrische Teile, falsch zugewiesenes Optiken-Glas, zu starke Normal-/Rauheitswerte, helle Holz-/Akzentfarben, abgeschnittenes Framing, schwebende Visier-/Optik-/Bolt-Bauteile, zu dominante Lichtstreifen und die tarnfleckartigen Metallic-Flecken. Die Review-Kameras verwenden waffenspezifische Orthographic-Frames; die Unity-Captures verwenden den produktiven Bounding-Box-Frame.
 
-Die fünf Silhouetten sind unterscheidbar und die früheren Receiver-Flecken sind nicht mehr sichtbar. Es wurden keine magenta Shader-Flächen, leeren Bilder oder abgeschnittenen Gesamtansichten festgestellt. Unity bleibt in der isolierten Preview dunkler und teilweise weiter geframet als Blender; diese Unterschiede sind in `docs/weapon-photorealism/QUALITY_REPORT.md` dokumentiert. Die Modelle bleiben prozedurale, stilisierte Hard-Surface-Assets.
+Die fünf Silhouetten sind unterscheidbar und die früheren Receiver-Flecken sind nicht mehr sichtbar. Es wurden keine magenta Shader-Flächen, leeren Bilder oder abgeschnittenen Gesamtansichten festgestellt. Unity bleibt in der isolierten Preview dunkler und teilweise weiter geframet als Blender; diese Unterschiede sind in `docs/weapon-photorealism/QUALITY_REPORT.md` dokumentiert. Zusätzlich liegen fünf kleinauflösende Vergleiche mit identischer relativer Kamera in `docs/weapon-photorealism/comparisons-identical-camera/`; sie wurden ohne neue vollständige 4K-Renderserie erzeugt. Die Modelle bleiben prozedurale, stilisierte Hard-Surface-Assets.
 
 ## Offene Abnahme
 
