@@ -37,7 +37,11 @@ def verify(directory: Path, size: int) -> None:
             if not meta.is_file():
                 errors.append(f"missing Unity import settings: {meta.name}")
             else:
-                settings = meta.read_text(encoding="utf-8")
+                try:
+                    settings = meta.read_text(encoding="utf-8")
+                except (OSError, UnicodeError) as exc:
+                    errors.append(f"{meta.name}: cannot read import settings: {exc}")
+                    continue
                 if "maxTextureSize: 4096" not in settings:
                     errors.append(f"{meta.name}: import size is not 4096")
                 expected_colour_space = "  sRGBTexture: " + ("1" if path == albedo_path else "0")
