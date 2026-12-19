@@ -32,6 +32,7 @@ workbench = source("Assets/Scripts/UI/WorkbenchAndInventoryUI.cs")
 settlements = source("Assets/Scripts/UI/SettlementDirectory.cs")
 journal = source("Assets/Scripts/UI/CampaignJournal.cs")
 world_map = source("Assets/Scripts/UI/WorldMapView.cs")
+main_menu = source("Assets/Scripts/UI/MainMenuAndPauseUI.cs")
 hud = source("Assets/Scripts/UI/GameHUD.cs")
 world_life = source("Assets/Scripts/Campaign/WorldLifeServices.cs")
 relay = source("Assets/Scripts/World/RelayTowerSystem.cs")
@@ -118,6 +119,9 @@ require("controllerNavigation.Read(pad)" in world_map and "menuInput.Left" in wo
         "menuInput.Up" in world_map and "controllerNavigation.StickNavigating" in world_map and
         "pan+=pad.leftStick.ReadValue()" in world_map,
         "world map does not separate analog menu navigation from map panning")
+require("MovePrivacyScroll" in main_menu and "privacyScroll.y=MovePrivacyScroll" in main_menu and
+        "Rechter Stick: Text scrollen" in main_menu,
+        "privacy and licensing text is not navigable with a gamepad")
 require("GamepadMenuNavigation" in world_life and "traderNavigation.Read(pad)" in world_life and
         "menuInput.Up" in world_life and "menuInput.Down" in world_life,
         "civilian trader does not support analog-stick menu navigation")

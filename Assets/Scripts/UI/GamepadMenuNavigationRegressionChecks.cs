@@ -44,6 +44,12 @@ namespace Aetherfall.UI
                 GamepadMenuInput dpad = navigation.Read(pad);
                 Require(dpad.Up && !navigation.StickNavigating,
                     $"Steuerkreuz bleibt ohne Analogbewegung verfügbar (up={dpad.Up}, engaged={navigation.StickNavigating}, raw={pad.dpad.up.ReadValue()})");
+                Require(Mathf.Approximately(MainMenuAndPauseUI.MovePrivacyScroll(100f, -1f, .5f), 240f),
+                    "Rechter Stick scrollt den Rechtetext abwärts");
+                Require(Mathf.Approximately(MainMenuAndPauseUI.MovePrivacyScroll(100f, 1f, .5f), 0f),
+                    "Rechter Stick scrollt den Rechtetext aufwärts");
+                Require(Mathf.Approximately(MainMenuAndPauseUI.MovePrivacyScroll(340f, -1f, .5f), 345f),
+                    "Rechter Stick bleibt am Ende des Texts begrenzt");
                 Debug.Log("Aetherfall GAMEPAD MENU NAVIGATION PASS · Stick, Halten, Umkehr, Freigabe und Steuerkreuz");
             }
             finally
