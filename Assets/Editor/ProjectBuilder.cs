@@ -699,6 +699,7 @@ namespace Aetherfall.Editor
                             throw new InvalidOperationException($"Fensterhaus reference opening is blocked by {hit.name} at {probe}.");
                 }
             }
+            ValidateReferenceDoorStepsAndRoads();
             MeshRenderer windowView=windows[0];
             foreach(MeshRenderer candidate in windows)
                 if(Mathf.Abs(candidate.bounds.center.x-roomRoot.position.x)<Mathf.Abs(windowView.bounds.center.x-roomRoot.position.x))windowView=candidate;
@@ -710,6 +711,57 @@ namespace Aetherfall.Editor
                 includeCulledWorld:true,width:3840,height:2160);
             Debug.Log($"Fensterhaus opening/roof checked: 5 real apertures, 45 interior probes, 50 roof vertices/24 triangles, shared collider; " +
                 $"SHA-256 window/facade={FileSha256(closeup)}/{FileSha256(facade)}.");
+        }
+
+        private static void ValidateReferenceDoorStepsAndRoads()
+        {
+            Physics.SyncTransforms();
+            BoxCollider door=null;
+            foreach(BoxCollider candidate in UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+                if(candidate&&candidate.gameObject.name=="Fensterhaus Sperrtür"){door=candidate;break;}
+            if(!door)throw new InvalidOperationException("The reference building has no mission-gated door collider.");
+            bool doorBlocks=door.enabled&&door.gameObject.activeInHierarchy;
+            if(doorBlocks)
+            {
+                Bounds bounds=door.bounds;
+                var ray=new Ray(new Vector3(bounds.center.x,bounds.center.y,bounds.min.z-1f),Vector3.forward);
+                if(!door.Raycast(ray,out RaycastHit doorHit,2f)||doorHit.collider!=door)
+                    throw new InvalidOperationException("The closed reference door collider does not occupy its visible door plane.");
+            }
+
+            var steps=new List<BoxCollider>();
+            foreach(BoxCollider candidate in UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None))
+                if(candidate&&candidate.enabled&&candidate.gameObject.name.StartsWith("Relaisstufe",StringComparison.Ordinal))steps.Add(candidate);
+            steps.Sort((a,b)=>a.bounds.center.z.CompareTo(b.bounds.center.z));
+            if(steps.Count<3)throw new InvalidOperationException("The existing reference stair run is incomplete or has no physical steps.");
+            float previousTop=float.NegativeInfinity;
+            foreach(BoxCollider step in steps)
+            {
+                Bounds bounds=step.bounds;
+                if(bounds.max.y<=previousTop)throw new InvalidOperationException("Reference stair risers are not monotonically increasing.");
+                previousTop=bounds.max.y;
+                var ray=new Ray(new Vector3(bounds.center.x,bounds.max.y+.12f,bounds.center.z),Vector3.down);
+                if(!step.Raycast(ray,out RaycastHit stepHit,.3f)||Mathf.Abs(stepHit.distance-.12f)>.04f)
+                    throw new InvalidOperationException($"Reference stair collider misses its tread: {step.name}.");
+            }
+
+            MeshCollider road=null,junction=null;
+            foreach(MeshCollider candidate in UnityEngine.Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None))
+            {
+                if(!candidate||!candidate.enabled||!candidate.sharedMesh)continue;
+                if(!road&&candidate.gameObject.name.StartsWith("Trasse ",StringComparison.Ordinal))road=candidate;
+                if(!junction&&candidate.gameObject.name.StartsWith("Triangulierte Straßenkreuzung ",StringComparison.Ordinal))junction=candidate;
+            }
+            if(!road||!junction)throw new InvalidOperationException("The road ribbon or triangulated junction collider is missing.");
+            foreach(MeshCollider surface in new[]{road,junction})
+            {
+                Bounds bounds=surface.bounds;
+                var ray=new Ray(new Vector3(bounds.center.x,bounds.max.y+2f,bounds.center.z),Vector3.down);
+                if(!surface.Raycast(ray,out RaycastHit roadHit,4f)||roadHit.collider!=surface)
+                    throw new InvalidOperationException($"Road/junction collider does not meet its rendered mesh: {surface.name}.");
+            }
+            Debug.Log($"Reference collision checks passed: door={(doorBlocks?"closed collider":"mission-open")}, " +
+                $"stairs={steps.Count}, road/junction use exact MeshCollider meshes.");
         }
 
         private static void CaptureWildlifeReference(Camera camera,string output)
@@ -766,7 +818,7 @@ namespace Aetherfall.Editor
                 var walkState=Enum.Parse(stateType,"Walk");
                 for(int frame=0;frame<8;frame++)
                 {
-                    float poseTime=Time.time+frame*.14f;
+                    float poseTime=Time.time+frame*.23f;
                     setPreviewPose.Invoke(motion,new object[]{walkState,poseTime});
                     updateWeather.Invoke(motion,new object[]{previousWind});
                     string sequencePath=Path.Combine(output,$"deer-reference-walk-seq-{frame:00}.png");
@@ -857,6 +909,8 @@ namespace Aetherfall.Editor
             Debug.Log($"World asset/capture manifest written: {path}, {manifest.assets.Count} renderer meshes, " +
                 $"{manifest.captureFiles.Count} images, G5={manifest.g5}, G6={manifest.g6}, SHA-256={FileSha256(path)}.");
             SessionState.SetString(CaptureEvidenceKey,string.Empty);
+            SessionState.SetBool(CapturePreflightKey,false);
+            capturePreflightPassed=false;
         }
 
         private static void AddWorldMeshEvidenceSector(WorldAssetManifest manifest,Renderer renderer,Mesh mesh,

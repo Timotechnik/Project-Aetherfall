@@ -356,6 +356,8 @@ def check_weather_driven_ground():
     assert 'public void SetReferenceState(DeerMotionState state)' in wildlife
     assert 'public void SetPreviewPose(DeerMotionState state,float time)' in wildlife
     assert 'anchors[i]=lastTargets[i]' in wildlife and 'SolveLeg(i,target)' in wildlife
+    assert 'FootOnTerrain(transform.TransformPoint(legs[i].Foot),.03f)' in wildlife
+    assert 'FootOnTerrain(transform.TransformPoint(local),.03f)+Vector3.up*lift' in wildlife
     assert 'state==DeerMotionState.Flee' in wildlife and 'state==DeerMotionState.Drink' in wildlife
     assert 'CaptureTerrainReferenceSector(camera,output);' in builder
     assert 'CaptureReferenceFensterhaus(camera,output);' in builder

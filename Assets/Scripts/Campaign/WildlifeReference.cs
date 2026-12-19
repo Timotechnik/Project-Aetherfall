@@ -341,7 +341,7 @@ namespace Aetherfall.Campaign
             stance=new bool[legs.Length];anchorValid=new bool[legs.Length];
             for(int i=0;i<legs.Length;i++)
             {
-                anchors[i]=transform.TransformPoint(legs[i].Foot);
+                anchors[i]=FootOnTerrain(transform.TransformPoint(legs[i].Foot),.03f);
                 lastTargets[i]=anchors[i];
                 anchorValid[i]=true;
                 stance[i]=true;
@@ -414,9 +414,11 @@ namespace Aetherfall.Campaign
             float wind=Shader.GetGlobalVector("_AetherfallWind").z;
             float rain=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
             if(body)body.localRotation=Quaternion.Euler(0f,0f,Mathf.Sin(time*1.2f+seed)*.6f*rain);
-            if(neck)neck.localRotation=Quaternion.Euler(state==DeerMotionState.Drink?26f:Mathf.Sin(time*.8f)*1.5f,
+            if(neck)neck.localRotation=Quaternion.Euler(state==DeerMotionState.Drink?26f:
+                state==DeerMotionState.Graze?18f:Mathf.Sin(time*.8f)*1.5f,
                 0f,Mathf.Sin(time*1.4f+seed)*wind*3f);
-            if(head)head.localRotation=Quaternion.Euler(state==DeerMotionState.Drink?12f:Mathf.Sin(time*1.6f+seed)*2f,
+            if(head)head.localRotation=Quaternion.Euler(state==DeerMotionState.Drink?12f:
+                state==DeerMotionState.Graze?20f:Mathf.Sin(time*1.6f+seed)*2f,
                 Mathf.Sin(time*.7f+seed)*2f,Mathf.Sin(time*1.1f+seed)*wind*2f);
             if(ears!=null&&ears.Length>=2)
             {
@@ -439,20 +441,21 @@ namespace Aetherfall.Campaign
                             anchorValid[i]=true;
                         }
                         stance[i]=true;
-                        target=anchorValid[i]?anchors[i]:transform.TransformPoint(legs[i].Foot);
+                        target=anchorValid[i]?anchors[i]:FootOnTerrain(transform.TransformPoint(legs[i].Foot),.03f);
                     }
                     else
                     {
                         stance[i]=false;
                         float swing=(phase-.62f)/.38f;
                         Vector3 local=legs[i].Foot+Vector3.forward*((swing-.5f)*(state==DeerMotionState.Flee?.34f:.16f));
-                        target=transform.TransformPoint(local)+Vector3.up*(Mathf.Sin(swing*Mathf.PI)*(state==DeerMotionState.Flee?.22f:.11f));
+                        float lift=Mathf.Sin(swing*Mathf.PI)*(state==DeerMotionState.Flee?.22f:.11f);
+                        target=FootOnTerrain(transform.TransformPoint(local),.03f)+Vector3.up*lift;
                         lastTargets[i]=target;
                     }
                 }
                 else
                 {
-                    target=transform.TransformPoint(legs[i].Foot);
+                    target=FootOnTerrain(transform.TransformPoint(legs[i].Foot),.03f);
                     anchors[i]=target;lastTargets[i]=target;anchorValid[i]=true;stance[i]=true;
                 }
                 SolveLeg(i,target);
@@ -477,6 +480,12 @@ namespace Aetherfall.Campaign
             leg.Upper.rotation=Quaternion.FromToRotation(transform.rotation*Vector3.down,knee-hip)*transform.rotation;
             leg.Lower.position=knee;
             leg.Lower.rotation=Quaternion.FromToRotation(leg.Upper.rotation*Vector3.down,footTarget-knee)*leg.Upper.rotation;
+        }
+
+        private static Vector3 FootOnTerrain(Vector3 point,float clearance)
+        {
+            if(WorldAtlas.Height(point.x,point.z,out float height))point.y=height+clearance;
+            return point;
         }
 
         private void UpdateWeather(Vector4 wind)
