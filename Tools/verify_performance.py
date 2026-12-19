@@ -354,7 +354,7 @@ def check_weather_driven_ground():
     assert 'float materialBlend=ReferenceBlend(x,z);' in sampler
     assert 'Vector4.Lerp(legacyGround,advanced.Ground,materialBlend)' in sampler
     assert 'WildlifeReference.SpawnReferenceDeer(parent,0x0D33)' in atlas
-    assert 'CaptureWildlifeReference(camera,output);' in builder
+    assert 'CaptureOptional(()=>CaptureWildlifeReference(camera,output),"single deer reference");' in builder
     assert 'deer-reference-{label}-4k.png' in builder and 'CaptureDeerPose' in builder
     assert 'deer-reference-walk-seq-{frame:00}.png' in builder and 'skin.BakeMesh(bakedPose)' in builder
     assert 'maximumGaitDisplacement<.015f' in builder
@@ -366,12 +366,14 @@ def check_weather_driven_ground():
     assert 'FootOnTerrain(transform.TransformPoint(legs[i].Foot),.03f)' in wildlife
     assert 'FootOnTerrain(transform.TransformPoint(local),.03f)+Vector3.up*lift' in wildlife
     assert 'state==DeerMotionState.Flee' in wildlife and 'state==DeerMotionState.Drink' in wildlife
-    assert 'CaptureTerrainReferenceSector(camera,output);' in builder
-    assert 'CaptureReferenceFensterhaus(camera,output);' in builder
+    assert 'CaptureOptional(()=>CaptureTerrainReferenceSector(camera,output),"240 m terrain reference")' in builder
+    assert 'CaptureOptional(()=>CaptureReferenceFensterhaus(camera,output),"Fensterhaus reference")' in builder
     assert 'WriteWorldAssetManifestSector(VisualCaptureDirectory);' in builder
     assert 'BuildSectorEvidence(manifest);' in builder
-    assert 'overallStatus="REVIEW_PENDING"' in builder
+    assert 'private static void CaptureOptional(Action action,string stage)' in builder
+    assert 'manifest.captureFailures.AddRange(CaptureFailures);' in builder
     assert 'g5="REVIEW_PENDING",g6="NOT_RUN"' in builder
+    assert 'overallStatus="REVIEW_PENDING"' in builder
     assert 'fileSha256=FileSha256(path)' in builder
     assert 'Physics.OverlapBox(probe,new Vector3(.025f,.025f,.025f)' in builder
     assert 'fensterhaus-pitched-facade-10m-4k.png' in builder
@@ -491,7 +493,7 @@ def check_procedural_facades():
     assert 'windowGlassMaterial.SetFloat("_Mode",3f)' in visuals
     assert 'windowGlassMaterial.EnableKeyword("_ALPHABLEND_ON")' in visuals
     assert 'AddQuad(vertices,triangles,lf,lb,cf,cb,false)' in architecture
-    assert 'CaptureReferenceFensterhaus(camera,output);' in builder
+    assert 'CaptureOptional(()=>CaptureReferenceFensterhaus(camera,output),"Fensterhaus reference")' in builder
     assert 'Physics.OverlapBox(probe,new Vector3(.025f,.025f,.025f)' in builder
     assert 'fensterhaus-window-opening-2m-4k.png' in builder
     assert 'case Surface.Facade:' in visuals

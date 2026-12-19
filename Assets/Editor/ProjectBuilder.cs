@@ -26,6 +26,7 @@ namespace Aetherfall.Editor
         private const string CaptureSessionKey = "Aetherfall.VisualCapturePending";
         private const string CaptureEvidenceKey = "Aetherfall.VisualCaptureEvidence";
         private const string CapturePreflightKey = "Aetherfall.VisualCapturePreflightPassed";
+        private const string CaptureFailuresKey = "Aetherfall.VisualCaptureFailures";
         private static bool capturePreflightPassed;
         private const int AndroidMinimumApi = 25;
         private const int Android17TargetApi = 37;
@@ -47,6 +48,7 @@ namespace Aetherfall.Editor
         private static float nightCaptureStartedAt;
         private static float originalCapturePlayTime;
         private static readonly List<WorldCaptureEvidence> CaptureEvidence=new List<WorldCaptureEvidence>();
+        private static readonly List<string> CaptureFailures=new List<string>();
 
         [Serializable]
         private sealed class WorldCaptureEvidence
@@ -84,6 +86,7 @@ namespace Aetherfall.Editor
             public int schemaVersion=1;
             public string commit,unityVersion,renderPipeline,graphicsDevice,seedPolicy,overallStatus,reviewNote;
             public string g0,g1,g2,g3,g4,g5,g6;
+            public List<string> captureFailures=new List<string>();
             public List<string> captureFiles=new List<string>();
             public List<WorldCaptureEvidence> captures=new List<WorldCaptureEvidence>();
             public List<WorldMeshEvidence> assets=new List<WorldMeshEvidence>();
@@ -111,6 +114,8 @@ namespace Aetherfall.Editor
         {
             capturePreflightPassed=SessionState.GetBool(CapturePreflightKey,false);
             RestoreCaptureEvidence();
+            string failures=SessionState.GetString(CaptureFailuresKey,string.Empty);
+            if(!string.IsNullOrEmpty(failures))CaptureFailures.AddRange(failures.Split(new[]{'\n'},StringSplitOptions.RemoveEmptyEntries));
             EditorApplication.playModeStateChanged += PlayModeChanged;
         }
 
@@ -136,6 +141,20 @@ namespace Aetherfall.Editor
                 new WorldCaptureEvidenceList{entries=CaptureEvidence}));
         }
 
+        private static void RecordCaptureFailure(string failure)
+        {
+            if(string.IsNullOrWhiteSpace(failure))return;
+            CaptureFailures.Add(failure);
+            SessionState.SetString(CaptureFailuresKey,string.Join("\n",CaptureFailures));
+            Debug.LogError("Visual acceptance item remains open: "+failure);
+        }
+
+        private static void CaptureOptional(Action action,string stage)
+        {
+            try{action();}
+            catch(Exception exception){RecordCaptureFailure(stage+": "+exception.Message);}
+        }
+
         private static List<TerrainMaterialBlendSnapshot> SetReferenceMaterialBlend(float value,bool snapshot)
         {
             Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",value);
@@ -152,7 +171,9 @@ namespace Aetherfall.Editor
                 if(snapshot)
                     snapshots.Add(new TerrainMaterialBlendSnapshot{Material=material,
                         Value=material.GetFloat("_AetherfallReferenceMaterialBlend")});
+                float previous=material.GetFloat("_AetherfallReferenceMaterialBlend");
                 material.SetFloat("_AetherfallReferenceMaterialBlend",value);
+                Debug.Log($"GroundSurface material gate {material.name}: {previous:F1}->{material.GetFloat("_AetherfallReferenceMaterialBlend"):F1}.");
                 matched++;
             }
             if(matched==0)throw new InvalidOperationException("No production GroundSurface renderers accept the reference material blend.");
@@ -306,6 +327,7 @@ namespace Aetherfall.Editor
         {
             if (!File.Exists(ScenePath)) throw new FileNotFoundException("Die Startszene fehlt.", ScenePath);
             CaptureEvidence.Clear();
+            CaptureFailures.Clear();
             SessionState.SetBool(CapturePreflightKey,false);
             SessionState.SetString(CaptureEvidenceKey,string.Empty);
             WorldSurfaceRegressionChecks.Run();
@@ -563,13 +585,13 @@ namespace Aetherfall.Editor
             else CaptureDenseMeadowPreview(camera,output);
             CaptureProceduralTreePreview(camera,output);
             CaptureFacadeCloseup(camera,output);
-            CaptureReferenceFensterhaus(camera,output);
+            CaptureOptional(()=>CaptureReferenceFensterhaus(camera,output),"Fensterhaus reference");
             CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
             CaptureWaterMaterialComparison(camera,output);
             CaptureRockWeatherComparison(camera,output);
             CaptureRoadWeatherComparison(camera,output);
-            CaptureTerrainReferenceSector(camera,output);
-            CaptureWildlifeReference(camera,output);
+            CaptureOptional(()=>CaptureTerrainReferenceSector(camera,output),"240 m terrain reference");
+            CaptureOptional(()=>CaptureWildlifeReference(camera,output),"single deer reference");
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
@@ -957,6 +979,9 @@ namespace Aetherfall.Editor
             foreach(string file in Directory.GetFiles(output,"*.png"))manifest.captureFiles.Add(Path.GetFileName(file));
             manifest.captureFiles.Sort(StringComparer.Ordinal);
             manifest.captures.AddRange(CaptureEvidence);
+            manifest.captureFailures.AddRange(CaptureFailures);
+            manifest.reviewNote+=" Capture validation failures: "+
+                (CaptureFailures.Count==0?"none":string.Join(" | ",CaptureFailures));
             manifest.g2=manifest.captureFiles.Count>0&&manifest.captures.Count>0?"PASS":"FAIL";
             manifest.g3=SceneManager.GetActiveScene().isLoaded&&Application.isPlaying?"PASS":"BLOCKED";
             manifest.g4=manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")?"PASS":"NOT_RUN";
@@ -976,6 +1001,7 @@ namespace Aetherfall.Editor
             Debug.Log($"World asset/capture manifest written: {path}, {manifest.assets.Count} renderer meshes, " +
                 $"{manifest.captureFiles.Count} images, G5={manifest.g5}, G6={manifest.g6}, SHA-256={FileSha256(path)}.");
             SessionState.SetString(CaptureEvidenceKey,string.Empty);
+            SessionState.SetString(CaptureFailuresKey,string.Empty);
             SessionState.SetBool(CapturePreflightKey,false);
             capturePreflightPassed=false;
         }
