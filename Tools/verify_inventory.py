@@ -31,6 +31,7 @@ game = source("Assets/Scripts/Core/GameManager.cs")
 workbench = source("Assets/Scripts/UI/WorkbenchAndInventoryUI.cs")
 settlements = source("Assets/Scripts/UI/SettlementDirectory.cs")
 journal = source("Assets/Scripts/UI/CampaignJournal.cs")
+world_map = source("Assets/Scripts/UI/WorldMapView.cs")
 hud = source("Assets/Scripts/UI/GameHUD.cs")
 world_life = source("Assets/Scripts/Campaign/WorldLifeServices.cs")
 relay = source("Assets/Scripts/World/RelayTowerSystem.cs")
@@ -113,6 +114,10 @@ require("GamepadMenuNavigation" in settlements and "navigation.Read(pad)" in set
 require("GamepadMenuNavigation" in journal and "navigation.Read(pad)" in journal and
         "menuInput.Left" in journal and "menuInput.Down" in journal,
         "campaign journal does not support analog-stick chapter and mission navigation")
+require("controllerNavigation.Read(pad)" in world_map and "menuInput.Left" in world_map and
+        "menuInput.Up" in world_map and "controllerNavigation.StickNavigating" in world_map and
+        "pan+=pad.leftStick.ReadValue()" in world_map,
+        "world map does not separate analog menu navigation from map panning")
 require("GamepadMenuNavigation" in world_life and "traderNavigation.Read(pad)" in world_life and
         "menuInput.Up" in world_life and "menuInput.Down" in world_life,
         "civilian trader does not support analog-stick menu navigation")
