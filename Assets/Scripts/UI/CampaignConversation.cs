@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Aetherfall.Campaign;
 using Aetherfall.Audio;
+using Aetherfall.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -26,6 +27,7 @@ namespace Aetherfall.UI
         private bool autoAdvance;
         private bool playingChoice;
         private int controllerChoice;
+        private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
         private ConversationCast cast;
         private DialogueLine CurrentLine => playingChoice ? new DialogueLine("Kaelen",answer.Label) : lineIndex < lines.Count ? lines[lineIndex] : answer?.Response;
 
@@ -40,6 +42,7 @@ namespace Aetherfall.UI
             openedFrame = Time.frameCount;
             active = this;
             MainMenuAndPauseUI.SetOverlayState(true);
+            menuNavigation.Reset(GameInput.ActiveGamepad);
             autoAdvance=PlayerPrefs.GetInt("dialogueAuto",1)!=0;
             playingChoice=false;
             controllerChoice=0;
@@ -50,24 +53,25 @@ namespace Aetherfall.UI
         private void Update()
         {
             if (scene == null || openedFrame == Time.frameCount) return;
-            if (Input.GetKeyDown(KeyCode.Escape) || (Gamepad.current != null &&
-                (Gamepad.current.buttonEast.wasPressedThisFrame || Gamepad.current.startButton.wasPressedThisFrame)))
+            var pad=GameInput.ActiveGamepad;
+            if (Input.GetKeyDown(KeyCode.Escape) || (pad != null &&
+                (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)))
             {
                 Close(false);
                 return;
             }
-            cast?.Tick(CurrentLine?.Speaker,Time.unscaledDeltaTime);
+            var menuInput=menuNavigation.Read(pad);
+            cast?.Tick(CurrentLine?.Speaker,CurrentLine?.Text,Time.unscaledDeltaTime);
             if(autoAdvance&&!AwaitingChoice&&Time.unscaledTime>=advanceAt&&(!DialogueVoice.Instance||!DialogueVoice.Instance.Speaking))
             {
                 Next();return;
             }
-            var pad=Gamepad.current;
             if(pad!=null)
             {
                 if(AwaitingChoice)
                 {
-                    if(pad.dpad.up.wasPressedThisFrame)controllerChoice=Mathf.Max(0,controllerChoice-1);
-                    if(pad.dpad.down.wasPressedThisFrame)controllerChoice=Mathf.Min(scene.Choices.Count-1,controllerChoice+1);
+                    if(menuInput.Up)controllerChoice=Mathf.Max(0,controllerChoice-1);
+                    if(menuInput.Down)controllerChoice=Mathf.Min(scene.Choices.Count-1,controllerChoice+1);
                     if(pad.buttonSouth.wasPressedThisFrame)Choose(controllerChoice);
                 }
                 else if(pad.buttonSouth.wasPressedThisFrame)Next();
@@ -163,7 +167,7 @@ namespace Aetherfall.UI
             {
                 for (int i = 0; i < scene.Choices.Count; i++)
                     if (GUI.Button(new Rect(x + 24f, y + 44f + 69f * i, width - 48f, 60f),
-                        $"{(Gamepad.current!=null&&i==controllerChoice?"> ":"")}{i + 1}. {scene.Choices[i].Label}", new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = subtitleSize - 2 }))
+                        $"{(GameInput.ActiveGamepad!=null&&i==controllerChoice?"> ":"")}{i + 1}. {scene.Choices[i].Label}", new GUIStyle(GUI.skin.button) { wordWrap = true, fontSize = subtitleSize - 2 }))
                         Choose(i);
             }
             else

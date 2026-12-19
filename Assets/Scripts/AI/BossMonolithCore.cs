@@ -26,13 +26,18 @@ namespace Aetherfall.AI
             : remainingShields > 0 ? $"Schildgeneratoren {remainingShields}/3"
             : $"Phase {currentPhase}/3 · Kern {currentHealth:0}/{maxHealth:0}";
         private float attackTimer;
+        private float telegraphUntil;
         private float warningTimer;
         private bool warning;
         private readonly System.Collections.Generic.List<GameObject> encounterObjects=new System.Collections.Generic.List<GameObject>();
         private bool encountered;
         private bool defeated;
+        private bool completionReported;
         private float initialGravity;
+        private int encounterVariant;
+        private Vector3 baseScale;
         private PlayerController player;
+        private EnemyCollisionProbe sightProbe;
         private LineRenderer shieldRing,warningRing;
         private Material ringMaterial;
         private Light phaseLight;
@@ -44,6 +49,7 @@ namespace Aetherfall.AI
         private Renderer[] resonancePanels;
         private void Start()
         {
+            sightProbe=new EnemyCollisionProbe(transform);
             // Derive the decorative shell from the existing collider bounds.
             var hitbox=GetComponent<Collider>();
             if(!hitbox)return;
@@ -152,24 +158,39 @@ namespace Aetherfall.AI
             transform.Rotate(Vector3.up, 25f * currentPhase * Time.deltaTime);
             if(warning)
             {
-                warningTimer-=Time.deltaTime;
-                if(warningTimer<=0f){warning=false;FireGravityShockwave();}
+                warningTimer=Mathf.Max(0f,telegraphUntil-Time.time);
+                transform.localScale=baseScale*(1f+.04f*Mathf.Sin(Time.time*14f));
+                if(Time.time<telegraphUntil)return;
+                warning=false;
+                warningTimer=0f;
+                transform.localScale=baseScale;
+                if(HasLineOfSight(player.transform.position))FireGravityShockwave();
                 return;
             }
             attackTimer += Time.deltaTime;
             if (attackTimer < Mathf.Max(1.2f, 3.5f - currentPhase * 0.7f)) return;
             attackTimer = 0f;
+            if(!HasLineOfSight(player.transform.position))return;
             warning=true;
             warningTimer=WarningSeconds;
+            telegraphUntil=Time.time+WarningSeconds;
             lockedDirection=(player.transform.position-transform.position).normalized;
         }
 
         private void BeginEncounter()
         {
             encountered = true;
+            baseScale=transform.localScale;
+            encounterVariant=Mathf.Abs(Mathf.RoundToInt(transform.position.x+transform.position.z))%3;
             initialGravity = player.gravity;
             ProceduralAudioManager.Instance?.PlayBossAlert();
-            Vector3[] offsets = { new Vector3(-9, 0, 0), new Vector3(6, 0, -8), new Vector3(-5, 0, 8) };
+            Vector3[][] formations =
+            {
+                new[] { new Vector3(-9,0,0), new Vector3(6,0,-8), new Vector3(-5,0,8) },
+                new[] { new Vector3(8,0,4), new Vector3(-7,0,-7), new Vector3(0,0,10) },
+                new[] { new Vector3(-10,0,5), new Vector3(9,0,-5), new Vector3(0,0,-11) }
+            };
+            Vector3[] offsets=formations[encounterVariant];
             remainingShields = offsets.Length;
             foreach (Vector3 offset in offsets)
             {
@@ -210,7 +231,11 @@ namespace Aetherfall.AI
                 if (player) player.gravity = initialGravity;
                 ClearEncounterObjects();
                 BossDestructionVisual.Spawn(transform.position,5f,new Color(.85f,.25f,1f));
-                CampaignDirector.Instance.ReportBossDefeated();
+                if(!completionReported)
+                {
+                    completionReported=true;
+                    if(CampaignDirector.Instance)CampaignDirector.Instance.ReportBossDefeated();
+                }
                 Destroy(gameObject);
                 return;
             }
@@ -233,7 +258,7 @@ namespace Aetherfall.AI
         private void FireGravityShockwave()
         {
             Vector3 direction = lockedDirection;
-            if (direction.sqrMagnitude < .99f) return;
+            if (direction.sqrMagnitude < .99f || !player || !HasLineOfSight(player.transform.position)) return;
             // Do not spawn on the far side of cover between core and muzzle.
             Vector3 start = transform.position + direction * 4.9f;
             if (Physics.CheckSphere(start, .6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
@@ -248,10 +273,18 @@ namespace Aetherfall.AI
             var projectile=orb.AddComponent<BossProjectile>();
             projectile.owner=this;
             projectile.phase=currentPhase;
+            projectile.damage=14f+currentPhase*5f;
             projectile.InitializeVisual();
             encounterObjects.RemoveAll(item=>!item);
             encounterObjects.Add(orb);
             Destroy(orb, 5f);
+        }
+
+        private bool HasLineOfSight(Vector3 target)
+        {
+            if(!player||sightProbe==null)return false;
+            return sightProbe.ClearSight(transform.position+Vector3.up*2f,
+                target+Vector3.up*.4f,player.transform);
         }
 
         private void SpawnSupportDrones(int count)
@@ -279,6 +312,9 @@ namespace Aetherfall.AI
             ClearEncounterObjects();
             encountered=false;
             warning=false;
+            warningTimer=0f;
+            telegraphUntil=0f;
+            transform.localScale=baseScale;
             attackTimer=0f;
             remainingShields=0;
             currentHealth=maxHealth;
@@ -331,6 +367,7 @@ namespace Aetherfall.AI
         internal BossMonolithCore owner;
         private bool consumed;
         internal int phase;
+        public float damage=20f;
         private Material trailMaterial;
         internal void InitializeVisual()
         {
@@ -354,7 +391,8 @@ namespace Aetherfall.AI
             if (consumed) return;
             consumed = true;
             var player = collision.collider.GetComponentInParent<PlayerController>();
-            if (player && owner && owner.Fighting) player.TakeDamage(20f);
+            if (player && owner && owner.Fighting && damage > 0f &&
+                !float.IsNaN(damage) && !float.IsInfinity(damage)) player.TakeDamage(damage);
             Destroy(gameObject);
         }
     }

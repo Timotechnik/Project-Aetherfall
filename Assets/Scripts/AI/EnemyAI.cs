@@ -8,6 +8,7 @@ namespace Aetherfall.AI
     public class EnemyAI : MonoBehaviour
     {
         public enum EnemyArchetype { SynthetischerWaechter, ResonanzMutant }
+        private enum CombatState { Patrol, Investigate, Approach, SeekCover, Telegraph, Exposed, Retreat }
 
         public EnemyArchetype archetype;
         public float health = 90f;
@@ -17,13 +18,17 @@ namespace Aetherfall.AI
         public float attackDamage = 12f;
         public float attackCooldown = 1.4f;
 
+        private EnemyCombatProfile profile;
+        private CombatState state;
+        private float maxHealth;
         private float nextAttack;
         private float nextThink;
         private Vector3 home;
         private Vector3 destination;
-        private Vector3 lastSeen;
-        private float rememberUntil, attackAt, nextSight;
-        private bool sees, windingUp;
+        private Vector3 lastKnownPlayer;
+        private Vector3 coverPoint;
+        private float stateUntil, telegraphUntil, lastDamageTime=float.NegativeInfinity, rememberUntil, nextSight, nextCoverSearch;
+        private bool sees, windingUp, retreatTriggered;
         private float turnBias=1f;
         private EnemyCollisionProbe collisionProbe;
         private float navigationRadius=.5f, navigationHeight=2f;
@@ -39,6 +44,7 @@ namespace Aetherfall.AI
         private float lastDamage=float.NegativeInfinity;
         private float lastAttackVisual=float.NegativeInfinity;
         private float previousFlash;
+        private int previousVisualState = -1;
         private LineRenderer attackTrace;
         private Material attackMaterial;
         private float traceUntil;
@@ -101,20 +107,29 @@ namespace Aetherfall.AI
         {
             if(damageRenderers==null)return;
             float flash=Mathf.Clamp01(1f-(Time.time-lastDamage)/.18f);
-            if(flash==0f&&previousFlash==0f)return;
+            bool pulsing=state==CombatState.Telegraph;
+            if(flash==0f&&previousFlash==0f&&!pulsing&&previousVisualState==(int)state)return;
             previousFlash=flash;
             for(int i=0;i<damageRenderers.Length;i++)
             {
                 var renderer=damageRenderers[i];if(!renderer||!renderer.enabled)continue;
                 renderer.GetPropertyBlock(visualProperties);
-                visualProperties.SetColor("_Color",Color.Lerp(restingColors[i],new Color(1f,.32f,.22f),flash*.75f));
+                Color stateColor=restingColors[i];
+                if(state==CombatState.Telegraph&&profile!=null)
+                    stateColor=Color.Lerp(stateColor,profile.Accent,.55f+.45f*Mathf.Sin(Time.time*14f));
+                else if(state==CombatState.Exposed)
+                    stateColor=Color.Lerp(stateColor,Color.yellow,.7f);
+                else if(state==CombatState.Retreat)
+                    stateColor=Color.Lerp(stateColor,Color.gray,.45f);
+                visualProperties.SetColor("_Color",Color.Lerp(stateColor,new Color(1f,.32f,.22f),flash*.75f));
                 renderer.SetPropertyBlock(visualProperties);
             }
+            previousVisualState=(int)state;
         }
 
         private void Start()
         {
-            home = destination = transform.position;
+            home = destination = lastKnownPlayer = transform.position;
             collisionProbe = new EnemyCollisionProbe(transform);
             var capsule = GetComponent<CapsuleCollider>();
             if (capsule)
@@ -125,11 +140,24 @@ namespace Aetherfall.AI
             }
             if (!GetComponent<TransientCheckpointSurface>())
                 gameObject.AddComponent<TransientCheckpointSurface>();
-            if (archetype != EnemyArchetype.ResonanzMutant) return;
-            attackRange = 2.6f;
-            moveSpeed = 6.8f;
-            attackDamage = 20f;
-            health = 70f;
+            if (archetype == EnemyArchetype.ResonanzMutant)
+            {
+                attackRange = 2.6f;
+                moveSpeed = 6.8f;
+                attackDamage = 20f;
+                health = 70f;
+            }
+            profile=EnemyCombatProfiles.For(transform.position);
+            bool melee=archetype==EnemyArchetype.ResonanzMutant||profile.PrefersMelee;
+            float difficulty=1f+(profile.Difficulty-1)*.08f;
+            health*=difficulty;
+            maxHealth=health;
+            detectionRange=profile.DetectionRange;
+            attackRange=melee?Mathf.Min(profile.PreferredRange,3.2f):Mathf.Max(profile.PreferredRange,10f);
+            moveSpeed*=melee?1.35f:1f;
+            attackDamage*=difficulty;
+            attackCooldown=Mathf.Max(.7f,attackCooldown-(profile.Difficulty-1)*.08f);
+            Enter(CombatState.Patrol);
         }
 
         private void Update()
@@ -139,63 +167,209 @@ namespace Aetherfall.AI
 
             Vector3 target = player.transform.position;
             float distance = Vector3.Distance(target, transform.position);
-            if(distance>180f){sees=false;windingUp=false;return;}
+            if(distance>180f)
+            {
+                sees=false;
+                if(state==CombatState.Telegraph)Enter(CombatState.Patrol);
+                return;
+            }
             if(Time.time>=nextSight)
             {
                 nextSight=Time.time+.12f;
                 sees=distance<=detectionRange&&HasLineOfSight(target);
             }
-            if(sees){lastSeen=target;rememberUntil=Time.time+5f;}
-            if(windingUp)
+            if(sees){lastKnownPlayer=target;rememberUntil=Time.time+5f;}
+
+            if(!retreatTriggered&&health<=maxHealth*profile.RetreatHealthFraction)
             {
-                if(Time.time<attackAt)return;
-                windingUp=false;
+                retreatTriggered=true;
+                Enter(CombatState.Retreat);
+                stateUntil=Time.time+3.5f;
+            }
+
+            if(state==CombatState.Telegraph)
+            {
+                UpdateTelegraph(player,target,distance);
+                return;
+            }
+
+            if(state==CombatState.Exposed)
+            {
+                if(Time.time<stateUntil)return;
+                Enter(sees?CombatState.Approach:CombatState.Investigate);
+            }
+
+            if(state==CombatState.Retreat)
+            {
+                UpdateRetreat(target);
+                return;
+            }
+
+            if(state==CombatState.SeekCover)
+            {
+                UpdateCover();
+                return;
+            }
+
+            if(state==CombatState.Approach)
+            {
+                UpdateApproach(player,target,distance);
+                return;
+            }
+
+            if(state==CombatState.Investigate)
+            {
+                if(sees)Enter(CombatState.Approach);
+                else UpdateInvestigation();
+                return;
+            }
+
+            if(sees){Enter(CombatState.Approach);return;}
+            UpdatePatrol();
+        }
+
+        private void Enter(CombatState next)
+        {
+            state=next;
+            windingUp=next==CombatState.Telegraph;
+        }
+
+        private void UpdateTelegraph(PlayerController player,Vector3 target,float distance)
+        {
+            if(Time.time<telegraphUntil)return;
+            windingUp=false;
+            bool hit=distance<=attackRange&&HasLineOfSight(target);
+            if(hit)
+            {
                 lastAttackVisual=Time.time;
-                bool hit = distance <= attackRange && HasLineOfSight(target);
-                if (hit && archetype == EnemyArchetype.SynthetischerWaechter)
-                    ShowAttackTrace(target + Vector3.up * .4f);
-                if (hit) player.TakeDamage(attackDamage);
-                nextAttack=Time.time+attackCooldown;
+                if(archetype==EnemyArchetype.SynthetischerWaechter)
+                    ShowAttackTrace(target+Vector3.up*.4f);
+                player.TakeDamage(attackDamage);
+                Enter(CombatState.Exposed);
+                stateUntil=Time.time+profile.ExposureSeconds;
+            }
+            else Enter(sees?CombatState.Approach:CombatState.Investigate);
+            nextAttack=Time.time+attackCooldown;
+        }
+
+        private void UpdateApproach(PlayerController player,Vector3 target,float distance)
+        {
+            if(!sees)
+            {
+                Enter(CombatState.Investigate);
                 return;
             }
-            if (sees)
+            if(Time.time-lastDamageTime<1.1f&&Time.time>=nextCoverSearch)
             {
-                var advance = target - transform.position;
-                advance.y = 0f;
-                if (advance.sqrMagnitude > 0.05f) transform.rotation = Quaternion.LookRotation(advance);
-                if (distance > attackRange) MoveTowards(target);
-                else
+                nextCoverSearch=Time.time+.45f;
+                if(FindCover(target))
                 {
-                    if (archetype == EnemyArchetype.SynthetischerWaechter)
-                        MoveTowards(transform.position + transform.right * Mathf.Sin(Time.time + home.x) * 3f);
-                    if (Time.time >= nextAttack)
-                    {
-                        windingUp=true;
-                        attackAt=Time.time+(archetype==EnemyArchetype.ResonanzMutant?.38f:.24f);
-                    }
+                    Enter(CombatState.SeekCover);
+                    stateUntil=Time.time+profile.ExposureSeconds+1f;
+                    return;
                 }
+            }
+            Vector3 advance=target-transform.position;
+            advance.y=0f;
+            if(advance.sqrMagnitude>.05f)transform.rotation=Quaternion.LookRotation(advance);
+            if(distance>attackRange)
+            {
+                MoveTowards(target);
                 return;
             }
-
-            if(Time.time<rememberUntil&&(lastSeen-transform.position).sqrMagnitude>2f)
+            if(archetype==EnemyArchetype.SynthetischerWaechter&&!profile.PrefersMelee&&distance<attackRange*.8f)
+                MoveTowards(transform.position+transform.right*Mathf.Sin(Time.time+home.x)*2.5f);
+            if(Time.time>=nextAttack)
             {
-                MoveTowards(lastSeen);return;
+                Enter(CombatState.Telegraph);
+                telegraphUntil=Time.time+profile.TelegraphSeconds;
             }
-            if (archetype == EnemyArchetype.ResonanzMutant &&
-                Time.time - WeaponSystem.LastShotTime < 3f &&
-                (WeaponSystem.LastShotPosition - transform.position).sqrMagnitude <= detectionRange * detectionRange)
+        }
+
+        private void UpdateCover()
+        {
+            if(!CampaignTerrain.IsInside(coverPoint))
             {
-                MoveTowards(WeaponSystem.LastShotPosition);
+                Enter(sees?CombatState.Approach:CombatState.Investigate);
                 return;
             }
+            if(Time.time>=stateUntil)
+            {
+                Enter(sees?CombatState.Approach:CombatState.Investigate);
+                return;
+            }
+            if(Vector3.Distance(transform.position,coverPoint)>.75f)
+            {
+                MoveTowards(coverPoint);
+            }
+        }
 
+        private void UpdateInvestigation()
+        {
+            if(Time.time<rememberUntil&&(lastKnownPlayer-transform.position).sqrMagnitude>2f)
+            {
+                MoveTowards(lastKnownPlayer);
+                return;
+            }
+            Enter(CombatState.Patrol);
+        }
+
+        private void UpdateRetreat(Vector3 target)
+        {
+            if(Time.time>=stateUntil)
+            {
+                Enter(CombatState.Patrol);
+                return;
+            }
+            Vector3 away=transform.position-target;
+            away.y=0f;
+            if(away.sqrMagnitude<.01f)away=-transform.forward;
+            MoveTowards(transform.position+away.normalized*profile.CoverSearchRadius);
+        }
+
+        private void UpdatePatrol()
+        {
+            if(Time.time-WeaponSystem.LastShotTime<3f&&
+                (WeaponSystem.LastShotPosition-transform.position).sqrMagnitude<=detectionRange*detectionRange)
+            {
+                lastKnownPlayer=WeaponSystem.LastShotPosition;
+                rememberUntil=Time.time+3f;
+                Enter(CombatState.Investigate);
+                MoveTowards(lastKnownPlayer);
+                return;
+            }
             if (Time.time >= nextThink)
             {
-                nextThink = Time.time + 3f;
-                Vector2 patrol = Random.insideUnitCircle * 5f;
-                destination = home + new Vector3(patrol.x, 0f, patrol.y);
+                nextThink=Time.time+3f;
+                for(int i=0;i<8;i++)
+                {
+                    Vector2 patrol=Random.insideUnitCircle*profile.PatrolRadius;
+                    Vector3 candidate=home+new Vector3(patrol.x,0f,patrol.y);
+                    if(!CampaignTerrain.IsInside(candidate)||
+                        !collisionProbe.TryStep(candidate,navigationRadius,navigationHeight,out var grounded))continue;
+                    destination=grounded;
+                    break;
+                }
             }
             MoveTowards(destination);
+        }
+
+        private bool FindCover(Vector3 target)
+        {
+            var player=PlayerController.Instance;
+            if(!player)return false;
+            for(int i=0;i<8;i++)
+            {
+                float angle=i*Mathf.PI/4f;
+                float radius=profile.CoverSearchRadius*(i%2==0?.72f:1f);
+                Vector3 candidate=transform.position+new Vector3(Mathf.Cos(angle)*radius,0f,Mathf.Sin(angle)*radius);
+                if(!CampaignTerrain.IsInside(candidate)||
+                    !collisionProbe.TryStep(candidate,navigationRadius,navigationHeight,out var grounded))continue;
+                if(collisionProbe.ClearSight(grounded+Vector3.up*.65f,target+Vector3.up*.4f,player.transform))continue;
+                coverPoint=grounded;
+                return true;
+            }
+            return false;
         }
 
         private void ShowAttackTrace(Vector3 target)
@@ -258,9 +432,11 @@ namespace Aetherfall.AI
 
         public void TakeDamage(float amount)
         {
-            if (amount <= 0f || health <= 0f) return;
+            if (amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount) || health <= 0f) return;
             lastDamage=Time.time;
-            health -= amount;
+            lastDamageTime=Time.time;
+            health=Mathf.Max(0f,health-amount*(state==CombatState.Exposed?1.6f:1f));
+            if(state==CombatState.Telegraph)Enter(CombatState.Approach);
             if (health <= 0f)
             {
                 foreach(var collider in GetComponentsInChildren<Collider>())collider.enabled=false;

@@ -5,12 +5,14 @@ permissions:
   contents: read
 jobs:
   speech:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Datenschutz- und Release-Guardrails prüfen
+        run: python3 Tools/verify_release_guardrails.py
       - name: Install offline audio tooling
         run: |
           sudo apt-get update
@@ -20,12 +22,3 @@ jobs:
           python3 Tools/generate_voices.py --catalog audio-qa/recording-script.tsv
           python3 Tools/generate_voices.py --report audio-qa/render-report.json
           python3 Tools/generate_voices.py --verify --report audio-qa/verify-report.json
-      - name: Package audio files and report only
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aetherfall-Offline-Voice-Pack
-          path: |
-            Assets/Resources/Voice/
-            Assets/Resources/Voice.meta
-            audio-qa/
-          if-no-files-found: error

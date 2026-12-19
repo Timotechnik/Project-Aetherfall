@@ -9,6 +9,7 @@ namespace Aetherfall.UI
     internal sealed class WorldMapView
     {
         private int chapter;
+        private readonly GamepadMenuNavigation controllerNavigation = new GamepadMenuNavigation();
         private System.Collections.Generic.List<Vector3> trail=new System.Collections.Generic.List<Vector3>();
         private int returnIndex=-1;
         private bool returning;
@@ -303,7 +304,7 @@ namespace Aetherfall.UI
             }
             catch(System.Exception ex)
             {
-                Debug.LogWarning("Atlas overhead unavailable: "+ex.Message);
+                Debug.LogWarning("Atlas overhead unavailable ("+ex.GetType().Name+").");
                 ReleaseOverhead();
             }
             finally
@@ -312,7 +313,11 @@ namespace Aetherfall.UI
                 UnityEngine.Object.Destroy(cameraObject);
             }
         }
-        internal void PrepareOpen(){interiorMode=underCover;floorOffset=0;}
+        internal void PrepareOpen()
+        {
+            interiorMode=underCover;floorOffset=0;
+            controllerNavigation.Reset(GameInput.ActiveGamepad);
+        }
         internal void ReleaseOverhead()
         {
             if(overhead){overhead.Release();UnityEngine.Object.Destroy(overhead);}
@@ -324,34 +329,44 @@ namespace Aetherfall.UI
         private WorldAtlas.Place selected;
         private Vector2 detailScroll,placeScroll;
         private static readonly string[] Regions={"Alle","Hafen","Brüche","Industrie","Oberstadt","Monolith"};
+        internal static bool CanPanWorldMap(bool panModifierHeld,bool stickNavigating)=>panModifierHeld||!stickNavigating;
         internal void ReadController(Gamepad pad)
         {
             var atlas=WorldAtlas.Current;
             var director=CampaignDirector.Instance;
             if(atlas==null||!director)return;
+            bool panModifierHeld=pad.buttonNorth.isPressed;
+            GamepadMenuInput menuInput;
+            if(panModifierHeld)
+            {
+                controllerNavigation.Reset(null);
+                menuInput=default;
+            }
+            else menuInput=controllerNavigation.Read(pad);
             int next=chapter;
-            if(!interiorMode&&pad.dpad.left.wasPressedThisFrame)next=(chapter+5)%6;
-            if(!interiorMode&&pad.dpad.right.wasPressedThisFrame)next=(chapter+1)%6;
+            if(!interiorMode&&menuInput.Left)next=(chapter+5)%6;
+            if(!interiorMode&&menuInput.Right)next=(chapter+1)%6;
             if(next!=chapter){chapter=next;selected=null;detailScroll=placeScroll=Vector2.zero;zoom=1f;pan=Vector2.zero;}
             if(pad.buttonWest.wasPressedThisFrame){interiorMode=!interiorMode;floorOffset=0;ReleaseOverhead();}
             if(interiorMode)
             {
-                if(pad.dpad.right.wasPressedThisFrame)StartShortReturn();
+                if(menuInput.Right)StartShortReturn();
                 if(pad.buttonSouth.wasPressedThisFrame)ToggleReturn();
-                if(pad.buttonNorth.wasPressedThisFrame||pad.dpad.up.wasPressedThisFrame)floorOffset=Mathf.Min(12,floorOffset+1);
-                if(pad.dpad.down.wasPressedThisFrame)floorOffset=Mathf.Max(-12,floorOffset-1);
+                if(pad.buttonNorth.wasPressedThisFrame||menuInput.Up)floorOffset=Mathf.Min(12,floorOffset+1);
+                if(menuInput.Down)floorOffset=Mathf.Max(-12,floorOffset-1);
                 if(pad.leftStickButton.wasPressedThisFrame)floorOffset=0;
                 return;
             }
             if(pad.leftStickButton.wasPressedThisFrame){zoom=1f;pan=Vector2.zero;}
             if(pad.rightStickButton.wasPressedThisFrame)zoom=zoom>=3f?1f:Mathf.Min(3f,zoom+.5f);
-            pan+=pad.leftStick.ReadValue()*Time.unscaledDeltaTime*450f;
+            if(CanPanWorldMap(panModifierHeld,controllerNavigation.StickNavigating))
+                pan+=pad.leftStick.ReadValue()*Time.unscaledDeltaTime*450f;
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
             if(visible.Length==0)return;
             int index=System.Array.IndexOf(visible,selected);
-            if(pad.dpad.down.wasPressedThisFrame||pad.dpad.up.wasPressedThisFrame)
+            if(menuInput.Down||menuInput.Up)
             {
-                index=index<0?0:(index+(pad.dpad.down.wasPressedThisFrame?1:visible.Length-1))%visible.Length;
+                index=index<0?0:(index+(menuInput.Down?1:visible.Length-1))%visible.Length;
                 selected=visible[index];detailScroll=Vector2.zero;placeScroll.y=Mathf.Max(0,index*27-27);
             }
             detailScroll.y=Mathf.Max(0,detailScroll.y-pad.rightStick.ReadValue().y*180f*Time.unscaledDeltaTime);
@@ -494,6 +509,9 @@ namespace Aetherfall.UI
                 Fill(new Rect(lx+4,y+274,8,8),colors[i]);
                 GUI.Label(new Rect(lx+17,y+267,90,23),legend[i],InterfaceSurface.Text(13));
             }
+            if(GameInput.ActiveGamepad!=null)
+                GUI.Label(new Rect(x,y+293,440,20),"Linker Stick: Orte · △ halten + Stick: Karte verschieben · X: Mission wählen",
+                    InterfaceSurface.Text(12));
             Rect panel=new Rect(x+452,y+34,215,230);
             InterfaceSurface.Panel(panel,EnvironmentStoryWorld.Instance?$"Orte · Spuren {EnvironmentStoryWorld.Instance.DiscoveredCount}/70":"Ortsverzeichnis");
             placeScroll=GUI.BeginScrollView(new Rect(panel.x+7,panel.y+25,201,88),placeScroll,

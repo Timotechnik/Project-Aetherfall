@@ -193,6 +193,7 @@ namespace Aetherfall.Campaign
                 Prompt="Prüfungen vollständig · am ursprünglichen Ziel bestätigen";
                 if(Flat(p,station)<3.2f&&Mathf.Abs(p.y-station.y)<2.4f&&input.Interact)
                 {
+                    input.ConsumeInteraction();
                     if(profile.Finding!=null)director.OpenFieldReview(profile.Finding,Confirm);
                     else Confirm();
                 }
@@ -208,6 +209,7 @@ namespace Aetherfall.Campaign
             if(!nearby)return;
             Prompt=$"Aktion · {profile.Labels[next]} ({progress}/3)";
             if(!input.Interact)return;
+            input.ConsumeInteraction();
             if(profile.Mode=="R"&&next!=progress)
             {
                 progress=0;Array.Clear(logged,0,logged.Length);Persist();

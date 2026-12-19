@@ -1,0 +1,39 @@
+fileFormatVersion: 2
+guid: 959bc61f805049d68c97d0b76745ce84
+PluginImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  iconMap: {}
+  executionOrder: {}
+  defineConstraints: []
+  isPreloaded: 0
+  isOverridable: 0
+  isExplicitlyReferenced: 0
+  validateReferences: 1
+  platformData:
+  - first:
+      Any: Any
+    second:
+      enabled: 0
+      settings: {}
+  - first:
+      Android: Android
+    second:
+      enabled: 1
+      settings:
+        CPU: AnyCPU
+  - first:
+      Editor: Editor
+    second:
+      enabled: 0
+      settings:
+        DefaultValueInitialized: true
+  - first:
+      Linux: Linux
+    second:
+      enabled: 0
+      settings:
+        CPU: AnyCPU
+  userData: ""
+  assetBundleName: ""
+  assetBundleVariant: ""

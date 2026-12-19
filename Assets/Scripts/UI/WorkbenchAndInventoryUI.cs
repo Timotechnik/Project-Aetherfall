@@ -16,27 +16,43 @@ namespace Aetherfall.UI
         private int selectedTab;
         private bool fieldLore;
         private int upgradeChoice;
+        private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
         private Vector2 scrollPosition;
+        private static readonly string[] UpgradeIds =
+            { InventoryRules.PlasmaUpgradeId, InventoryRules.SuitUpgradeId, InventoryRules.GloveUpgradeId };
+        private static readonly string[] UpgradeDescriptions =
+            { "Plasma-Lauf · +25 % Schaden", "Anzug-Reaktor · +25 maximales Leben", "Kinetik-Kondensator · +35 % Wurfkraft" };
 
         private void Update()
         {
             if(!IsOpen&&Time.timeScale>0f)worldMap.RecordPosition();
             var input = GameInput.Current;
             if (!input || CampaignConversation.ConsumesInput || GetComponent<MainMenuAndPauseUI>().IsMenuOpen) return;
-            var pad=Gamepad.current;
+            var pad=GameInput.ActiveGamepad;
             if (input.Datapad || IsOpen && (input.Pause || (pad!=null&&pad.buttonEast.wasPressedThisFrame))) {Toggle();return;}
             if(!IsOpen||pad==null)return;
+            GamepadMenuInput menuInput=menuNavigation.Read(pad);
             if(pad.leftShoulder.wasPressedThisFrame)selectedTab=(selectedTab+3)%4;
             if(pad.rightShoulder.wasPressedThisFrame)selectedTab=(selectedTab+1)%4;
             if(selectedTab==0)
             {
-                if(pad.dpad.up.wasPressedThisFrame)upgradeChoice=(upgradeChoice+2)%3;
-                if(pad.dpad.down.wasPressedThisFrame)upgradeChoice=(upgradeChoice+1)%3;
-                if(pad.buttonSouth.wasPressedThisFrame)BuyUpgrade(GameManager.Instance,upgradeChoice);
+                if(menuInput.Up)upgradeChoice=(upgradeChoice+2)%3;
+                if(menuInput.Down)upgradeChoice=(upgradeChoice+1)%3;
+                if(pad.buttonSouth.wasPressedThisFrame)BuyUpgrade(GameManager.Instance,UpgradeIds[upgradeChoice]);
+                if(menuInput.Left||menuInput.Right)
+                {
+                    var player=PlayerController.Instance;
+                    var weapon=player?player.GetComponent<WeaponSystem>():null;
+                    if(weapon)
+                    {
+                        int step=menuInput.Left?InventoryRules.WeaponCount-1:1;
+                        weapon.EquipWeapon((weapon.CurrentWeaponIndex+step)%InventoryRules.WeaponCount);
+                    }
+                }
             }
             if(selectedTab==1)
             {
-                if(pad.dpad.left.wasPressedThisFrame||pad.dpad.right.wasPressedThisFrame){fieldLore=!fieldLore;scrollPosition=Vector2.zero;}
+                if(menuInput.Left||menuInput.Right){fieldLore=!fieldLore;scrollPosition=Vector2.zero;}
                 scrollPosition.y=Mathf.Max(0,scrollPosition.y-pad.rightStick.ReadValue().y*260f*Time.unscaledDeltaTime);
             }
             if(selectedTab==3)GetComponent<CampaignJournal>().ReadController(pad);
@@ -55,6 +71,7 @@ namespace Aetherfall.UI
 
         private void Toggle()
         {
+            menuNavigation.Reset(GameInput.ActiveGamepad);
             IsOpen = !IsOpen;
             if(!IsOpen)worldMap.ReleaseOverhead();
             else worldMap.PrepareOpen();
@@ -72,7 +89,7 @@ namespace Aetherfall.UI
             Rect panel = surface.Centered(720f, 425f);
             float x = panel.x;
             float y = panel.y;
-            InterfaceSurface.Panel(panel, Gamepad.current!=null?"DATAPAD · L1/R1 Register · Kreis Schließen":"DATAPAD");
+            InterfaceSurface.Panel(panel, GameInput.ActiveGamepad!=null?"DATAPAD · L1/R1 Register · Kreis Schließen":"DATAPAD");
             if (GUI.Button(new Rect(x + 551, y + 34, 144, 37), "Schließen"))
             {
                 Toggle();
@@ -109,15 +126,21 @@ namespace Aetherfall.UI
         {
             var state = game.CurrentSave;
             float damage = 1f + (state.weaponUpgradeLevel - 1 + state.plasmaUpgrades) * 0.25f;
-            GUI.Label(new Rect(x + 25, y + 87, 670, 30), $"Upgrade-Kerne {state.upgradeCores} · Waffenstärke ×{damage:F2}");
-            if(Gamepad.current!=null)InterfaceSurface.Fill(new Rect(x+16,y+134+51*upgradeChoice,4,41),InterfaceSurface.Accent);
+            int cores=InventoryRules.Quantity(state,InventoryRules.UpgradeCoreId);
+            GUI.Label(new Rect(x+25,y+86,670,24),$"Stufe {state.characterLevel} · {state.characterExperience} XP · Upgrade-Kerne {cores}");
+            GUI.Label(new Rect(x+25,y+108,450,22),$"Waffenstärke ×{damage:F2} · Anzug {state.suitUpgrades}/{InventoryRules.UpgradeMaxLevel(InventoryRules.SuitUpgradeId)} · Handschuh {state.gloveUpgrades}/{InventoryRules.UpgradeMaxLevel(InventoryRules.GloveUpgradeId)}");
+            if(GameInput.ActiveGamepad!=null)InterfaceSurface.Fill(new Rect(x+16,y+134+51*upgradeChoice,4,41),InterfaceSurface.Accent);
             bool enabled = GUI.enabled;
-            GUI.enabled = enabled && state.upgradeCores > 0;
-            if (GUI.Button(new Rect(x + 25, y + 134, 450, 41), $"Plasma-Lauf · +25 % Schaden · Stufe {state.plasmaUpgrades}")) BuyUpgrade(game,0);
-            GUI.enabled = enabled && state.upgradeCores > 0;
-            if (GUI.Button(new Rect(x + 25, y + 185, 450, 41), $"Anzug-Reaktor · +25 maximales Leben · Stufe {state.suitUpgrades}")) BuyUpgrade(game,1);
-            GUI.enabled = enabled && state.upgradeCores > 0;
-            if (GUI.Button(new Rect(x + 25, y + 236, 450, 41), $"Kinetik-Kondensator · +35 % Wurfkraft · Stufe {state.gloveUpgrades}")) BuyUpgrade(game,2);
+            for(int i=0;i<UpgradeIds.Length;i++)
+            {
+                string id=UpgradeIds[i];
+                int level=InventoryRules.UpgradeLevel(state,id);
+                int cost=InventoryRules.UpgradeCost(state,id);
+                GUI.enabled=enabled&&level<InventoryRules.UpgradeMaxLevel(id)&&cores>=cost;
+                if(GUI.Button(new Rect(x+25,y+134+51*i,450,41),
+                    $"{UpgradeDescriptions[i]} · Stufe {level}/{InventoryRules.UpgradeMaxLevel(id)} · {cost} Kern(e)"))
+                    BuyUpgrade(game,id);
+            }
             GUI.enabled = enabled;
             InterfaceSurface.Panel(new Rect(x+490,y+134,205,143),"AUSRÜSTUNG");
             var player=PlayerController.Instance;
@@ -130,27 +153,31 @@ namespace Aetherfall.UI
                 if(index>=0&&index<weapon.currentAmmo.Length&&index<weapon.reserveAmmo.Length)
                     GUI.Label(new Rect(x+502,y+204,181,24),$"Munition {weapon.AmmoLabel}",style);
             }
-            GUI.Label(new Rect(x+502,y+234,181,24),$"Kerne: {state.upgradeCores}",style);
-            InterfaceSurface.Panel(new Rect(x+25,y+292,670,106),"RESSOURCEN UND BEDIENUNG");
-            GUI.Label(new Rect(x+37,y+320,646,24),$"Versorgungsmarken: {state.supplyTokens} · Anzugstufe: {state.suitUpgrades} · Kinetikstufe: {state.gloveUpgrades}",style);
-            GUI.Label(new Rect(x+37,y+350,646,40),Gamepad.current!=null?"Steuerkreuz: Upgrade wählen · Kreuz: kaufen · L1/R1: Register":"Upgrade auswählen, um einen verfügbaren Kern einzusetzen.",style);
+            GUI.Label(new Rect(x+502,y+234,181,24),$"{InventoryRules.ItemName(InventoryRules.Equipped(state,InventoryRules.SuitSlot))} · {InventoryRules.ItemName(InventoryRules.Equipped(state,InventoryRules.GloveSlot))}",style);
+            GUI.Label(new Rect(x+25,y+280,670,23),"WAFFENWAHL",style);
+            for(int i=0;i<InventoryRules.WeaponCount;i++)
+            {
+                string id=InventoryRules.WeaponId(i);
+                GUI.enabled=enabled&&weapon&&InventoryRules.IsUnlocked(state,id);
+                if(weapon&&InterfaceSurface.Tab(new Rect(x+25+i*133,y+302,125,30),InventoryRules.ItemName(id),weapon.CurrentWeaponIndex==i))
+                    weapon.EquipWeapon(i);
+            }
+            GUI.enabled=enabled;
+            InterfaceSurface.Panel(new Rect(x+25,y+337,670,64),"BESTAND UND BEDIENUNG");
+            GUI.Label(new Rect(x+37,y+360,646,21),$"Versorgungsmarken: {InventoryRules.Quantity(state,InventoryRules.SupplyTokenId)} · Kerne: {cores} · Munition ist je Waffe gespeichert.",style);
+            GUI.Label(new Rect(x+37,y+380,646,20),GameInput.ActiveGamepad!=null?"Stick/Steuerkreuz: Upgrade/Waffe wählen · Kreuz: kaufen · L1/R1: Register":Application.isMobilePlatform?"Touch: Verbesserungen, Waffen und Register antippen.":"Upgrade wählen, Waffen anklicken oder die Zifferntasten 1–5 verwenden.",style);
         }
 
-        private static void BuyUpgrade(GameManager game,int choice)
+        private static void BuyUpgrade(GameManager game,string id)
         {
             if(!game)return;
             var state=game.CurrentSave;
-            if(state.upgradeCores<=0)return;
-            if(choice==0)state.plasmaUpgrades++;
-            else if(choice==1)
+            if(!InventoryRules.TryUpgrade(state,id))return;
+            if(id==InventoryRules.SuitUpgradeId)
             {
-                state.suitUpgrades++;
                 var player=PlayerController.Instance;
                 if(player){player.maxHealth=100f+25f*state.suitUpgrades;player.Heal(25f);}
             }
-            else if(choice==2)state.gloveUpgrades++;
-            else return;
-            state.upgradeCores--;
             game.SaveProgress();
         }
 

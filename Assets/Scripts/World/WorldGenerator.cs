@@ -72,6 +72,7 @@ namespace Aetherfall.World
                         StructureDetail(structure.transform, "Dachabschluss", pos + new Vector3(0, 1.92f, side * 2.48f),
                             new Vector3(7f, .16f, .16f), trim);
                     }
+                    WorldRenderRange.Instance?.Register(structure.transform,WorldRenderRange.SettlementRadius);
                 }
             }
 
@@ -100,6 +101,7 @@ namespace Aetherfall.World
             }
             var material = monolith.GetComponent<Renderer>().material;
             material.mainTexture = ProceduralAssetFactory.CreateTechGridTexture(Color.white, new Color(0.6f, 0.4f, 0.85f));
+            WorldRenderRange.Instance?.Register(monolith.transform,WorldRenderRange.SettlementRadius);
 
             for (int i = 0; i < 15; i++)
             {
@@ -109,6 +111,7 @@ namespace Aetherfall.World
                 // Replace only the visual mesh; retain the existing box collider.
                 rock.GetComponent<MeshFilter>().sharedMesh = CrystalMesh();
                 WorldVisuals.ApplySurface(rock.GetComponent<Renderer>(),WorldVisuals.Surface.Crystal);
+                WorldRenderRange.Instance?.Register(rock.transform,WorldRenderRange.SettlementRadius);
             }
         }
 
@@ -159,9 +162,12 @@ namespace Aetherfall.World
         {
             var player = new GameObject("Player_Kaelen");
             Vector3 savedPosition = GameManager.Instance.CurrentSave.playerPosition;
-            if (!CampaignTerrain.IsInside(savedPosition))
+            bool startSpawn=!CampaignTerrain.IsInside(savedPosition);
+            if (startSpawn)
                 savedPosition = CheckpointPlacement.StartPosition;
-            player.transform.position = savedPosition;
+            bool atWreckStart=startSpawn||(savedPosition-CheckpointPlacement.StartPosition).sqrMagnitude<4f;
+            player.transform.SetPositionAndRotation(savedPosition,
+                atWreckStart?Quaternion.LookRotation(Vector3.back,Vector3.up):Quaternion.identity);
             var controller = player.AddComponent<CharacterController>();
             controller.height = CheckpointPlacement.StandingHeight;
             controller.radius = CheckpointPlacement.Radius;
@@ -177,18 +183,21 @@ namespace Aetherfall.World
             var body = Primitive(PrimitiveType.Cube, "Karosserie", root.transform.position,
                 new Vector3(2.4f, 0.8f, 4.2f), new Color(0.85f, 0.45f, 0.1f));
             body.transform.SetParent(root.transform, true);
+            body.GetComponent<MeshFilter>().sharedMesh = ProceduralAssetFactory.BuggyChassisMesh;
             for (int i = 0; i < 4; i++)
             {
                 Vector3 position = root.transform.position + new Vector3(i % 2 == 0 ? -1.2f : 1.2f, -0.15f, i < 2 ? -1.4f : 1.4f);
                 var wheel = Primitive(PrimitiveType.Cylinder, "Rad", position, new Vector3(1.05f, 0.18f, 1.05f), Color.black);
+                wheel.GetComponent<MeshFilter>().sharedMesh = ProceduralAssetFactory.BuggyTireMesh;
                 wheel.transform.rotation = Quaternion.Euler(0, 0, 90);
                 wheel.transform.SetParent(root.transform, true);
-                WorldVisuals.ApplySurface(wheel.GetComponent<Renderer>(),WorldVisuals.Surface.Soil);
+                WorldVisuals.ApplySurface(wheel.GetComponent<Renderer>(),WorldVisuals.Surface.Rubber);
                 float side=i%2==0?-1f:1f;
                 var hub=Primitive(PrimitiveType.Cylinder,"Radnabe",position+Vector3.right*side*.20f,new Vector3(.56f,.06f,.56f),new Color(.38f,.42f,.45f));
                 hub.transform.rotation=wheel.transform.rotation;
                 hub.transform.SetParent(root.transform,true);
                 hub.GetComponent<Collider>().enabled=false;
+                WorldVisuals.ApplySurface(hub.GetComponent<Renderer>(),WorldVisuals.Surface.Metal);
                 for(int bolt=0;bolt<6;bolt++)
                 {
                     float angle=bolt*Mathf.PI/3f;
@@ -242,6 +251,7 @@ namespace Aetherfall.World
             steering.transform.SetParent(root.transform,true);
             steering.transform.localRotation=Quaternion.Euler(65,0,0);
             steering.GetComponent<Collider>().enabled=false;
+            WorldVisuals.ApplySurface(steering.GetComponent<Renderer>(),WorldVisuals.Surface.Rubber);
             WorldVisuals.ApplySurface(body.GetComponent<Renderer>(),WorldVisuals.Surface.Metal);
             root.AddComponent<BuggyController>();
         }
@@ -251,6 +261,11 @@ namespace Aetherfall.World
             var part = Primitive(PrimitiveType.Cube, name, root.TransformPoint(offset), scale, color);
             part.transform.SetParent(root, true);
             part.GetComponent<Collider>().enabled = false;
+            WorldVisuals.Surface surface = name == "Sitz" || name == "Rückenlehne" || name == "Sicherheitsgurt" || name == "Kopfstütze"
+                ? WorldVisuals.Surface.Fabric
+                : name == "Scheinwerfer" || name == "Rücklicht" || name == "Instrumentenanzeige"
+                    ? WorldVisuals.Surface.Crystal : WorldVisuals.Surface.Metal;
+            WorldVisuals.ApplySurface(part.GetComponent<Renderer>(), surface);
         }
 
         private static void CreatePhysicsProps()
@@ -262,6 +277,7 @@ namespace Aetherfall.World
                     new Vector3(generator.Next(-25, 160), 2f, generator.Next(-5, 160));
                 var crate = Primitive(PrimitiveType.Cube, "KinetikKiste_" + i, position, Vector3.one * 1.2f,
                     new Color(0.75f, 0.65f, 0.25f));
+                WorldVisuals.ApplySurface(crate.GetComponent<Renderer>(),WorldVisuals.Surface.Wood);
                 crate.AddComponent<Rigidbody>().mass = 25f;
             }
         }
@@ -367,6 +383,13 @@ namespace Aetherfall.World
             var part = Primitive(type, name, root.TransformPoint(offset), scale, color);
             part.transform.SetParent(root, true);
             part.GetComponent<Collider>().enabled = false;
+            var mesh = part.GetComponent<MeshFilter>();
+            if (name == "Torso") mesh.sharedMesh = ProceduralAssetFactory.EnemyTorsoMesh;
+            else if (name == "Kopf") mesh.sharedMesh = ProceduralAssetFactory.EnemyHelmetMesh;
+            else if (name == "Brustplatte") mesh.sharedMesh = ProceduralAssetFactory.EnemyChestMesh;
+            else if (type == PrimitiveType.Capsule) mesh.sharedMesh = ProceduralAssetFactory.EnemyLimbMesh;
+            WorldVisuals.ApplySurface(part.GetComponent<Renderer>(),
+                name.Contains("Resonanz") || name.Contains("wuchs") ? WorldVisuals.Surface.Rock : WorldVisuals.Surface.Metal);
         }
 
         private static void CreateLoreAndVaults()
@@ -389,6 +412,7 @@ namespace Aetherfall.World
                 StructureDetail(terminal.transform, "Anzeige", p + new Vector3(0,.37f,.33f), new Vector3(.46f,.27f,.025f), new Color(.24f,.72f,.66f));
                 for (int key = 0; key < 3; key++)
                     StructureDetail(terminal.transform, "Bedientaste", p + new Vector3((key-1)*.15f,.08f,.27f), new Vector3(.09f,.07f,.06f), Color.gray);
+                WorldRenderRange.Instance?.Register(terminal.transform,WorldRenderRange.SettlementRadius);
             }
 
             Vector3[] vaults = { new Vector3(35, 1.6f, -30), new Vector3(165, 1.6f, 35), new Vector3(-35, 1.6f, 165) };
@@ -405,6 +429,7 @@ namespace Aetherfall.World
                     StructureDetail(vault.transform, "Schutzkante", p + new Vector3(0,side*1.03f,1.12f), new Vector3(2.1f,.12f,.16f), frame);
                 }
                 StructureDetail(vault.transform, "Statusfeld", p + new Vector3(0,.48f,1.22f), new Vector3(.42f,.18f,.06f), new Color(.1f,.6f,1f));
+                WorldRenderRange.Instance?.Register(vault.transform,WorldRenderRange.SettlementRadius);
             }
         }
 
@@ -414,6 +439,8 @@ namespace Aetherfall.World
             item.name = name;
             item.transform.position = position;
             item.transform.localScale = scale;
+            if (type == PrimitiveType.Cube && ProceduralAssetFactory.CanUseRoundedCube(scale))
+                item.GetComponent<MeshFilter>().sharedMesh = ProceduralAssetFactory.RoundedCubeMesh;
             var renderer = item.GetComponent<Renderer>();
             Material shared = WorldVisuals.SharedPrimitive(PrimitiveMaterial ? PrimitiveMaterial : renderer.sharedMaterial);
             if (shared) renderer.sharedMaterial = shared;

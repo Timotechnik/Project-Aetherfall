@@ -5,6 +5,7 @@ namespace Aetherfall.Player
     public static class AmmoSupply
     {
         // Pistol, rifle, shotgun, bolt launcher, rocket launcher.
+        private static readonly int[] ClipLimits = { 18, 30, 8, 6, 3 };
         private static readonly int[] ReserveLimits = { 0, 180, 48, 30, 12 };
         private static readonly int[] Restock = { 0, 30, 8, 6, 1 };
         private static readonly int[] RetryMinimum = { 0, 30, 8, 6, 1 };
@@ -12,6 +13,9 @@ namespace Aetherfall.Player
 
         public static int ClampReserve(int index, int amount) =>
             Math.Min(ReserveLimits[index], Math.Max(0, amount));
+
+        public static int ClampLoaded(int index, int amount) =>
+            Math.Min(ClipLimits[index], Math.Max(0, amount));
 
         public static void Reward(int[] reserve)
         {

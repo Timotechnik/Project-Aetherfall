@@ -1,10 +1,16 @@
 using System.Collections.Generic;
+using Aetherfall.World;
 using UnityEngine;
 
 namespace Aetherfall.Campaign
 {
-    internal static class WaterLandscape
+    public enum WaterTraversalState { Dry, Wading, Swimming }
+
+    public static class WaterLandscape
     {
+        private const int HighQualityCoastSubdivisions=3;
+        private const float Gravity=9.81f;
+        private const float LongWavelength=15f,ShortWavelength=5.5f;
         private static float MainChannel(float x) =>
             -725f + 32f*Mathf.Sin(x*.009f) + 10f*Mathf.Sin(x*.022f);
 
@@ -26,54 +32,142 @@ namespace Aetherfall.Campaign
             return Mathf.Min(Mathf.Min(river,tributary),Mathf.Min(bay,Mathf.Min(uplandLake,reedLake)));
         }
 
-        internal static float Level(float x) => 1.65f + 1.2f*Mathf.InverseLerp(-900f,-410f,x)
+        private static float RiverLevel(float x) => 1.65f + 1.2f*Mathf.InverseLerp(-900f,-410f,x)
             + 1.65f*Mathf.InverseLerp(-190f,305f,x);
+
+        public static float RiverLevelAt(float x) => RiverLevel(x);
+        internal static float Level(float x) => RiverLevel(x);
+
+        public static float WaterLevel(float x,float z)
+        {
+            if(Basin(x,z,-1175f,-725f,260f,168f)<0f)return RiverLevel(-900f);
+            if(Basin(x,z,425f,MainChannel(425f),111f,58f)<0f)return RiverLevel(425f);
+            if(Basin(x,z,-300f,-600f,85f,46f)<0f)return RiverLevel(-300f);
+            return RiverLevel(x);
+        }
+
+        public static WaterTraversalState AdvanceTraversalState(WaterTraversalState current,bool inWater,float immersion)
+        {
+            if(!inWater)return WaterTraversalState.Dry;
+            if(current==WaterTraversalState.Swimming&&immersion>.55f)return WaterTraversalState.Swimming;
+            if(immersion>=.70f)return WaterTraversalState.Swimming;
+            return WaterTraversalState.Wading;
+        }
+
+        public static float SurfaceHeight(float x,float z,float time,float depth,Vector4 wind) =>
+            WaterLevel(x,z)+WaveHeight(x,z,time,depth,wind);
+
+        public static float WaveHeight(float x,float z,float time,float depth,Vector4 wind)
+        {
+            WaveProfile(x,z,time,depth,wind,out float height,out _);
+            return height;
+        }
+
+        public static Vector3 WaveNormal(float x,float z,float time,float depth,Vector4 wind)
+        {
+            WaveProfile(x,z,time,depth,wind,out _,out Vector3 normal);
+            return normal;
+        }
+
+        private static void WaveProfile(float x,float z,float time,float depth,Vector4 wind,
+            out float height,out Vector3 normal)
+        {
+            Vector2 direction=new Vector2(wind.x,wind.y);
+            if(direction.sqrMagnitude<1e-6f)direction=new Vector2(.6f,.8f);
+            direction.Normalize();
+            Vector2 across=new Vector2(-direction.y,direction.x);
+            Vector2 longDirection=(direction*.9f+across*.4358899f).normalized;
+            Vector2 shortDirection=(-direction*.5f+across*.8660254f).normalized;
+            float longK=2f*Mathf.PI/LongWavelength,shortK=2f*Mathf.PI/ShortWavelength;
+            float longOmega=Mathf.Sqrt(Gravity*longK),shortOmega=Mathf.Sqrt(Gravity*shortK);
+            float windStrength=Mathf.Clamp01(wind.z),storm=Mathf.Clamp01(wind.w),depthFade=Mathf.Clamp01(depth);
+            float longAmplitude=(.035f+.045f*windStrength+.11f*storm)*depthFade;
+            float shortAmplitude=(.012f+.018f*windStrength+.045f*storm)*depthFade;
+            float longPhase=longK*Vector2.Dot(new Vector2(x,z),longDirection)-longOmega*time;
+            float shortPhase=shortK*Vector2.Dot(new Vector2(x,z),shortDirection)-shortOmega*time;
+            float longSine=Mathf.Sin(longPhase),shortSine=Mathf.Sin(shortPhase);
+            float longSlope=longAmplitude*longK*Mathf.Cos(longPhase);
+            float shortSlope=shortAmplitude*shortK*Mathf.Cos(shortPhase);
+            height=longAmplitude*longSine+shortAmplitude*shortSine;
+            normal=new Vector3(-(longSlope*longDirection.x+shortSlope*shortDirection.x),1f,
+                -(longSlope*longDirection.y+shortSlope*shortDirection.y)).normalized;
+        }
 
         internal static float Bed(float original,float level,float shore)
         {
             if (shore>=32f) return original;
-            float bed = Mathf.Max(.56f,level+shore*.105f);
+            float bankSlope=Mathf.Lerp(.075f,.135f,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(-15f,8f,shore)));
+            float bed = Mathf.Max(.56f,level+shore*bankSlope);
             return Mathf.Lerp(bed,original,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(20f,32f,shore)));
         }
 
         internal static Mesh Build(Vector3[] ground,float[] shore,int width,int rows)
         {
+            int subdivisions=WorldRenderRange.LegacyMode?1:HighQualityCoastSubdivisions;
+            int fineWidth=(width-1)*subdivisions+1;
+            int fineRows=rows*subdivisions;
+            var fineGround=new Vector3[fineWidth*(fineRows+1)];
+            var fineShore=new float[fineGround.Length];
+            for(int z=0;z<=fineRows;z++)
+            for(int x=0;x<fineWidth;x++)
+            {
+                float sourceX=(float)x/subdivisions,sourceZ=(float)z/subdivisions;
+                int x0=Mathf.Min(Mathf.FloorToInt(sourceX),width-2),z0=Mathf.Min(Mathf.FloorToInt(sourceZ),rows-1);
+                float tx=sourceX-x0,tz=sourceZ-z0;
+                int a=z0*width+x0,b=a+1,c=a+width,d=c+1;
+                int index=z*fineWidth+x;
+                Vector3 near=Vector3.Lerp(ground[a],ground[b],tx),far=Vector3.Lerp(ground[c],ground[d],tx);
+                Vector3 point=Vector3.Lerp(near,far,tz);
+                point.y=tx+tz<=1f
+                    ? ground[a].y*(1f-tx-tz)+ground[b].y*tx+ground[c].y*tz
+                    : ground[d].y*(tx+tz-1f)+ground[b].y*(1f-tz)+ground[c].y*(1f-tx);
+                fineGround[index]=point;
+                // Evaluate the actual curved shoreline at each refined vertex.
+                // Clip against the triangulated terrain as well to avoid water over dry banks.
+                fineShore[index]=Mathf.Max(Shore(point.x,point.z),(point.y-WaterLevel(point.x,point.z))/.105f);
+            }
             var vertices = new List<Vector3>();
             var depth = new List<Vector2>();
             var indices = new List<int>();
             var polygon = new Vector4[4];
-            for(int z=0;z<rows;z++)
-            for(int x=0;x<width-1;x++)
+            var polygonShore = new float[4];
+            for(int z=0;z<fineRows;z++)
+            for(int x=0;x<fineWidth-1;x++)
             {
-                int a=z*width+x,b=a+1,c=a+width,d=c+1;
+                int a=z*fineWidth+x,b=a+1,c=a+fineWidth,d=c+1;
                 Triangle(a,c,b);
                 Triangle(b,c,d);
             }
-            var mesh = new Mesh { name="Südliches Gewässernetz" };
+            var mesh = new Mesh { name=subdivisions>1?"Südliches Gewässernetz – verfeinerte Ufer":"Südliches Gewässernetz" };
             if(vertices.Count>65535) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(vertices); mesh.SetUVs(0,depth); mesh.SetTriangles(indices,0);
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
 
             Vector4 Sample(int i)
             {
-                Vector3 p=ground[i];
-                float level=Level(p.x);
+                Vector3 p=fineGround[i];
+                float level=WaterLevel(p.x,p.z);
                 return new Vector4(p.x,level,p.z,level-p.y);
             }
 
             void Triangle(int a,int b,int c)
             {
-                if(shore[a]>=0 && shore[b]>=0 && shore[c]>=0) return;
+                if(fineShore[a]>=0 && fineShore[b]>=0 && fineShore[c]>=0) return;
                 int count=0;
                 void Edge(int from,int to)
                 {
-                    bool wet=shore[from]<0;
-                    if(wet) polygon[count++]=Sample(from);
-                    if(wet==(shore[to]<0)) return;
-                    Vector4 p=Sample(from),q=Sample(to);
-                    // Intersect the actual sloping bed triangle with the local water plane.
-                    polygon[count++]=Vector4.Lerp(p,q,p.w/(p.w-q.w));
+                    bool wet=fineShore[from]<0;
+                    if(wet)
+                    {
+                        polygon[count]=Sample(from);
+                        polygonShore[count++]=Mathf.Max(0f,-fineShore[from]);
+                    }
+                    if(wet==(fineShore[to]<0)) return;
+                    float t=fineShore[from]/(fineShore[from]-fineShore[to]);
+                    polygon[count]=Vector4.Lerp(Sample(from),Sample(to),t);
+                    polygonShore[count++]=0f;
                 }
                 Edge(a,b); Edge(b,c); Edge(c,a);
                 int start=vertices.Count;
@@ -81,7 +175,7 @@ namespace Aetherfall.Campaign
                 {
                     Vector4 p=polygon[i];
                     vertices.Add(new Vector3(p.x,p.y,p.z));
-                    depth.Add(new Vector2(Mathf.Max(0,p.w),0));
+                    depth.Add(new Vector2(Mathf.Max(0,p.w),polygonShore[i]));
                 }
                 indices.Add(start); indices.Add(start+1); indices.Add(start+2);
                 if(count==4){indices.Add(start); indices.Add(start+2); indices.Add(start+3);}

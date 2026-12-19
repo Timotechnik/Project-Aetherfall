@@ -1,5 +1,6 @@
 using Aetherfall.Core;
 using Aetherfall.Player;
+using Aetherfall.UI;
 using UnityEngine;
 
 namespace Aetherfall.Vehicles
@@ -55,9 +56,8 @@ namespace Aetherfall.Vehicles
         internal void ParkForBoundaryReturn(Vector3 position)
         {
             var occupant=driver;
-            ReleaseWinch();
-            driver=null;
             ReturnToWorld(position);
+            driver=null;
             if(occupant)
             {
                 occupant.IsInVehicle=false;
@@ -158,7 +158,8 @@ namespace Aetherfall.Vehicles
         {
             var input = GameInput.Current;
             var player = PlayerController.Instance;
-            if (!input || !player || player.currentHealth <= 0f || Time.timeScale == 0f) return;
+            if (!input || !player || player.currentHealth <= 0f || Time.timeScale == 0f ||
+                CampaignConversation.ConsumesInput) return;
 
             if (input.Interact)
             {
@@ -189,7 +190,7 @@ namespace Aetherfall.Vehicles
             }
             if(steeringWheel)steeringWheel.localRotation=steeringRest*Quaternion.Euler(0,visualSteer*2f,0);
             if(headlight)headlight.enabled=driver&&driver.currentHealth>0f;
-            float throttle=driver&&input?(input.ControllerConnected?input.Accelerate-input.Brake:input.Move.y):0f;
+            float throttle=driver&&input?(input.UsingController?input.Accelerate-input.Brake:input.Move.y):0f;
             int kmh=Mathf.RoundToInt(Vector3.ProjectOnPlane(body.velocity,Vector3.up).magnitude*3.6f);
             if(speedDisplay&&kmh!=displayedSpeed){displayedSpeed=kmh;speedDisplay.text=kmh+" km/h";}
             if(boostGlow)
@@ -252,7 +253,7 @@ namespace Aetherfall.Vehicles
             if (!driver || !input || driver.currentHealth<=0f) return;
 
             if (winchTarget) PullFreight();
-            float throttle = input.ControllerConnected ? input.Accelerate-input.Brake : input.Move.y;
+            float throttle = input.UsingController ? input.Accelerate-input.Brake : input.Move.y;
             if(input.Handbrake)throttle=0f;
             float steer = input.Move.x;
             float boost = input.Boost ? boostMultiplier : 1f;
@@ -282,7 +283,7 @@ namespace Aetherfall.Vehicles
             player.Controller.enabled = false;
             player.transform.rotation = transform.rotation;
             lastVehicleYaw=transform.eulerAngles.y;
-            GameManager.Instance.ShowStoryBanner(GameInput.Current.ControllerConnected?"Buggy: R2 Gas · L2 Bremse/Rückwärts · X Handbremse · L3 Boost · R1 Winde · Dreieck Aussteigen":"Buggy: Bewegen zum Fahren, Sprint für Boost, Handschuh für die Winde, Aktion zum Aussteigen.", 6f);
+            GameManager.Instance.ShowStoryBanner(GameInput.Current.UsingController?"Buggy: R2 Gas · L2 Bremse/Rückwärts · X Handbremse · L3 Boost · R1 Winde · Dreieck Aussteigen":"Buggy: Bewegen zum Fahren, Sprint für Boost, Handschuh für die Winde, Aktion zum Aussteigen.", 6f);
         }
 
         private void ExitBuggy()

@@ -63,6 +63,12 @@ namespace Aetherfall.Campaign
         internal InvestigationCase Get(string mission, int step) =>
             cases.TryGetValue((mission, step), out InvestigationCase file) ? file : null;
 
+        internal bool TryGetByKey(string key, out InvestigationCase file)
+        {
+            file = cases.Values.FirstOrDefault(entry => entry.Key == key);
+            return file != null;
+        }
+
         internal static InvestigationCatalog Load(CampaignCatalog campaign)
         {
             var catalog = new InvestigationCatalog();

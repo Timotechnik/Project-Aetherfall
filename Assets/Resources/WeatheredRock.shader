@@ -9,12 +9,20 @@ Shader "Aetherfall/WeatheredRock"
     {
         Tags { "RenderType"="Opaque" }
         CGPROGRAM
-        #pragma surface surf Lambert
-        #pragma target 2.0
+        #pragma surface surf Standard fullforwardshadows
+        #pragma target 3.0
         sampler2D _Grain;
         fixed4 _Color;
+        half _AetherfallWeatherWetness;
         struct Input { float3 worldPos; float3 worldNormal; };
-        void surf(Input IN, inout SurfaceOutput o)
+        float mineralHeight(float3 p, float3 w)
+        {
+            float4 g=tex2D(_Grain,p.zy*.53)*w.x+tex2D(_Grain,p.xz*.53)*w.y+tex2D(_Grain,p.xy*.53)*w.z;
+            float bedding=sin(p.y*18+p.x*.74+p.z*.38+g.r*2.7);
+            float fracture=1-smoothstep(.025,.13,abs(sin(p.x*2.1+p.z*1.3+p.y*.46+g.g*3.1)));
+            return .018*g.r+.012*smoothstep(.44,.90,bedding)-.015*fracture+.004*g.b;
+        }
+        void surf(Input IN, inout SurfaceOutputStandard o)
         {
             float3 p = IN.worldPos;
             half3 n = normalize(IN.worldNormal);
@@ -31,12 +39,26 @@ Shader "Aetherfall/WeatheredRock"
             half mineral=smoothstep(.58h,.83h,grain.g)*smoothstep(.42h,.76h,grain.b);
             stone=lerp(stone,stone*1.35h,mineral*.48h);
             stone *= (.76h + .26h*wear + .21h*layer) * (1-.52h*cracks);
-            half moisture = tex2D(_Grain,p.xz*.16).r;
-            half runoff=smoothstep(.45h,.8h,moisture)*(1-abs(n.y));
-            stone*=1-.19h*runoff;
-            half moss = smoothstep(.30h,.89h,n.y)*smoothstep(.35h,.65h,moisture+.18h*cracks);
+            half moisture=tex2D(_Grain,p.xz*.16).r;
+            half surfaceWetness=saturate(max(moisture*.42h,_AetherfallWeatherWetness*.86h));
+            half runoff=smoothstep(.36h,.78h,surfaceWetness)*(1-abs(n.y));
+            stone*=1-.24h*runoff-surfaceWetness*.08h;
+            half moss = smoothstep(.30h,.89h,n.y)*smoothstep(.35h,.65h,surfaceWetness+.18h*cracks);
             moss *= .65h+.35h*grain.b;
             o.Albedo = lerp(stone,half3(.18,.28,.11)*(.69h+.7h*grain.b),moss*.87h);
+            // Derivative-based relief in the surface tangent frame, without UV seams.
+            float h=mineralHeight(p,w);
+            float3 dx=ddx(p),dy=ddy(p);
+            float3 rx=cross(dy,n),ry=cross(n,dx);
+            float det=dot(dx,rx);
+            float3 gradient=(rx*ddx(h)+ry*ddy(h))*sign(det)/max(abs(det),1e-6);
+            float3 perturbed=normalize(n-gradient);
+            // Convert the world-space slope to a stable local tangent basis.
+            // Surface shader normals remain unchanged where the mesh has no tangent frame.
+            o.Albedo*=lerp(.85h,1.08h,saturate(dot(perturbed,normalize(float3(.35,.8,.42)))));
+            o.Metallic=.018h+mineral*.035h;
+            o.Smoothness=.08h+surfaceWetness*.35h+mineral*.08h;
+            o.Occlusion=lerp(.74h,1.0h,grain.a)*lerp(1.0h,.92h,runoff);
             o.Alpha = 1;
         }
         ENDCG

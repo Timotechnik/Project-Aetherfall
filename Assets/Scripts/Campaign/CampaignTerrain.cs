@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Aetherfall.Graphics;
 using Aetherfall.World;
 using UnityEngine;
 
@@ -30,14 +31,26 @@ namespace Aetherfall.Campaign
             var district = new GameObject("Kampagnenschauplätze");
             foreach (CampaignSite site in catalog.Sites)
             {
-                if (specializedSites.Contains(site)) continue;
                 Vector3 center = site.Position;
                 Color color = Colors[site.Chapter - 1];
+                if(specializedSites.Contains(site)||site.Name=="Wrackfeld")
+                {
+                    if(site.Name=="Wrackfeld")
+                    {
+                        var wreckRoot=new GameObject("Wrackfeld Shuttle");
+                        wreckRoot.transform.SetParent(district.transform,false);
+                        wreckRoot.transform.position=center;
+                        BuildWreckedShuttle(wreckRoot.transform,site,color);
+                        WorldRenderRange.Instance?.Register(wreckRoot.transform);
+                    }
+                    continue;
+                }
                 var root = new GameObject(site.Name);
                 root.transform.SetParent(district.transform, false);
 
+                Color apronColor = Color.Lerp(color, new Color(.78f,.72f,.59f), .72f);
                 AddStructure(root.transform, PrimitiveType.Cube, "Vorplatz", center + Vector3.down * 0.85f,
-                    new Vector3(35f, 0.8f, 37f), color * 0.7f);
+                    new Vector3(35f, 0.8f, 37f), apronColor);
                 var profile=WorldAtlas.Current.Places.Find(p=>p.Site==site);
                 if(profile.IsOutpost) BuildOutpost(root.transform,site,profile.Style,color);
                 else BuildLandmark(root.transform, site, color);
@@ -46,8 +59,10 @@ namespace Aetherfall.Campaign
                     new Vector3(0.6f, 1.4f, 0.6f), color * 1.6f);
                 foreach(Renderer renderer in root.GetComponentsInChildren<Renderer>())
                 {
-                    var surface=renderer.name.Contains("kristall")||renderer.name=="Glasader"?WorldVisuals.Surface.Crystal:
-                        renderer.name=="Vorplatz"||renderer.name=="Rückwand"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal;
+                    var surface=renderer.name.Contains("kristall")||renderer.name=="Glasader"||renderer.name.Contains("Wrack_Glas")?WorldVisuals.Surface.Crystal:
+                        renderer.name.Contains("Wrack_Hitzespur")?WorldVisuals.Surface.Soil:
+                        renderer.name=="Vorplatz"?WorldVisuals.Surface.Sand:
+                        renderer.name=="Rückwand"?WorldVisuals.Surface.Concrete:WorldVisuals.Surface.Metal;
                     WorldVisuals.ApplySurface(renderer,surface);
                 }
                 if(profile.IsOutpost) AddOutpostCladding(root.transform,site,profile.Style,color);
@@ -358,10 +373,10 @@ namespace Aetherfall.Campaign
         private static void BuildOutpost(Transform parent, CampaignSite site, string style, Color tint)
         {
             Vector3 p=site.Position;
-            void Box(string n,float x,float y,float z,float w,float h,float d,Color c) =>
-                AddStructure(parent,PrimitiveType.Cube,n,p+new Vector3(x,y,z),new Vector3(w,h,d),c);
-            void Cylinder(string n,float x,float y,float z,float w,float h,Color c) =>
-                AddStructure(parent,PrimitiveType.Cylinder,n,p+new Vector3(x,y,z),new Vector3(w,h,w),c);
+            void Box(string n,float x,float y,float z,float w,float h,float d,Color c,bool collidable=true) =>
+                AddStructure(parent,PrimitiveType.Cube,n,p+new Vector3(x,y,z),new Vector3(w,h,d),c,collidable);
+            void Cylinder(string n,float x,float y,float z,float w,float h,Color c,bool collidable=true) =>
+                AddStructure(parent,PrimitiveType.Cylinder,n,p+new Vector3(x,y,z),new Vector3(w,h,w),c,collidable);
             Color steel=Color.Lerp(tint,new Color(.22f,.24f,.25f),.5f);
             // Back and side structures only: objective cargo, waves and escort paths use the central apron.
             Box("Rückwand",0,2.4f,-23,34,4.8f,1,steel);
@@ -369,28 +384,112 @@ namespace Aetherfall.Campaign
             {
                 case "Dock": case "Wreck":
                     for(int i=0;i<4;i++)Cylinder("Festmacher",-15+i*10,1.4f,-21,1.2f,1.4f,tint);
-                    Box("Rumpf- oder Stegträger",0,4.8f,-23,28,.8f,6,tint);break;
+                    Box("Rumpf- oder Stegträger",0,4.8f,-23,28,.8f,6,tint);
+                    // Facade details: cap at 8 objects
+                    for(int i=0;i<4;i++){Box("Ladeklappe",-14+i*9,1.2f,-20.2f,3,.6f,.3f,steel,false);Cylinder("Bollard",-16+i*9,0.8f,-20.5f,.4f,.8f,steel,false);}
+                    break;
                 case "Pump": case "Factory":
                     for(int i=0;i<3;i++){Cylinder("Prozesstank",-12+i*12,4.8f,-25,6,4.5f,tint);Cylinder("Entlüfter",-12+i*12,11,-25,1.2f,2.2f,steel);}
-                    Box("Sammelrohr",0,6,-21,32,1,1,tint*1.3f);break;
+                    Box("Sammelrohr",0,6,-21,32,1,1,tint*1.3f);
+                    // Facade details: cap at 12 objects
+                    for(int i=0;i<3;i++){Box("Ventilbank",-14+i*12,3.5f,-24.2f,4,.5f,.4f,steel,false);Cylinder("Messrohr",-10+i*12,9.5f,-24.5f,.3f,1.5f,tint*1.2f,false);}
+                    break;
                 case "Tower":
                     Box("Signalgerüst",0,12,-26,5,24,5,steel);
-                    Cylinder("Antennenring",0,24,-26,9,.35f,tint*1.3f);break;
+                    Cylinder("Antennenring",0,24,-26,9,.35f,tint*1.3f);
+                    // Facade details: cap at 6 objects
+                    for(int i=0;i<3;i++){Box("Antennenarm",-2.5f,14+i*4,-26,5,.15f,.3f,steel,false);Cylinder("Blinklicht",0,26+i*1.5f,-26,.5f,.5f,Color.red,false);}
+                    break;
                 case "Bridge": case "Gate":
                     for(int i=-1;i<=1;i+=2)Box("Tragstütze",i*13,6,-23,2,12,3,steel);
-                    Box("Traverse",0,12,-23,28,1.3f,3,tint);break;
+                    Box("Traverse",0,12,-23,28,1.3f,3,tint);
+                    // Facade details: cap at 8 objects
+                    for(int i=0;i<4;i++){Box("Seilanker",-12+i*8,12.5f,-22.5f,1.5f,.3f,1,steel,false);Cylinder("Laterne",-10+i*8,13.5f,-21.5f,.4f,1.2f,tint*1.5f,false);}
+                    break;
                 case "Crystal":
                     for(int i=0;i<5;i++){var r=WorldGenerator.Primitive(PrimitiveType.Cube,"Glasader",p+new Vector3(-14+i*7,4+i%2,-25),new Vector3(2,8+i%2*4,2),tint*1.2f);r.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();r.transform.rotation=Quaternion.Euler(6*i,17*i,12*(i-2));r.transform.SetParent(parent,true);}
+                    // Keep the shared crystal topology; add only collision-free bases and reflectors.
+                    for(int i=0;i<5;i++){Cylinder("Prismenbasis",-14+i*7,0.5f,-25.5f,1.2f,.5f,tint*0.8f,false);Box("Reflektor",-14+i*7,9+i%2*4,-24.2f,1.5f,.2f,1.5f,Color.white,false);}
                     break;
                 case "Rail":
                     for(int i=0;i<3;i++)Box("Abgestellter Wagen",-12+i*12,2,-25,10,3.8f,5,tint);
-                    Box("Gleisrest",0,.0f,-21,34,.15f,.4f,steel);break;
+                    Box("Gleisrest",0,.0f,-21,34,.15f,.4f,steel);
+                    // Facade details: cap at 9 objects
+                    for(int i=0;i<3;i++){Box("Prellbock",-17+i*12,1.5f,-25.5f,2,1,1.5f,steel,false);Cylinder("Signal",-10+i*12,4.5f,-24.5f,.4f,2,tint*1.3f,false);}
+                    break;
                 case "Garden": case "Market":
                     for(int i=0;i<3;i++){Box("Standpfosten",-12+i*12,2,-23,.6f,4,.6f,steel);Box("Wetterdach",-12+i*12,4,-23,8,.35f,6,tint);}
+                    // Facade details: cap at 12 objects
+                    for(int i=0;i<3;i++){Box("Marktkiste",-14+i*12,1.2f,-21.5f,2,1,2,tint*0.9f,false);Cylinder("Blumentopf",-10+i*12,1.2f,-20.5f,.8f,.8f,Color.green,false);}
                     break;
                 default:
                     for(int i=0;i<3;i++){Box("Archiv- oder Schutzkabine",-12+i*12,2.4f,-26,9,4.5f,6,steel);Box("Fensterband",-12+i*12,3,-22.9f,6,1,.15f,tint*1.4f);}
+                    // Facade details: cap at 9 objects
+                    for(int i=0;i<3;i++){Box("Lüftung",-10+i*12,5.5f,-25.2f,3,.4f,.3f,steel,false);Cylinder("Kamera",-8+i*12,4.5f,-25.5f,.5f,.5f,Color.black,false);}
                     break;
+            }
+        }
+
+        private static void BuildWreckedShuttle(Transform parent,CampaignSite site,Color tint)
+        {
+            Vector3 center=site.Position;
+            Color hull=Color.Lerp(new Color(.12f,.15f,.18f),tint,.35f);
+            Color torn=Color.Lerp(hull,new Color(.68f,.35f,.17f),.48f);
+            Color glass=new Color(.07f,.20f,.27f);
+            void Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Vector3 rotation,Color color)
+            {
+                var part=WorldGenerator.Primitive(shape,name,center+offset,scale,color);
+                part.transform.rotation=Quaternion.Euler(rotation);
+                part.transform.SetParent(parent,true);
+                var collider=part.GetComponent<Collider>();
+                if(collider)collider.enabled=false;
+                WorldVisuals.ApplySurface(part.GetComponent<Renderer>(),
+                    name.Contains("Wrack_Glas")?WorldVisuals.Surface.Crystal:
+                    name.Contains("Wrack_Hitzespur")?WorldVisuals.Surface.Soil:WorldVisuals.Surface.Metal);
+            }
+
+            Part(PrimitiveType.Capsule,"Wrack_Rumpf_Hauptsektion",new Vector3(0f,.9f,-19f),
+                new Vector3(1.7f,3.8f,1.35f),new Vector3(84f,0f,-8f),hull);
+            Part(PrimitiveType.Capsule,"Wrack_Rumpf_Heck",new Vector3(.1f,.85f,-25.3f),
+                new Vector3(1.15f,2.4f,1f),new Vector3(76f,0f,13f),torn);
+            Part(PrimitiveType.Sphere,"Wrack_Glas_Cockpit",new Vector3(0f,1.55f,-16.3f),
+                new Vector3(1.75f,.95f,1.5f),new Vector3(14f,0f,0f),glass);
+            Part(PrimitiveType.Cube,"Wrack_Cockpitrahmen",new Vector3(0f,1.65f,-16.45f),
+                new Vector3(1.95f,.12f,1.72f),new Vector3(14f,0f,0f),hull);
+
+            Part(PrimitiveType.Cube,"Wrack_LinkesTragflächenstück",new Vector3(-3.2f,.3f,-19.1f),
+                new Vector3(6.4f,.28f,2.3f),new Vector3(0f,0f,8f),hull);
+            Part(PrimitiveType.Cube,"Wrack_RechtesTragflächenstück",new Vector3(3.1f,.55f,-20.5f),
+                new Vector3(4.6f,.24f,1.8f),new Vector3(0f,0f,-19f),torn);
+            Part(PrimitiveType.Cube,"Wrack_AbgerisseneFlügelspitze",new Vector3(-6.8f,.6f,-22.2f),
+                new Vector3(2.5f,.20f,1.3f),new Vector3(0f,0f,-34f),torn);
+            Part(PrimitiveType.Cube,"Wrack_Heckflosse",new Vector3(.2f,1.2f,-26.2f),
+                new Vector3(.28f,2.4f,1.8f),new Vector3(0f,0f,17f),hull);
+            Part(PrimitiveType.Cube,"Wrack_AbgebrocheneHeckflosse",new Vector3(1.6f,.7f,-27.1f),
+                new Vector3(1.8f,.18f,1.1f),new Vector3(0f,0f,-26f),torn);
+
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=side*2.15f;
+                Part(PrimitiveType.Cylinder,side<0?"Wrack_Triebwerk_Links":"Wrack_Triebwerk_Rechts",
+                    new Vector3(x,.25f,-20.3f),new Vector3(.72f,1.7f,.72f),new Vector3(88f,0f,side*7f),hull*.72f);
+                Part(PrimitiveType.Cube,side<0?"Wrack_Fahrwerksstrebe_Links":"Wrack_Fahrwerksstrebe_Rechts",
+                    new Vector3(x,.12f,-18.5f),new Vector3(.16f,1.15f,.18f),new Vector3(0f,0f,side*24f),torn);
+            }
+
+            Part(PrimitiveType.Cube,"Wrack_Hitzespur",new Vector3(0f,-.58f,-20f),
+                new Vector3(9f,.035f,15f),new Vector3(0f,0f,0f),new Color(.12f,.10f,.085f));
+            Vector3[] debris=
+            {
+                new Vector3(-5.3f,-.55f,-16.3f),new Vector3(5.1f,-.55f,-17.2f),
+                new Vector3(-4.2f,-.55f,-25.8f),new Vector3(3.8f,-.55f,-27.4f),
+                new Vector3(6.7f,-.55f,-22.8f),new Vector3(-7.3f,-.55f,-19.7f)
+            };
+            for(int i=0;i<debris.Length;i++)
+            {
+                Vector3 size=new Vector3(.55f+i%3*.22f,.10f,.8f+i%2*.35f);
+                Part(PrimitiveType.Cube,"Wrack_Trümmerplatte_"+i,debris[i],size,
+                    new Vector3(0f,i*31f, i%2==0?18f:-23f),i%2==0?torn:hull);
             }
         }
 
@@ -405,6 +504,16 @@ namespace Aetherfall.Campaign
                             new Vector3(1.7f, 8f, 2.2f), color);
                     AddStructure(parent, PrimitiveType.Cube, "Kaigang", center + new Vector3(-4f, 7.4f, -16f),
                         new Vector3(22f, 0.9f, 3f), color * 0.8f);
+                    // Facade details: cap at 10 objects
+                    for (int i = 0; i < 3; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cube, "Kranausleger", center + new Vector3(-14f + i * 9f, 8.5f, -15f),
+                            new Vector3(6f, 0.3f, 1f), color * 0.7f, false);
+                        AddStructure(parent, PrimitiveType.Cylinder, "Seilrolle", center + new Vector3(-13f + i * 9f, 8.5f, -15.5f),
+                            new Vector3(0.5f, 0.5f, 0.5f), Color.gray, false);
+                    }
+                    AddStructure(parent, PrimitiveType.Cube, "Geländer", center + new Vector3(-4f, 7.8f, -14.5f),
+                        new Vector3(22f, 0.4f, 0.2f), Color.gray, false);
                     break;
                 case 2:
                     for (int i = 0; i < 5; i++)
@@ -416,6 +525,14 @@ namespace Aetherfall.Campaign
                         rock.transform.rotation = Quaternion.Euler(i * 12f, i * 32f, 18f - i * 7f);
                         rock.transform.SetParent(parent, true);
                     }
+                    // Facade details: cap at 15 objects
+                    for (int i = 0; i < 5; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cube, "Kristallsplitter", center + new Vector3(-12f + i * 6f, 0.5f, -15f - i % 2),
+                            new Vector3(1f, 1.5f + i % 3, 1f), color * (1.2f + i * 0.1f), false);
+                        AddStructure(parent, PrimitiveType.Cylinder, "Leuchtmoos", center + new Vector3(-15f + i * 6f, 3f + i % 3, -18f),
+                            new Vector3(0.6f, 0.3f, 0.6f), Color.Lerp(color, Color.cyan, 0.5f), false);
+                    }
                     break;
                 case 3:
                     for (int i = 0; i < 3; i++)
@@ -423,6 +540,17 @@ namespace Aetherfall.Campaign
                             center + new Vector3(-11f + i * 11f, 2.5f, -17f), new Vector3(5f, 2.5f + i, 5f), color);
                     AddStructure(parent, PrimitiveType.Cube, "Rohrtrasse", center + new Vector3(2f, 4f, -12f),
                         new Vector3(28f, 0.8f, 1.4f), color * 1.4f);
+                    // Facade details: cap at 12 objects
+                    for (int i = 0; i < 3; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cylinder, "Druckventil", center + new Vector3(-11f + i * 11f, 5.5f + i, -15f),
+                            new Vector3(1f, 1.5f, 1f), Color.Lerp(color, Color.red, 0.4f), false);
+                        AddStructure(parent, PrimitiveType.Cube, "Messuhr", center + new Vector3(-9f + i * 11f, 5f + i, -15.5f),
+                            new Vector3(1.5f, 1f, 0.3f), Color.black, false);
+                    }
+                    for (int i = 0; i < 4; i++)
+                        AddStructure(parent, PrimitiveType.Cylinder, "Rohrhalter", center + new Vector3(2f + i * 7f, 3.5f, -11.5f),
+                            new Vector3(0.3f, 0.5f, 0.3f), Color.gray, false);
                     break;
                 case 4:
                     for (int i = 0; i < 4; i++)
@@ -430,6 +558,16 @@ namespace Aetherfall.Campaign
                             center + new Vector3(-14f + i * 8f, 6f, -16f), new Vector3(1.4f, 12f, 1.4f), color);
                     AddStructure(parent, PrimitiveType.Cube, "Deck der Oberstadt", center + new Vector3(-2f, 11f, -16f),
                         new Vector3(29f, 1.2f, 8f), color * 1.25f);
+                    // Facade details: cap at 14 objects
+                    for (int i = 0; i < 4; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cube, "Rotorflügel", center + new Vector3(-14f + i * 8f, 12.5f, -16f),
+                            new Vector3(8f, 0.2f, 1.4f), Color.Lerp(color, Color.white, 0.3f), false);
+                        AddStructure(parent, PrimitiveType.Cylinder, "Nabe", center + new Vector3(-14f + i * 8f, 12.5f, -16f),
+                            new Vector3(1.5f, 1.5f, 1.5f), Color.gray, false);
+                    }
+                    AddStructure(parent, PrimitiveType.Cube, "Brüstungszaun", center + new Vector3(-2f, 11.5f, -12f),
+                        new Vector3(29f, 0.5f, 0.2f), Color.gray, false);
                     break;
                 default:
                     for (int i = 0; i < 3; i++)
@@ -437,13 +575,25 @@ namespace Aetherfall.Campaign
                             center + new Vector3(-13f + i * 12f, 4f, -18f), new Vector3(3.2f, 9f, 7f), color);
                     AddStructure(parent, PrimitiveType.Cylinder, "Signalanker", center + new Vector3(12f, 7f, -15f),
                         new Vector3(1f, 3.8f, 1f), color * 1.8f);
+                    // Facade details: cap at 10 objects
+                    for (int i = 0; i < 3; i++)
+                    {
+                        AddStructure(parent, PrimitiveType.Cube, "Kühllamelle", center + new Vector3(-13f + i * 12f, 8.5f, -15f),
+                            new Vector3(3.2f, 0.3f, 6f), Color.Lerp(color, Color.cyan, 0.3f), false);
+                        AddStructure(parent, PrimitiveType.Cylinder, "Sensor", center + new Vector3(-10f + i * 12f, 9f, -15f),
+                            new Vector3(0.5f, 1f, 0.5f), Color.yellow, false);
+                    }
+                    AddStructure(parent, PrimitiveType.Cube, "Antennenmast", center + new Vector3(12f, 11f, -15f),
+                        new Vector3(0.5f, 4f, 0.5f), Color.gray, false);
                     break;
             }
         }
 
-        private static void AddStructure(Transform parent, PrimitiveType shape, string name, Vector3 position, Vector3 scale, Color color)
+        private static void AddStructure(Transform parent, PrimitiveType shape, string name, Vector3 position, Vector3 scale, Color color, bool collidable = true)
         {
             var structure = WorldGenerator.Primitive(shape, name, position, scale, color);
+            if (name == "Vorplatz") structure.GetComponent<MeshFilter>().sharedMesh = ProceduralAssetFactory.ApronMesh;
+            if (!collidable) structure.GetComponent<Collider>().enabled = false;
             structure.transform.SetParent(parent, true);
         }
     }

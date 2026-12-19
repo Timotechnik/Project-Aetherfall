@@ -13,7 +13,9 @@ namespace Aetherfall.Core
         public string ActiveBannerText { get; private set; } = "";
         public bool HasStarted { get; private set; }
         public bool HasSavedCampaign { get; private set; }
+        public bool HasUnreadableSave { get; private set; }
         public bool SaveFailed { get; private set; }
+        public string DataDeletionMessage { get; private set; } = "";
         private float bannerTimer;
         private bool reloadInProgress;
         private float nextAutosave;
@@ -28,7 +30,9 @@ namespace Aetherfall.Core
             Instance = this;
             DontDestroyOnLoad(gameObject);
             HasSavedCampaign = SaveSystem.TryLoad(out var data);
+            HasUnreadableSave = !HasSavedCampaign && SaveSystem.HasAnySaveFile;
             CurrentSave = data ?? new SaveData();
+            InventoryRules.Normalize(CurrentSave);
         }
 
         private void OnDestroy()
@@ -55,19 +59,32 @@ namespace Aetherfall.Core
 
         public void ContinueCampaign()
         {
+            if (!HasSavedCampaign || HasUnreadableSave) return;
             if (!HasStarted && CampaignDirector.Instance)
                 CampaignDirector.Instance.ShowTrackedBriefing();
             HasStarted = true;
         }
-        public void NewCampaign()
+        public void NewCampaign(bool confirmReplace = false)
         {
+            if ((HasSavedCampaign || HasUnreadableSave || HasStarted) && !confirmReplace) return;
             var newSave = new SaveData();
             // Do not discard the active campaign when the new save cannot be written.
-            if (!Persist(newSave)) return;
+            if (!Persist(newSave, confirmReplace)) return;
             CurrentSave = newSave;
             HasStarted = true;
+            HasUnreadableSave = false;
             ShowStoryBanner("", 0f);
             ReloadWorld();
+        }
+
+        internal void QuarantineSavedCampaign()
+        {
+            if (!HasSavedCampaign) return;
+            CurrentSave = new SaveData();
+            HasSavedCampaign = false;
+            HasUnreadableSave = true;
+            HasStarted = false;
+            SaveFailed = false;
         }
 
         public void ShowStoryBanner(string text, float duration = 6f)
@@ -92,8 +109,9 @@ namespace Aetherfall.Core
             CurrentSave.openedVaultIds.Add(id);
             CurrentSave.vaultsOpened = CurrentSave.openedVaultIds.Count;
             CurrentSave.weaponUpgradeLevel++;
-            CurrentSave.upgradeCores++;
-            ShowStoryBanner($"Tresor geöffnet. Waffen-Level {CurrentSave.weaponUpgradeLevel}, +1 Upgrade-Kern.", 6f);
+            InventoryRules.GrantOnce(CurrentSave, "vault." + id + ".core", InventoryRules.UpgradeCoreId, 1);
+            ShowStoryBanner($"Tresor geöffnet. Waffen-Level {CurrentSave.weaponUpgradeLevel}, " +
+                $"Upgrade-Kerne {InventoryRules.Quantity(CurrentSave, InventoryRules.UpgradeCoreId)}.", 6f);
             ProceduralAudioManager.Instance?.PlayLogPickup();
             SaveProgress();
         }
@@ -150,11 +168,58 @@ namespace Aetherfall.Core
             return saved;
         }
 
-        private bool Persist(SaveData data)
+        public bool DeleteLocalData()
         {
-            bool saved = SaveSystem.Save(data);
+            if (!SaveSystem.DeleteLocalSave())
+            {
+                DataDeletionMessage = "Löschen fehlgeschlagen. Der Spielstand wurde nicht absichtlich ersetzt.";
+                return false;
+            }
+
+            bool preferencesDeleted = true;
+            try
+            {
+                foreach (string key in new[]
+                {
+                    "mouseSensitivity", "volume", "speechVolume", "environmentVolume", "musicVolume", "dialogueAuto",
+                    "aetherfall.compactHud", "aetherfall.largeSubtitles"
+                })
+                    PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+            catch (System.Exception)
+            {
+                preferencesDeleted = false;
+            }
+
+            CurrentSave = new SaveData();
+            HasStarted = false;
+            HasSavedCampaign = false;
+            HasUnreadableSave = false;
+            SaveFailed = false;
+            DataDeletionMessage = preferencesDeleted
+                ? "Lokaler Spielstand und Aetherfall-Einstellungen wurden gelöscht."
+                : "Spielstand gelöscht; Einstellungen konnten nicht vollständig entfernt werden.";
+            ReloadWorld();
+            return true;
+        }
+
+        private bool Persist(SaveData data, bool allowReplacingUnreadable = false)
+        {
+            InventoryRules.Normalize(data);
+            if (!CampaignSaveValidator.IsValid(data))
+            {
+                SaveFailed = true;
+                Debug.LogWarning("Spielstand enthält ungültige Kampagnenverweise; der letzte gültige Slot bleibt erhalten.");
+                return false;
+            }
+            bool saved = SaveSystem.Save(data, allowReplacingUnreadable);
             SaveFailed = !saved;
-            if (saved) HasSavedCampaign = true;
+            if (saved)
+            {
+                HasSavedCampaign = true;
+                HasUnreadableSave = false;
+            }
             return saved;
         }
 
@@ -165,6 +230,9 @@ namespace Aetherfall.Core
             CurrentSave.weaponAmmo=(int[])weapons.currentAmmo.Clone();
             CurrentSave.weaponReserve=(int[])weapons.reserveAmmo.Clone();
             CurrentSave.selectedWeapon=(int)weapons.currentWeapon;
+            InventoryRules.StoreAmmo(CurrentSave, weapons.currentAmmo, weapons.reserveAmmo);
+            InventoryRules.Equip(CurrentSave, InventoryRules.WeaponSlot,
+                InventoryRules.WeaponId(CurrentSave.selectedWeapon));
         }
 
         private static bool IsSafeCheckpoint(PlayerController player)

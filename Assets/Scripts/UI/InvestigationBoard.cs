@@ -1,5 +1,6 @@
 using System;
 using Aetherfall.Campaign;
+using Aetherfall.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -16,6 +17,7 @@ namespace Aetherfall.UI
         private Vector2 notesScroll;
         private int openedFrame;
         private int choice;
+        private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
 
         internal void Open(InvestigationCase investigation, Action completed)
         {
@@ -28,25 +30,27 @@ namespace Aetherfall.UI
             openedFrame = Time.frameCount;
             choice=0;
             MainMenuAndPauseUI.SetOverlayState(true);
+            menuNavigation.Reset(GameInput.ActiveGamepad);
         }
 
         private void Update()
         {
             if (file == null || openedFrame == Time.frameCount) return;
-            if (Input.GetKeyDown(KeyCode.Escape) || (Gamepad.current != null &&
-                (Gamepad.current.buttonEast.wasPressedThisFrame || Gamepad.current.startButton.wasPressedThisFrame)))
+            var pad=GameInput.ActiveGamepad;
+            if (Input.GetKeyDown(KeyCode.Escape) || (pad != null &&
+                (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)))
             {
                 Close(false);
                 return;
             }
-            var pad=Gamepad.current;
+            var menuInput=menuNavigation.Read(pad);
             if(pad!=null)
             {
                 notesScroll.y=Mathf.Max(0,notesScroll.y-pad.rightStick.ReadValue().y*220f*Time.unscaledDeltaTime);
                 if(selected==null)
                 {
-                    if(pad.dpad.up.wasPressedThisFrame)choice=Mathf.Max(0,choice-1);
-                    if(pad.dpad.down.wasPressedThisFrame)choice=Mathf.Min(file.Conclusions.Count-1,choice+1);
+                    if(menuInput.Up)choice=Mathf.Max(0,choice-1);
+                    if(menuInput.Down)choice=Mathf.Min(file.Conclusions.Count-1,choice+1);
                     if(pad.buttonSouth.wasPressedThisFrame)Select(choice);
                 }
                 else if(pad.buttonSouth.wasPressedThisFrame)Confirm();
@@ -118,7 +122,7 @@ namespace Aetherfall.UI
             {
                 for (int i = 0; i < file.Conclusions.Count; i++)
                     if (GUI.Button(new Rect(x + 400f, y + 106f + i * 70f, 395f, 60f),
-                        $"{(Gamepad.current!=null&&i==choice?"> ":"")}{i + 1}. {file.Conclusions[i].Text}", button)) Select(i);
+                        $"{(GameInput.ActiveGamepad!=null&&i==choice?"> ":"")}{i + 1}. {file.Conclusions[i].Text}", button)) Select(i);
             }
             else
             {

@@ -11,12 +11,13 @@ einen Buggy. Lore-Terminals, Tresore und Relais ergänzen die Kampagne.
 
 ## Lokal mit Unity starten und bauen
 
-1. Im Unity Hub **2022.3.40f1** installieren und dieses Repository als Projekt öffnen.
+1. Im Unity Hub **6000.3.31f1 (Unity 6.3 LTS)** installieren und dieses Repository als Projekt öffnen.
 2. **Assets/Scenes/MainWorld.unity** laden und **Play** drücken. Die Szene
    erzeugt die Welt beim Start.
 3. Für einen lokalen Build **File → Build Settings** öffnen, **Windows x86_64**
    oder **Android** wählen und **Build** anklicken. Die entsprechenden Module
-   im Unity Hub ergänzen. Android benötigt zusätzlich SDK, NDK und OpenJDK.
+   im Unity Hub ergänzen. Android verwendet SDK/Target API 37, NDK r27c und OpenJDK 17;
+   Unity 6.3 benötigt mindestens Android 7.1 (API 25).
 4. Zum Neuanlegen der Startszene steht **Aetherfall → 1. Generate Complete
    Playable Scene** zur Verfügung. Die eingecheckte Startszene ist bereits
    unter den Build-Szenen registriert.
@@ -36,23 +37,38 @@ an den von Unity gemeldeten sicheren Bildschirmbereich.
 
 ## GitHub Actions
 
-Der Workflow **Build Project Aetherfall (Windows EXE & Android APK)** ist
-auf manuellen Start unter **Actions → Run workflow** eingestellt. Während
-der Arbeit an Geschichte und Welt lösen Commits keinen Unity-Build aus.
+`static-checks.yml` prüft auf Ubuntu 24.04 Quelltests mit nur lesenden
+Repositoryrechten; es erstellt keinen Build. Die Workflows für einen Android-
+Testbuild und die Sprachvorbereitung starten ausschließlich manuell. Alle
+verwendeten Actions sind auf Commit-SHAs festgelegt.
 
-Für GameCI die [Unity-Aktivierung](https://game.ci/docs/github/activation/)
-einrichten. Unter **Settings → Secrets and variables → Actions** die
-Repository-Secrets `UNITY_LICENSE`, `UNITY_EMAIL` und `UNITY_PASSWORD`
-hinterlegen. Bei fehlenden Secrets stoppt die vorgeschaltete Lizenzprüfung.
-Für einen lokalen Unity-Build genügen die lokal aktivierte Unity-Installation
-und die Plattformmodule.
+Der Android-Build benötigt die vorhandenen Unity-Lizenz-Secrets in der
+Repositorykonfiguration. Secrets gehören niemals in Issues, Chatnachrichten,
+Logs oder Artefakte. Dieses Repository fragt keine neuen Lizenz- oder
+persönlichen Angaben an. Unity lokal zu starten benötigt eine lokal aktivierte
+Installation mit Android-Plattformmodul.
 
-Nach einem erfolgreichen Lauf stehen folgende **Artifacts** zur Verfügung:
+Build- und Sprachdateien werden nicht als GitHub-Artefakt hochgeladen oder
+veröffentlicht. Der Unity-Lauf verwendet Ubuntu 24.04 und die Version aus
+`ProjectSettings/ProjectVersion.txt`; die manuelle Sprachvorbereitung installiert
+`espeak-ng` und `ffmpeg` aus den Ubuntu-Paketquellen. Installiere diese Tools
+nicht außerhalb eines ausdrücklich gestarteten Audio-/Buildlaufs.
 
-| Artifact | Inhalt |
-| --- | --- |
-| `ProjectAetherfall-Windows` | `ProjectAetherfall.exe` und erforderliche Unity-Laufzeitdateien. Das vollständige Archiv entpacken. |
-| `ProjectAetherfall-Android` | `ProjectAetherfall.apk` für einen ARM64-Testbuild. |
+Das aktuelle Android-Artefakt ist ein lokaler Testbuild, kein Store-Release.
+Der Android-Manifestnachweis, Geräteleistung und vollständige Rechteprüfung
+müssen vor einer Weitergabe neu geprüft werden. Der Sicherheits-/Rechtsbericht
+steht unter `docs/SECURITY-LEGAL-ACCEPTANCE.md`.
+Der manuelle APK-Workflow bleibt bis zur Besitzerbestätigung einer sicheren
+Android-JDK-Zertifikatskette gesperrt. Ein erfolgreicher künftiger
+`sign_test_apk.py`-Lauf schreibt `ProjectAetherfall.apk.manifest.json` mit
+Commit, Toolchain, Signatur- und Dateihash; dieses lokale Manifest wird nicht
+hochgeladen. Die CycloneDX-1.6-Eingabeinventare stehen in
+`docs/SOFTWARE_BOM.cdx.json` und `docs/ASSET_RIGHTS_INVENTORY.csv`.
+Der Freigabewert `AETHERFALL_ANDROID_JDK_SECURITY_VERIFIED=true` ist derzeit
+nicht gesetzt und ersetzt keine technische Prüfung. Eine unsignierte Ausgabe
+wird nur mit einem nicht im Repository gespeicherten Testkeystore signiert,
+der exakt zum bestehenden Zertifikat passt; ohne diese GitHub-Secrets stoppt
+der Signierer statt einen neuen Update-Schlüssel zu erzeugen.
 
 ## Kampagne
 
@@ -122,25 +138,78 @@ zwischen Haupt- und Nebenmission. Währenddessen bleibt der Export manuell.
 
 ### Robuste Offline-Spielstände
 
-Die Spielstände werden ab Speicherformat 2 als zwei wechselnde lokale Dateien
-(`aetherfall_save.json` und `aetherfall_save.json.bak`) geschrieben. Beide
-enthalten eine fortlaufende Revision und SHA-256-Prüfsumme über den originalen
-JSON-Inhalt. Der neueste gültige Stand wird geladen; ein abgebrochener
-Schreibvorgang kann den jeweils älteren Slot beschädigen, nicht aber zugleich
-den erhaltenen letzten gültigen Slot. Alte JSON-Spielstände einschließlich
-der früheren `.tmp`-Recovery-Dateien bleiben lesbar. Beide Slots gehören zum
-Backup; ältere Programmversionen können das neue Format nicht laden.
-Die Prüfsumme erkennt Beschädigungen, sie ist keine Verschlüsselung oder
-Manipulationssperre. Speichern meldet Schreib-/Prüffehler im HUD und Menü;
-bei manuellem Fehlschlag bleibt das Menü offen. Eine neue Kampagne wird erst
-nach erfolgreichem Schreiben aktiviert.
+Ältere direkte JSON- und Format-2-Spielstände bleiben lesbar. Auf Android
+schreibt Format 3 den Inhalt mit `AES/GCM/NoPadding` und einem pro Installation
+erzeugten, nicht exportierbaren `AndroidKeyStore`-Schlüssel. Jede Verschlüsselung
+verwendet eine frische 96-Bit-IV; die authentifizierten Zusatzdaten binden
+Paket-ID, Format und Revision. Ein 128-Bit-Tag erkennt Manipulationen. Eine
+SHA-256-Prüfsumme bleibt als zusätzliche Korruptionsprüfung erhalten, ist aber
+nicht der kryptografische Schutz. Gültige ältere Klartextkopien werden erst
+entfernt, nachdem der neue AEAD-Slot verifiziert wurde. Ohne verfügbaren
+Keystore-Schlüssel wird ein verschlüsselter Spielstand nicht still ersetzt;
+unlesbare oder semantisch ungültige Dateien erfordern weiterhin eine
+ausdrückliche Bestätigung. Nicht-Android-/Editor-Speicherstände bleiben für
+Entwicklungstests im älteren Klartextformat 2; daraus folgt keine
+Verschlüsselungszusage für diese Umgebungen. Hardwarebindung des Android-Schlüssels
+und Wiederherstellung auf echten Geräten sind nicht nachgewiesen.
+
+Die beiden wechselnden Slots (`aetherfall_save.json` und
+`aetherfall_save.json.bak`) schützen den neuesten gültigen Stand vor einem
+abgebrochenen Schreibvorgang. Alte `.tmp`-Dateien bleiben lesbar, bis ein neuer
+verschlüsselter Stand erfolgreich verifiziert ist. Speichern meldet
+Schreib-/Prüffehler im HUD und Menü; bei manuellem Fehlschlag bleibt das Menü
+offen. Eine neue Kampagne wird erst nach erfolgreichem Schreiben aktiviert.
+Der Kampagnenvalidator prüft Missionsvoraussetzungen und tatsächliche IDs aus
+den Ressourcen vor Spielstart. `Datenschutz & Rechte` bietet die Bestätigung
+zum Löschen der Save-Slots, des Keystore-Schlüsselaliases und der sieben
+Aetherfall-Settings.
+
+`PYTHONDONTWRITEBYTECODE=1 python3 Tools/verify_save_crypto.py` kompiliert und
+prüft dieselbe Java-AES-GCM-Klasse, die der Android-Player verwendet, mit einem
+temporären Host-Testschlüssel (Rundlauf, Zufalls-IV, falscher Schlüssel,
+veränderte AAD und Ciphertext sowie beschädigte Envelope-Version). Dies ersetzt
+keinen Android-Keystore-Test auf einem Gerät.
 
 **Aetherfall → 4. Spielstand-Wiederherstellung prüfen** führt isolierte Tests
 mit temporären Dateien aus (Rundlauf, abgebrochener Schreibvorgang, Prüfsumme,
-Schreibfehler, Kampagnenneustart und Migration). Keine vorhandenen
+Schreibfehler, semantisch ungültige Daten, parallele Schreibvorgänge,
+Übergrößen, Kampagnenneustart, Bestätigungs- und Löschpfade sowie Migration). Keine vorhandenen
 Spielstände werden dabei verändert. Der Test muss in Unity ausgeführt werden;
 die laufende Android-App muss zusätzlich praktisch auf Pausieren und
 Prozessabbruch getestet werden.
+
+## Datenschutz, Rechte und Altersfreigabe
+
+Die Runtime fordert keine persönlichen Angaben an. Android-Spielstände sind
+im privaten App-Speicher zusätzlich mit AES-GCM verschlüsselt; der Schlüssel
+liegt im Android Keystore, während der Editor Testspielstände unverschlüsselt
+im Format 2 schreibt. Spielstandsdaten sind
+Kampagnenfortschritt, Spielposition, Spielzeit, Upgrades, Munition und
+Sammelobjekte; die sieben verwendeten `PlayerPrefs` enthalten ausschließlich
+Empfindlichkeit, Lautstärke, Dialogfluss und HUD-/Untertitelpräferenzen. Das
+Pausenmenü `Datenschutz & Rechte` beschreibt diese Daten und bietet eine
+Bestätigung zum Entfernen von Spielstand, Recovery-Kopien, Keystore-Alias und
+den Aetherfall-Einstellungen. Das Android-Quellmanifest entfernt `INTERNET` und
+setzt App-Backup sowie Klartextverkehr explizit auf aus. Der vorhandene APK-Build
+wurde noch nicht neu erzeugt: seine tatsächliche Manifestdatei enthält weiterhin
+`INTERNET` und belegt weder die neuen Attribute noch die Verschlüsselung. Der
+APK-Prüfer weist solche Builds zurück. Eine Wiederherstellung über Geräte- oder
+Systembackups sowie der Keystore auf Android-Geräten sind noch nicht getestet.
+
+`docs/ASSET_RIGHTS_INVENTORY.csv` führt Projektdateien mit SHA-256-Belegen
+auf. Die 402 lokal generierten, Git-ignorierten Sprachdateien sind mit
+Audio-Byte-Hashes gelistet, aber nicht im Branch enthalten; in einem frischen
+Checkout prüft der Inventurlauf ihre Identitätsschlüssel, nicht fehlende
+Audio-Bytes. Eine Projekt-`LICENSE`, vollständige `NOTICE` und Herkunftsnachweise
+fehlen;
+auch für die Terraintextur und die per eSpeak NG erzeugten 402 Sprachzeilen
+gibt es noch keine belegte Nutzungs-/Weitergabefreigabe. Das Input System ist
+unter der Unity Companion License lizenziert; die Engine-/Notice-Pflichten
+müssen vor einer Verteilung bestätigt werden. Details stehen in
+`docs/THIRD_PARTY_NOTICES.md`.
+Der Test enthält Kampf-/Schusswaffendarstellungen und besitzt keine bestätigte
+offizielle Altersfreigabe. Bis diese Nachweise vorliegen, sind keine öffentliche
+Veröffentlichung und keine Weitergabe freigegeben.
 
 Kontrollpunkte benötigen tragfähigen, ausreichend ebenen, festen Boden und
 die vollständige Stehhöhe. Bewegliche Kapitelplattformen, Tore, Wasserobjekte
@@ -231,42 +300,10 @@ Die Ortskarte zeigt den zum aktuellen Fortschritt passenden Text, nicht die
 spätere Auflösung. Beim Laden wird der sichtbare Zustand aus den vorhandenen
 Missionsabschlüssen rekonstruiert; dafür ist kein neuer Spielstand nötig.
 Die Szenen sind nicht kollidierend und liegen außerhalb der Missionsflächen.
-`Tools/generate_ground_materials.py` erzeugt reproduzierbar nahtlose 4K-PBR-
-Texturen für Erde, Sand, Gras, Waldboden, Schlamm, Kies und Gestein. Die RGB-
-Albedo enthält Height im Alpha-Kanal; die lineare RGBA-Karte enthält Normal-X,
-Normal-Y, Roughness und Ambient Occlusion. Unity-Metadaten setzen Mipmaps,
-anisotrope Filterung und eine unkomprimierte 4K-Importgröße.
-
-Mit `Tools/install-ground-tools.sh` die gepinnten Python-Werkzeuge einrichten,
-danach `Tools/generate_ground_materials.py` ausführen. Die sieben Materialsets
-sind in `Assets/Resources/GroundPBR/` abgelegt und direkt in
-`Assets/Resources/GroundSurface.shader` und `WorldAtlas` integriert. Der
-Import-Hook setzt Mipmaps, anisotrope Filterung und unkomprimierte 4K-Texturen;
-die Terrain-Farb-Alpha-Karte steuert zusätzlich regionale Feuchtigkeit. Der
-Shader nutzt ein gemeinsames stochastisches UV-Lattice mit geglätteten,
-randomisierten Textur-Offsets für alle Materialkarten. So werden
-Wiederholungen gebrochen, ohne UV-Nähte an Materialgrenzen zu erzeugen.
-`Tools/test_ground_antitiling.py` vergleicht Textursamples über horizontale
-und vertikale Tile-Versätze sowie die Kontinuität an Zellgrenzen;
-`Artifacts/GroundAntiTiling-Comparison.png` zeigt den Softwarevergleich. Diese
-Vorschau ersetzt keinen Unity-Szenenrender. Im reproduzierbaren 96x96-Test
-fällt die maximale Hochfrequenz-Korrelation über alle sieben Materialien und
-beide Versatzrichtungen von über 0,999 (unbehandelt) auf 0,026 (stochastisch).
-Der Installer und seine Shader-/Importer-Payload unter `Tools/ground_integration/`
-bleiben als reproduzierbarer, ankergeschützter Fallback für weitere
-Unity-Projekte verfügbar. Auf dem Zielprojekt zuerst
-`python3 Tools/apply_ground_integration.py /pfad/zum/Unity-Projekt --check`
-ausführen und anschließend ohne `--check` installieren.
-Die offenen Unity-Import-, Shader- und Nahbereichsprüfungen samt
-Server-Testbefehlen sind in
-[`Artifacts/Ground-PBR-Server-Checklist.md`](Artifacts/Ground-PBR-Server-Checklist.md)
-dokumentiert.
-
-`Tools/verify_ground_materials.py` prüft Auflösung, Kartenkanäle und
-Wiederholungsnähte; `Tools/preview_ground_materials.py` rendert einen
-softwarebeleuchteten Materialvergleich unter `Artifacts/`. Der Vergleich ist
-kein Unity-Szenenrender. Unity-Shaderkompilierung, Nahbereichsbeleuchtung und
-visuelle Abnahme bleiben ausdrücklich offen.
+Die fünf Bodenmaterialien zeigen regional passende Salz-/Schlicklinien,
+Mineraladern, Schlacke, Moos und dunkles gebrochenes Gestein. Das Gelände
+bedeckt auch die ebenen Flächen. Diese prozeduralen Modelle sind noch keine
+finale visuelle Abnahme; ein Unity-Playtest ist weiterhin erforderlich.
 
 Die Ortsgeschichten werden nach einem Besuch im Datapad sichtbar und mit
 stabilen Ortskennungen gespeichert. Vor Ort zeigt ein kurzer HUD-Text die
@@ -309,7 +346,7 @@ Die fertige APK/EXE enthält die Audio-Clips, benötigt weder eine Online-API
 noch eine installierte TTS-Engine. Im Dialog bleiben Untertitel sichtbar;
 automatischer Wechsel nach dem gesprochenen Satz ist abschaltbar. Entscheidungen
 werden erst nach der gesprochenen Antwort und Reaktion übernommen. Unterbrechen
-stoppt die Stimme. Die Pauseneinstellungen regeln Gesamt-, Sprach- und
+stoppt die Stimme. Die Pauseneinstellungen regeln Gesamt-, Sprach-, Musik- und
 Umgebungslautstärke separat. Fünf regionale Ambience-Schleifen, räumliche
 Ortsquellen und Untergrund-Schrittgeräusche werden offline prozedural erzeugt;
 bei Dialogen wird die Geräuschkulisse abgesenkt. Die Klangkulissen sind
@@ -361,6 +398,31 @@ Sowohl professionelle Aufnahmen als auch lokal generierte Piper-Stimmen
 verwenden dieselben stabilen Kennungen. Die manuelle Standard-CI erzeugt
 weiterhin eSpeak-Entwicklungsstimmen; die finalen freigegebenen Aufnahmen
 müssen bei der späteren Release-Konfiguration gesondert verwendet werden.
+Wenn lokal weder FFmpeg noch eine TTS-Engine vorhanden ist, bricht der
+Generator mit `VOICE_TOOLCHAIN_BLOCKED` ab, statt ein leeres Paket zu erzeugen.
+
+### Original-Soundtrack
+
+Der eigenständige Soundtrack wird ohne externe Bibliotheken und ohne fremde
+Samples aus `Tools/generate_soundtrack.py` erzeugt:
+
+```bash
+python3 Tools/generate_soundtrack.py
+python3 Tools/verify_audio.py --report audio-qa/audio-qa.json
+```
+
+Die 15 versionierten WAV-Schleifen (fünf Regionen × Erkundung/Spannung/Kampf,
+je 8 Sekunden, 16 kHz mono) liegen unter `Assets/Resources/Music` und stehen
+unter CC0-1.0. `MusicDirector` blendet sie mit 2,4 Sekunden Crossfade, nutzt
+Regions-, Wetter-, Tageszeit- und Kampfzustand und senkt die Musik während
+Dialogen ab. Die Pauseneinstellungen besitzen einen eigenen Musikregler.
+`DialogueVisemeTimeline` wählt aus dem Dialogtext zeitlich passende Mundformen
+(offen, weit, rund, geschlossen) und kombiniert sie mit der vorhandenen
+50-Hz-Audiohüllkurve; die Textzuordnung ist eine deutsche Visem-Approximation,
+keine echte Phonemannotation. Sie läuft auch bei pausierter Spielzeit.
+Details, vollständiges Sprachinventar mit 402 Zeilen/51 Rollen, QA-Befunde,
+Android-/Windows-Budget und offene TTS-Blocker stehen in
+`Docs/AudioPackage.md`.
 
 ## Missionsvertiefung – Feldaufgaben
 
@@ -462,6 +524,28 @@ Editor-Grafikeinstellungen nutzen. Eine zweite Messung nach Tod oder
 Neuladen kann die einmalige Geländeberechnung pro Play-Sitzung bestätigen.
 Die Editor-Messung setzt keinen Windows- oder Android-Export voraus.
 
+## Sprecherfiguren und Gesichtsanimation
+
+`StoryActorDesign` liefert für alle 51 Sprecher stabile Profile. Die
+Hauptfiguren (`Kaelen`, `Lyra`, `Nera`, `Selin`, `Yara`, `Meret`, `Bo`,
+`Imani`, `Mara`, `Tarek`, `Vex`) besitzen eigene Farb-, Körper-, Gesichts- und
+Ausrüstungswerte; weitere Rollen nutzen einen deterministischen Namens-Hash
+mit vier Frisuren und begrenzten Proportionen. Die Rigs verwenden weiterhin
+primitive Shared-Meshes und das gemeinsame Primitive-Material mit
+`MaterialPropertyBlock`-Farben statt individueller Textur- oder Materialkopien.
+
+Die Vokale und ausgewählten deutschen Diphthonge im Dialogtext steuern eine
+clipzeit-gebundene Visemfolge; die bestehende 50-Hz-Hüllkurve ergänzt die
+Öffnungsstärke. Das ist eine stabile Graphem-Approximation, keine echte
+Phonemannotation. `python3 Tools/verify_story_actor_designs.py` und
+`python3 Tools/verify_dialogue_visemes.py` prüfen die Katalog-/Runtimebindung;
+Editor-Menütests 10 und 11 prüfen Viseme und alle Sprecherprofile.
+
+Ein Charakter erzeugt quellseitig ungefähr 60 primitive Teile; die meisten
+Kind-Collider werden deaktiviert. Android-Renderer-/Draw-Call-Zahlen,
+Speicherbelegung und FPS sind nicht auf einem Gerät gemessen; Nahaufnahme,
+Animation und Safe-Area bleiben visuell abzunehmen.
+
 ## Archon und Munition
 
 Die Zielrichtung der Gravitationswelle steht zu Beginn der 1,2 Sekunden
@@ -515,3 +599,35 @@ gehende Spieler ab. Fahrzeugkollisionen sind separat zu prüfen.
 Einsätze und die Plattformgeometrie. Die Editorprüfungen 4 und 9 kontrollieren
 Spielstände und Aufstellflächen. Die tatsächlichen Wege und Fahrten brauchen
 noch einen Durchlauf in MainWorld.
+
+## Inventar, Ausrüstung und Charakterfortschritt
+
+`Assets/Resources/InventoryProgression.txt` ist der datengetriebene Katalog mit
+stabilen IDs für fünf Waffen, fünf Munitionsarten, Ausrüstung, Ressourcen und
+drei Upgradepfade. Neue Inventarstände werden mit `saveVersion` 2 normalisiert;
+das bestehende Speicherformat und die Format-3-AES-GCM-Verschlüsselung bleiben
+unverändert. Alte `weaponAmmo`-/`weaponReserve`-Arrays und die gespeicherte
+Waffenauswahl werden beim Laden in IDs überführt und weiterhin gespiegelt.
+Unbekannte IDs, Duplikate, negative Mengen und Werte über den Kataloglimits
+werden verworfen, zusammengeführt oder begrenzt.
+
+Hauptmissionen geben einmalig `100 + 20 × Kapitel` Erfahrung, Nebenmissionen
+`40 + 10 × Kapitel`. Das Level ist `1 + floor(sqrt(Erfahrung / 100))`, auf
+Stufe 10 begrenzt; es wird aus abgeschlossenen Missionsdaten rekonstruiert.
+Jeder der drei Upgradepfade hat sechs Stufen. Die Kaufkosten steigen pro zwei
+Stufen von 1 auf 2 und 3 Kerne; ein vollständiger Pfad kostet 12 Kerne, alle
+drei zusammen 36. Vorhandene Hauptmissions-, Tresor-, Relais- und zivile
+Versorgungsbelohnungen bleiben erhalten und nutzen jetzt begrenzte Bestände
+sowie persistente Einmal-IDs.
+
+Im Datapad unter **Werkbank** sind Level, XP, Kernbestand, Upgradestufen und
+Waffenauswahl sichtbar. Maus, Zifferntasten 1–5 und Controller-Steuerkreuz
+verwenden dieselben Equip- und Freischaltungsregeln. `Tools/verify_inventory.py`
+prüft Katalog und Integration; **Aetherfall → 8. Inventory progression
+regressions** deckt Migration, Limits, Belohnungen,
+Upgrades, Ausrüstung, Munition und den Save-Rundlauf im Editor ab. Geräteeingabe
+und tatsächliche Fortschrittsbalance bleiben separat zu prüfen.
+
+
+## Combined ground PBR
+Seven 4K material sets are integrated with nine-channel terrain. Unity and device acceptance pending. See Artifacts/Ground-PBR-Server-Checklist.md.

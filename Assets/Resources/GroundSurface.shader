@@ -1,9 +1,8 @@
-// AETHERFALL_GROUND_PBR_V1
 Shader "Aetherfall/GroundSurface"
 {
     Properties
     {
-        _MainTex ("Regional ground colour and moisture", 2D) = "white" {}
+        _MainTex ("Regional ground tint", 2D) = "white" {}
         _SoilAlbedo ("Soil albedo and height", 2D) = "white" {}
         _SoilMaps ("Soil normal XY, roughness and AO", 2D) = "bump" {}
         _SandAlbedo ("Sand albedo and height", 2D) = "white" {}
@@ -18,15 +17,21 @@ Shader "Aetherfall/GroundSurface"
         _GravelMaps ("Gravel normal XY, roughness and AO", 2D) = "bump" {}
         _RockAlbedo ("Rock albedo and height", 2D) = "white" {}
         _RockMaps ("Rock normal XY, roughness and AO", 2D) = "bump" {}
+        _DetailTex ("Soil / sand / grass / rock heights", 2D) = "gray" {}
+        _SecondaryTex ("Mud / gravel / moss / asphalt detail", 2D) = "gray" {}
+        _RoadForestTex ("Forest / asphalt", 2D) = "gray" {}
+        _HasSecondary ("Secondary available", Float) = 0
+        _HasRoadForest ("Road forest available", Float) = 0
+        _AetherfallReferenceMaterialBlend ("Reference sector material approval", Range(0,1)) = 1
     }
     SubShader
     {
-        Tags { "RenderType"="Opaque" "Queue"="Geometry" }
+        Tags { "RenderType"="Opaque" }
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows
         #pragma target 3.5
-
-        sampler2D _MainTex;
+        #pragma multi_compile_local __ GROUND_BUMP
+        sampler2D _MainTex, _DetailTex, _SecondaryTex, _RoadForestTex;
         // All ground maps use identical repeat/trilinear/aniso import settings.
         // Separate texture objects from sampler state on supported backends.
         #if defined(SHADER_API_D3D11) || defined(SHADER_API_METAL) || defined(SHADER_API_VULKAN)
@@ -46,14 +51,81 @@ Shader "Aetherfall/GroundSurface"
         sampler2D _RockAlbedo, _RockMaps;
         #define GROUND_GRAD(tex, uv, dx, dy) tex2Dgrad(tex, uv, dx, dy)
         #endif
-
+        half _HasSecondary, _HasRoadForest;
+        float4 _MainTex_TexelSize, _DetailTex_TexelSize;
+        half _AetherfallWeatherWetness;
+        half _AetherfallReferenceMaterialBlend;
         struct Input
         {
-            float2 uv_MainTex;
-            float2 uv2_SoilAlbedo;
+            float2 uv2_SurfaceData;
+            float2 uv3_MaterialWeights;
+            float2 uv4_MaterialWeights;
+            float3 worldPos;
             fixed4 color : COLOR;
         };
-
+        // Continuous, world-aligned soil relief; the same sampling is used for color and normals.
+        float SoilHash(float2 p)
+        {
+            return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);
+        }
+        float SoilGrain(float2 p)
+        {
+            float2 cell=floor(p);
+            float2 f=frac(p);
+            f=f*f*(3.0-2.0*f);
+            return lerp(lerp(SoilHash(cell),SoilHash(cell+float2(1,0)),f.x),
+                        lerp(SoilHash(cell+float2(0,1)),SoilHash(cell+float2(1,1)),f.x),f.y);
+        }
+        // Irregular cell boundaries model shallow shrinkage cracks in dry earth.
+        float SoilCracks(float2 p)
+        {
+            float2 cell=floor(p);
+            float2 f=frac(p);
+            float nearest=10.0, second=10.0;
+            for(int y=-1;y<=1;y++)
+            for(int x=-1;x<=1;x++)
+            {
+                float2 offset=float2(x,y);
+                float2 key=cell+offset;
+                float2 seed=.2+.6*float2(SoilHash(key),SoilHash(key+float2(19,47)));
+                float2 delta=offset+seed-f;
+                float d=dot(delta,delta);
+                second=min(second,max(nearest,d));
+                nearest=min(nearest,d);
+            }
+            float edge=second-nearest;
+            float aa=max(.025,fwidth(edge));
+            return 1.0-smoothstep(.025,.025+aa,edge);
+        }
+        half SoilHeight(float2 uv)
+        {
+            half fine = tex2D(_DetailTex, uv * 2.73 + float2(.17,.43)).r;
+            half clods = tex2D(_DetailTex, uv * .63 + float2(.61,.23)).r;
+            half pores = tex2D(_DetailTex, uv * 5.19 + float2(.37,.79)).r;
+            // Fade subpixel grain to its mean to avoid distance shimmer.
+            float2 grainUV=uv*193.0;
+            float footprint=max(length(ddx(grainUV)),length(ddy(grainUV)));
+            half grain=lerp(SoilGrain(grainUV),.5h,smoothstep(.35,1.0,footprint));
+            float2 crackUV=uv*7.0;
+            half dry=1.0h-saturate(_AetherfallWeatherWetness);
+            half cracks=SoilCracks(crackUV)*dry*(1.0h-smoothstep(.25,1.0,max(length(ddx(crackUV)),length(ddy(crackUV)))));
+            return saturate(.46h*clods + .30h*fine + .14h*pores + .10h*grain - .09h*cracks);
+        }
+        // Material-specific relief, sampled consistently for shading and normals.
+        half4 MaterialRelief(float2 uv, half soilCoverage)
+        {
+            half4 baseHeight=tex2D(_DetailTex,uv);
+            half4 fine=tex2D(_DetailTex,uv*3.71+float2(.19,.57));
+            half4 coarse=tex2D(_DetailTex,uv*.47+float2(.43,.11));
+            float2 rippleUV=uv*float2(2.4,17.0);
+            half ripple=.5h+.5h*sin(rippleUV.y+coarse.g*5.0h+rippleUV.x);
+            ripple=lerp(ripple,.5h,smoothstep(.35,2.0,max(length(ddx(rippleUV)),length(ddy(rippleUV)))));
+            baseHeight.r=lerp(baseHeight.r,SoilHeight(uv),soilCoverage);
+            baseHeight.g=saturate(.48h*baseHeight.g+.22h*fine.g+.18h*coarse.g+.12h*ripple);
+            baseHeight.b=saturate(.45h*baseHeight.b+.35h*fine.b+.20h*coarse.b);
+            baseHeight.a=saturate(.48h*baseHeight.a+.32h*coarse.a+.20h*fine.a-.12h*SoilCracks(uv*3.0));
+            return baseHeight;
+        }
         half3 DecodeGroundNormal(half4 packed)
         {
             half2 xy = packed.rg * 2.0h - 1.0h;
@@ -112,98 +184,176 @@ Shader "Aetherfall/GroundSurface"
 
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
-            half4 region = tex2D(_MainTex, IN.uv_MainTex);
-            half4 terrain = saturate(IN.color);
-            half wetness = saturate(region.a);
-            half soilWeight = terrain.r;
-            half sandWeight = terrain.g;
-            half grassWeight = terrain.b;
-            half rockWeight = terrain.a;
-
-            if (dot(terrain, half4(1,1,1,1)) < .0001h) soilWeight = 1.0h;
-            half forestWeight = grassWeight * smoothstep(.57h, .88h, wetness) * .68h;
-            grassWeight -= forestWeight;
-            half mudWeight = soilWeight * smoothstep(.56h, .86h, wetness) * .72h;
-            soilWeight -= mudWeight;
-            half gravelWeight = rockWeight * (1.0h - smoothstep(.35h, .77h, wetness)) * .38h;
-            rockWeight -= gravelWeight;
-            half soilGravelWeight = soilWeight * (1.0h - smoothstep(.31h, .68h, wetness)) * .08h;
-            soilWeight -= soilGravelWeight;
-            gravelWeight += soilGravelWeight;
-
-            // Randomized offsets are smoothly blended from shared world-space lattice
-            // points, removing repeated tiles without UV seams between material layers.
-            float2 materialUV = IN.uv2_SoilAlbedo
-                + (region.rg - .5h) * .14h
-                + (region.gb - .5h) * .10h;
-            GroundTextureCoords coords = MakeGroundTextureCoords(materialUV, ddx(materialUV), ddy(materialUV));
-            half4 soil = SAMPLE_GROUND(_SoilAlbedo, coords);
-            half4 sand = SAMPLE_GROUND(_SandAlbedo, coords);
-            half4 grass = SAMPLE_GROUND(_GrassAlbedo, coords);
-            half4 forest = SAMPLE_GROUND(_ForestAlbedo, coords);
-            half4 mud = SAMPLE_GROUND(_MudAlbedo, coords);
-            half4 gravel = SAMPLE_GROUND(_GravelAlbedo, coords);
-            half4 rock = SAMPLE_GROUND(_RockAlbedo, coords);
-            half4 soilMaps = SAMPLE_GROUND(_SoilMaps, coords);
-            half4 sandMaps = SAMPLE_GROUND(_SandMaps, coords);
-            half4 grassMaps = SAMPLE_GROUND(_GrassMaps, coords);
-            half4 forestMaps = SAMPLE_GROUND(_ForestMaps, coords);
-            half4 mudMaps = SAMPLE_GROUND(_MudMaps, coords);
-            half4 gravelMaps = SAMPLE_GROUND(_GravelMaps, coords);
-            half4 rockMaps = SAMPLE_GROUND(_RockMaps, coords);
-
-            // Height-biased weight blending keeps transitions irregular without hard borders.
-            half soilHeight = soilWeight > 0.0h ? soil.a * .19h + soilWeight : -2.0h;
-            half sandHeight = sandWeight > 0.0h ? sand.a * .19h + sandWeight : -2.0h;
-            half grassHeight = grassWeight > 0.0h ? grass.a * .19h + grassWeight : -2.0h;
-            half forestHeight = forestWeight > 0.0h ? forest.a * .19h + forestWeight : -2.0h;
-            half mudHeight = mudWeight > 0.0h ? mud.a * .19h + mudWeight : -2.0h;
-            half gravelHeight = gravelWeight > 0.0h ? gravel.a * .19h + gravelWeight : -2.0h;
-            half rockHeight = rockWeight > 0.0h ? rock.a * .19h + rockWeight : -2.0h;
-            half maximumHeight = max(max(max(soilHeight, sandHeight), max(grassHeight, forestHeight)),
-                max(max(mudHeight, gravelHeight), rockHeight));
-            const half blendRange = .29h;
-            soilWeight *= saturate((soilHeight - maximumHeight + blendRange) / blendRange);
-            sandWeight *= saturate((sandHeight - maximumHeight + blendRange) / blendRange);
-            grassWeight *= saturate((grassHeight - maximumHeight + blendRange) / blendRange);
-            forestWeight *= saturate((forestHeight - maximumHeight + blendRange) / blendRange);
-            mudWeight *= saturate((mudHeight - maximumHeight + blendRange) / blendRange);
-            gravelWeight *= saturate((gravelHeight - maximumHeight + blendRange) / blendRange);
-            rockWeight *= saturate((rockHeight - maximumHeight + blendRange) / blendRange);
-
-            half totalWeight = soilWeight + sandWeight + grassWeight + forestWeight
-                + mudWeight + gravelWeight + rockWeight;
-            if (totalWeight < .0001h)
-            {
-                soilWeight = 1.0h;
-                sandWeight = grassWeight = forestWeight = mudWeight = gravelWeight = rockWeight = 0.0h;
-                totalWeight = 1.0h;
-            }
-            half inverseWeight = rcp(totalWeight);
-            half4 weights = half4(soilWeight, sandWeight, grassWeight, forestWeight) * inverseWeight;
-            half3 extraWeights = half3(mudWeight, gravelWeight, rockWeight) * inverseWeight;
-            half3 albedo = soil.rgb * weights.r + sand.rgb * weights.g
-                + grass.rgb * weights.b + forest.rgb * weights.a
-                + mud.rgb * extraWeights.r + gravel.rgb * extraWeights.g + rock.rgb * extraWeights.b;
-            half4 maps = soilMaps * weights.r + sandMaps * weights.g
-                + grassMaps * weights.b + forestMaps * weights.a
-                + mudMaps * extraWeights.r + gravelMaps * extraWeights.g + rockMaps * extraWeights.b;
-            half3 normal = DecodeGroundNormal(soilMaps) * weights.r
-                + DecodeGroundNormal(sandMaps) * weights.g
-                + DecodeGroundNormal(grassMaps) * weights.b
-                + DecodeGroundNormal(forestMaps) * weights.a
-                + DecodeGroundNormal(mudMaps) * extraWeights.r
-                + DecodeGroundNormal(gravelMaps) * extraWeights.g
-                + DecodeGroundNormal(rockMaps) * extraWeights.b;
-
-            o.Albedo = albedo * lerp(.78h, 1.18h, region.rgb);
-            o.Normal = normalize(normal);
-            o.Smoothness = saturate(1.0h - maps.b);
-            o.Occlusion = maps.a;
-            o.Metallic = 0.0h;
-            o.Alpha = 1.0h;
+            half4 advancedSecondary=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights));
+            half forestFloorWeight=saturate(IN.uv2_SurfaceData.y);
+            half referenceBlend=saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend);
+            half3 primaryRgb=saturate(IN.color.rgb);
+            half primaryRock=saturate(1.0h-dot(primaryRgb,half3(1,1,1))-
+                dot(advancedSecondary,half4(1,1,1,1))-forestFloorWeight);
+            half4 advancedWeights=half4(primaryRgb,primaryRock);
+            half advancedForest=forestFloorWeight;
+            half primaryTotal=dot(advancedWeights,half4(1,1,1,1));
+            half4 legacyWeights=primaryTotal>.001h?advancedWeights/primaryTotal:half4(1,0,0,0);
+            half4 weights=lerp(legacyWeights,advancedWeights,referenceBlend);
+            half4 secondaryWeights=advancedSecondary*referenceBlend;
+            forestFloorWeight=advancedForest*referenceBlend;
+            float2 uv = IN.worldPos.xz/3.5h;
+            float2 worldUV=saturate((IN.worldPos.xz-float2(-1150.0h,-850.0h))/float2(2400.0h,1800.0h));
+            float2 mainUV=lerp(_MainTex_TexelSize.xy*.5,1.0h-_MainTex_TexelSize.xy*.5,worldUV);
+            half roadMask=saturate(IN.uv2_SurfaceData.x);
+            half4 detail = tex2D(_DetailTex, uv);
+            half4 macro = tex2D(_DetailTex, uv * .137 + float2(.31,.67));
+            half total=dot(weights,half4(1,1,1,1))+dot(secondaryWeights,half4(1,1,1,1))+forestFloorWeight;
+            if(total>.001h){weights/=total;secondaryWeights/=total;forestFloorWeight/=total;}
+            else{weights=half4(1,0,0,0);secondaryWeights=0;forestFloorWeight=0;}
+            half3 soil = half3(.34,.235,.155);
+            half3 sand = half3(.70,.61,.43);
+            half3 grass = half3(.28,.39,.19);
+            half3 rock = half3(.43,.42,.40);
+            // Soil-only relief must not alter paved surfaces or other material channels.
+            half soilCoverage = weights.r * (1.0h-saturate(IN.uv2_SurfaceData.x));
+            detail = MaterialRelief(uv, soilCoverage);
+            half soilHeight = detail.r;
+            half4 legacyTone=legacyWeights*(.45h+detail*1.15h);
+            half4 advancedTone=advancedWeights*(.45h+detail*1.15h);
+            half soilMoisture = saturate(_AetherfallWeatherWetness) * smoothstep(.25h,.75h,macro.r);
+            soil = lerp(soil,half3(.22,.15,.095),soilMoisture*.35h);
+            // Low-frequency variation breaks up repeating detail without extra samplers.
+            half ripple = .98h + .04h * sin(uv.y * 7.0 + uv.x * 2.7 + macro.g * 4.0);
+            half duneColor=.80h+.40h*smoothstep(.28h,.76h,macro.r);
+            half strataPhase=sin(IN.worldPos.y*(.88h+macro.g*.52h)+macro.b*3.0h);
+            half strataNoise=saturate(.5h+.5h*strataPhase+(macro.r-.5h)*.7h);
+            half rockStrata=lerp(1.0h,.88h+.14h*strataNoise,smoothstep(.12h,.64h,weights.a));
+            half dry=smoothstep(.35h,.72h,macro.r);
+            grass=lerp(grass,half3(.39,.40,.22),dry*.35h);
+            soil=lerp(soil,half3(.26,.19,.13),smoothstep(.45h,.8h,macro.a)*.28h);
+            half3 legacyBaseSurface=soil*legacyTone.r*(.88h+.24h*macro.r)
+                +sand*legacyTone.g*ripple*duneColor
+                +grass*legacyTone.b*(.78h+.44h*macro.b)
+                +rock*legacyTone.a*(.87h+.26h*macro.a)*rockStrata;
+            half3 advancedBaseSurface=soil*advancedTone.r*(.88h+.24h*macro.r)
+                +sand*advancedTone.g*ripple*duneColor
+                +grass*advancedTone.b*(.78h+.44h*macro.b)
+                +rock*advancedTone.a*(.87h+.26h*macro.a)*rockStrata;
+            half legacyMoistureResponse=max(dot(legacyWeights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
+            half advancedMoistureResponse=dot(advancedWeights,half4(.85h,.42h,.18h,.62h))+
+                dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h;
+            advancedMoistureResponse=max(advancedMoistureResponse,roadMask*.74h);
+            half moistureResponse=lerp(legacyMoistureResponse,advancedMoistureResponse,referenceBlend);
+            half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
+            // New nine-channel materials stay inside the unapproved reference sector.
+            half legacyMudMask=legacyWeights.r*smoothstep(.35h,.85h,saturate(_AetherfallWeatherWetness))*smoothstep(.35h,.75h,macro.r);
+            half legacyGravelMask=legacyWeights.a*smoothstep(.42h,.78h,macro.g)*.55h;
+            half legacyMossMask=legacyWeights.a*smoothstep(.30h,.75h,macro.b)*saturate(_AetherfallWeatherWetness)*.65h;
+            half legacyForestMask=legacyWeights.b*smoothstep(.55h,.85h,macro.r)*.45h;
+            half mudMask=lerp(legacyMudMask,secondaryWeights.r,referenceBlend);
+            half gravelMask=lerp(legacyGravelMask,secondaryWeights.g,referenceBlend);
+            half mossMask=lerp(legacyMossMask,secondaryWeights.b,referenceBlend);
+            half asphaltWeight=secondaryWeights.a;
+            half asphaltMask=saturate(max(roadMask,asphaltWeight));
+            half forestMask=lerp(legacyForestMask,forestFloorWeight,referenceBlend);
+            half4 secondary=lerp(half4(detail.r,detail.r,detail.a,detail.b),tex2D(_SecondaryTex,uv),saturate(_HasSecondary));
+            half2 roadForest=lerp(half2(detail.r,tex2D(_DetailTex,uv*2.8).a),tex2D(_RoadForestTex,uv).rg,saturate(_HasRoadForest));
+            half3 legacySurface=legacyBaseSurface;
+            legacySurface=lerp(legacySurface,half3(.20h,.13h,.08h)*(.65h+.7h*secondary.r),legacyMudMask);
+            legacySurface=lerp(legacySurface,half3(.48h,.45h,.40h)*(.55h+.9h*secondary.g),legacyGravelMask);
+            legacySurface=lerp(legacySurface,half3(.19h,.32h,.08h)*(.65h+.7h*secondary.b),legacyMossMask);
+            legacySurface=lerp(legacySurface,half3(.24h,.15h,.08h)*(.65h+.7h*roadForest.r),legacyForestMask);
+            half3 advancedSurface=advancedBaseSurface
+                +half3(.11h,.075h,.05h)*secondaryWeights.r*(.55h+.90h*secondary.r)
+                +half3(.58h,.53h,.45h)*secondaryWeights.g*(.50h+1.0h*secondary.g)
+                +half3(.15h,.30h,.095h)*secondaryWeights.b*(.60h+.85h*secondary.b)
+                +half3(.18h,.11h,.055h)*forestFloorWeight*(.60h+.85h*roadForest.r);
+            half3 surface=lerp(legacySurface,advancedSurface,referenceBlend);
+            half3 terrain=surface*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h);
+            half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
+            half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
+            o.Albedo=lerp(terrain,asphalt,asphaltMask);
+            o.Metallic=lerp(weights.a*.035h,.02h,asphaltMask);
+            half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+
+                dot(secondaryWeights,half4(.72h,.42h,.18h,.05h))+forestFloorWeight*.07h+
+                .045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
+            terrainSmoothness=lerp(terrainSmoothness,.58h,mudMask);
+            terrainSmoothness=lerp(terrainSmoothness,.05h,mossMask);
+            half asphaltSmoothness=.12h+surfaceWetness*.50h;
+            o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,asphaltMask));
+            half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
+            terrainOcclusion *= lerp(1.0h, .86h + .14h*soilHeight, soilCoverage);
+            o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),asphaltMask);
+            #ifdef GROUND_BUMP
+            float2 stepX = float2(_DetailTex_TexelSize.x,0);
+            float2 stepY = float2(0,_DetailTex_TexelSize.y);
+            half4 nextX = MaterialRelief(uv + stepX, soilCoverage);
+            half4 nextY = MaterialRelief(uv + stepY, soilCoverage);
+            // Convert sampled height differences to physical slopes (3.5 m per repeat).
+            half4 amplitude=half4(.035h,.008h,.018h,.055h);
+            float dx=dot((nextX-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float dy=dot((nextY-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            // Apply the same secondary blend order to physical height gradients.
+            float4 secondaryAmplitude=float4(.018,.045,.022,.003);
+            float4 sx=lerp(float4(nextX.r,nextX.r,nextX.a,nextX.b),tex2D(_SecondaryTex,uv+stepX),saturate(_HasSecondary));
+            float4 sy=lerp(float4(nextY.r,nextY.r,nextY.a,nextY.b),tex2D(_SecondaryTex,uv+stepY),saturate(_HasSecondary));
+            float4 mx=(sx-secondary)*secondaryAmplitude/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float4 my=(sy-secondary)*secondaryAmplitude/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            float advancedDx=dx+dot(mx,secondaryWeights);
+            float advancedDy=dy+dot(my,secondaryWeights);
+            float fx=lerp(nextX.r,tex2D(_RoadForestTex,uv+stepX).r,saturate(_HasRoadForest));
+            float fy=lerp(nextY.r,tex2D(_RoadForestTex,uv+stepY).r,saturate(_HasRoadForest));
+            float forestDx=(fx-roadForest.r)*.04/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float forestDy=(fy-roadForest.r)*.04/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            float legacyDx=lerp(lerp(lerp(dx,mx.g,legacyMudMask),mx.b,legacyGravelMask),mx.a,legacyMossMask);
+            float legacyDy=lerp(lerp(lerp(dy,my.g,legacyMudMask),my.b,legacyGravelMask),my.a,legacyMossMask);
+            legacyDx=lerp(legacyDx,forestDx,legacyForestMask);
+            legacyDy=lerp(legacyDy,forestDy,legacyForestMask);
+            advancedDx+=forestDx*forestFloorWeight;
+            advancedDy+=forestDy*forestFloorWeight;
+            dx=lerp(legacyDx,advancedDx,referenceBlend);
+            dy=lerp(legacyDy,advancedDy,referenceBlend);
+            float roadHeight=roadForest.g;
+            float roadDx=(lerp(tex2D(_DetailTex,(uv+stepX)*2.8).a,tex2D(_RoadForestTex,uv+stepX).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float roadDy=(lerp(tex2D(_DetailTex,(uv+stepY)*2.8).a,tex2D(_RoadForestTex,uv+stepY).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            float2 slope=lerp(float2(dx,dy),float2(roadDx,roadDy),asphaltMask);
+            o.Normal = normalize(float3(-slope,1));
+            #endif
+            // Retain the nine-channel world masks and existing asphalt/moss shading.
+            float2 pbrUV = IN.worldPos.xz / 18.0;
+            GroundTextureCoords pbrCoords = MakeGroundTextureCoords(pbrUV, ddx(pbrUV), ddy(pbrUV));
+            half4 pbr_soil = SAMPLE_GROUND(_SoilAlbedo, pbrCoords);
+            half4 map_soil = SAMPLE_GROUND(_SoilMaps, pbrCoords);
+            half w_soil = weights.r;
+            half4 pbr_sand = SAMPLE_GROUND(_SandAlbedo, pbrCoords);
+            half4 map_sand = SAMPLE_GROUND(_SandMaps, pbrCoords);
+            half w_sand = weights.g;
+            half4 pbr_grass = SAMPLE_GROUND(_GrassAlbedo, pbrCoords);
+            half4 map_grass = SAMPLE_GROUND(_GrassMaps, pbrCoords);
+            half w_grass = weights.b;
+            half4 pbr_rock = SAMPLE_GROUND(_RockAlbedo, pbrCoords);
+            half4 map_rock = SAMPLE_GROUND(_RockMaps, pbrCoords);
+            half w_rock = weights.a;
+            half4 pbr_mud = SAMPLE_GROUND(_MudAlbedo, pbrCoords);
+            half4 map_mud = SAMPLE_GROUND(_MudMaps, pbrCoords);
+            half w_mud = mudMask;
+            half4 pbr_gravel = SAMPLE_GROUND(_GravelAlbedo, pbrCoords);
+            half4 map_gravel = SAMPLE_GROUND(_GravelMaps, pbrCoords);
+            half w_gravel = gravelMask;
+            half4 pbr_forest = SAMPLE_GROUND(_ForestAlbedo, pbrCoords);
+            half4 map_forest = SAMPLE_GROUND(_ForestMaps, pbrCoords);
+            half w_forest = forestMask;
+            half pbrTotal = w_soil + w_sand + w_grass + w_rock + w_mud + w_gravel + w_forest;
+            half invPbr = rcp(max(pbrTotal,.0001h));
+            half3 pbrColor = (pbr_soil.rgb*w_soil + pbr_sand.rgb*w_sand + pbr_grass.rgb*w_grass + pbr_rock.rgb*w_rock + pbr_mud.rgb*w_mud + pbr_gravel.rgb*w_gravel + pbr_forest.rgb*w_forest)*invPbr;
+            half4 pbrMaps = (map_soil*w_soil + map_sand*w_sand + map_grass*w_grass + map_rock*w_rock + map_mud*w_mud + map_gravel*w_gravel + map_forest*w_forest)*invPbr;
+            half3 pbrNormal = normalize(half3(0,0,.0001h)+DecodeGroundNormal(map_soil)*w_soil + DecodeGroundNormal(map_sand)*w_sand + DecodeGroundNormal(map_grass)*w_grass + DecodeGroundNormal(map_rock)*w_rock + DecodeGroundNormal(map_mud)*w_mud + DecodeGroundNormal(map_gravel)*w_gravel + DecodeGroundNormal(map_forest)*w_forest);
+            half pbrCoverage = saturate(pbrTotal)*(1.0h-asphaltMask)*(1.0h-mossMask);
+            o.Albedo = lerp(o.Albedo,pbrColor*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h),pbrCoverage);
+            o.Smoothness = lerp(o.Smoothness,saturate(1.0h-pbrMaps.b+surfaceWetness*.48h),pbrCoverage);
+            o.Occlusion = lerp(o.Occlusion,pbrMaps.a,pbrCoverage);
+            #ifdef GROUND_BUMP
+            o.Normal = normalize(lerp(o.Normal,pbrNormal,pbrCoverage));
+            #endif
+            o.Alpha = 1;
         }
         ENDCG
     }
-    Fallback Off
+    Fallback "Standard"
 }

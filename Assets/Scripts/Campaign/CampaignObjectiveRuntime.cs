@@ -36,6 +36,7 @@ namespace Aetherfall.Campaign
         private float nextWave;
         private int correctFrequency;
         private int currentFrequency;
+        private int repairCode;
         private int powerSetting;
         private int correctPower;
         private bool powered;
@@ -133,9 +134,9 @@ namespace Aetherfall.Campaign
                     else Prop(PrimitiveType.Cube, "Aufzeichnung", station, Vector3.one * 0.9f, Cyan);
                     break;
                 case ObjectiveKind.Repair:
-                    int serial = int.Parse(mission.Id.Substring(1)) + index + mission.Chapter;
-                    correctFrequency = 2 + serial % 4;
-                    correctPower = 1 + serial % 3;
+                    repairCode = int.Parse(mission.Id.Substring(1)) + index + mission.Chapter;
+                    correctFrequency = RepairPuzzle.ChannelSetting(repairCode);
+                    correctPower = RepairPuzzle.PowerSetting(repairCode);
                     powered = !mission.IsMain;
                     Prop(PrimitiveType.Cube, "Wartungsregler", station, new Vector3(1f, 1.4f, 0.9f), Amber);
                     if (!powered)
@@ -311,7 +312,7 @@ namespace Aetherfall.Campaign
                 case ObjectiveKind.Repair:
                     if (!powered)
                     {
-                        Prompt = $"Aktion · Einspeisung ({powerSetting + 1}/4). Relaismarke: {correctPower + 1}";
+                        Prompt = $"Aktion · Einspeisung ({powerSetting + 1}/4). {RepairPuzzle.PowerHint(repairCode)}";
                         if (input.Interact)
                         {
                             input.ConsumeInteraction();
@@ -322,7 +323,7 @@ namespace Aetherfall.Campaign
                     }
                     else
                     {
-                        Prompt = $"Aktion · Kanal wechseln ({currentFrequency + 1}/6). Wartungsmarke: {correctFrequency + 1}";
+                        Prompt = $"Aktion · Kanal wechseln ({currentFrequency + 1}/6). {RepairPuzzle.ChannelHint(repairCode)}";
                         if (input.Interact)
                         {
                             input.ConsumeInteraction();

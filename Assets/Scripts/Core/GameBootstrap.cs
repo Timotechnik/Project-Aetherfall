@@ -17,6 +17,9 @@ namespace Aetherfall.Core
             gameObject.AddComponent<WorldRenderRange>();
             WorldGenerator.PrimitiveMaterial = primitiveMaterial;
             var catalog = CampaignCatalog.Load();
+            if (GameManager.Instance.HasSavedCampaign &&
+                !CampaignSaveValidator.IsValid(GameManager.Instance.CurrentSave))
+                GameManager.Instance.QuarantineSavedCampaign();
             CampaignTerrain.Build(catalog);
             gameObject.AddComponent<WorldGenerator>().GenerateCompleteWorld();
             var director = gameObject.AddComponent<CampaignDirector>();

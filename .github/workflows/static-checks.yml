@@ -4,22 +4,30 @@ on:
     paths:
       - 'Assets/**'
       - 'Tools/**'
+      - 'Packages/**'
       - 'ProjectSettings/**'
-      - '.github/workflows/static-checks.yml'
+      - '.github/workflows/**'
+      - 'docs/**'
+      - 'README.md'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
       - name: Static campaign and gameplay checks
         run: |
+          python3 Tools/verify_release_guardrails.py
+          python3 Tools/verify_save_crypto.py
+          python3 Tools/update_asset_rights_inventory.py
+          python3 Tools/update_software_bom.py
           python3 Tools/verify_campaign.py
           python3 Tools/verify_performance.py
           python3 Tools/verify_combat_budget.py
+          python3 Tools/verify_enemy_combat.py
           python3 Tools/verify_mission_routes.py

@@ -7,7 +7,7 @@ using Aetherfall.World;
 
 namespace Aetherfall.Campaign
 {
-    internal sealed class WorldAtlas
+    public sealed class WorldAtlas
     {
         internal sealed class Place
         {
@@ -21,6 +21,8 @@ namespace Aetherfall.Campaign
             internal Place A, B;
             internal Vector2 Start, Delta, Minimum, Maximum;
             internal float InverseSquaredLength;
+            internal RoadCenterline Centerline;
+            internal float HalfWidth;
 
             internal Route(Place a, Place b)
             {
@@ -39,11 +41,20 @@ namespace Aetherfall.Campaign
         internal readonly List<Route> Routes = new List<Route>();
         internal IReadOnlyList<SettlementDefinition> Settlements { get; private set; }
         internal Texture2D MapTexture { get; private set; }
-        internal const float MinX = -1150f, MaxX = 1250f, MinZ = -850f, MaxZ = 950f;
+        public const float MinX = -1150f, MaxX = 1250f, MinZ = -850f, MaxZ = 950f;
         internal static readonly Color[] Palette = {
             new Color(.26f,.63f,.65f), new Color(.66f,.43f,.85f),
             new Color(.78f,.51f,.28f), new Color(.44f,.67f,.83f),
             new Color(.60f,.38f,.65f) };
+
+        // Regional decoration limits, in world units.
+        // World bounds: MinX=-1150, MaxX=1250, MinZ=-850, MaxZ=950 (2400×1800 m)
+        // Grid scan: 30×23 cells @ 80 m step = 690 candidates max
+        // Per-region cap: 6 props, World cap: 30 props total
+        // Prop-to-prop separation: 18 m minimum
+        // Route corridor margin: 35 m, Settlement margin: 60 m, Mission site margin: 70 m, Silhouette margin: 75 m
+        // LOD distance: 180 m from the nearest route → 50% scale, shadows off
+        // All colliders disabled on decoration props (no gameplay impact)
         internal static WorldAtlas Load(CampaignCatalog catalog)
         {
             var asset = Resources.Load<TextAsset>("WorldAtlas");
@@ -96,15 +107,29 @@ namespace Aetherfall.Campaign
             foreach (var route in Current.Routes)
             {
                 Vector3 a = route.A.Site.Position, b = route.B.Site.Position;
-                Vector3 d = b - a;
-                Vector3 mid = (a+b)/2f; mid.y = .52f;
+                Vector3 d=b-a;d.y=0f;
+                float chord=d.magnitude;
+                int seed=unchecked(Mathf.RoundToInt(a.x*17f)^Mathf.RoundToInt(a.z*31f)^
+                    Mathf.RoundToInt(b.x*47f)^Mathf.RoundToInt(b.z*73f));
+                float lateralOffset=(seed&1)==0?1f:-1f;
+                lateralOffset*=Mathf.Min(1.2f,chord*.005f);
+                RoadCenterline centerline=RoadSplineMesh.Resample(a,b,lateralOffset,RoadTerrainHeight,1f,.035f);
+                Vector3 mid=centerline.Points[centerline.Points.Length/2];
                 bool inter = route.A.Site.Chapter != route.B.Site.Chapter;
-                var road = WorldGenerator.Primitive(PrimitiveType.Cube, "Trasse " + route.A.Site.Name + " – " + route.B.Site.Name,
-                    mid, new Vector3(inter ? 9f : 6f,.028f,d.magnitude), new Color(.15f,.19f,.20f));
-                d.y=0f;
-                road.transform.rotation = Quaternion.LookRotation(d);
-                WorldVisuals.ApplySurface(road.GetComponent<Renderer>(),WorldVisuals.Surface.Concrete);
-                road.GetComponent<Collider>().enabled = false;
+                float half=inter?4.5f:3f;
+                Mesh roadMesh=RoadSplineMesh.BuildSurface(centerline,half,.065f,RoadTerrainHeight);
+                route.Centerline=centerline;
+                route.HalfWidth=half;
+                var road=new GameObject("Trasse "+route.A.Site.Name+" – "+route.B.Site.Name);
+                road.AddComponent<MeshFilter>().sharedMesh=roadMesh;
+                var roadRenderer=road.GetComponent<Renderer>();
+                if(!roadRenderer)roadRenderer=road.AddComponent<MeshRenderer>();
+                roadRenderer.sharedMaterial=WorldVisuals.SplineSurfaceBase;
+                WorldVisuals.ApplySurface(roadRenderer,WorldVisuals.Surface.Asphalt);
+                WorldVisuals.SetColor(roadRenderer,Color.white);
+                var roadCollider=road.AddComponent<MeshCollider>();
+                roadCollider.sharedMesh=roadMesh;
+                roadCollider.convex=false;
                 Vector2Int sector = new Vector2Int(Mathf.FloorToInt(mid.x / 240f), Mathf.FloorToInt(mid.z / 240f));
                 if (!roadSectors.TryGetValue(sector, out Transform sectorRoot))
                 {
@@ -112,55 +137,89 @@ namespace Aetherfall.Campaign
                     sectorRoot.SetParent(parent, false);
                     roadSectors.Add(sector, sectorRoot);
                 }
-                road.transform.SetParent(sectorRoot,true);
-                Vector3 side=Vector3.Cross(Vector3.up,d.normalized);
-                float half=inter?4.5f:3f;
-                // Gravel shoulders soften the hard transition between roads and surrounding terrain.
-                for(int sign=-1;sign<=1;sign+=2)
-                {
-                    var shoulder=WorldGenerator.Primitive(PrimitiveType.Cube,"Schotterbankett",mid+side*(half+.65f)*sign-Vector3.up*.006f,
-                        new Vector3(1.3f,.018f,d.magnitude),Color.Lerp(Palette[route.A.Site.Chapter-1],new Color(.25f,.24f,.21f),.75f));
-                    shoulder.transform.rotation=road.transform.rotation;
-                    shoulder.GetComponent<Collider>().enabled=false;
-                    shoulder.transform.SetParent(sectorRoot,true);
-                    WorldVisuals.ApplySurface(shoulder.GetComponent<Renderer>(),WorldVisuals.Surface.Soil);
-                    shoulder.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-                }
-                // Continuous edge strips share one material and stay within the cleared travel lane.
-                for(int sign=-1;sign<=1;sign+=2)
-                {
-                    var edge=WorldGenerator.Primitive(PrimitiveType.Cube,"Trassenrand",mid+side*(half-.18f)*sign+Vector3.up*.025f,
-                        new Vector3(.14f,.015f,d.magnitude),Palette[route.A.Site.Chapter-1]*.65f);
-                    edge.transform.rotation=road.transform.rotation;
-                    edge.GetComponent<Collider>().enabled=false;
-                    edge.transform.SetParent(sectorRoot,true);
-                }
+                road.transform.SetParent(sectorRoot,false);
+                Mesh shoulderMesh=RoadSplineMesh.BuildShoulders(centerline,half,1.3f,RoadTerrainHeight);
+                var shoulders=new GameObject("Schotterbankett "+route.A.Site.Name+" – "+route.B.Site.Name);
+                shoulders.AddComponent<MeshFilter>().sharedMesh=shoulderMesh;
+                var shoulderRenderer=shoulders.AddComponent<MeshRenderer>();
+                shoulderRenderer.sharedMaterial=WorldVisuals.SplineSurfaceBase;
+                WorldVisuals.ApplySurface(shoulderRenderer,WorldVisuals.Surface.Soil);
+                WorldVisuals.SetColor(shoulderRenderer,Color.Lerp(Palette[route.A.Site.Chapter-1],
+                    new Color(.25f,.24f,.21f),.75f));
+                shoulderRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                shoulders.transform.SetParent(sectorRoot,false);
                 // Broken centre markings identify major routes without adding colliders.
                 if(inter && !WorldRenderRange.LegacyMode)
                 {
-                    for(float distance=12f;distance<d.magnitude-12f;distance+=24f)
+                    for(float distance=12f;distance<centerline.Length-12f;distance+=24f)
                     {
-                        Vector3 point=a+d.normalized*distance;
-                        point.y=road.transform.position.y+road.transform.localScale.y*.5f+.009f;
+                        Vector3 point=RoadSplineMesh.Sample(centerline,distance,out Vector3 tangent);
+                        point.y=RoadTerrainHeight(point.x,point.z)+.073f;
                         var marking=WorldGenerator.Primitive(PrimitiveType.Cube,"Fahrbahnmarkierung",point,
-                            new Vector3(.16f,.012f,Mathf.Min(7f,distance)),new Color(.58f,.57f,.44f));
-                        marking.transform.rotation=road.transform.rotation;
+                            new Vector3(.16f,.012f,7f),new Color(.58f,.57f,.44f));
+                        marking.transform.rotation=Quaternion.LookRotation(tangent,Vector3.up);
                         marking.GetComponent<Collider>().enabled=false;
                         marking.transform.SetParent(sectorRoot,true);
                     }
                 }
                 if(inter)
                 {
-                    for(float distance=45f;distance<d.magnitude-45f;distance+=45f)
+                    for(float distance=45f;distance<centerline.Length-45f;distance+=45f)
                     {
-                        Vector3 point=a+d.normalized*distance+side*5.5f;
+                        Vector3 point=RoadSplineMesh.Sample(centerline,distance,out Vector3 tangent);
+                        Vector3 side=Vector3.Cross(Vector3.up,tangent);
+                        point+=side*(half+1.5f);
                         if(Current.Places.Any(p=>Vector2.Distance(new Vector2(point.x,point.z),new Vector2(p.Site.Position.x,p.Site.Position.z))<40f))continue;
                         if(Current.Settlements.Any(t=>Vector2.Distance(new Vector2(point.x,point.z),new Vector2(t.Center.x,t.Center.z))<42f))continue;
-                        point.y=1.05f;
+                        point.y=RoadTerrainHeight(point.x,point.z)+1.05f;
                         var post=WorldGenerator.Primitive(PrimitiveType.Cube,"Fernwegmarkierung",point,new Vector3(.22f,1.1f,.22f),Palette[route.B.Site.Chapter-1]);
                         post.GetComponent<Collider>().enabled=false;post.transform.SetParent(sectorRoot,true);
                     }
                 }
+            }
+            foreach(Place place in Current.Places)
+            {
+                var directions=new List<Vector2>();
+                var widths=new List<float>();
+                foreach(Route route in Current.Routes)
+                {
+                    Vector3 direction;
+                    if(route.A==place&&route.Centerline.Points!=null)
+                        direction=route.Centerline.Points[1]-route.Centerline.Points[0];
+                    else if(route.B==place&&route.Centerline.Points!=null)
+                        direction=route.Centerline.Points[route.Centerline.Points.Length-2]-
+                            route.Centerline.Points[route.Centerline.Points.Length-1];
+                    else continue;
+                    direction.y=0f;
+                    if(direction.sqrMagnitude<1e-6f)continue;
+                    directions.Add(new Vector2(direction.x,direction.z).normalized);
+                    widths.Add(route.HalfWidth);
+                }
+                if(directions.Count<2)continue;
+                if(directions.Count==2&&Vector2.Dot(directions[0],directions[1])<-.94f)continue;
+                Vector3 center=place.Site.Position;
+                Mesh junctionMesh;
+                try{junctionMesh=RoadSplineMesh.BuildJunction(center,directions,widths,RoadTerrainHeight,.075f);}
+                catch(ArgumentException exception)
+                {
+                    Debug.LogWarning($"Road junction omitted at {place.Site.Name}: {exception.Message}");
+                    continue;
+                }
+                var junction=new GameObject("Triangulierte Straßenkreuzung "+place.Site.Name);
+                junction.AddComponent<MeshFilter>().sharedMesh=junctionMesh;
+                var renderer=junction.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=WorldVisuals.SplineSurfaceBase;
+                WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Asphalt);
+                WorldVisuals.SetColor(renderer,Color.white);
+                junction.AddComponent<MeshCollider>().sharedMesh=junctionMesh;
+                Vector2Int sector=new Vector2Int(Mathf.FloorToInt(center.x/240f),Mathf.FloorToInt(center.z/240f));
+                if(!roadSectors.TryGetValue(sector,out Transform sectorRoot))
+                {
+                    sectorRoot=new GameObject("Straßenabschnitt "+sector).transform;
+                    sectorRoot.SetParent(parent,false);
+                    roadSectors.Add(sector,sectorRoot);
+                }
+                junction.transform.SetParent(sectorRoot,false);
             }
             foreach (Transform sector in roadSectors.Values) WorldRenderRange.Instance?.Register(sector);
             foreach (var town in Current.Settlements)
@@ -168,77 +227,118 @@ namespace Aetherfall.Campaign
                 var anchor=Current.Places.Single(p=>p.Site.Chapter==town.Chapter &&
                     Vector3.Distance(p.Site.Position,town.Center)<60f &&
                     (p.Site.Name.Contains("Siedlung")||p.Site.Name=="Schichthaus"||p.Site.Name=="Wintergarten"||p.Site.Name=="Atemgarten"));
-                Vector3 a=anchor.Site.Position,b=town.Center,mid=(a+b)/2f;
-                mid.y=.525f;
-                var road=WorldGenerator.Primitive(PrimitiveType.Cube,"Zufahrt "+town.Name,mid,
-                    new Vector3(5f,.025f,(b-a).magnitude),new Color(.19f,.24f,.24f));
-                road.transform.rotation=Quaternion.LookRotation(b-a);
-                road.GetComponent<Collider>().enabled=false;
-                road.transform.SetParent(parent,true);
+                Vector3 a=anchor.Site.Position,b=town.Center;
+                RoadCenterline access=RoadSplineMesh.Resample(a,b,0f,RoadTerrainHeight,1f,.035f);
+                Mesh accessMesh=RoadSplineMesh.BuildSurface(access,2.5f,.055f,RoadTerrainHeight);
+                var road=new GameObject("Zufahrt "+town.Name);
+                road.AddComponent<MeshFilter>().sharedMesh=accessMesh;
+                var renderer=road.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=WorldVisuals.SplineSurfaceBase;
+                WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Asphalt);
+                WorldVisuals.SetColor(renderer,Color.white);
+                var collider=road.AddComponent<MeshCollider>();
+                collider.sharedMesh=accessMesh;
+                road.transform.SetParent(parent,false);
+                WorldRenderRange.Instance?.Register(road.transform);
             }
             foreach (var place in Current.Places) Current.BuildSilhouette(parent, place);
             Physics.SyncTransforms();
             Current.BuildWildLandscape(parent);
+            Current.BuildRegionalDetails(parent);
+            WildlifeReference.SpawnReferenceDeer(parent,0x0D33);
             BuildWorldBoundary(parent);
             Physics.SyncTransforms();
         }
+
+        private static float RoadTerrainHeight(float x,float z) =>
+            Height(x,z,out float height)?height:0f;
+
         private static void BuildWorldBoundary(Transform parent)
         {
             parent.gameObject.AddComponent<WorldBoundaryReturn>();
         }
 
         private static Material rockMaterial;
-        private static Mesh landscapeRock;
-        private static Mesh LandscapeRock()
+        private static readonly Mesh[] landscapeRocks=new Mesh[4];
+        private static readonly float[] UndergrowthDensity={.90f,.42f,.28f,.82f,.92f};
+        private static readonly List<Mesh> landscapeUndergrowthMeshes=new List<Mesh>();
+        private static Mesh LandscapeRock(int variant)
         {
-            Mesh cached=landscapeRock;
+            int index=variant&3;
+            Mesh cached=landscapeRocks[index];
             if(cached)return cached;
-            const int sides=9,rings=5;
-            var vertices=new List<Vector3>();
-            var uv=new List<Vector2>();
-            var indices=new List<int>();
-            for(int j=0;j<=rings;j++)
+            const int sides=48,rings=24;
+            float phase=index*2.399963f;
+            float shapeHeight=index==0?.78f:index==1?1.24f:index==2?.92f:1.08f;
+            float shapeWidth=index==0?1.12f:index==1?.84f:index==2?1.20f:.96f;
+            float lean=index==1?-.06f:index==3?.12f:0f;
+            var vertices=new List<Vector3>((rings-1)*sides+2);
+            var uv=new List<Vector2>(vertices.Capacity);
+            var indices=new List<int>(sides*(rings-1)*6);
+            for(int ring=1;ring<rings;ring++)
             {
-                float v=(float)j/rings,latitude=Mathf.PI*v;
-                for(int i=0;i<=sides;i++)
+                float t=(float)ring/rings;
+                float profile=Mathf.Pow(Mathf.Sin(Mathf.PI*t),.58f);
+                float layer=1f+.07f*Mathf.Sin(t*38f+phase)+.035f*Mathf.Sin(t*83f+phase*.7f);
+                for(int side=0;side<sides;side++)
                 {
-                    float u=(float)i/sides,angle=(float)(i%sides)/sides*Mathf.PI*2f;
-                    float variation=1f+(Mathf.PerlinNoise(Mathf.Cos(angle)*2f+8f,Mathf.Sin(angle)*2f+v*5f+12f)-.5f)*.8f;
-                    float radius=(j==0||j==rings)?0f:Mathf.Sin(latitude)*variation*.5f;
-                    vertices.Add(new Vector3(Mathf.Cos(angle)*radius,Mathf.Cos(latitude)*.5f,Mathf.Sin(angle)*radius));
-                    uv.Add(new Vector2(u,v));
-                    if(j<rings&&i<sides)
+                    float angle=2f*Mathf.PI*side/sides;
+                    float cosine=Mathf.Cos(angle),sine=Mathf.Sin(angle);
+                    float broad=Mathf.PerlinNoise(cosine*1.6f+phase+8f,sine*1.6f+t*3.2f+12f);
+                    float fine=Mathf.PerlinNoise(cosine*4f+phase*2f+19f,sine*4f+t*7f+7f);
+                    float irregular=1f+.17f*Mathf.Sin(3f*angle+phase)+.09f*Mathf.Cos(5f*angle-2f*t+phase)
+                        +.045f*Mathf.Sin(11f*angle+9f*t);
+                    float strata=Mathf.Sin((t*11f+cosine*.19f+sine*.13f+phase*.11f)*Mathf.PI);
+                    float ledge=Mathf.Pow(Mathf.Abs(strata),.38f);
+                    float fracture=Mathf.Pow(Mathf.Abs(Mathf.Sin(3f*angle+phase+t*5f)),.22f);
+                    float radius=profile*shapeWidth*.5f*irregular*layer*(1f+(ledge-.5f)*.12f-(1f-fracture)*.13f);
+                    float height=(t-.5f)*shapeHeight+(broad-.5f)*Mathf.Sin(Mathf.PI*t)*.10f*shapeHeight+
+                        .045f*Mathf.Sin(angle+phase)*Mathf.Sin(Mathf.PI*t)*shapeHeight;
+                    Vector3 point=new Vector3(cosine*radius+lean*(t-.5f),height,sine*radius-lean*(t-.5f)*.8f);
+                    vertices.Add(point);
+                    uv.Add(new Vector2((float)side/sides,t));
+                    if(ring>1)
                     {
-                        int a=j*(sides+1)+i,b=a+1,c=a+sides+1,d=c+1;
-                        if(j>0){indices.Add(a);indices.Add(b);indices.Add(c);}
-                        if(j<rings-1){indices.Add(b);indices.Add(d);indices.Add(c);}
+                        int previous=(ring-2)*sides,current=(ring-1)*sides;
+                        int a=previous+side,b=previous+(side+1)%sides;
+                        int c=current+side,d=current+(side+1)%sides;
+                        indices.Add(a);indices.Add(c);indices.Add(b);
+                        indices.Add(b);indices.Add(c);indices.Add(d);
                     }
                 }
             }
-            cached=new Mesh{name="Verwitterter Landschaftsfels"};
+            int bottom=vertices.Count;
+            vertices.Add(new Vector3(lean*-.5f,-shapeHeight*.5f,lean*.4f));
+            uv.Add(new Vector2(.5f,0f));
+            int top=vertices.Count;
+            vertices.Add(new Vector3(lean*.5f,shapeHeight*.5f,-lean*.4f));
+            uv.Add(new Vector2(.5f,1f));
+            int lastRing=(rings-2)*sides;
+            for(int side=0;side<sides;side++)
+            {
+                int next=(side+1)%sides;
+                indices.Add(bottom);indices.Add(side);indices.Add(next);
+                indices.Add(top);indices.Add(lastRing+next);indices.Add(lastRing+side);
+            }
+            if(vertices.Count!=(rings-1)*sides+2||indices.Count!=sides*(rings-1)*6)
+                throw new InvalidOperationException("Strata rock topology does not match the closed 48x24 profile.");
+            cached=new Mesh{name=$"Verwitterter Landschaftsfels {index}"};
             cached.SetVertices(vertices);cached.SetUVs(0,uv);cached.SetTriangles(indices,0);cached.RecalculateNormals();
-            var normals=cached.normals;
-            for(int j=0;j<=rings;j++)
-            {
-                int first=j*(sides+1),last=first+sides;
-                Vector3 n=(normals[first]+normals[last]).normalized;
-                normals[first]=normals[last]=n;
-                if(j==0||j==rings)for(int i=0;i<=sides;i++)normals[first+i]=j==0?Vector3.up:Vector3.down;
-            }
-            cached.normals=normals;
-            // Supply a stable tangent basis for the shared normal-mapped surface materials.
+            var rockNormals=cached.normals;
             var tangents=new Vector4[vertices.Count];
-            for(int j=0;j<=rings;j++)
-            for(int i=0;i<=sides;i++)
+            for(int ring=0;ring<rings-1;ring++)
+            for(int side=0;side<sides;side++)
             {
-                int index=j*(sides+1)+i;
-                float angle=(float)(i%sides)/sides*Mathf.PI*2f;
-                Vector3 tangent=Vector3.ProjectOnPlane(new Vector3(-Mathf.Sin(angle),0f,Mathf.Cos(angle)),normals[index]).normalized;
-                tangents[index]=new Vector4(tangent.x,tangent.y,tangent.z,1f);
+                int tangentIndex=ring*sides+side;
+                float angle=(float)side/sides*Mathf.PI*2f;
+                Vector3 tangent=Vector3.ProjectOnPlane(new Vector3(-Mathf.Sin(angle),0f,Mathf.Cos(angle)),rockNormals[tangentIndex]).normalized;
+                tangents[tangentIndex]=new Vector4(tangent.x,tangent.y,tangent.z,1f);
             }
+            tangents[bottom]=new Vector4(1f,0f,0f,1f);
+            tangents[top]=new Vector4(1f,0f,0f,1f);
             cached.tangents=tangents;
             cached.RecalculateBounds();
-            landscapeRock=cached;
+            landscapeRocks[index]=cached;
             return cached;
         }
 
@@ -255,22 +355,58 @@ namespace Aetherfall.Campaign
                 float px=x+(float)(random.NextDouble()-.5)*35f;
                 float pz=z+(float)(random.NextDouble()-.5)*35f;
                 var q=new Vector2(px,pz);
-                if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
-                   Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
-                   Routes.Any(r=>q.x>=r.Minimum.x-45f&&q.x<=r.Maximum.x+45f&&q.y>=r.Minimum.y-45f&&q.y<=r.Maximum.y+45f&&DistanceToRoute(q,r)<45f))continue;
+                bool centerClear=!Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)&&
+                    !Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)&&
+                    !Routes.Any(r=>q.x>=r.Minimum.x-45f&&q.x<=r.Maximum.x+45f&&q.y>=r.Minimum.y-45f&&q.y<=r.Maximum.y+45f&&DistanceToRoute(q,r)<45f);
                 if(px> -106f&&px<241f&&pz> -106f&&pz<241f)continue;
                 float h=Relief(px,pz,out _,out _);
                 if(h<2f)continue;
                 // Cluster density follows broad ecological patches rather than a uniform grid.
                 float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
-                int samples=Mathf.Clamp(Mathf.RoundToInt(2f+habitat*5f),2,6);
+                int samples=Mathf.Clamp(Mathf.RoundToInt(5f+habitat*11f),5,16);
                 var root=new GameObject("Wildlandschaft "+cellX+"_"+cellZ).transform;
                 root.SetParent(parent,false);
+                if(!centerClear)
+                {
+                    BuildWildUndergrowth(root,cellX,cellZ,px,pz);
+                    if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
+                    else WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
+                    continue;
+                }
+                // Continuous forest patches span cell boundaries; finer noise creates clearings.
+                for(int fz=0;fz<10;fz++)
+                for(int fx=0;fx<10;fx++)
+                {
+                    var forestRandom=new System.Random(unchecked(17431 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((fz*10+fx+1)*83492791)));
+                    float tx=x-45f+(fx+.2f+.6f*(float)forestRandom.NextDouble())*9f;
+                    float tz=z-45f+(fz+.2f+.6f*(float)forestRandom.NextDouble())*9f;
+                    if(tx<=MinX||tx>=MaxX||tz<=MinZ||tz>=MaxZ)continue;
+                    if(tx>-106f&&tx<241f&&tz>-106f&&tz<241f)continue;
+                    float broad=Mathf.PerlinNoise(tx*.0035f+71f,tz*.0035f+29f);
+                    float clearing=Mathf.PerlinNoise(tx*.018f+12f,tz*.018f+83f);
+                    float density=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.43f,.68f,broad));
+                    if(clearing<.28f||forestRandom.NextDouble()>density*.85f)continue;
+                    Relief(tx,tz,out _,out int forestRegion);
+                    if(forestRegion!=0&&forestRegion!=3)continue;
+                    var fp=new Vector2(tx,tz);
+                    if(Places.Any(p=>Vector2.Distance(fp,new Vector2(p.Site.Position.x,p.Site.Position.z))<100f)||
+                       Settlements.Any(t=>Vector2.Distance(fp,new Vector2(t.Center.x,t.Center.z))<80f)||
+                       Routes.Any(r=>fp.x>=r.Minimum.x-55f&&fp.x<=r.Maximum.x+55f&&fp.y>=r.Minimum.y-55f&&fp.y<=r.Maximum.y+55f&&DistanceToRoute(fp,r)<55f))continue;
+                    if(WaterLandscape.Shore(tx,tz)<15f)continue;
+                    if(!Physics.Raycast(new Vector3(tx,70f,tz),Vector3.down,out var forestHit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(forestHit.normal.y<.78f||!forestHit.collider.GetComponent<MeshCollider>()||!forestHit.collider.name.StartsWith("Geländekachel"))continue;
+                    float treeSize=1.1f+2.2f*(float)forestRandom.NextDouble();
+                    VegetationGeometry.Tree(root,forestHit,treeSize,forestRandom.Next(8),forestRegion);
+                }
                 for(int i=0;i<samples;i++)
                 {
                     var sampleRandom=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((i+1)*83492791)));
-                    float sx=px+(float)(sampleRandom.NextDouble()-.5)*12f;
-                    float sz=pz+(float)(sampleRandom.NextDouble()-.5)*12f;
+                    // Spread large scenery across the habitat rather than one 12 m clump.
+                    float angleSample=i*2.39996323f+(float)sampleRandom.NextDouble()*.35f;
+                    float radiusSample=30f*Mathf.Sqrt((i+.5f)/samples);
+                    float sx=px+Mathf.Cos(angleSample)*radiusSample;
+                    float sz=pz+Mathf.Sin(angleSample)*radiusSample;
+                    if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
                     // Sample the actual terrain mesh rather than the continuous height function.
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     if(WaterLandscape.Shore(sx,sz)<10f)continue;
@@ -285,7 +421,7 @@ namespace Aetherfall.Campaign
                     float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
                     float slopeSuitability=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,.96f,hit.normal.y));
                     bool tree=(region==0||region==3)&&sampleRandom.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
-                    Transform Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface)
+                    Transform Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface,int rockVariant=0)
                     {
                         Vector3 position=hit.point+offset;
                         // Ground-level props follow the mesh at their own footprint, not the cluster centre.
@@ -316,7 +452,7 @@ namespace Aetherfall.Campaign
                         if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
                         else if(name=="Verwitterter Fels")
                         {
-                            obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock();
+                            obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock(rockVariant);
                         }
                         // Static scenery uses the same surface for collision and rendering.
                         // A shared mesh avoids invisible box corners and quality-dependent obstacles.
@@ -342,7 +478,7 @@ namespace Aetherfall.Campaign
                     }
                     if(tree)
                     {
-                        VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region == 0);
+                        VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region);
                     }
                     else if(region==1)
                     {
@@ -363,25 +499,148 @@ namespace Aetherfall.Campaign
                     else
                     {
                         const int pieces=4;
+                        float regionalWidth=region==2?1.28f:region==4?.82f:region==0?.94f:1f;
+                        float regionalHeight=region==2?1.15f:region==4?.72f:1f;
+                        float spread=region==2?.48f:region==4?.31f:.38f;
                         for(int rock=0;rock<pieces;rock++)
                         {
-                            float angle=rock*2.399963f+i;
+                            float angle=rock*2.399963f+i+region*.47f;
                             float factor=rock==0?1f:.28f+(float)sampleRandom.NextDouble()*.35f;
-                            Vector3 offset=new Vector3(Mathf.Cos(angle)*size*.55f*rock,size*.23f*factor,Mathf.Sin(angle)*size*.55f*rock);
+                            Vector3 offset=new Vector3(Mathf.Cos(angle)*size*spread*rock,size*.23f*factor,Mathf.Sin(angle)*size*spread*rock);
                             Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)sampleRandom.NextDouble());
-                            var piece=Part(PrimitiveType.Cube,"Verwitterter Fels",offset,new Vector3(size*1.35f*factor,size*.85f*factor,size*factor),stone,WorldVisuals.Surface.Rock);
+                            int rockVariant=(region*3+cellX*5+cellZ*7+i*2+rock)&3;
+                            Vector3 rockScale=new Vector3(size*1.35f*factor*regionalWidth,size*.85f*factor*regionalHeight,size*factor*regionalWidth);
+                            var piece=Part(PrimitiveType.Cube,"Verwitterter Fels",offset,rockScale,stone,WorldVisuals.Surface.Rock,rockVariant);
                             if(!piece)continue;
                             float yaw=Mathf.Repeat(piece.position.x*17.31f+piece.position.z*9.73f,360f);
                             piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,yaw,rock*13f);
                         }
                     }
                 }
+                BuildWildUndergrowth(root,cellX,cellZ,px,pz);
                 if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
                 else
                 {
                     // Avoid duplicating procedural meshes in memory for distant scenery.
                     WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
                 }
+            }
+        }
+
+        private void BuildWildUndergrowth(Transform root,int cellX,int cellZ,float px,float pz)
+        {
+            const int candidates=192;
+            const int MaxVerticesPerMesh=60000;
+            var random=new System.Random(unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791));
+            var geometryBatches=new List<VegetationGeometry>();
+            var geometry=new VegetationGeometry();
+            var footprints=new List<Vector3>(candidates);
+            Relief(px,pz,out _,out int cellRegion);
+            int placed=0;
+            for(int i=0;i<candidates;i++)
+            {
+                // Stratified candidates distribute plants across the entire habitat cell.
+                int column=i%16,row=i/16;
+                float sx=px+((column+(float)random.NextDouble())/16f-.5f)*82f;
+                float sz=pz+((row+(float)random.NextDouble())/12f-.5f)*82f;
+                if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
+                if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                if(WaterLandscape.Shore(sx,sz)<10f||hit.normal.y<.72f||
+                   !hit.collider.GetComponent<MeshCollider>()||!hit.collider.name.StartsWith("Geländekachel"))continue;
+                var footprint=new Vector2(sx,sz);
+                if(Places.Any(p=>Vector2.Distance(footprint,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
+                   Settlements.Any(t=>Vector2.Distance(footprint,new Vector2(t.Center.x,t.Center.z))<70f)||
+                   Routes.Any(route=>footprint.x>=route.Minimum.x-45f&&footprint.x<=route.Maximum.x+45f&&
+                       footprint.y>=route.Minimum.y-45f&&footprint.y<=route.Maximum.y+45f&&DistanceToRoute(footprint,route)<45f))continue;
+                Relief(sx,sz,out _,out int region);
+                float habitat=Mathf.PerlinNoise(sx*.009f+37f,sz*.009f+19f);
+                float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
+                float chance=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.42f,1.32f,habitat)*
+                    Mathf.Lerp(.68f,1f,localHabitat));
+                if(random.NextDouble()>chance)continue;
+                float scale=.82f+(float)random.NextDouble()*.60f;
+                float angle=(float)random.NextDouble()*Mathf.PI*2f;
+                float choice=(float)random.NextDouble();
+                bool shrub=region==0?choice<.42f:region==3?choice<.27f:region==4?choice<.30f:region==2&&choice>.91f;
+                bool fern=!shrub&&((region==0&&choice<.76f)||(region==3&&choice<.68f)||
+                    (region==4&&choice<.72f)||(region==1&&choice>.72f));
+                float radius=(shrub?.62f:fern?.46f:.28f)*scale;
+                bool crowded=false;
+                for(int existing=0;existing<footprints.Count;existing++)
+                {
+                    Vector3 previous=footprints[existing];
+                    float separation=radius+previous.y;
+                    float dx=sx-previous.x,dz=sz-previous.z;
+                    if(dx*dx+dz*dz<separation*separation){crowded=true;break;}
+                }
+                if(crowded)continue;
+                Vector3 local=new Vector3(sx-px,hit.point.y,sz-pz);
+                if(shrub)geometry.Shrub(local,scale,angle,localHabitat>.50f);
+                else if(fern)geometry.Fern(local,scale,angle);
+                else geometry.Flowers(local,scale,angle,((cellX+cellZ+i+region)&1)==0);
+                if(geometry.VertexCount>=MaxVerticesPerMesh)
+                {
+                    geometryBatches.Add(geometry);
+                    geometry=new VegetationGeometry();
+                }
+                footprints.Add(new Vector3(sx,radius,sz));
+                placed++;
+            }
+            // Continuous meadow coverage, independently sampled from the larger plants.
+            // Each accepted sample is grounded on the actual terrain mesh.
+            const int meadowGrid=64;
+            for(int gz=0;gz<meadowGrid;gz++)
+            for(int gx=0;gx<meadowGrid;gx++)
+            {
+                float sx=px+((gx+(float)random.NextDouble())/meadowGrid-.5f)*82f;
+                float sz=pz+((gz+(float)random.NextDouble())/meadowGrid-.5f)*82f;
+                if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ||WaterLandscape.Shore(sx,sz)<4f)continue;
+                Relief(sx,sz,out _,out int region);
+                float habitat=Mathf.PerlinNoise(sx*.009f+37f,sz*.009f+19f);
+                float patch=Mathf.PerlinNoise(sx*.065f+81f,sz*.065f+31f);
+                float coverage=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.3f,1.8f,habitat)*Mathf.Lerp(.5f,1.3f,patch));
+                if(random.NextDouble()>coverage)continue;
+                var q=new Vector2(sx,sz);
+                if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
+                   Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
+                   Routes.Any(route=>q.x>=route.Minimum.x-9f&&q.x<=route.Maximum.x+9f&&
+                       q.y>=route.Minimum.y-9f&&q.y<=route.Maximum.y+9f&&DistanceToRoute(q,route)<9f))continue;
+                if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||
+                    hit.normal.y<.78f||!hit.collider.name.StartsWith("Geländekachel"))continue;
+                Color grassColor=Color.Lerp(new Color(.35f,.34f,.16f),new Color(.23f,.43f,.12f),habitat);
+                Vector3 local=new Vector3(sx-px,hit.point.y-.015f,sz-pz);
+                for(int blade=0;blade<5;blade++)
+                {
+                    float angle=(float)random.NextDouble()*Mathf.PI*2f;
+                    Vector3 direction=new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
+                    float height=.12f+(float)random.NextDouble()*.24f;
+                    geometry.GrassBlade(local+direction*.06f,Vector3.up*height+direction*height*.32f,
+                        Vector3.Cross(Vector3.up,direction)*(.012f+height*.025f),grassColor);
+                }
+                placed++;
+                if(geometry.VertexCount>=MaxVerticesPerMesh)
+                {
+                    geometryBatches.Add(geometry);
+                    geometry=new VegetationGeometry();
+                }
+            }
+            if(geometry.VertexCount>0)geometryBatches.Add(geometry);
+            if(placed==0)return;
+            foreach(VegetationGeometry batch in geometryBatches)
+            {
+                var detail=new GameObject("Unterwuchs Region "+cellRegion);
+                detail.transform.SetParent(root,false);
+                detail.transform.position=new Vector3(px,0f,pz);
+                var mesh=batch.Finish("Regionaler Unterwuchs Region "+cellRegion);
+                detail.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var renderer=detail.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=VegetationGeometry.Material;
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
+                renderer.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                landscapeUndergrowthMeshes.Add(mesh);
             }
         }
 
@@ -479,12 +738,17 @@ namespace Aetherfall.Campaign
             float floor = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.08f, .94f, distance));
             float weathering = Mathf.PerlinNoise(x * .009f + 61f, z * .009f + 42f);
             float rockLine = .55f + .18f * weathering;
-            float cliff = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(rockLine, rockLine + .09f, bank));
+            float scarpWidth=Mathf.Min(.34f,1f-rockLine);
+            float cliff = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(rockLine, rockLine + scarpWidth, bank));
+            float talus=Mathf.SmoothStep(rockLine-.18f,rockLine,bank)*(1f-cliff);
             float massif = Mathf.PerlinNoise(x * .0035f + 14f, z * .0035f + 53f);
             float highland = Mathf.InverseLerp(7f, 25f, amplitude);
             float foothill = floor * (.62f + .54f * massif + .18f * weathering);
             float rockFace = cliff * (.38f + .66f * highland);
-            return amplitude * (.025f + foothill + rockFace);
+            float ridgeNoise=1f-Mathf.Abs(2f*Mathf.PerlinNoise(x*.018f+74f,z*.018f+29f)-1f);
+            float ruggedness=highland*ridgeNoise*.16f;
+            float scree=highland*talus*.06f;
+            return amplitude * (.025f + foothill + rockFace + floor*(ruggedness+scree));
         }
         // World-space regional patterns are blended with the same weights as relief.
         // No hard material boundary or per-tile random seed is introduced.
@@ -525,7 +789,9 @@ namespace Aetherfall.Campaign
             internal readonly List<ReliefTile> Tiles = new List<ReliefTile>();
             internal readonly Material[] Materials = new Material[5];
             internal readonly Texture2D[] GroundTextures = new Texture2D[5];
-            internal Vector2[] Meadow;
+            internal Vector3[] Vertices;
+            internal Color[] GroundWeights,SecondaryWeights;
+            internal float[] ForestFloorWeights,Moisture,RoadSurface,VegetationDensity,ShoreDistance;
             internal int Width, Rows;
             internal float Grid;
             internal Mesh Water;
@@ -536,20 +802,28 @@ namespace Aetherfall.Campaign
         internal static bool MeadowSample(float x, float z, out float height, out float density)
         {
             height = density = 0f;
-            var land = cachedRelief;
-            if (land == null || x < MinX || z < MinZ || x >= MaxX || z >= MaxZ) return false;
-            float gx = (x-MinX)/land.Grid, gz = (z-MinZ)/land.Grid;
-            int ix = Mathf.Min(Mathf.FloorToInt(gx),land.Width-2);
-            int iz = Mathf.Min(Mathf.FloorToInt(gz),land.Rows-1);
-            float u = gx-ix, v = gz-iz;
-            int a = iz*land.Width+ix, b = a+1, c = a+land.Width, d = c+1;
-            // Match the exact diagonal and barycentric heights of the physics mesh.
-            Vector2 point = u+v<=1f
-                ? land.Meadow[a]*(1f-u-v)+land.Meadow[b]*u+land.Meadow[c]*v
-                : land.Meadow[d]*(u+v-1f)+land.Meadow[b]*(1f-v)+land.Meadow[c]*(1f-u);
-            height = point.x;
-            density = point.y;
+            if(!SampleSurface(x,z,out WorldSurfaceSample sample))return false;
+            height=sample.Height;
+            density=sample.VegetationDensity;
             return density > .08f;
+        }
+
+        public static bool Height(float x,float z,out float height)
+        {
+            height=0f;
+            if(!SampleSurface(x,z,out WorldSurfaceSample sample))return false;
+            height=sample.Height;
+            return true;
+        }
+
+        public static bool SampleSurface(float x,float z,out WorldSurfaceSample sample)
+        {
+            sample=default;
+            ReliefAssets land=cachedRelief;
+            return land!=null&&WorldSurfaceSampler.TrySample(land.Vertices,land.GroundWeights,
+                land.SecondaryWeights,land.ForestFloorWeights,land.Moisture,land.RoadSurface,
+                land.VegetationDensity,land.ShoreDistance,land.Width,land.Rows,land.Grid,
+                MinX,MinZ,x,z,out sample);
         }
 
         private static ReliefAssets cachedRelief;
@@ -558,9 +832,15 @@ namespace Aetherfall.Campaign
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRelief()
         {
+            Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
             ReliefBuildCount = 0;
-            if(landscapeRock)UnityEngine.Object.Destroy(landscapeRock);
-            landscapeRock=null;
+            foreach(Mesh mesh in landscapeUndergrowthMeshes)if(mesh)UnityEngine.Object.Destroy(mesh);
+            landscapeUndergrowthMeshes.Clear();
+            for(int i=0;i<landscapeRocks.Length;i++)
+            {
+                if(landscapeRocks[i])UnityEngine.Object.Destroy(landscapeRocks[i]);
+                landscapeRocks[i]=null;
+            }
             if(rockMaterial)UnityEngine.Object.Destroy(rockMaterial);
             rockMaterial=null;
             if (cachedRelief == null) return;
@@ -578,6 +858,7 @@ namespace Aetherfall.Campaign
 
         private void BuildRelief(Transform parent)
         {
+            Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
             // The authored terrain is immutable during play. Reuse its meshes and textures on scene reload.
             if (cachedRelief == null)
             {
@@ -618,10 +899,10 @@ namespace Aetherfall.Campaign
 
         private ReliefAssets CreateReliefAssets()
         {
-            int columns = WorldRenderRange.LegacyMode?160:320;
-            int rows = WorldRenderRange.LegacyMode?120:240;
-            int tileSize = WorldRenderRange.LegacyMode?40:80;
-            float grid = WorldRenderRange.LegacyMode?15f:7.5f;
+            int columns = WorldRenderRange.LegacyMode?160:400;
+            int rows = WorldRenderRange.LegacyMode?120:300;
+            int tileSize = WorldRenderRange.LegacyMode?40:100;
+            float grid = WorldRenderRange.LegacyMode?15f:6f;
             int width = columns + 1;
             var vertices = new Vector3[width * (rows + 1)];
             var colors = new Color[vertices.Length];
@@ -629,7 +910,16 @@ namespace Aetherfall.Campaign
             var coastal = new float[vertices.Length];
             var shore = new float[vertices.Length];
             var weights = new Color[vertices.Length];
+            var baseGrassWeights = new float[vertices.Length];
+            var secondaryWeights = new Color[vertices.Length];
+            var forestFloorWeights = new float[vertices.Length];
+            var moistureValues = new float[vertices.Length];
             var developed = new float[vertices.Length];
+            var roadSurface = new float[vertices.Length];
+            var regions = new byte[vertices.Length];
+            var erosionProtection = new float[vertices.Length];
+            var erosionBlend = new float[vertices.Length];
+            var materialTransport = new float[vertices.Length];
             var mapPixels = new Color[vertices.Length];
             for (int z = 0; z <= rows; z++)
             for (int x = 0; x <= columns; x++)
@@ -637,7 +927,8 @@ namespace Aetherfall.Campaign
                 int index = z * width + x;
                 float wx = MinX + x * grid;
                 float wz = MinZ + z * grid;
-                float height = Relief(wx, wz, out Color color, out _, out coastal[index], out float nearestSite);
+                float height = Relief(wx, wz, out Color color, out int region, out coastal[index], out float nearestSite);
+                regions[index]=(byte)region;
                 // Fade meadow growth and tint around developed sites without changing relief.
                 float disturbance=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(30f,62f,nearestSite));
                 var groundPoint=new Vector2(wx,wz);
@@ -652,16 +943,19 @@ namespace Aetherfall.Campaign
                 }
                 foreach(var route in Routes)
                 {
-                    if(disturbance>=1f)break;
+                    // Road coverage is independent of settlement disturbance.
                     if(wx<route.Minimum.x-18f||wx>route.Maximum.x+18f||
                        wz<route.Minimum.y-18f||wz>route.Maximum.y+18f)continue;
                     float distance=DistanceToRoute(groundPoint,route);
+                    float halfWidth=route.A.Site.Chapter!=route.B.Site.Chapter?4.5f:3f;
+                    roadSurface[index]=Mathf.Max(roadSurface[index],1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(halfWidth,halfWidth+2f,distance)));
                     disturbance=Mathf.Max(disturbance,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(5f,18f,distance)));
                 }
                 developed[index]=disturbance;
                 shore[index] = WaterLandscape.Shore(wx,wz);
-
-                height = WaterLandscape.Bed(height+.5f,WaterLandscape.Level(wx),shore[index])-.5f;
+                erosionBlend[index]=WorldSurfaceSampler.ReferenceBlend(wx,wz);
+                erosionProtection[index]=roadSurface[index]>.02f||developed[index]>.12f||shore[index]<8f?1f:0f;
+                height = WaterLandscape.Bed(height+.5f,WaterLandscape.WaterLevel(wx,wz),shore[index])-.5f;
                 vertices[index] = new Vector3(wx, .5f + height, wz);
                 // Continuous macro-scale erosion and vegetation tint, independent of tile boundaries.
                 float macro = Mathf.PerlinNoise(wx*.021f+71f,wz*.021f+39f);
@@ -671,15 +965,20 @@ namespace Aetherfall.Campaign
                 Color stone = Color.Lerp(color,new Color(.37f,.35f,.32f),.32f);
                 colors[index] = Color.Lerp(soil,stone,exposed*Mathf.SmoothStep(0f,1f,fine)*.55f);
                 colors[index] = Color.Lerp(colors[index],new Color(.30f,.29f,.26f),developed[index]*.55f);
-                float shoreMoisture=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,72f,Mathf.Max(0f,shore[index])));
-                float soilMoisture=Mathf.PerlinNoise(wx*.0091f+241f,wz*.0091f+53f);
-                colors[index].a=Mathf.Clamp01(.08f+soilMoisture*.42f+shoreMoisture*.50f);
+                colors[index].a = 1f;
                 float contourDistance=Mathf.Abs(Mathf.Repeat(height+2f,4f)-2f);
                 float contour=height>.5f?Mathf.Lerp(.82f,1f,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.15f,.85f,contourDistance))):1f;
                 mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
                 mapPixels[index] = Color.Lerp(mapPixels[index],new Color(.42f,.39f,.33f),disturbance*.35f);
                 mapPixels[index].a = 1f;
             }
+
+            var erosionHeights=new float[vertices.Length];
+            for(int i=0;i<vertices.Length;i++)erosionHeights[i]=vertices[i].y;
+            if(!WorldSurfaceSampler.ApplyConservativeErosion(erosionHeights,erosionProtection,erosionBlend,
+                materialTransport,width,rows,grid))
+                throw new InvalidOperationException("Buffered reference-sector erosion produced an invalid terrain state.");
+            for(int i=0;i<vertices.Length;i++)vertices[i].y=erosionHeights[i];
 
             // Accumulate the same two triangles per cell as the original mesh, across tile boundaries.
             for (int z = 0; z < rows; z++)
@@ -698,6 +997,7 @@ namespace Aetherfall.Campaign
                 normals[i].Normalize();
                 Vector3 p = vertices[i];
                 float moisture = Mathf.PerlinNoise(p.x * .012f + 71f, p.z * .012f + 39f);
+                moistureValues[i]=moisture;
                 float stone = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.96f, .72f, normals[i].y));
                 float sand = coastal[i] * (1f - Mathf.InverseLerp(2f, 10f, p.y))
                     * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.22f, .55f, 1f - moisture));
@@ -706,7 +1006,22 @@ namespace Aetherfall.Campaign
                 float grass = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.34f, .69f, moisture*.72f+meadowClimate*.28f));
                 grass *= 1f-developed[i];
                 float inland = (1f - stone) * (1f - sand);
-                weights[i] = new Color(inland * (1f - grass), (1f - stone) * sand, inland * grass, stone);
+                Vector4 groundWeights=new Vector4(inland*(1f-grass),(1f-stone)*sand,inland*grass,stone);
+                baseGrassWeights[i]=groundWeights.z;
+                float transportedSediment=materialTransport[i]*4f;
+                float mud=Mathf.Max(0f,groundWeights.x*moisture*.36f+Mathf.Max(0f,transportedSediment)*.08f);
+                float gravel=Mathf.Max(0f,groundWeights.w*(1f-moisture)*.32f+
+                    Mathf.Max(0f,-transportedSediment)*.04f);
+                float moss=groundWeights.w*moisture*(1f-stone)*.24f;
+                float forestHabitat=(regions[i]==0||regions[i]==3)?.28f:.08f;
+                float forestFloor=groundWeights.z*Mathf.SmoothStep(.35f,.68f,moisture)*forestHabitat;
+                SurfaceMaterialWeights normalized=WorldSurfaceSampler.NormalizeWeights(
+                    new SurfaceMaterialWeights(groundWeights,new Vector4(mud,gravel,moss,roadSurface[i]),forestFloor));
+                weights[i]=new Color(normalized.Ground.x,normalized.Ground.y,
+                    normalized.Ground.z,normalized.Ground.w);
+                secondaryWeights[i]=new Color(normalized.Secondary.x,normalized.Secondary.y,
+                    normalized.Secondary.z,normalized.Secondary.w);
+                forestFloorWeights[i]=normalized.ForestFloor;
                 // Exposed slopes reveal underlying rock without changing collision geometry.
                 float slope=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.98f,.76f,normals[i].y));
                 float elevation=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,5f,vertices[i].y-.5f));
@@ -728,9 +1043,16 @@ namespace Aetherfall.Campaign
             }
 
 
-            var assets = new ReliefAssets { Width = width, Rows = rows, Grid = grid, Meadow = new Vector2[vertices.Length] };
+            var assets = new ReliefAssets
+            {
+                Width=width,Rows=rows,Grid=grid,Vertices=vertices,GroundWeights=weights,
+                SecondaryWeights=secondaryWeights,ForestFloorWeights=forestFloorWeights,
+                Moisture=moistureValues,RoadSurface=roadSurface,ShoreDistance=shore,
+                VegetationDensity=new float[vertices.Length]
+            };
             for (int i=0;i<vertices.Length;i++)
-                assets.Meadow[i] = new Vector2(vertices[i].y, weights[i].b * Mathf.InverseLerp(.55f,1.3f,vertices[i].y) * Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(2f,9f,shore[i])));
+                assets.VegetationDensity[i]=baseGrassWeights[i]*Mathf.InverseLerp(.55f,1.3f,vertices[i].y)*
+                    Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(2f,9f,shore[i]));
             assets.Water = WaterLandscape.Build(vertices,shore,width,rows);
             assets.WaterMaterial = new Material(Resources.Load<Shader>("SurfaceWater"));
             assets.Map = new Texture2D(width, rows + 1, TextureFormat.RGBA32, false)
@@ -751,9 +1073,17 @@ namespace Aetherfall.Campaign
             assets.GroundTextures[0] = ground;
             var groundShader = Resources.Load<Shader>("GroundSurface");
             if (!groundShader || !groundShader.isSupported)
-                throw new System.InvalidOperationException("The Aetherfall PBR ground shader is missing or unsupported.");
-            var material = new Material(groundShader) { name = "Aetherfall terrain PBR", enableInstancing = true };
+                throw new System.InvalidOperationException("Combined ground shader missing or unsupported.");
+            var material = new Material(groundShader) { name = "Aetherfall combined terrain PBR" };
             material.mainTexture = ground;
+            material.SetTexture("_DetailTex", Resources.Load<Texture2D>("GroundDetail"));
+            var secondary = Resources.Load<Texture2D>("GroundSecondary");
+            var roadForest = Resources.Load<Texture2D>("GroundRoadForest");
+            if (secondary != null) material.SetTexture("_SecondaryTex", secondary);
+            if (roadForest != null) material.SetTexture("_RoadForestTex", roadForest);
+            material.SetFloat("_HasSecondary", secondary != null ? 1f : 0f);
+            material.SetFloat("_HasRoadForest", roadForest != null ? 1f : 0f);
+            if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
             SetGroundTexture(material, "_SoilAlbedo", "soil_albedo");
             SetGroundTexture(material, "_SoilMaps", "soil_maps");
             SetGroundTexture(material, "_SandAlbedo", "sand_albedo");
@@ -772,18 +1102,22 @@ namespace Aetherfall.Campaign
 
             for (int z = 0; z < rows; z += tileSize)
             for (int x = 0; x < columns; x += tileSize)
-                assets.Tiles.Add(CreateTile(x, z, tileSize, width, vertices, normals, weights, assets.Materials[0], rows + 1));
+                assets.Tiles.Add(CreateTile(x,z,tileSize,width,vertices,normals,weights,secondaryWeights,
+                    forestFloorWeights,roadSurface,assets.Materials[0]));
             return assets;
         }
 
         private static ReliefTile CreateTile(int startX, int startZ, int size, int gridWidth,
-            Vector3[] baseVertices, Vector3[] baseNormals, Color[] baseColors, Material groundMaterial, int gridHeight)
+            Vector3[] baseVertices,Vector3[] baseNormals,Color[] baseColors,Color[] secondaryWeights,
+            float[] forestFloorWeights,float[] roadSurface,Material groundMaterial)
         {
             int side = size + 1;
             var vertices = new Vector3[side * side];
             var normals = new Vector3[vertices.Length];
             var colors = new Color[vertices.Length];
-            var uv = new Vector2[vertices.Length];
+            var surfaceData=new Vector2[vertices.Length];
+            var secondaryFirstData=new Vector2[vertices.Length];
+            var secondarySecondData=new Vector2[vertices.Length];
             var triangles = new List<int>(size * size * 6);
 
             for (int z = 0; z <= size; z++)
@@ -793,8 +1127,13 @@ namespace Aetherfall.Campaign
                 int index = z * side + x;
                 Vector3 vertex = vertices[index] = baseVertices[source];
                 normals[index] = baseNormals[source];
-                colors[index] = baseColors[source];
-                uv[index] = new Vector2(vertex.x / 18f, vertex.z / 18f);
+                Color materialWeights=baseColors[source];
+                float referenceBlend=WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z);
+                colors[index]=new Color(materialWeights.r,materialWeights.g,materialWeights.b,referenceBlend);
+                surfaceData[index]=new Vector2(roadSurface[source],forestFloorWeights[source]);
+                Color secondary=secondaryWeights[source];
+                secondaryFirstData[index]=new Vector2(secondary.r,secondary.g);
+                secondarySecondData[index]=new Vector2(secondary.b,secondary.a);
                 if (x == size || z == size) continue;
                 var region = triangles;
                 int a = index, b = a + 1, c = a + side, d = c + 1;
@@ -806,12 +1145,9 @@ namespace Aetherfall.Campaign
             mesh.vertices = vertices;
             mesh.normals = normals;
             mesh.colors = colors;
-            mesh.uv2 = uv;
-            var worldUV = new Vector2[vertices.Length];
-            for (int i = 0; i < vertices.Length; i++)
-                worldUV[i] = new Vector2((Mathf.InverseLerp(MinX,MaxX,vertices[i].x)*(gridWidth-1)+.5f)/gridWidth,
-                    (Mathf.InverseLerp(MinZ,MaxZ,vertices[i].z)*(gridHeight-1)+.5f)/gridHeight);
-            mesh.uv = worldUV;
+            mesh.SetUVs(1,surfaceData);
+            mesh.SetUVs(2,secondaryFirstData);
+            mesh.SetUVs(3,secondarySecondData);
             mesh.subMeshCount = 1;
             mesh.SetTriangles(triangles, 0, false);
             // Ground normal maps require a consistent tangent basis across tile boundaries.
@@ -950,6 +1286,240 @@ namespace Aetherfall.Campaign
                     Part(PrimitiveType.Cylinder,"Netzknoten",0,13,0,5,1,5,1.4f);break;
             }
             WorldRenderRange.Instance?.Register(root);
+        }
+
+        private void BuildRegionalDetails(Transform parent)
+        {
+            var root = new GameObject("Regionale Details").transform;
+            root.SetParent(parent, false);
+
+            // Clearance limits: routes 35 m, settlements 60 m, mission sites 70 m,
+            // silhouettes 75 m and prop-to-prop separation 18 m.
+            // Terrain candidates stay at least 10 m from shore, above 2 m relief and below 44 degrees slope.
+            // LOD: props more than 180 m from the nearest route use 50% scale and no shadows.
+            // Grid scan: 30×23 cells @ 80 m step = 690 candidates max (world bounds: 2400×1800 m)
+            // All colliders disabled on decoration props (no gameplay impact)
+            // Memory budget: ≤30 props × ~2-4 primitives each = ≤120 GameObjects, negligible
+
+            var placedProps = new List<Vector2>(); // track 2D positions for prop-to-prop separation
+            int worldPlaced = 0;
+            const int worldCap = 30;
+            const int perRegionCap = 6;
+            int[] regionCounts = new int[5];
+
+            // Scan a unified grid across the entire world bounds (step 80 m)
+            for (int gx = 0; gx < 30 && worldPlaced < worldCap; gx++)
+            {
+                for (int gz = 0; gz < 23 && worldPlaced < worldCap; gz++)
+                {
+                    float wx = MinX + 40f + gx * 80f;
+                    float wz = MinZ + 40f + gz * 80f;
+                    if (wx > MaxX - 40f || wz > MaxZ - 40f) continue;
+
+                    Vector2 q = new Vector2(wx, wz);
+
+                    // Determine actual biome region from Relief at this position
+                    float h = Relief(wx, wz, out _, out int zone);
+                    if (zone < 0 || zone > 4 || h < 2f || WaterLandscape.Shore(wx,wz)<10f) continue;
+                    if(!Physics.Raycast(new Vector3(wx,70f,wz),Vector3.down,out var groundHit,70f,
+                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(!groundHit.collider.name.StartsWith("Geländekachel")||groundHit.normal.y<.72f)continue;
+                    if (regionCounts[zone] >= perRegionCap) continue;
+
+                    // Exclude ALL route corridors with conservative margin
+                    bool nearRoute = false;
+                    float minRouteDist = float.MaxValue;
+                    foreach (var route in Routes)
+                    {
+                        float d = DistanceToRoute(q, route);
+                        if (d < minRouteDist) minRouteDist = d;
+                        if (d < 35f) { nearRoute = true; break; }
+                    }
+                    if (nearRoute) continue;
+
+                    // Exclude ALL settlements with conservative margin
+                    bool nearSettlement = false;
+                    foreach (var town in Settlements)
+                    {
+                        if (Vector2.Distance(q, new Vector2(town.Center.x, town.Center.z)) < 60f) { nearSettlement = true; break; }
+                    }
+                    if (nearSettlement) continue;
+
+                    // Exclude ALL mission sites regardless of chapter
+                    bool nearSite = false;
+                    foreach (var place in Places)
+                    {
+                        if (Vector2.Distance(q, new Vector2(place.Site.Position.x, place.Site.Position.z)) < 70f) { nearSite = true; break; }
+                    }
+                    if (nearSite) continue;
+
+                    // Exclude ALL silhouette footprints (approximate: 43 m from site center + 32 m radius)
+                    bool nearSilhouette = false;
+                    foreach (var place in Places)
+                    {
+                        if (Vector2.Distance(q, new Vector2(place.Site.Position.x, place.Site.Position.z)) < 75f) { nearSilhouette = true; break; }
+                    }
+                    if (nearSilhouette) continue;
+
+                    // Prop-to-prop separation
+                    bool nearProp = false;
+                    foreach (var pp in placedProps)
+                    {
+                        if (Vector2.Distance(q, pp) < 18f) { nearProp = true; break; }
+                    }
+                    if (nearProp) continue;
+
+                    Vector3 pos = groundHit.point;
+                    Color tint = Palette[zone];
+
+                    // Deterministic seed from world position (stable across sessions)
+                    int seed = (int)(wx * 1000f + wz) ^ (zone * 100000);
+                    System.Random rng = new System.Random(seed);
+                    int propType = rng.Next(0, 4); // 4 variants per biome
+
+                    void AddProp(PrimitiveType shape, string name, Vector3 size, float yOffset, float shade, float rotY = 0f, bool castShadow = true)
+                    {
+                        var obj = WorldGenerator.Primitive(shape, name, pos + new Vector3(0, yOffset, 0), size, tint * shade);
+                        obj.name = $"Regionaldetail_{zone}_{worldPlaced}_{name}";
+                        obj.transform.rotation = Quaternion.Euler(0, rotY, 0);
+                        var col = obj.GetComponent<Collider>();
+                        if (col) col.enabled = false;
+                        var rend = obj.GetComponent<Renderer>();
+                        if (rend)
+                        {
+                            // Distance LOD: far from travel corridors -> smaller, no shadows
+                            if (minRouteDist > 180f)
+                            {
+                                obj.transform.localScale *= 0.5f;
+                                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                                rend.receiveShadows = false;
+                            }
+                            else
+                            {
+                                rend.shadowCastingMode = castShadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                            }
+                        }
+                        obj.transform.SetParent(root, true);
+                        WorldRenderRange.Instance?.Register(obj.transform);
+                    }
+
+                    // Biome-specific decoration: vegetation, rock, water-like visual details
+                    // All props are decorative only (colliders disabled), no gameplay impact
+                    switch (zone)
+                    {
+                        case 0: // Chapter 1 - Coastal/Industrial: salt flats, rusted debris, brine pools (visual)
+                            switch (propType)
+                            {
+                                case 0: // Salt-crusted pipe cluster
+                                    AddProp(PrimitiveType.Cylinder, "Salzrohr", new Vector3(1f, 3.5f, 1f), 1.75f, 0.55f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cylinder, "Salzrohr", new Vector3(0.7f, 2.5f, 0.7f), 1.25f, 0.5f, rng.Next(0, 360));
+                                    break;
+                                case 1: // Rusted debris pile
+                                    AddProp(PrimitiveType.Cube, "Rosthaufen", new Vector3(2.5f, 1.2f, 2.5f), 0.6f, 0.45f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cube, "Rostplatte", new Vector3(1.5f, 0.3f, 1.5f), 1.05f, 0.4f, rng.Next(0, 360));
+                                    break;
+                                case 2: // Brine pool (visual only, flat cylinder)
+                                    AddProp(PrimitiveType.Cylinder, "Salzlacke", new Vector3(3f, 0.15f, 3f), 0.075f, 0.35f, 0, false);
+                                    AddProp(PrimitiveType.Cylinder, "Salzkruste", new Vector3(2.8f, 0.1f, 2.8f), 0.125f, 0.6f, 0, false);
+                                    break;
+                                case 3: // Vent with mineral staining
+                                    AddProp(PrimitiveType.Cube, "Mineralventil", new Vector3(1.8f, 2.2f, 1.8f), 1.1f, 0.6f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cylinder, "Dampfaustritt", new Vector3(0.6f, 1.5f, 0.6f), 2.35f, 0.3f, 0, false);
+                                    break;
+                            }
+                            break;
+                        case 1: // Chapter 2 - Purple/Mystical: crystal formations, resonance nodes, void-touched flora
+                            switch (propType)
+                            {
+                                case 0: // Crystal cluster
+                                    AddProp(PrimitiveType.Cube, "Resonanzkristall", new Vector3(1.2f, 4.5f, 1.2f), 2.25f, 0.85f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cube, "Kleinkristall", new Vector3(0.6f, 2f, 0.6f), 1f, 0.7f, rng.Next(0, 360));
+                                    break;
+                                case 1: // Monolith with floating shards
+                                    AddProp(PrimitiveType.Cylinder, "Monolith", new Vector3(1.8f, 5.5f, 1.8f), 2.75f, 0.65f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Sphere, "Schwebender Splitter", new Vector3(0.8f, 0.8f, 0.8f), 4.5f, 1.1f, 0, false);
+                                    break;
+                                case 2: // Energy node (visual glow proxy)
+                                    AddProp(PrimitiveType.Sphere, "Energieknoten", new Vector3(2.2f, 2.2f, 2.2f), 1.1f, 1.15f, 0, false);
+                                    AddProp(PrimitiveType.Cylinder, "Feldring", new Vector3(2.5f, 0.2f, 2.5f), 0.1f, 0.4f, 0, false);
+                                    break;
+                                case 3: // Void-touched flora (crystal "plants")
+                                    AddProp(PrimitiveType.Cylinder, "Kristallflora", new Vector3(0.8f, 3f, 0.8f), 1.5f, 0.9f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Sphere, "Blüte", new Vector3(1.2f, 1.2f, 1.2f), 3.2f, 1.2f, 0, false);
+                                    break;
+                            }
+                            break;
+                        case 2: // Chapter 3 - Orange/Rust: industrial scrap, slag heaps, machinery husks
+                            switch (propType)
+                            {
+                                case 0: // Storage tank ruin
+                                    AddProp(PrimitiveType.Cylinder, "Lagertankruine", new Vector3(2.8f, 3.5f, 2.8f), 1.75f, 0.55f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cylinder, "Rohrrest", new Vector3(0.5f, 2f, 0.5f), 3.5f, 0.4f, rng.Next(0, 360));
+                                    break;
+                                case 1: // Slag heap
+                                    AddProp(PrimitiveType.Cube, "Schlackehaufen", new Vector3(4f, 1.5f, 4f), 0.75f, 0.5f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Sphere, "Schlackekugel", new Vector3(1.2f, 1.2f, 1.2f), 1.6f, 0.45f, 0, false);
+                                    break;
+                                case 2: // Conveyor fragment
+                                    AddProp(PrimitiveType.Cube, "Förderfragment", new Vector3(4.5f, 0.8f, 1.8f), 0.4f, 0.45f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cube, "Rollenrest", new Vector3(0.6f, 0.6f, 1.8f), 0.7f, 0.4f, 0, false);
+                                    break;
+                                case 3: // Machinery husk
+                                    AddProp(PrimitiveType.Cube, "Maschinengerippe", new Vector3(2.2f, 2.8f, 2.2f), 1.4f, 0.6f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cylinder, "Wellenrest", new Vector3(0.4f, 1.5f, 0.4f), 2.5f, 0.5f, rng.Next(0, 360));
+                                    break;
+                            }
+                            break;
+                        case 3: // Chapter 4 - Blue/Tech: antenna arrays, sensor posts, data caches
+                            switch (propType)
+                            {
+                                case 0: // Antenna array
+                                    AddProp(PrimitiveType.Cylinder, "Antennenmast", new Vector3(0.4f, 7f, 0.4f), 3.5f, 0.55f, 0);
+                                    AddProp(PrimitiveType.Cube, "Querarm", new Vector3(3f, 0.3f, 0.3f), 5f, 0.5f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cube, "Querarm", new Vector3(0.3f, 0.3f, 3f), 5f, 0.5f, rng.Next(0, 360));
+                                    break;
+                                case 1: // Sensor post
+                                    AddProp(PrimitiveType.Cube, "Sensormast", new Vector3(1.2f, 3.5f, 1.2f), 1.75f, 0.65f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Sphere, "Sensorkopf", new Vector3(1f, 1f, 1f), 3.7f, 0.8f, 0, false);
+                                    break;
+                                case 2: // Data cache (visual)
+                                    AddProp(PrimitiveType.Cube, "Datenknoten", new Vector3(2.5f, 1.8f, 2.5f), 0.9f, 0.5f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cylinder, "Lichtring", new Vector3(2.8f, 0.15f, 2.8f), 0.075f, 0.3f, 0, false);
+                                    break;
+                                case 3: // Comm relay
+                                    AddProp(PrimitiveType.Cylinder, "Relaismast", new Vector3(0.5f, 6f, 0.5f), 3f, 0.5f, 0);
+                                    AddProp(PrimitiveType.Cube, "Schüssel", new Vector3(2.5f, 0.5f, 2.5f), 5.5f, 0.6f, rng.Next(0, 360));
+                                    break;
+                            }
+                            break;
+                        case 4: // Chapter 5 - Dark/Core: fractured pillars, void anchors, containment husks
+                            switch (propType)
+                            {
+                                case 0: // Fractured pillar
+                                    AddProp(PrimitiveType.Cube, "Säulenfragment", new Vector3(1.8f, 6.5f, 1.8f), 3.25f, 0.55f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cube, "Bruchstück", new Vector3(0.8f, 1.5f, 0.8f), 4.5f, 0.5f, rng.Next(0, 360));
+                                    break;
+                                case 1: // Void anchor
+                                    AddProp(PrimitiveType.Cylinder, "Voidanker", new Vector3(2.2f, 2.5f, 2.2f), 1.25f, 0.75f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Sphere, "Voidkern", new Vector3(1.5f, 1.5f, 1.5f), 2.2f, 1.1f, 0, false);
+                                    break;
+                                case 2: // Containment husk
+                                    AddProp(PrimitiveType.Cube, "Eindämmungshülle", new Vector3(2.2f, 2.2f, 2.2f), 1.1f, 0.6f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cylinder, "Feldprojektor", new Vector3(0.6f, 1.8f, 0.6f), 2.2f, 0.4f, 0, false);
+                                    break;
+                                case 3: // Fractured ground (visual)
+                                    AddProp(PrimitiveType.Cube, "Bodenriss", new Vector3(3.5f, 0.3f, 1.5f), 0.15f, 0.4f, rng.Next(0, 360));
+                                    AddProp(PrimitiveType.Cube, "Rissdetail", new Vector3(1.5f, 0.2f, 0.5f), 0.25f, 0.35f, rng.Next(0, 360), false);
+                                    break;
+                            }
+                            break;
+                    }
+
+                    placedProps.Add(q);
+                    regionCounts[zone]++;
+                    worldPlaced++;
+                }
+            }
         }
     }
     internal sealed class WorldBoundaryReturn : MonoBehaviour
