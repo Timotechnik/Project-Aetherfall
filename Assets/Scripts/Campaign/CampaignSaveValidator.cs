@@ -33,6 +33,11 @@ namespace Aetherfall.Campaign
             internal int Step;
         }
 
+        private sealed class SettlementVisitRule
+        {
+            internal string[] Unlocks;
+        }
+
         private sealed class Rules
         {
             internal CampaignCatalog Campaign;
@@ -42,7 +47,7 @@ namespace Aetherfall.Campaign
             internal Dictionary<string, DefenseRule> DefenseRules;
             internal Dictionary<string, FreightRule> FreightRules;
             internal HashSet<string> SettlementIds;
-            internal HashSet<string> SettlementVisits;
+            internal Dictionary<string, SettlementVisitRule> SettlementVisitRules;
             internal HashSet<string> FieldArchiveIds;
             internal HashSet<string> EnvironmentStoryIds;
             internal Dictionary<string, string> WorldLifeEventUnlocks;
@@ -117,7 +122,10 @@ namespace Aetherfall.Campaign
                 !rules.FreightRules.TryGetValue(id, out FreightRule rule) ||
                 rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
                     completedSteps < rule.Step)) ||
-                save.settlementVisits.Any(id => !rules.SettlementVisits.Contains(id)) ||
+                save.settlementVisits.Any(id => id == null ||
+                    !rules.SettlementVisitRules.TryGetValue(id, out SettlementVisitRule rule) ||
+                    rule.Unlocks.Any(unlock => !progress.TryGetValue(unlock, out int steps) ||
+                        steps < rules.Campaign.ById[unlock].Objectives.Count)) ||
                 save.fieldArchiveIds.Any(id => !rules.FieldArchiveIds.Contains(id)) ||
                 save.environmentStoryIds.Any(id => !rules.EnvironmentStoryIds.Contains(id)) ||
                 save.worldLifeEvents.Any(entry => entry == null || entry.id == null ||
@@ -155,8 +163,11 @@ namespace Aetherfall.Campaign
                 DefenseRules = new Dictionary<string, DefenseRule>(),
                 FreightRules = new Dictionary<string, FreightRule>(),
                 SettlementIds = new HashSet<string>(settlements.Select(site => site.Id)),
-                SettlementVisits = new HashSet<string>(settlements.SelectMany(site => site.Visits)
-                    .Select(visit => visit.Id)),
+                SettlementVisitRules = settlements.SelectMany(site => site.Visits.Select(visit => new
+                {
+                    visit.Id,
+                    Rule = new SettlementVisitRule { Unlocks = new[] { site.Unlock, visit.Unlock } },
+                })).ToDictionary(entry => entry.Id, entry => entry.Rule),
                 FieldArchiveIds = new HashSet<string>(FieldArchiveWorld.Load().Select(entry => entry.Id)),
                 EnvironmentStoryIds = new HashSet<string>(EnvironmentStoryWorld.Load(campaign)
                     .Select(story => story.Id)),
