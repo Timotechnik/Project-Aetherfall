@@ -405,7 +405,9 @@ def check_weather_driven_ground():
     assert 'CaptureView(camera,position,target,path,includeCulledWorld:true)' in builder
     assert 'Reference-sector wetness comparison unchanged:' in builder
     assert 'Same-camera reference material A/B is not visibly changed' in builder
-    assert 'Mathf.Clamp01(1f-primary.r-primary.g-primary.b-primary.a)' in builder
+    assert 'float sampledGate=primary.a;' in builder
+    assert 'float sampledAdvancedMass=first.x+first.y+second.x+second.y+sampledSurface.y;' in builder
+    assert 'if(materialBlend>.9f&&secondaryMass>=.08f' in builder
     assert 'sample.Key!="forest"&&changed<256' in builder
     assert 'foliage is intentionally ground-moisture neutral' in builder
     assert 'float wx = MinX + x * grid;' in atlas and 'float wz = MinZ + z * grid;' in atlas

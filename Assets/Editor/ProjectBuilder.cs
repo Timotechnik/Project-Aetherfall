@@ -1278,7 +1278,8 @@ namespace Aetherfall.Editor
                     }
                     float secondaryMass=sample.Materials.Secondary.x+sample.Materials.Secondary.y+
                         sample.Materials.Secondary.z+sample.Materials.Secondary.w+sample.Materials.ForestFloor;
-                    if(secondaryMass>=.08f&&sample.VegetationDensity<.10f&&sample.RoadMask<.15f&&
+                    float materialBlend=WorldSurfaceSampler.ReferenceBlend(wx,wz);
+                    if(materialBlend>.9f&&secondaryMass>=.08f&&sample.VegetationDensity<.10f&&sample.RoadMask<.15f&&
                        sample.Normal.y>.65f&&sample.ShoreDistance>8f)
                     {
                         candidate.MaterialSamples++;
@@ -1617,14 +1618,15 @@ namespace Aetherfall.Editor
             Vector2 first=firstMaterialUVs[i0]*bary.x+firstMaterialUVs[i1]*bary.y+firstMaterialUVs[i2]*bary.z;
             Vector2 second=secondMaterialUVs[i0]*bary.x+secondMaterialUVs[i1]*bary.y+secondMaterialUVs[i2]*bary.z;
             Color primary=vertexColors[i0]*bary.x+vertexColors[i1]*bary.y+vertexColors[i2]*bary.z;
-            float sampledAdvancedMass=Mathf.Clamp01(1f-primary.r-primary.g-primary.b-primary.a);
+            float sampledGate=primary.a;
+            float sampledAdvancedMass=first.x+first.y+second.x+second.y+sampledSurface.y;
             Debug.Log($"Same-camera material target ray hit {hit.collider.name}/{shader} at {hit.point}; " +
                 $"mesh={source.name}[{i0}/{i1}/{i2}], primary={primary}, secondary={first}/{second}, " +
-                $"uvGate={sampledSurface.y:F3}, uvRoad={sampledSurface.x:F3}, advancedMass={sampledAdvancedMass:F3}, " +
+                $"colorGate={sampledGate:F3}, forestFloor={sampledSurface.y:F3}, uvRoad={sampledSurface.x:F3}, advancedMass={sampledAdvancedMass:F3}, " +
                 $"reference material gate={Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"):F1}.");
             if(shader!="Aetherfall/GroundSurface")
                 throw new InvalidOperationException("The material A/B camera is not hitting a production GroundSurface renderer.");
-            if(sampledSurface.y<.5f||sampledAdvancedMass<.01f)
+            if(sampledGate<.9f||sampledAdvancedMass<.08f)
                 throw new InvalidOperationException("The material A/B hit lacks the reference sector gate or secondary vertex weights.");
         }
 
