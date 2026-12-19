@@ -231,10 +231,27 @@ Die Ortskarte zeigt den zum aktuellen Fortschritt passenden Text, nicht die
 spätere Auflösung. Beim Laden wird der sichtbare Zustand aus den vorhandenen
 Missionsabschlüssen rekonstruiert; dafür ist kein neuer Spielstand nötig.
 Die Szenen sind nicht kollidierend und liegen außerhalb der Missionsflächen.
-Die fünf Bodenmaterialien zeigen regional passende Salz-/Schlicklinien,
-Mineraladern, Schlacke, Moos und dunkles gebrochenes Gestein. Das Gelände
-bedeckt auch die ebenen Flächen. Diese prozeduralen Modelle sind noch keine
-finale visuelle Abnahme; ein Unity-Playtest ist weiterhin erforderlich.
+`Tools/generate_ground_materials.py` erzeugt reproduzierbar nahtlose 4K-PBR-
+Texturen für Erde, Sand, Gras, Waldboden, Schlamm, Kies und Gestein. Die RGB-
+Albedo enthält Height im Alpha-Kanal; die lineare RGBA-Karte enthält Normal-X,
+Normal-Y, Roughness und Ambient Occlusion. Unity-Metadaten setzen Mipmaps,
+anisotrope Filterung und eine unkomprimierte 4K-Importgröße.
+
+Mit `Tools/install-ground-tools.sh` die gepinnten Python-Werkzeuge einrichten,
+danach `Tools/generate_ground_materials.py` ausführen. Die in dieser Cloud-
+Arbeitskopie gesperrte Unity-Terrain-Integration ist vollständig unter
+`Tools/ground_integration/` gepatcht. Auf dem Unity-Entwicklungsserver mit
+`python3 Tools/apply_ground_integration.py /pfad/zum/Unity-Projekt --check`
+zuerst die erwarteten Quelltextanker prüfen und anschließend ohne `--check`
+installieren. Das Installationsskript bindet sieben Materialsets samt
+Höhen-/Normal-/Roughness-/AO-Karten in den Geländeshader ein, erzeugt eine
+regionale Feuchtigkeitsmaske und installiert den Unity-Import-Hook.
+
+`Tools/verify_ground_materials.py` prüft Auflösung, Kartenkanäle und
+Wiederholungsnähte; `Tools/preview_ground_materials.py` rendert einen
+softwarebeleuchteten Materialvergleich unter `Artifacts/`. Der Vergleich ist
+kein Unity-Szenenrender. Unity-Shaderkompilierung, Nahbereichsbeleuchtung und
+visuelle Abnahme bleiben ausdrücklich offen.
 
 Die Ortsgeschichten werden nach einem Besuch im Datapad sichtbar und mit
 stabilen Ortskennungen gespeichert. Vor Ort zeigt ein kurzer HUD-Text die

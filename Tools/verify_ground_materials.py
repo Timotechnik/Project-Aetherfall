@@ -1,0 +1,87 @@
+"""Verify the resolution, channels, colour space, and periodic seams of ground maps."""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from generate_ground_materials import MATERIALS, DEFAULT_OUTPUT
+
+
+def verify(directory: Path, size: int) -> None:
+    errors: list[str] = []
+    for material in MATERIALS:
+        albedo_path = directory / f"{material}_albedo.png"
+        maps_path = directory / f"{material}_maps.png"
+        for path in (albedo_path, maps_path):
+            if not path.is_file():
+                errors.append(f"missing: {path}")
+                continue
+            image = Image.open(path)
+            if image.size != (size, size):
+                errors.append(f"{path.name}: expected {size}x{size}, got {image.size}")
+            if image.mode != "RGBA":
+                errors.append(f"{path.name}: expected RGBA, got {image.mode}")
+            meta = path.with_suffix(path.suffix + ".meta")
+            if not meta.is_file():
+                errors.append(f"missing Unity import settings: {meta.name}")
+            else:
+                settings = meta.read_text(encoding="utf-8")
+                if "maxTextureSize: 4096" not in settings:
+                    errors.append(f"{meta.name}: import size is not 4096")
+                expected_colour_space = "  sRGBTexture: " + ("1" if path == albedo_path else "0")
+                if expected_colour_space not in settings:
+                    errors.append(f"{meta.name}: incorrect colour-space setting")
+                if "    textureCompression: 0" not in settings:
+                    errors.append(f"{meta.name}: import is not lossless/uncompressed")
+
+        if not albedo_path.is_file() or not maps_path.is_file():
+            continue
+        albedo = np.asarray(Image.open(albedo_path), dtype=np.float32) / 255.0
+        packed = np.asarray(Image.open(maps_path), dtype=np.float32) / 255.0
+        if np.ptp(albedo[..., 0]) < 0.06:
+            errors.append(f"{material}: albedo lacks visible colour variation")
+        height = albedo[..., 3]
+        if height.min() < 0.05 or height.max() > 0.95 or height.std() < 0.015:
+            errors.append(f"{material}: height channel has invalid range or insufficient relief")
+        normal_xy = packed[..., :2] * 2.0 - 1.0
+        if np.mean(np.sum(normal_xy * normal_xy, axis=-1) <= 1.0) < 0.98:
+            errors.append(f"{material}: packed tangent normals cannot be reconstructed")
+        if packed[..., 2].std() < 0.015 or packed[..., 3].std() < 0.008:
+            errors.append(f"{material}: roughness or occlusion channel is flat")
+        for label, pixels in (("albedo", albedo), ("maps", packed)):
+            seam = np.abs(pixels[:, 0, :3] - pixels[:, -1, :3]).mean()
+            interior = np.abs(pixels[:, 1:, :3] - pixels[:, :-1, :3]).mean()
+            if seam > max(interior * 1.8, 0.055):
+                errors.append(
+                    f"{material} {label}: horizontal tile seam {seam:.4f} exceeds "
+                    f"interior variation {interior:.4f}"
+                )
+            seam = np.abs(pixels[0, :, :3] - pixels[-1, :, :3]).mean()
+            interior = np.abs(pixels[1:, :, :3] - pixels[:-1, :, :3]).mean()
+            if seam > max(interior * 1.8, 0.055):
+                errors.append(
+                    f"{material} {label}: vertical tile seam {seam:.4f} exceeds "
+                    f"interior variation {interior:.4f}"
+                )
+        print(
+            f"{material}: {size}x{size}, height σ={height.std():.3f}, "
+            f"roughness σ={packed[..., 2].std():.3f}, AO σ={packed[..., 3].std():.3f}"
+        )
+    if errors:
+        raise SystemExit("\n".join(f"FAIL: {error}" for error in errors))
+    print(f"PASS: {len(MATERIALS)} periodic 4K PBR material sets verified.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--asset-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--size", type=int, default=4096)
+    args = parser.parse_args()
+    verify(args.asset_dir, args.size)
+
+
+if __name__ == "__main__":
+    main()

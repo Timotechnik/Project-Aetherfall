@@ -8,6 +8,8 @@
 /UserSettings/
 /MemoryCaptures/
 /.vs/
+/.venv-ground/
+__pycache__/
 *.csproj
 *.sln
 *.unitypackage
