@@ -250,6 +250,7 @@ namespace Aetherfall.Editor
             Type leafFormType=geometryType.GetNestedType("LeafForm",BindingFlags.NonPublic);
             MethodInfo grassMethod=geometryType.GetMethod("GrassBlade",BindingFlags.Instance|BindingFlags.NonPublic);
             MethodInfo leafMethod=geometryType.GetMethod("Leaf",BindingFlags.Instance|BindingFlags.NonPublic);
+            MethodInfo stumpMethod=geometryType.GetMethod("Stump",BindingFlags.Instance|BindingFlags.NonPublic);
             MethodInfo stemMethod=geometryType.GetMethod("Stem",BindingFlags.Instance|BindingFlags.NonPublic);
             MethodInfo finishMethod=geometryType.GetMethod("Finish",BindingFlags.Instance|BindingFlags.NonPublic);
             FieldInfo verticesField=geometryType.GetField("vertices",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -257,7 +258,7 @@ namespace Aetherfall.Editor
             FieldInfo indicesField=geometryType.GetField("indices",BindingFlags.Instance|BindingFlags.NonPublic);
             FieldInfo maskField=geometryType.GetField("surfaceMask",BindingFlags.Instance|BindingFlags.NonPublic);
             FieldInfo seamsField=geometryType.GetField("seamPairs",BindingFlags.Instance|BindingFlags.NonPublic);
-            Require(grassMethod!=null&&leafMethod!=null&&stemMethod!=null&&finishMethod!=null&&
+            Require(grassMethod!=null&&leafMethod!=null&&stumpMethod!=null&&stemMethod!=null&&finishMethod!=null&&
                     verticesField!=null&&colorsField!=null&&indicesField!=null&&maskField!=null&&seamsField!=null,
                 "production vegetation mesh builder and data are available");
 
@@ -326,6 +327,12 @@ namespace Aetherfall.Editor
             Require(normals[27].y<-.99f&&normals[28].y>.99f,"stem cap normals face outward");
             RequireOrganicMesh(stemMesh,29,48,"capped stem");
             UnityEngine.Object.DestroyImmediate(stemMesh);
+
+            object stump=Activator.CreateInstance(geometryType,true);
+            stumpMethod.Invoke(stump,new object[]{Vector3.zero,.4f,1.2f,3,new Color(.3f,.2f,.1f),new Color(.72f,.55f,.34f)});
+            Mesh stumpMesh=(Mesh)finishMethod.Invoke(stump,new object[]{"Organic stump regression"});
+            RequireOrganicMesh(stumpMesh,231,384,"organic cut stump with buttress roots");
+            UnityEngine.Object.DestroyImmediate(stumpMesh);
         }
 
         private static void CheckRoadSpline()

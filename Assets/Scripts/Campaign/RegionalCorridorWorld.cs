@@ -94,6 +94,24 @@ namespace Aetherfall.Campaign
             }
             void Box(string n,float x,float y,float z,float w,float h,float d,Color c,float roll=0)=>Part(PrimitiveType.Cube,n,x,y,z,w,h,d,c,roll);
             void Cyl(string n,float x,float y,float z,float w,float h,Color c)=>Part(PrimitiveType.Cylinder,n,x,y,z,w,h,w,c);
+            void Stump(float x,float z,float radius,float height,int variant,Color color)
+            {
+                Vector3 world=root.transform.TransformPoint(new Vector3(x,0f,z));
+                if(!Physics.Raycast(new Vector3(world.x,70f,world.z),Vector3.down,out RaycastHit hit,75f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))return;
+                var geometry=new VegetationGeometry();
+                geometry.Stump(Vector3.zero,radius,height,variant,color,
+                    Color.Lerp(color,new Color(.72f,.58f,.39f),.68f));
+                var stump=new GameObject("Organic Baumstumpf "+scene.Id+" "+variant);
+                stump.transform.SetParent(root.transform,false);
+                stump.transform.position=new Vector3(world.x,hit.point.y,world.z);
+                stump.transform.rotation=root.transform.rotation;
+                var mesh=geometry.Finish("Conservative organic cut-stump mesh");
+                stump.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var renderer=stump.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=VegetationGeometry.Material;
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             // Deterministic regional ground cover, kept beside the central corridor.
             int seed=17;
             foreach(char ch in scene.Id)seed=unchecked(seed*31+ch);
@@ -125,7 +143,6 @@ namespace Aetherfall.Campaign
             }
             float Range(float min,float max)=>min+(float)random.NextDouble()*(max-min);
             void Sphere(string n,float x,float y,float z,float r,Color c)=>Part(PrimitiveType.Sphere,n,x,y,z,r,r,r,c);
-            void Quad(string n,float x,float y,float z,float w,float h,Color c,float pitch=0)=>Part(PrimitiveType.Quad,n,x,y,z,w,h,.05f,c,pitch);
             Color Dim(Color c,float m)=>new Color(c.r*m,c.g*m,c.b*m,c.a);
             Color Jitter(Color c,float a)=>new Color(Mathf.Clamp01(c.r+Range(-a,a)),Mathf.Clamp01(c.g+Range(-a,a)),Mathf.Clamp01(c.b+Range(-a,a)),c.a);
             switch(scene.Style)
@@ -203,7 +220,11 @@ namespace Aetherfall.Campaign
                     for(int i=0;i<6;i++)Box("Bewässerungsleitung",2.3f,.22f,-15+i*6,.15f,.15f,5.5f,Steel);
                     for(int i=0;i<8;i++){Sphere("Stein",Range(-7f,-3f),.6f,-15+i*4+Range(-1.5f,1.5f),Range(.5f,1.2f),Dim(new Color(.2f,.2f,.18f),.9f));Sphere("Stein",Range(3f,7f),.6f,-15+i*4+Range(-1.5f,1.5f),Range(.5f,1.2f),Dim(new Color(.2f,.2f,.18f),.9f));}
                     for(int i=0;i<5;i++){Box("Rankgitter",-5.5f,1.5f,-15+i*6+Range(-1.5f,1.5f),.1f,3f,2.5f,Dim(Rust,.6f));Box("Rankgitter",5.5f,1.5f,-15+i*6+Range(-1.5f,1.5f),.1f,3f,2.5f,Dim(Rust,.6f));}
-                    for(int i=0;i<4;i++){Cyl("Baumstumpf",Range(-9f,-5f),1f,-15+i*7+Range(-2f,2f),.8f,1.2f,Dim(new Color(.25f,.18f,.12f),.8f));Cyl("Baumstumpf",Range(5f,9f),1f,-15+i*7+Range(-2f,2f),.8f,1.2f,Dim(new Color(.25f,.18f,.12f),.8f));}
+                    for(int i=0;i<4;i++)
+                    {
+                        Stump(Range(-9f,-5f),-15+i*7+Range(-2f,2f),.4f,1.2f,i*2,Dim(new Color(.25f,.18f,.12f),.8f));
+                        Stump(Range(5f,9f),-15+i*7+Range(-2f,2f),.4f,1.2f,i*2+1,Dim(new Color(.25f,.18f,.12f),.8f));
+                    }
                     break;
                 case "core":
                     for(int i=0;i<6;i++){Cyl("Isolator",0,2.4f,-15+i*6,1.6f,2.4f,Steel);Cyl("Resonanzring",0,4.8f,-15+i*6,2.5f,.14f,tint);}

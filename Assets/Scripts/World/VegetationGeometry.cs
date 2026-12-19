@@ -372,6 +372,63 @@ namespace Aetherfall.World
             return g.Finish(detail==0?"Verzweigter Laubbaum (nah)":"Verzweigter Laubbaum (fern)");
         }
 
+        internal void Stump(Vector3 basePoint,float radius,float height,int variant,Color bark,Color cut)
+        {
+            if(!WorldSurfaceSampler.Finite(radius)||!WorldSurfaceSampler.Finite(height)||radius<=0f||height<=.1f)
+                throw new ArgumentOutOfRangeException(nameof(radius));
+            float phase=variant*2.39996f;
+            Vector3[] spine={basePoint,basePoint+Vector3.up*(height*.22f),basePoint+Vector3.up*(height*.68f),
+                basePoint+Vector3.up*height};
+            float[] barkRadii={radius*.76f,radius,radius*.90f,radius*.82f};
+            SweepPath(spine,barkRadii,16,bark,true,1f);
+            for(int root=0;root<6;root++)
+            {
+                float angle=phase+root*Mathf.PI/3f;
+                Vector3 outward=new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
+                Vector3[] rootPoints={basePoint+Vector3.up*.045f+outward*radius*.38f,
+                    basePoint+Vector3.up*.015f+outward*radius*1.12f};
+                float[] rootRadii={radius*.18f,radius*.035f};
+                SweepPath(rootPoints,rootRadii,6,bark*(.78f+.08f*(root%3)),true,1f);
+            }
+
+            const int sides=16;
+            float[] ringRadii={radius*.80f,radius*.63f,radius*.46f,radius*.22f};
+            int cutStart=vertices.Count;
+            for(int ring=0;ring<ringRadii.Length;ring++)
+            for(int side=0;side<sides;side++)
+            {
+                float angle=2f*Mathf.PI*side/sides;
+                float scallop=Mathf.Sin(angle*3f+phase)*.008f*radius;
+                float radial=ringRadii[ring]+scallop;
+                float y=height+.008f+ring*.001f+Mathf.Sin(angle*5f+phase)*.004f*radius;
+                Vertex(basePoint+new Vector3(Mathf.Cos(angle)*radial,y,Mathf.Sin(angle)*radial),
+                    cut*(ring%2==0?1f:.82f));
+                uv[uv.Count-1]=new Vector2(.5f+Mathf.Cos(angle)*radial/(2f*radius),
+                    .5f+Mathf.Sin(angle)*radial/(2f*radius));
+                surfaceMask[surfaceMask.Count-1]=Vector2.right;
+                SetWindWeight(0f);
+            }
+            for(int ring=0;ring<ringRadii.Length-1;ring++)
+            for(int side=0;side<sides;side++)
+            {
+                int next=(side+1)%sides;
+                int outer=cutStart+ring*sides+side,outerNext=cutStart+ring*sides+next;
+                int inner=cutStart+(ring+1)*sides+side,innerNext=cutStart+(ring+1)*sides+next;
+                Triangle(outer,inner,outerNext);
+                Triangle(outerNext,inner,innerNext);
+            }
+            int center=vertices.Count;
+            Vertex(basePoint+Vector3.up*(height+.013f),cut*.93f);
+            surfaceMask[surfaceMask.Count-1]=Vector2.right;
+            SetWindWeight(0f);
+            int finalRing=cutStart+(ringRadii.Length-1)*sides;
+            for(int side=0;side<sides;side++)
+            {
+                int next=(side+1)%sides;
+                Triangle(center,finalRing+next,finalRing+side);
+            }
+        }
+
         internal void Fern(Vector3 p, float scale, float angle)
         {
             Color green = new Color(.22f,.40f,.17f);

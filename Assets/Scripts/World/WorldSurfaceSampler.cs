@@ -189,9 +189,16 @@ namespace Aetherfall.World
             Vector3 normal=new Vector3(hLeft-hRight,x1-x0,hNear-hFar).normalized;
             if(!Finite(normal.x)||!Finite(normal.y)||!Finite(normal.z)||normal.sqrMagnitude<.99f)return false;
 
-            var materials=NormalizeWeights(new SurfaceMaterialWeights(
+            SurfaceMaterialWeights advanced=NormalizeWeights(new SurfaceMaterialWeights(
                 new Vector4(ground.r,ground.g,ground.b,ground.a),
                 new Vector4(secondary.r,secondary.g,secondary.b,secondary.a),forestFloor));
+            float primaryTotal=advanced.Ground.x+advanced.Ground.y+advanced.Ground.z+advanced.Ground.w;
+            Vector4 legacyGround=primaryTotal>1e-6f?advanced.Ground/primaryTotal:new Vector4(1f,0f,0f,0f);
+            float materialBlend=ReferenceBlend(x,z);
+            var materials=NormalizeWeights(new SurfaceMaterialWeights(
+                Vector4.Lerp(legacyGround,advanced.Ground,materialBlend),
+                Vector4.Lerp(Vector4.zero,advanced.Secondary,materialBlend),
+                Mathf.Lerp(0f,advanced.ForestFloor,materialBlend)));
             sample=new WorldSurfaceSample(height,materials,Mathf.Clamp01(wetness),normal,
                 Mathf.Clamp01(road),Mathf.Clamp01(meadow),shore);
             return true;

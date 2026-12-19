@@ -832,6 +832,7 @@ namespace Aetherfall.Campaign
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRelief()
         {
+            Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
             ReliefBuildCount = 0;
             foreach(Mesh mesh in landscapeUndergrowthMeshes)if(mesh)UnityEngine.Object.Destroy(mesh);
             landscapeUndergrowthMeshes.Clear();
@@ -857,6 +858,7 @@ namespace Aetherfall.Campaign
 
         private void BuildRelief(Transform parent)
         {
+            Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
             // The authored terrain is immutable during play. Reuse its meshes and textures on scene reload.
             if (cachedRelief == null)
             {
@@ -897,6 +899,7 @@ namespace Aetherfall.Campaign
             var coastal = new float[vertices.Length];
             var shore = new float[vertices.Length];
             var weights = new Color[vertices.Length];
+            var baseGrassWeights = new float[vertices.Length];
             var secondaryWeights = new Color[vertices.Length];
             var forestFloorWeights = new float[vertices.Length];
             var moistureValues = new float[vertices.Length];
@@ -993,6 +996,7 @@ namespace Aetherfall.Campaign
                 grass *= 1f-developed[i];
                 float inland = (1f - stone) * (1f - sand);
                 Vector4 groundWeights=new Vector4(inland*(1f-grass),(1f-stone)*sand,inland*grass,stone);
+                baseGrassWeights[i]=groundWeights.z;
                 float transportedSediment=materialTransport[i]*4f;
                 float mud=Mathf.Max(0f,groundWeights.x*moisture*.36f+Mathf.Max(0f,transportedSediment)*.08f);
                 float gravel=Mathf.Max(0f,groundWeights.w*(1f-moisture)*.32f+
@@ -1002,14 +1006,11 @@ namespace Aetherfall.Campaign
                 float forestFloor=groundWeights.z*Mathf.SmoothStep(.35f,.68f,moisture)*forestHabitat;
                 SurfaceMaterialWeights normalized=WorldSurfaceSampler.NormalizeWeights(
                     new SurfaceMaterialWeights(groundWeights,new Vector4(mud,gravel,moss,roadSurface[i]),forestFloor));
-                float referenceBlend=WorldSurfaceSampler.ReferenceBlend(p.x,p.z);
-                Color legacyWeights=new Color(groundWeights.x,groundWeights.y,groundWeights.z,groundWeights.w);
-                Color advancedWeights=new Color(normalized.Ground.x,normalized.Ground.y,
+                weights[i]=new Color(normalized.Ground.x,normalized.Ground.y,
                     normalized.Ground.z,normalized.Ground.w);
-                weights[i]=Color.Lerp(legacyWeights,advancedWeights,referenceBlend);
                 secondaryWeights[i]=new Color(normalized.Secondary.x,normalized.Secondary.y,
-                    normalized.Secondary.z,normalized.Secondary.w)*referenceBlend;
-                forestFloorWeights[i]=normalized.ForestFloor*referenceBlend;
+                    normalized.Secondary.z,normalized.Secondary.w);
+                forestFloorWeights[i]=normalized.ForestFloor;
                 // Exposed slopes reveal underlying rock without changing collision geometry.
                 float slope=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.98f,.76f,normals[i].y));
                 float elevation=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,5f,vertices[i].y-.5f));
@@ -1039,7 +1040,7 @@ namespace Aetherfall.Campaign
                 VegetationDensity=new float[vertices.Length]
             };
             for (int i=0;i<vertices.Length;i++)
-                assets.VegetationDensity[i]=weights[i].b*Mathf.InverseLerp(.55f,1.3f,vertices[i].y)*
+                assets.VegetationDensity[i]=baseGrassWeights[i]*Mathf.InverseLerp(.55f,1.3f,vertices[i].y)*
                     Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(2f,9f,shore[i]));
             assets.Water = WaterLandscape.Build(vertices,shore,width,rows);
             assets.WaterMaterial = new Material(Resources.Load<Shader>("SurfaceWater"));

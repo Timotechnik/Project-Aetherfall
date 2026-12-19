@@ -57,6 +57,7 @@ namespace Aetherfall.Editor
             public Quaternion cameraRotation;
             public Color mainLightColor;
             public float fieldOfView,wetness;
+            public float referenceMaterialBlend;
             public float mainLightIntensity;
             public Vector4 wind;
             public int width,height;
@@ -1355,6 +1356,7 @@ namespace Aetherfall.Editor
             float previousLightIntensity=keyLight?keyLight.intensity:0f;
             Color previousLightColor=keyLight?keyLight.color:Color.white;
             float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
+            float previousMaterialBlend=Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend");
             Type visualsType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.WorldVisuals");
             MethodInfo setAsphaltWetness=visualsType?.GetMethod("SetAsphaltWetness",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic);
             if(setAsphaltWetness==null)throw new InvalidOperationException("The production asphalt wetness setter is unavailable.");
@@ -1400,6 +1402,22 @@ namespace Aetherfall.Editor
                 }
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 setAsphaltWetness.Invoke(null,new object[]{0f});
+                Vector3 referenceMeadow=sector.MeadowPoint;
+                Vector3 comparisonTarget=referenceMeadow+Vector3.up*.04f;
+                Vector3 comparisonPosition=referenceMeadow+Vector3.up*1.6f+Vector3.back*2f;
+                string legacyMaterial=Path.Combine(output,"reference-meadow-2m-legacy-4k.png");
+                string advancedMaterial=Path.Combine(output,"reference-meadow-2m-advanced-4k.png");
+                Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
+                CaptureView(camera,comparisonPosition,comparisonTarget,legacyMaterial,
+                    includeCulledWorld:true,width:3840,height:2160);
+                Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
+                CaptureView(camera,comparisonPosition,comparisonTarget,advancedMaterial,
+                    includeCulledWorld:true,width:3840,height:2160);
+                int materialChanged=CountChangedPixels(legacyMaterial,advancedMaterial);
+                if(materialChanged<256)
+                    throw new InvalidOperationException($"Same-camera reference material A/B capture is visually unchanged ({materialChanged} pixels).");
+                Debug.Log($"Same-camera legacy/advanced 4K terrain comparison: {materialChanged} changed pixels; " +
+                    $"legacy/advanced SHA-256={FileSha256(legacyMaterial)}/{FileSha256(advancedMaterial)}.");
                 string overview=Path.Combine(output,"reference-sector-240m-overview-4k.png");
                 CaptureView(camera,center+new Vector3(60f,320f,-100f),center,overview,
                     includeCulledWorld:true,width:3840,height:2160);
@@ -1434,6 +1452,7 @@ namespace Aetherfall.Editor
             finally
             {
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
+                Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",previousMaterialBlend);
                 setAsphaltWetness.Invoke(null,new object[]{previousWetness});
                 if(keyLight)
                 {
@@ -2261,6 +2280,7 @@ namespace Aetherfall.Editor
                     cameraPosition=position,target=target,cameraRotation=camera.transform.rotation,
                     fieldOfView=camera.fieldOfView,width=width,height=height,
                     wetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness"),wind=Shader.GetGlobalVector("_AetherfallWind"),
+                    referenceMaterialBlend=Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"),
                     mainLightDirection=light?light.transform.forward:Vector3.zero,
                     mainLightColor=light?light.color:Color.black,mainLightIntensity=light?light.intensity:0f
                 };

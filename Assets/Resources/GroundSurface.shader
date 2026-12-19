@@ -20,6 +20,7 @@ Shader "Aetherfall/GroundSurface"
         half _HasSecondary, _HasRoadForest;
         float4 _MainTex_TexelSize, _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
+        half _AetherfallReferenceMaterialBlend;
         struct Input
         {
             float2 uv2_SurfaceData;
@@ -93,11 +94,16 @@ Shader "Aetherfall/GroundSurface"
         }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
-            half4 weights = saturate(IN.color);
-            half4 secondaryWeights=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights));
-            half referenceBlend=saturate(IN.uv2_SurfaceData.y);
-            half forestFloorWeight=saturate(1.0h-dot(weights,half4(1,1,1,1))-
-                dot(secondaryWeights,half4(1,1,1,1)));
+            half4 advancedWeights=saturate(IN.color);
+            half4 advancedSecondary=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights));
+            half advancedForest=saturate(1.0h-dot(advancedWeights,half4(1,1,1,1))-
+                dot(advancedSecondary,half4(1,1,1,1)));
+            half referenceBlend=saturate(IN.uv2_SurfaceData.y)*saturate(_AetherfallReferenceMaterialBlend);
+            half primaryTotal=dot(advancedWeights,half4(1,1,1,1));
+            half4 legacyWeights=primaryTotal>.001h?advancedWeights/primaryTotal:half4(1,0,0,0);
+            half4 weights=lerp(legacyWeights,advancedWeights,referenceBlend);
+            half4 secondaryWeights=advancedSecondary*referenceBlend;
+            half forestFloorWeight=advancedForest*referenceBlend;
             float2 uv = IN.worldPos.xz/3.5h;
             float2 worldUV=saturate((IN.worldPos.xz-float2(-1150.0h,-850.0h))/float2(2400.0h,1800.0h));
             float2 mainUV=lerp(_MainTex_TexelSize.xy*.5,1.0h-_MainTex_TexelSize.xy*.5,worldUV);
@@ -115,7 +121,8 @@ Shader "Aetherfall/GroundSurface"
             half soilCoverage = weights.r * (1.0h-saturate(IN.uv2_SurfaceData.x));
             detail = MaterialRelief(uv, soilCoverage);
             half soilHeight = detail.r;
-            half4 tone = weights * (.45h + detail * 1.15h);
+            half4 legacyTone=legacyWeights*(.45h+detail*1.15h);
+            half4 advancedTone=advancedWeights*(.45h+detail*1.15h);
             half soilMoisture = saturate(_AetherfallWeatherWetness) * smoothstep(.25h,.75h,macro.r);
             soil = lerp(soil,half3(.22,.15,.095),soilMoisture*.35h);
             // Low-frequency variation breaks up repeating detail without extra samplers.
@@ -127,21 +134,25 @@ Shader "Aetherfall/GroundSurface"
             half dry=smoothstep(.35h,.72h,macro.r);
             grass=lerp(grass,half3(.39,.40,.22),dry*.35h);
             soil=lerp(soil,half3(.26,.19,.13),smoothstep(.45h,.8h,macro.a)*.28h);
-            half3 surface = soil*tone.r*(.88h+.24h*macro.r)
-                + sand*tone.g*ripple*duneColor
-                + grass*tone.b*(.78h+.44h*macro.b)
-                + rock*tone.a*(.87h+.26h*macro.a)*rockStrata;
-            half legacyMoistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
-            half advancedMoistureResponse=dot(weights,half4(.85h,.42h,.18h,.62h))+
-                dot(secondaryWeights,half4(.90h,.42h,.78h,.12h))+forestFloorWeight*.58h;
+            half3 legacyBaseSurface=soil*legacyTone.r*(.88h+.24h*macro.r)
+                +sand*legacyTone.g*ripple*duneColor
+                +grass*legacyTone.b*(.78h+.44h*macro.b)
+                +rock*legacyTone.a*(.87h+.26h*macro.a)*rockStrata;
+            half3 advancedBaseSurface=soil*advancedTone.r*(.88h+.24h*macro.r)
+                +sand*advancedTone.g*ripple*duneColor
+                +grass*advancedTone.b*(.78h+.44h*macro.b)
+                +rock*advancedTone.a*(.87h+.26h*macro.a)*rockStrata;
+            half legacyMoistureResponse=max(dot(legacyWeights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
+            half advancedMoistureResponse=dot(advancedWeights,half4(.85h,.42h,.18h,.62h))+
+                dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h;
             advancedMoistureResponse=max(advancedMoistureResponse,roadMask*.74h);
             half moistureResponse=lerp(legacyMoistureResponse,advancedMoistureResponse,referenceBlend);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
             // New nine-channel materials stay inside the unapproved reference sector.
-            half legacyMudMask=weights.r*smoothstep(.35h,.85h,saturate(_AetherfallWeatherWetness))*smoothstep(.35h,.75h,macro.r);
-            half legacyGravelMask=weights.a*smoothstep(.42h,.78h,macro.g)*.55h;
-            half legacyMossMask=weights.a*smoothstep(.30h,.75h,macro.b)*saturate(_AetherfallWeatherWetness)*.65h;
-            half legacyForestMask=weights.b*smoothstep(.55h,.85h,macro.r)*.45h;
+            half legacyMudMask=legacyWeights.r*smoothstep(.35h,.85h,saturate(_AetherfallWeatherWetness))*smoothstep(.35h,.75h,macro.r);
+            half legacyGravelMask=legacyWeights.a*smoothstep(.42h,.78h,macro.g)*.55h;
+            half legacyMossMask=legacyWeights.a*smoothstep(.30h,.75h,macro.b)*saturate(_AetherfallWeatherWetness)*.65h;
+            half legacyForestMask=legacyWeights.b*smoothstep(.55h,.85h,macro.r)*.45h;
             half mudMask=lerp(legacyMudMask,secondaryWeights.r,referenceBlend);
             half gravelMask=lerp(legacyGravelMask,secondaryWeights.g,referenceBlend);
             half mossMask=lerp(legacyMossMask,secondaryWeights.b,referenceBlend);
@@ -150,17 +161,17 @@ Shader "Aetherfall/GroundSurface"
             half forestMask=lerp(legacyForestMask,forestFloorWeight,referenceBlend);
             half4 secondary=lerp(half4(detail.r,detail.r,detail.a,detail.b),tex2D(_SecondaryTex,uv),saturate(_HasSecondary));
             half2 roadForest=lerp(half2(detail.r,tex2D(_DetailTex,uv*2.8).a),tex2D(_RoadForestTex,uv).rg,saturate(_HasRoadForest));
-            half3 legacySurface=surface;
+            half3 legacySurface=legacyBaseSurface;
             legacySurface=lerp(legacySurface,half3(.20h,.13h,.08h)*(.65h+.7h*secondary.r),legacyMudMask);
             legacySurface=lerp(legacySurface,half3(.48h,.45h,.40h)*(.55h+.9h*secondary.g),legacyGravelMask);
             legacySurface=lerp(legacySurface,half3(.19h,.32h,.08h)*(.65h+.7h*secondary.b),legacyMossMask);
             legacySurface=lerp(legacySurface,half3(.24h,.15h,.08h)*(.65h+.7h*roadForest.r),legacyForestMask);
-            half3 advancedSurface=surface
+            half3 advancedSurface=advancedBaseSurface
                 +half3(.20h,.13h,.08h)*secondaryWeights.r*(.65h+.7h*secondary.r)
                 +half3(.48h,.45h,.40h)*secondaryWeights.g*(.55h+.9h*secondary.g)
                 +half3(.19h,.32h,.08h)*secondaryWeights.b*(.65h+.7h*secondary.b)
                 +half3(.24h,.15h,.08h)*forestFloorWeight*(.65h+.7h*roadForest.r);
-            surface=lerp(legacySurface,advancedSurface,referenceBlend);
+            half3 surface=lerp(legacySurface,advancedSurface,referenceBlend);
             half3 terrain=surface*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);

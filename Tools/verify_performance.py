@@ -246,7 +246,8 @@ def check_terrain_resolution():
     assert 'rockLine + scarpWidth, bank' in atlas
     assert 'float talus=Mathf.SmoothStep(rockLine-.18f,rockLine,bank)*(1f-cliff)' in atlas
     assert 'half duneColor=.80h+.40h*smoothstep(.28h,.76h,macro.r)' in ground_shader
-    assert 'sand*tone.g*ripple*duneColor' in ground_shader
+    assert 'sand*legacyTone.g*ripple*duneColor' in ground_shader
+    assert 'sand*advancedTone.g*ripple*duneColor' in ground_shader
 
     def peak_slope(rock_line, width):
         steps = 12000
@@ -320,10 +321,13 @@ def check_weather_driven_ground():
     assert 'saturate(_AetherfallWeatherWetness)*moistureResponse' in ground
     assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
     assert 'float2 uv2_SurfaceData;' in ground
+    assert 'half _AetherfallReferenceMaterialBlend;' in ground
+    assert 'saturate(IN.uv2_SurfaceData.y)*saturate(_AetherfallReferenceMaterialBlend)' in ground
     assert 'half strataPhase=sin(IN.worldPos.y*(.88h+macro.g*.52h)+macro.b*3.0h)' in ground
     assert 'half strataNoise=saturate(.5h+.5h*strataPhase+(macro.r-.5h)*.7h)' in ground
     assert 'half rockStrata=lerp(1.0h,.88h+.14h*strataNoise,smoothstep(.12h,.64h,weights.a))' in ground
-    assert 'tone.a*(.87h+.26h*macro.a)*rockStrata' in ground
+    assert 'legacyTone.a*(.87h+.26h*macro.a)*rockStrata' in ground
+    assert 'advancedTone.a*(.87h+.26h*macro.a)*rockStrata' in ground
     assert 'public static bool Height(float x,float z,out float height)' in atlas
     assert 'public static bool SampleSurface(float x,float z,out WorldSurfaceSample sample)' in atlas
     assert 'WorldSurfaceSampler.TrySample(land.Vertices,land.GroundWeights' in atlas
@@ -340,13 +344,15 @@ def check_weather_driven_ground():
     assert 'RoadSplineMesh.Sample(centerline,distance,out Vector3 tangent)' in atlas
     assert 'public const float ReferenceSectorMinX=50f,ReferenceSectorMinZ=590f,ReferenceSectorSize=240f;' in sampler
     assert 'Mathf.SmoothStep(0f,1f,edge/ReferenceSectorFade)' in sampler
-    assert 'WorldSurfaceSampler.ReferenceBlend(p.x,p.z)' in atlas
-    assert 'Color.Lerp(legacyWeights,advancedWeights,referenceBlend)' in atlas
+    assert 'WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z)' in atlas
+    assert 'weights[i]=new Color(normalized.Ground.x,normalized.Ground.y,' in atlas
     assert 'secondaryWeights[i]=new Color(normalized.Secondary.x,normalized.Secondary.y,' in atlas
     assert 'erosionProtection[index]=roadSurface[index]>.02f||developed[index]>.12f||shore[index]<8f?1f:0f' in atlas
     assert 'WorldSurfaceSampler.ApplyConservativeErosion(erosionHeights,erosionProtection,erosionBlend,' in atlas
     assert 'transportDelta[first]-=signed;' in sampler and 'transportDelta[second]+=signed;' in sampler
     assert 'Mathf.Max(0f,transportedSediment)*.08f' in atlas
+    assert 'float materialBlend=ReferenceBlend(x,z);' in sampler
+    assert 'Vector4.Lerp(legacyGround,advanced.Ground,materialBlend)' in sampler
     assert 'WildlifeReference.SpawnReferenceDeer(parent,0x0D33)' in atlas
     assert 'CaptureWildlifeReference(camera,output);' in builder
     assert 'deer-reference-{label}-4k.png' in builder and 'CaptureDeerPose' in builder
@@ -398,13 +404,15 @@ def check_weather_driven_ground():
     assert 'public readonly float ForestFloor;' in sampler and 'ground/total,secondary/total,forestFloor/total' in sampler
     assert 'float total=ground.x+ground.y+ground.z+ground.w+' in sampler
     assert 'height(x-step,z)' in sampler and 'height(x,z-step)' in sampler
-    assert 'half4 secondaryWeights=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights))' in ground
+    assert 'half4 advancedSecondary=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights))' in ground
+    assert 'half4 legacyWeights=primaryTotal>.001h?advancedWeights/primaryTotal:half4(1,0,0,0)' in ground
+    assert 'half4 secondaryWeights=advancedSecondary*referenceBlend' in ground
     assert 'half referenceBlend=saturate(IN.uv2_SurfaceData.y)' in ground
-    assert 'half forestFloorWeight=saturate(1.0h-dot(weights,half4(1,1,1,1))-' in ground
-    assert 'half legacyMudMask=weights.r*smoothstep' in ground
-    assert 'surface=lerp(legacySurface,advancedSurface,referenceBlend)' in ground
+    assert 'half forestFloorWeight=advancedForest*referenceBlend' in ground
+    assert 'half legacyMudMask=legacyWeights.r*smoothstep' in ground
+    assert 'half3 surface=lerp(legacySurface,advancedSurface,referenceBlend)' in ground
     assert 'half asphaltWeight=secondaryWeights.a;' in ground
-    assert 'dot(secondaryWeights,half4(1,1,1,1))+forestFloorWeight' in ground
+    assert 'dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h' in ground
     assert 'Aetherfall.Campaign.WorldAtlas.SampleSurface(groundHit.point.x,groundHit.point.z' in player
 
 
@@ -571,6 +579,7 @@ def check_regional_meadow_variants():
     root = Path(__file__).resolve().parents[1]
     meadow = (root / "Assets/Scripts/World/MeadowRenderer.cs").read_text()
     geometry = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
+    corridor = (root / "Assets/Scripts/Campaign/RegionalCorridorWorld.cs").read_text()
     regression = (root / "Assets/Editor/WorldSurfaceRegressionChecks.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'DynamicWeatherAndZones.GetZone' in meadow
@@ -604,6 +613,9 @@ def check_regional_meadow_variants():
     assert 'CheckOrganicVegetation();' in regression
     assert 'grassVertices.Count==11&&grassIndices.Count==27' in regression
     assert 'leafVertices.Count==35&&leafIndices.Count==132' in regression
+    assert 'void Stump(float x,float z,float radius,float height,int variant,Color color)' in corridor
+    assert 'Cyl("Baumstumpf"' not in corridor and 'geometry.Stump(Vector3.zero,radius,height,variant,color,' in corridor
+    assert 'stumpMesh,231,384,"organic cut stump' in regression
     assert 'meadow-closeup.png' in builder and 'CaptureDenseMeadowPreview' in builder
     assert 'meadow-mid-lod.png' in builder and 'meadow-low-lod.png' in builder
     assert 'buildTiered.Invoke(driver,new object[]{bestKey,1})' in builder
