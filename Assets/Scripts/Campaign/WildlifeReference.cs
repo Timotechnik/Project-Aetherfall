@@ -24,7 +24,7 @@ namespace Aetherfall.Campaign
         {
             Vector3 position=FindHabitat();
             GameObject deer=CreateReferenceDeer(parent,position,seed);
-            Debug.Log($"Single production deer spawned at ({position.x:F1},{position.y:F1},{position.z:F1}); further species remain gated.");
+            Debug.Log($"Reference deer and wildlife habitat initialized at ({position.x:F1},{position.y:F1},{position.z:F1}); additional species use habitat spawning.");
             for(int i=0;i<3;i++)
             {
                 float angle=i*2.39996f+seed*.17f;
@@ -34,7 +34,49 @@ namespace Aetherfall.Campaign
                 candidate.y=sample.Height;
                 CreateHare(parent,candidate,seed+i+1);
             }
+            for(int i=0;i<5;i++)
+                CreateBird(parent,position+new Vector3(i*2.4f,12f+i*.7f,8f),seed+i+17);
             return deer;
+        }
+
+        private static GameObject CreateBird(Transform parent,Vector3 position,int seed)
+        {
+            var bird=new GameObject("Wildlife Woodland Bird");
+            bird.transform.SetParent(parent,false);
+            bird.transform.position=position;
+            var body=CreateBone(bird.transform,"BirdBody",Vector3.zero);
+            var left=CreateBone(body,"LeftWing",new Vector3(-.055f,0,0));
+            var right=CreateBone(body,"RightWing",new Vector3(.055f,0,0));
+            var mesh=new SkinMeshData();
+            Color plumage=new Color(.32f,.29f,.23f);
+            mesh.AddTube(new[]{new Vector3(0,0,-.18f),new Vector3(0,0,-.07f),new Vector3(0,.015f,.07f),new Vector3(0,.055f,.16f),new Vector3(0,.055f,.21f)},
+                new[]{new Vector2(.018f,.022f),new Vector2(.075f,.065f),new Vector2(.068f,.075f),new Vector2(.044f,.045f),new Vector2(.022f,.024f)},UniformWeights(0,5),20,plumage);
+            mesh.AddTube(new[]{new Vector3(0,.045f,.20f),new Vector3(0,.035f,.27f)},new[]{new Vector2(.024f,.018f),new Vector2(.003f,.003f)},UniformWeights(0,2),10,new Color(.45f,.32f,.16f));
+            for(int side=-1;side<=1;side+=2)
+            {
+                int bone=side<0?1:2;
+                mesh.AddTube(new[]{new Vector3(side*.04f,0,.03f),new Vector3(side*.18f,0,.01f),new Vector3(side*.32f,0,-.05f)},
+                    new[]{new Vector2(.065f,.025f),new Vector2(.085f,.018f),new Vector2(.025f,.008f)},UniformWeights(bone,3),12,plumage);
+                for(int feather=0;feather<10;feather++)
+                {
+                    float x=.10f+feather*.025f;
+                    Vector3 basePoint=new Vector3(side*x,0,-.025f);
+                    Vector3 tip=basePoint+new Vector3(side*(.06f+feather*.009f),-.008f,-.15f+feather*.005f);
+                    mesh.AddTube(new[]{basePoint,Vector3.Lerp(basePoint,tip,.45f),tip},
+                        new[]{new Vector2(.019f,.004f),new Vector2(.023f,.003f),new Vector2(.002f,.001f)},UniformWeights(bone,3),8,plumage);
+                }
+            }
+            for(int feather=-2;feather<=2;feather++)
+                mesh.AddTube(new[]{new Vector3(feather*.013f,0,-.13f),new Vector3(feather*.035f,0,-.32f)},
+                    new[]{new Vector2(.018f,.004f),new Vector2(.013f,.002f)},UniformWeights(0,2),8,plumage);
+            var bones=new[]{body,left,right};
+            var renderer=bird.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh=mesh.Build(bird.transform,bones,"Woodland bird with flight feathers");
+            renderer.sharedMaterial=SkinMaterial;renderer.bones=bones;renderer.rootBone=body;
+            renderer.localBounds=new Bounds(Vector3.zero,new Vector3(1.5f,1.5f,1.5f));
+            bird.AddComponent<WoodlandBirdMotion>().Initialize(left,right,seed);
+            WorldRenderRange.Instance?.Register(bird.transform,300f);
+            return bird;
         }
 
         private static GameObject CreateHare(Transform parent,Vector3 position,int seed)
@@ -378,6 +420,33 @@ namespace Aetherfall.Campaign
                 hideMaterial.SetFloat("_Metallic",0f);
                 return hideMaterial;
             }
+        }
+    }
+
+    internal sealed class WoodlandBirdMotion:MonoBehaviour
+    {
+        private Transform left,right;
+        private Vector3 home;
+        private int seed;
+        internal void Initialize(Transform l,Transform r,int value)
+        {left=l;right=r;seed=value;home=transform.position;}
+        private void Update()
+        {
+            if(!left||!right)return;
+            float t=Time.time*.23f+seed*2.39996f;
+            float radius=14f+(seed&3)*3f;
+            Vector3 next=home+new Vector3(Mathf.Cos(t)*radius,Mathf.Sin(t*1.7f)*2f,Mathf.Sin(t)*radius);
+            if(WorldAtlas.Height(next.x,next.z,out float ground))next.y=Mathf.Max(next.y,ground+7f);
+            Vector3 delta=next-transform.position;
+            if(delta.sqrMagnitude>.0001f)
+            {
+                transform.position=Vector3.MoveTowards(transform.position,next,8f*Time.deltaTime);
+                transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(delta),140f*Time.deltaTime);
+            }
+            float glide=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Mathf.Sin(t*3f)+.2f)*2f));
+            float flap=Mathf.Sin(Time.time*26f+seed)*48f*(1f-glide);
+            left.localRotation=Quaternion.Euler(0,0,flap);
+            right.localRotation=Quaternion.Euler(0,0,-flap);
         }
     }
 
