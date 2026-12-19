@@ -17,7 +17,9 @@ namespace Aetherfall.Graphics
         private readonly Transform[] bolts = new Transform[5];
         private readonly Transform[] hatches = new Transform[5];
         private readonly Transform[] muzzles = new Transform[5];
-        private readonly Vector3[] magazineRest = new Vector3[5];
+        private readonly Renderer[] grips = new Renderer[5];
+        private Transform handRoot;
+        private Vector3[] magazineRest = new Vector3[5];
         private readonly Quaternion[] magazineRotation = new Quaternion[5];
         private readonly Vector3[] pumpRest = new Vector3[5];
         private readonly Quaternion[] boltRest = new Quaternion[5];
@@ -42,11 +44,20 @@ namespace Aetherfall.Graphics
             rifleRest = rifle.localPosition;
             rifleRestRotation = rifle.localRotation;
             WeaponVisualFactory.Enhance(rifle.parent);
+            handRoot = rifle.Find("RightArmViewmodel");
             for (int i = 0; i < 5; i++)
             {
                 styles[i] = rifle.Find("WeaponStyle" + i);
                 var model = styles[i] ? styles[i].Find("DetailedWeapon") : null;
                 if (!model) continue;
+                foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (renderer.name.IndexOf("ergonomic rounded grip", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        grips[i] = renderer;
+                        break;
+                    }
+                }
                 magazines[i] = WeaponVisualFactory.FindDeep(model, "MagazineAnchor");
                 pumps[i] = WeaponVisualFactory.FindDeep(model, "PumpAnchor");
                 bolts[i] = WeaponVisualFactory.FindDeep(model, "BoltAnchor");
@@ -180,6 +191,19 @@ namespace Aetherfall.Graphics
             displayed = index;
             for (int i = 0; i < styles.Length; i++)
                 if (styles[i]) styles[i].gameObject.SetActive(i == index);
+            AlignHand(index);
+        }
+
+        // Keep the articulated hand wrapped around the active detailed model's
+        // grip.  The original viewmodel placed the palm 0.11 m above a grip at
+        // (0, .03, -.20); the imported detailed grips sit at different heights,
+        // so the hand is re-anchored per weapon instead of floating beside it.
+        private void AlignHand(int index)
+        {
+            if (!handRoot || !grips[index]) return;
+            Vector3 gripLocal = rifle.InverseTransformPoint(grips[index].bounds.center);
+            Vector3 palmTarget = gripLocal + new Vector3(0f, .11f, 0f);
+            handRoot.localPosition = palmTarget - new Vector3(0f, .14f, -.20f);
         }
 
         private Vector3 MuzzlePosition(int index, bool left = false, bool right = false)
