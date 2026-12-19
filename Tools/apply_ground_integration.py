@@ -97,7 +97,9 @@ def install(project: Path, check_only: bool) -> None:
     atlas = world_path.read_text(encoding="utf-8")
     shader = shader_path.read_text(encoding="utf-8")
     if MARKER in shader:
-        if '"_SoilAlbedo"' in atlas and '"_RockMaps"' in atlas:
+        if NEW_MATERIAL in atlas and TEXTURE_HELPER in atlas and NEW_HEIGHT_UV in atlas:
+            if shader != (PAYLOAD / "GroundSurface.shader").read_text(encoding="utf-8"):
+                raise RuntimeError("Installed ground shader differs from the integration payload.")
             if not importer_path.is_file() or "GroundPbrTexturePostprocessor" not in importer_path.read_text(encoding="utf-8"):
                 raise RuntimeError("The shader and terrain bindings are installed, but the texture import hook is missing.")
             if not importer_meta_path.is_file() or "6b9e8d0f66c647d6b602bc4dc7b8f017" not in importer_meta_path.read_text(encoding="utf-8"):
