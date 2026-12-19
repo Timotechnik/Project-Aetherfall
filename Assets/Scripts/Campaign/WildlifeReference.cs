@@ -58,7 +58,7 @@ namespace Aetherfall.Campaign
                     new Vector2(.25f,.35f),new Vector2(.16f,.21f),new Vector2(.14f,.18f),new Vector2(.11f,.15f),
                     new Vector2(.12f,.145f),new Vector2(.11f,.13f),new Vector2(.08f,.075f),new Vector2(.035f,.04f)},
                 new[]{Single(0),Single(0),Single(0),Single(0),Blend(0,1,.40f),Single(1),Single(1),
-                    Blend(1,2,.45f),Single(2),Single(2),Single(2),Single(2)},14,hide);
+                    Blend(1,2,.45f),Single(2),Single(2),Single(2),Single(2)},32,hide);
 
             for(int side=-1;side<=1;side+=2)
             {
@@ -67,17 +67,41 @@ namespace Aetherfall.Campaign
                     new[]{new Vector3(side*.075f,2.15f,.82f),new Vector3(side*.13f,2.25f,.76f),
                         new Vector3(side*.20f,2.35f,.69f),new Vector3(side*.26f,2.41f,.63f)},
                     new[]{new Vector2(.050f,.060f),new Vector2(.043f,.050f),new Vector2(.026f,.035f),new Vector2(.006f,.010f)},
-                    UniformWeights(earBone,4),8,new Color(.65f,.43f,.34f));
+                    UniformWeights(earBone,4),16,new Color(.65f,.43f,.34f));
                 geometry.AddTube(
                     new[]{new Vector3(side*.105f,2.12f,1.00f),new Vector3(side*.125f,2.13f,1.035f),
                         new Vector3(side*.11f,2.12f,1.065f)},
                     new[]{new Vector2(.020f,.020f),new Vector2(.021f,.020f),new Vector2(.015f,.015f)},
-                    UniformWeights(2,3),8,new Color(.10f,.075f,.045f));
+                    UniformWeights(2,3),16,new Color(.10f,.075f,.045f));
             }
             geometry.AddTube(
                 new[]{new Vector3(0f,2.05f,1.16f),new Vector3(0f,2.035f,1.25f),new Vector3(0f,2.03f,1.31f)},
                 new[]{new Vector2(.014f,.014f),new Vector2(.013f,.012f),new Vector2(.009f,.009f)},
                 UniformWeights(2,3),8,new Color(.17f,.08f,.045f));
+
+            // Tail and branching antlers are bound to the existing body and head bones.
+            geometry.AddTube(new[]{new Vector3(0f,1.43f,-.65f),new Vector3(0f,1.37f,-.77f),
+                new Vector3(0f,1.25f,-.82f)},new[]{new Vector2(.055f,.065f),new Vector2(.047f,.045f),new Vector2(.012f,.018f)},
+                UniformWeights(0,3),16,hide);
+            if((seed&1)==0)
+            for(int side=-1;side<=1;side+=2)
+            {
+                Color antler=new Color(.58f,.47f,.33f);
+                Vector3[] beam={new Vector3(side*.075f,2.18f,.85f),new Vector3(side*.14f,2.36f,.79f),
+                    new Vector3(side*.23f,2.56f,.68f),new Vector3(side*.32f,2.72f,.60f),
+                    new Vector3(side*.35f,2.85f,.55f)};
+                geometry.AddTube(beam,new[]{new Vector2(.035f,.035f),new Vector2(.029f,.029f),
+                    new Vector2(.022f,.022f),new Vector2(.014f,.014f),new Vector2(.004f,.004f)},
+                    UniformWeights(2,5),12,antler);
+                for(int tine=1;tine<=3;tine++)
+                {
+                    Vector3 joint=beam[tine];
+                    geometry.AddTube(new[]{joint,joint+new Vector3(side*.025f,.09f,.10f),
+                        joint+new Vector3(side*.045f,.19f,.15f)},
+                        new[]{new Vector2(.018f,.018f),new Vector2(.011f,.011f),new Vector2(.003f,.003f)},
+                        UniformWeights(2,3),10,antler);
+                }
+            }
 
             var legs=new DeerLegRig[4];
             for(int i=0;i<legs.Length;i++)
@@ -99,10 +123,10 @@ namespace Aetherfall.Campaign
                     new[]{new Vector2(.075f,.075f),new Vector2(.058f,.060f),new Vector2(.043f,.045f),
                         new Vector2(.032f,.034f),new Vector2(.025f,.027f)},
                     new[]{Single(upperIndex),Blend(upperIndex,lowerIndex,.18f),Blend(upperIndex,lowerIndex,.55f),
-                        Blend(upperIndex,lowerIndex,.92f),Single(lowerIndex)},10,hide);
+                        Blend(upperIndex,lowerIndex,.92f),Single(lowerIndex)},20,hide);
                 geometry.AddTube(new[]{ankle,Vector3.Lerp(ankle,foot,.5f),foot},
                     new[]{new Vector2(.031f,.033f),new Vector2(.054f,.034f),new Vector2(.055f,.025f)},
-                    UniformWeights(lowerIndex,3),8,new Color(.16f,.11f,.065f));
+                    UniformWeights(lowerIndex,3),16,new Color(.16f,.11f,.065f));
                 legs[i]=new DeerLegRig
                 {
                     Upper=upper,Lower=lower,Hip=hip,Knee=knee,Foot=foot,
@@ -119,7 +143,7 @@ namespace Aetherfall.Campaign
             skinned.bones=bones.ToArray();
             skinned.quality=SkinQuality.Bone4;
             skinned.updateWhenOffscreen=true;
-            skinned.localBounds=new Bounds(new Vector3(0f,1.25f,0f),new Vector3(3.2f,3.2f,3.6f));
+            skinned.localBounds=new Bounds(new Vector3(0f,1.25f,0f),new Vector3(3.2f,4.0f,3.6f));
             var collider=deer.AddComponent<CapsuleCollider>();
             collider.center=new Vector3(0f,1.05f,.02f);
             collider.height=2.15f;
@@ -228,7 +252,12 @@ namespace Aetherfall.Campaign
                         Vector3 vertex=centers[ring]+frameNormal*(Mathf.Cos(angle)*radii[ring].x)+
                             binormal*(Mathf.Sin(angle)*radii[ring].y);
                         vertices.Add(vertex);
-                        colors.Add(color);
+                        float belly=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((1.28f-vertex.y)*3f));
+                        float dorsal=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((vertex.y-1.48f)*3f));
+                        bool fur=color.r>.8f&&color.g>.8f;
+                        Color coat=fur?Color.Lerp(Color.Lerp(new Color(.60f,.39f,.24f),new Color(.83f,.72f,.55f),belly),
+                            new Color(.40f,.26f,.17f),dorsal*.65f):color;
+                        colors.Add(coat);
                         uv.Add(new Vector2((float)side/sides,distance*2f));
                         weights.Add(ringWeights[ring]);
                         if(side==sides)seams.Add(new Vector2Int(start+ring*ringStride,start+ring*ringStride+sides));
@@ -413,7 +442,7 @@ namespace Aetherfall.Campaign
             CurrentState=state;
             float wind=Shader.GetGlobalVector("_AetherfallWind").z;
             float rain=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
-            if(body)body.localRotation=Quaternion.Euler(0f,0f,Mathf.Sin(time*1.2f+seed)*.6f*rain);
+            if(body){body.localPosition=new Vector3(0f,1.35f+Mathf.Sin(time*2.1f+seed)*.009f,0f);body.localRotation=Quaternion.Euler(0f,0f,Mathf.Sin(time*1.2f+seed)*.6f*rain);}
             if(neck)neck.localRotation=Quaternion.Euler(state==DeerMotionState.Drink?26f:
                 state==DeerMotionState.Graze?18f:Mathf.Sin(time*.8f)*1.5f,
                 0f,Mathf.Sin(time*1.4f+seed)*wind*3f);
