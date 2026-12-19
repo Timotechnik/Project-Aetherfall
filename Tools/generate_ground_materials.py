@@ -198,10 +198,10 @@ def make_material(name: str, size: int, seed: int, output_dir: Path) -> np.ndarr
     return packed
 
 
-def write_meta(path: Path, output_root: Path, *, srgb: bool) -> None:
+def write_meta(path: Path, output_root: Path, *, srgb: bool, destination: Path | None = None) -> None:
     relative = path.relative_to(output_root.parent.parent).as_posix()
     guid = uuid.uuid5(GUID_NAMESPACE, relative).hex
-    path.with_suffix(path.suffix + ".meta").write_text(
+    (destination or path.with_suffix(path.suffix + ".meta")).write_text(
         "\n".join(
             (
                 "fileFormatVersion: 2",
@@ -243,14 +243,27 @@ def write_meta(path: Path, output_root: Path, *, srgb: bool) -> None:
 
 def save_material(name: str, size: int, seed: int, output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
-    albedo_path = output_dir / f"{name}_albedo.png"
-    maps_path = output_dir / f"{name}_maps.png"
-    packed = make_material(name, size, seed, output_dir)
-    Image.fromarray(packed, "RGBA").save(maps_path, compress_level=1)
-    del packed
-    gc.collect()
-    write_meta(albedo_path, output_dir, srgb=True)
-    write_meta(maps_path, output_dir, srgb=False)
+    # Stage a complete material before publishing any of its files.
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory(prefix=".ground-stage-", dir=output_dir) as temporary:
+        stage = Path(temporary)
+        albedo_path = output_dir / f"{name}_albedo.png"
+        maps_path = output_dir / f"{name}_maps.png"
+        packed = make_material(name, size, seed, stage)
+        Image.fromarray(packed, "RGBA").save(stage / maps_path.name, compress_level=1)
+        del packed
+        gc.collect()
+        # Metadata GUIDs must be derived from the final path, not the staging directory.
+        for final, srgb in ((albedo_path, True), (maps_path, False)):
+            write_meta(final, output_dir, srgb=srgb, destination=stage / (final.name + ".meta"))
+        for final in (albedo_path, maps_path):
+            with Image.open(stage / final.name) as image:
+                image.load()
+                if image.size != (size, size) or image.mode != "RGBA":
+                    raise RuntimeError(f"Invalid staged ground texture: {final.name}")
+        for final in (albedo_path, maps_path):
+            (stage / final.name).replace(final)
+            (stage / (final.name + ".meta")).replace(final.with_suffix(".png.meta"))
     print(f"{name}: {size}x{size} albedo + packed normal/roughness/AO")
 
 
