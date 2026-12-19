@@ -15,6 +15,7 @@ Shader "Aetherfall/Vegetation"
         sampler2D _BarkTex;
         sampler2D _BarkNormal;
         float4 _AetherfallWind;
+        float4 _AetherfallPlayerMotion;
         half _AetherfallWeatherWetness;
         struct Input { fixed4 color : COLOR; float2 uv_BarkTex; float2 uv_BarkNormal; float2 uv2_BarkTex; };
         void vert(inout appdata_full v)
@@ -31,6 +32,14 @@ Shader "Aetherfall/Vegetation"
             float gust=1+.22*sin(_Time.y*.47+dot(world.xz,direction)*.055)*storm;
             float sway=sin(phase)*(.015+strength*.045)*foliage*gust;
             float3 displacement=float3(direction.x*sway,cos(phase*.83)*sway*.28,direction.y*sway);
+            // Local foliage response to actual player movement; roots and bark remain fixed.
+            float2 away=world.xz-_AetherfallPlayerMotion.xz;
+            float distanceSquared=dot(away,away);
+            float contact=1-smoothstep(.04,1.44,distanceSquared);
+            contact*=1-smoothstep(.25,1.5,abs(world.y-_AetherfallPlayerMotion.y));
+            float push=contact*foliage*saturate(_AetherfallPlayerMotion.w)*.22;
+            displacement.xz+=away*rsqrt(max(distanceSquared,.0025))*push;
+            displacement.y-=push*.45;
             v.vertex.xyz+=mul((float3x3)unity_WorldToObject,displacement);
         }
         void surf(Input IN, inout SurfaceOutputStandard o)

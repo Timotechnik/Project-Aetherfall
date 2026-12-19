@@ -209,7 +209,7 @@ namespace Aetherfall.Campaign
             int index=variant&3;
             Mesh cached=landscapeRocks[index];
             if(cached)return cached;
-            const int sides=8,rings=4;
+            const int sides=48,rings=32;
             float phase=index*2.399963f;
             float shapeHeight=index==0?.78f:index==1?1.24f:index==2?.92f:1.08f;
             float shapeWidth=index==0?1.12f:index==1?.84f:index==2?1.20f:.96f;
@@ -227,7 +227,10 @@ namespace Aetherfall.Campaign
                     float broad=Mathf.PerlinNoise(cosine*1.6f+phase+8f,sine*1.6f+v*3.2f+12f);
                     float fine=Mathf.PerlinNoise(cosine*4f+phase*2f+19f,sine*4f+v*7f+7f);
                     float variation=.72f+broad*.58f+(fine-.5f)*.26f;
-                    float ringFold=1f+Mathf.Sin(v*3f*Mathf.PI+phase)*.045f;
+                    float strata=v*11f+cosine*.19f+sine*.13f+phase*.11f;
+                    float ledge=Mathf.Pow(Mathf.Abs(Mathf.Sin(strata*Mathf.PI)),.38f);
+                    float fracture=Mathf.Pow(Mathf.Abs(Mathf.Sin(angle*3f+v*5f+phase)),.22f);
+                    float ringFold=1f+Mathf.Sin(v*3f*Mathf.PI+phase)*.045f+(ledge-.5f)*.12f-(1f-fracture)*.13f;
                     float radius=(j==0||j==rings)?0f:Mathf.Sin(latitude)*variation*shapeWidth*.5f*ringFold;
                     float height=Mathf.Cos(latitude)*.5f*shapeHeight+lean*Mathf.Sin(latitude)+
                         (broad-.5f)*Mathf.Sin(latitude)*.10f*shapeHeight;
@@ -289,7 +292,7 @@ namespace Aetherfall.Campaign
                 if(h<2f)continue;
                 // Cluster density follows broad ecological patches rather than a uniform grid.
                 float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
-                int samples=Mathf.Clamp(Mathf.RoundToInt(2f+habitat*5f),2,6);
+                int samples=Mathf.Clamp(Mathf.RoundToInt(5f+habitat*11f),5,16);
                 var root=new GameObject("Wildlandschaft "+cellX+"_"+cellZ).transform;
                 root.SetParent(parent,false);
                 if(!centerClear)
@@ -299,11 +302,40 @@ namespace Aetherfall.Campaign
                     else WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
                     continue;
                 }
+                // Continuous forest patches span cell boundaries; finer noise creates clearings.
+                for(int fz=0;fz<10;fz++)
+                for(int fx=0;fx<10;fx++)
+                {
+                    var forestRandom=new System.Random(unchecked(17431 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((fz*10+fx+1)*83492791)));
+                    float tx=x-45f+(fx+.2f+.6f*(float)forestRandom.NextDouble())*9f;
+                    float tz=z-45f+(fz+.2f+.6f*(float)forestRandom.NextDouble())*9f;
+                    if(tx<=MinX||tx>=MaxX||tz<=MinZ||tz>=MaxZ)continue;
+                    if(tx>-106f&&tx<241f&&tz>-106f&&tz<241f)continue;
+                    float broad=Mathf.PerlinNoise(tx*.0035f+71f,tz*.0035f+29f);
+                    float clearing=Mathf.PerlinNoise(tx*.018f+12f,tz*.018f+83f);
+                    float density=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.43f,.68f,broad));
+                    if(clearing<.28f||forestRandom.NextDouble()>density*.85f)continue;
+                    Relief(tx,tz,out _,out int forestRegion);
+                    if(forestRegion!=0&&forestRegion!=3)continue;
+                    var fp=new Vector2(tx,tz);
+                    if(Places.Any(p=>Vector2.Distance(fp,new Vector2(p.Site.Position.x,p.Site.Position.z))<100f)||
+                       Settlements.Any(t=>Vector2.Distance(fp,new Vector2(t.Center.x,t.Center.z))<80f)||
+                       Routes.Any(r=>fp.x>=r.Minimum.x-55f&&fp.x<=r.Maximum.x+55f&&fp.y>=r.Minimum.y-55f&&fp.y<=r.Maximum.y+55f&&DistanceToRoute(fp,r)<55f))continue;
+                    if(WaterLandscape.Shore(tx,tz)<15f)continue;
+                    if(!Physics.Raycast(new Vector3(tx,70f,tz),Vector3.down,out var forestHit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    if(forestHit.normal.y<.78f||!forestHit.collider.GetComponent<MeshCollider>()||!forestHit.collider.name.StartsWith("Geländekachel"))continue;
+                    float treeSize=1.1f+2.2f*(float)forestRandom.NextDouble();
+                    VegetationGeometry.Tree(root,forestHit,treeSize,forestRandom.Next(8),forestRegion);
+                }
                 for(int i=0;i<samples;i++)
                 {
                     var sampleRandom=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((i+1)*83492791)));
-                    float sx=px+(float)(sampleRandom.NextDouble()-.5)*12f;
-                    float sz=pz+(float)(sampleRandom.NextDouble()-.5)*12f;
+                    // Spread large scenery across the habitat rather than one 12 m clump.
+                    float angleSample=i*2.39996323f+(float)sampleRandom.NextDouble()*.35f;
+                    float radiusSample=30f*Mathf.Sqrt((i+.5f)/samples);
+                    float sx=px+Mathf.Cos(angleSample)*radiusSample;
+                    float sz=pz+Mathf.Sin(angleSample)*radiusSample;
+                    if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
                     // Sample the actual terrain mesh rather than the continuous height function.
                     if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
                     if(WaterLandscape.Shore(sx,sz)<10f)continue;
@@ -426,7 +458,7 @@ namespace Aetherfall.Campaign
 
         private void BuildWildUndergrowth(Transform root,int cellX,int cellZ,float px,float pz)
         {
-            const int candidates=64;
+            const int candidates=192;
             var random=new System.Random(unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791));
             var geometry=new VegetationGeometry();
             var footprints=new List<Vector3>(candidates);
@@ -434,8 +466,10 @@ namespace Aetherfall.Campaign
             int placed=0;
             for(int i=0;i<candidates;i++)
             {
-                float sx=px+((float)random.NextDouble()-.5f)*82f;
-                float sz=pz+((float)random.NextDouble()-.5f)*82f;
+                // Stratified candidates distribute plants across the entire habitat cell.
+                int column=i%16,row=i/16;
+                float sx=px+((column+(float)random.NextDouble())/16f-.5f)*82f;
+                float sz=pz+((row+(float)random.NextDouble())/12f-.5f)*82f;
                 if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
                 if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
@@ -473,6 +507,40 @@ namespace Aetherfall.Campaign
                 else if(fern)geometry.Fern(local,scale,angle);
                 else geometry.Flowers(local,scale,angle,((cellX+cellZ+i+region)&1)==0);
                 footprints.Add(new Vector3(sx,radius,sz));
+                placed++;
+            }
+            // Continuous meadow coverage, independently sampled from the larger plants.
+            // Each accepted sample is grounded on the actual terrain mesh.
+            const int meadowGrid=64;
+            for(int gz=0;gz<meadowGrid;gz++)
+            for(int gx=0;gx<meadowGrid;gx++)
+            {
+                float sx=px+((gx+(float)random.NextDouble())/meadowGrid-.5f)*82f;
+                float sz=pz+((gz+(float)random.NextDouble())/meadowGrid-.5f)*82f;
+                if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ||WaterLandscape.Shore(sx,sz)<4f)continue;
+                Relief(sx,sz,out _,out int region);
+                float habitat=Mathf.PerlinNoise(sx*.009f+37f,sz*.009f+19f);
+                float patch=Mathf.PerlinNoise(sx*.065f+81f,sz*.065f+31f);
+                float coverage=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.3f,1.8f,habitat)*Mathf.Lerp(.5f,1.3f,patch));
+                if(random.NextDouble()>coverage)continue;
+                var q=new Vector2(sx,sz);
+                if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
+                   Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
+                   Routes.Any(route=>q.x>=route.Minimum.x-9f&&q.x<=route.Maximum.x+9f&&
+                       q.y>=route.Minimum.y-9f&&q.y<=route.Maximum.y+9f&&DistanceToRoute(q,route)<9f))continue;
+                if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||
+                    hit.normal.y<.78f||!hit.collider.name.StartsWith("Geländekachel"))continue;
+                Color grassColor=Color.Lerp(new Color(.35f,.34f,.16f),new Color(.23f,.43f,.12f),habitat);
+                Vector3 local=new Vector3(sx-px,hit.point.y-.015f,sz-pz);
+                for(int blade=0;blade<5;blade++)
+                {
+                    float angle=(float)random.NextDouble()*Mathf.PI*2f;
+                    Vector3 direction=new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
+                    float height=.12f+(float)random.NextDouble()*.24f;
+                    geometry.GrassBlade(local+direction*.06f,Vector3.up*height+direction*height*.32f,
+                        Vector3.Cross(Vector3.up,direction)*(.012f+height*.025f),grassColor);
+                }
                 placed++;
             }
             if(placed==0)return;
@@ -756,12 +824,12 @@ namespace Aetherfall.Campaign
                 }
                 foreach(var route in Routes)
                 {
-                    if(disturbance>=1f)break;
+                    // Road coverage is independent of settlement disturbance.
                     if(wx<route.Minimum.x-18f||wx>route.Maximum.x+18f||
                        wz<route.Minimum.y-18f||wz>route.Maximum.y+18f)continue;
                     float distance=DistanceToRoute(groundPoint,route);
                     float halfWidth=route.A.Site.Chapter!=route.B.Site.Chapter?4.5f:3f;
-                    roadSurface[index]=Mathf.Max(roadSurface[index],1f-Mathf.SmoothStep(halfWidth,halfWidth+2f,distance));
+                    roadSurface[index]=Mathf.Max(roadSurface[index],1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(halfWidth,halfWidth+2f,distance)));
                     disturbance=Mathf.Max(disturbance,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(5f,18f,distance)));
                 }
                 developed[index]=disturbance;
@@ -855,6 +923,12 @@ namespace Aetherfall.Campaign
             var material = new Material(Resources.Load<Shader>("GroundSurface"));
             material.mainTexture = ground;
             material.SetTexture("_DetailTex", Resources.Load<Texture2D>("GroundDetail"));
+            var secondary = Resources.Load<Texture2D>("GroundSecondary");
+            var roadForest = Resources.Load<Texture2D>("GroundRoadForest");
+            if (secondary != null) material.SetTexture("_SecondaryTex", secondary);
+            if (roadForest != null) material.SetTexture("_RoadForestTex", roadForest);
+            material.SetFloat("_HasSecondary", secondary != null ? 1f : 0f);
+            material.SetFloat("_HasRoadForest", roadForest != null ? 1f : 0f);
             if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
             assets.Materials[0] = material;
 

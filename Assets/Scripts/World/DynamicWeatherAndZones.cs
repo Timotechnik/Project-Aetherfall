@@ -33,6 +33,9 @@ namespace Aetherfall.World
         private readonly RaycastHit[] shelterHits=new RaycastHit[16];
         private float originalShadowStrength;
         private float smoothedStorm;
+        private Vector2 smoothedWind=Vector2.right;
+        private float smoothedWindStrength=.3f;
+        private Vector2 cloudOffset;
         private Vector3 lastEmitterPosition;
         private bool emitterPositionKnown;
         private static readonly int FoliageWind = Shader.PropertyToID("_AetherfallWind");
@@ -189,6 +192,10 @@ namespace Aetherfall.World
                 for(int i=0;i<count;i++)if(shelterHits[i].collider&&!shelterHits[i].collider.transform.IsChildOf(player)&&!shelterHits[i].collider.attachedRigidbody){sheltered=true;break;}
                 if(sheltered&&!previous)weatherParticles.Clear();
             }
+            var airflow=weatherParticles.velocityOverLifetime;
+            float windSpeed=Mathf.Lerp(.8f,7f,smoothedWindStrength);
+            airflow.x=smoothedWind.x*windSpeed;
+            airflow.z=smoothedWind.y*windSpeed;
             var emission=weatherParticles.emission;
             emission.rateOverTime=sheltered?0f:Mathf.Clamp01((storm-.24f)/.76f)*(WorldRenderRange.LegacyMode?12f:28f);
         }
@@ -236,10 +243,15 @@ namespace Aetherfall.World
             Shader.SetGlobalFloat(GroundWetness,groundWetness);
             WorldVisuals.SetAsphaltWetness(groundWetness);
             WorldVisuals.SetFacadeEmission((1f-Mathf.SmoothStep(.04f,.55f,daylight))*Mathf.Lerp(.82f,1f,storm));
-            Vector2 wind = new Vector2(Wind[currentZone], .7f).normalized;
+            float angle=Mathf.Lerp(-65f,65f,Mathf.PerlinNoise(elapsed*.008f,currentZone*2.7f+19f))*Mathf.Deg2Rad;
+            Vector2 targetWind=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
+            smoothedWind=Vector2.Lerp(smoothedWind,targetWind,1f-Mathf.Exp(-Time.deltaTime*.8f)).normalized;
+            Vector2 wind=smoothedWind;
             float foliageStrength = Mathf.Lerp(.3f, .8f, Mathf.InverseLerp(.8f, 5.6f, Wind[currentZone]));
             foliageStrength = Mathf.Clamp01(foliageStrength + storm * .2f);
-            Shader.SetGlobalVector(FoliageWind, new Vector4(wind.x, wind.y, foliageStrength, storm));
+            smoothedWindStrength=Mathf.Lerp(smoothedWindStrength,foliageStrength,1f-Mathf.Exp(-Time.deltaTime*.8f));
+            Shader.SetGlobalVector(FoliageWind, new Vector4(wind.x, wind.y, smoothedWindStrength, storm));
+            cloudOffset+=wind*smoothedWindStrength*.004f*Time.deltaTime;
             UpdateWeatherParticles(storm);
             WeatherLabel=storm>.62f?StormNames[currentZone]:storm>.24f?"Bewölkt":"Ruhig";
             float speed=1-Mathf.Exp(-Time.unscaledDeltaTime*1.1f);
@@ -262,7 +274,7 @@ namespace Aetherfall.World
                 if(regionalSky.HasProperty("_CloudCover"))
                 {
                     regionalSky.SetFloat("_CloudCover",Mathf.Lerp(0f,.92f,storm));
-                    regionalSky.SetVector("_CloudOffset",new Vector4(elapsed*.002f,elapsed*.0007f,0,0));
+                    regionalSky.SetVector("_CloudOffset",new Vector4(cloudOffset.x,cloudOffset.y,0,0));
                     regionalSky.SetVector("_SunDirection",new Vector4(sunDirection.x,sunDirection.y,sunDirection.z,0));
                     if(regionalSky.HasProperty("_MoonDirection"))
                         regionalSky.SetVector("_MoonDirection",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,0));
