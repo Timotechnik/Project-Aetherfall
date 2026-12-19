@@ -329,12 +329,20 @@ namespace Aetherfall.UI
         private WorldAtlas.Place selected;
         private Vector2 detailScroll,placeScroll;
         private static readonly string[] Regions={"Alle","Hafen","Brüche","Industrie","Oberstadt","Monolith"};
+        internal static bool CanPanWorldMap(bool panModifierHeld,bool stickNavigating)=>panModifierHeld||!stickNavigating;
         internal void ReadController(Gamepad pad)
         {
             var atlas=WorldAtlas.Current;
             var director=CampaignDirector.Instance;
             if(atlas==null||!director)return;
-            GamepadMenuInput menuInput=controllerNavigation.Read(pad);
+            bool panModifierHeld=pad.buttonNorth.isPressed;
+            GamepadMenuInput menuInput;
+            if(panModifierHeld)
+            {
+                controllerNavigation.Reset(null);
+                menuInput=default;
+            }
+            else menuInput=controllerNavigation.Read(pad);
             int next=chapter;
             if(!interiorMode&&menuInput.Left)next=(chapter+5)%6;
             if(!interiorMode&&menuInput.Right)next=(chapter+1)%6;
@@ -351,7 +359,7 @@ namespace Aetherfall.UI
             }
             if(pad.leftStickButton.wasPressedThisFrame){zoom=1f;pan=Vector2.zero;}
             if(pad.rightStickButton.wasPressedThisFrame)zoom=zoom>=3f?1f:Mathf.Min(3f,zoom+.5f);
-            if(!controllerNavigation.StickNavigating)
+            if(CanPanWorldMap(panModifierHeld,controllerNavigation.StickNavigating))
                 pan+=pad.leftStick.ReadValue()*Time.unscaledDeltaTime*450f;
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
             if(visible.Length==0)return;
@@ -501,6 +509,9 @@ namespace Aetherfall.UI
                 Fill(new Rect(lx+4,y+274,8,8),colors[i]);
                 GUI.Label(new Rect(lx+17,y+267,90,23),legend[i],InterfaceSurface.Text(13));
             }
+            if(GameInput.ActiveGamepad!=null)
+                GUI.Label(new Rect(x,y+293,440,20),"Linker Stick: Orte · △ halten + Stick: Karte verschieben · X: Mission wählen",
+                    InterfaceSurface.Text(12));
             Rect panel=new Rect(x+452,y+34,215,230);
             InterfaceSurface.Panel(panel,EnvironmentStoryWorld.Instance?$"Orte · Spuren {EnvironmentStoryWorld.Instance.DiscoveredCount}/70":"Ortsverzeichnis");
             placeScroll=GUI.BeginScrollView(new Rect(panel.x+7,panel.y+25,201,88),placeScroll,

@@ -22,6 +22,10 @@ namespace Aetherfall.UI
                 InputSystem.Update();
                 GamepadMenuInput up = navigation.Read(pad);
                 Require(up.Up && navigation.StickNavigating, "Linker Stick nach oben und Auswahlzustand");
+                Require(!WorldMapView.CanPanWorldMap(false,navigation.StickNavigating),
+                    "Der Stick bewegt nicht gleichzeitig Ortsauswahl und Karte");
+                Require(WorldMapView.CanPanWorldMap(true,navigation.StickNavigating),
+                    "Modifier ermöglicht Kartenpan bei gehaltener Sticknavigation");
 
                 InputSystem.Update();
                 GamepadMenuInput held = navigation.Read(pad);
