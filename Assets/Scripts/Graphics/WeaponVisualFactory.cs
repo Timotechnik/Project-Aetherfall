@@ -30,28 +30,37 @@ namespace Aetherfall.Graphics
         private static Material Pbr(string texture, string name, Color tint)
         {
             var shader = Shader.Find("Standard");
-            if (!shader) return null;
+            if (!shader) throw new System.InvalidOperationException("Unity Standard shader is unavailable for " + name);
+            var maps = new[]
+            {
+                Texture(texture + "_albedo"), Texture(texture + "_normal"),
+                Texture(texture + "_metallicgloss")
+            };
+            if (System.Array.Exists(maps, map => !map))
+                throw new System.InvalidOperationException("Missing PBR maps for " + texture);
             var material = new Material(shader) { name = name };
-            material.SetTexture("_MainTex", Texture(texture + "_albedo"));
-            material.SetTexture("_BumpMap", Texture(texture + "_normal"));
-            material.SetTexture("_MetallicGlossMap", Texture(texture + "_metallicgloss"));
-            material.SetFloat("_BumpScale", .10f);
+            material.SetTexture("_MainTex", maps[0]);
+            material.SetTexture("_BumpMap", maps[1]);
+            material.SetTexture("_MetallicGlossMap", maps[2]);
+            float bumpScale = texture == "wood" ? .38f : texture == "polymer" ? .22f : .28f;
+            material.SetFloat("_BumpScale", bumpScale);
             material.SetColor("_Color", tint);
             material.SetFloat("_Glossiness", 1f);
             material.SetFloat("_Metallic", 1f);
-            if (material.GetTexture("_BumpMap")) material.EnableKeyword("_NORMALMAP");
-            if (material.GetTexture("_MetallicGlossMap")) material.EnableKeyword("_METALLICGLOSSMAP");
+            material.EnableKeyword("_NORMALMAP");
+            material.EnableKeyword("_METALLICGLOSSMAP");
             return material;
         }
 
         private static Material Simple(string name, Color color, float smoothness, float metallic, Color emission = default(Color))
         {
             var shader = Shader.Find("Standard");
-            if (!shader) return null;
+            if (!shader) throw new System.InvalidOperationException("Unity Standard shader is unavailable for " + name);
             var material = new Material(shader) { name = name };
             material.SetColor("_Color", color);
             material.SetFloat("_Glossiness", smoothness);
             material.SetFloat("_Metallic", metallic);
+            material.EnableKeyword("_METALLIC_SET");
             if (emission != default(Color))
             {
                 material.SetColor("_EmissionColor", emission);
@@ -63,14 +72,15 @@ namespace Aetherfall.Graphics
         private static void Materials()
         {
             if (metal) return;
-            metal = Pbr("metal", "Weapon | brushed steel with wear", new Color(.52f, .56f, .62f));
-            darkMetal = Pbr("metal", "Weapon | dark gunmetal", new Color(.32f, .38f, .46f));
-            wood = Pbr("wood", "Weapon | oiled procedural wood", new Color(.28f, .15f, .070f));
-            polymer = Pbr("polymer", "Weapon | textured polymer", new Color(.30f, .36f, .44f));
-            accent = Pbr("metal", "Weapon | heat-treated accent", new Color(.38f, .25f, .14f));
+            // Keep runtime tints aligned with the editable Blender materials.
+            metal = Pbr("metal", "Weapon | brushed steel with wear", new Color(1f, 1f, 1f));
+            darkMetal = Pbr("metal", "Weapon | dark gunmetal", new Color(.62f, .70f, .82f));
+            wood = Pbr("wood", "Weapon | oiled procedural wood", new Color(.58f, .38f, .23f));
+            polymer = Pbr("polymer", "Weapon | textured polymer", new Color(.72f, .80f, .90f));
+            accent = Pbr("metal", "Weapon | heat-treated accent", new Color(.55f, .38f, .22f));
             brass = Pbr("metal", "Weapon | brass cartridge", new Color(.72f, .52f, .28f));
-            rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.15f, .18f, .22f));
-            composite = Pbr("polymer", "Weapon | dark composite", new Color(.24f, .29f, .36f));
+            rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.25f, .30f, .36f));
+            composite = Pbr("polymer", "Weapon | dark composite", new Color(.52f, .62f, .76f));
             glass = Simple("Weapon | coated optic glass", new Color(.012f, .055f, .085f), .82f, .16f, new Color(.004f, .035f, .055f));
             emissive = Simple("Weapon | aether energy", new Color(.02f, .18f, .24f), .65f, .1f, new Color(.04f, .65f, 1f));
             cyan = Simple("Weapon | diffuse cyan optics", new Color(.008f, .050f, .070f), .38f, .10f, new Color(.004f, .060f, .090f));

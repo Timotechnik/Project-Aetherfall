@@ -11,7 +11,7 @@ Shader "Aetherfall/WeaponParticleAdditive"
         LOD 100
         Blend SrcAlpha One
         ZWrite Off
-        ZTest Always
+        ZTest LEqual
         Cull Off
         Pass
         {

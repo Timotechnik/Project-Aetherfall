@@ -62,7 +62,8 @@ namespace Aetherfall.Graphics
                 if (hatches[i]) hatchRest[i] = hatches[i].localRotation;
             }
             CreateEffects();
-            Select(0);
+            int initialWeapon = weapons ? Mathf.Clamp((int)weapons.currentWeapon, 0, 4) : 0;
+            Select(initialWeapon);
         }
 
         private static Material ParticleMaterial(string textureName, Color color)
