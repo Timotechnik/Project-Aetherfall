@@ -87,6 +87,7 @@ namespace Aetherfall.Campaign
             if (look.sqrMagnitude > 0.05f)
                 match.Actor.rotation = Quaternion.RotateTowards(match.Actor.rotation, Quaternion.LookRotation(-look), 140f * Time.deltaTime);
             if (!input.Interact) return;
+            input.ConsumeInteraction();
 
             SettlementVisit visit = match.Visit;
             director.OpenWorldConversation(visit.Dialogue, match.Actor, () =>

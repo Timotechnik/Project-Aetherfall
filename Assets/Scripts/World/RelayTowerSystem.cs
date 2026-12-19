@@ -26,6 +26,7 @@ namespace Aetherfall.World
             var game = GameManager.Instance;
             var save = game.CurrentSave;
             if (save.activeRelayIds.Contains(relayId)) return;
+            input.ConsumeInteraction();
             save.activeRelayIds.Add(relayId);
             int cores=InventoryRules.Quantity(save,InventoryRules.UpgradeCoreId);
             InventoryRules.Add(save,InventoryRules.UpgradeCoreId,2);

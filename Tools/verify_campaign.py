@@ -431,6 +431,37 @@ def manual_export_only():
     require(triggers == ["workflow_dispatch"], f"Unity-Export hat unerwartete Trigger: {triggers}")
 
 
+def interaction_method(path, signature):
+    source = (ROOT / path).read_text(encoding="utf-8")
+    match = re.search(re.escape(signature) + r"\s*\{([\s\S]*?)\n        \}", source)
+    require(match is not None, f"Interaktionshandler fehlt: {path} · {signature}")
+    return match.group(1)
+
+
+def interaction_routing():
+    tick = interaction_method("Assets/Scripts/Campaign/MissionFieldwork.cs",
+                              "internal void Tick(PlayerController player,GameInput input)")
+    require(re.search(r"if\(Flat\(p,station\)<3\.2f.*?&&input\.Interact\)\s*\{\s*input\.ConsumeInteraction\(\);[\s\S]*?director\.OpenFieldReview", tick),
+            "Ermittlungsboard muss seine Öffnungsinteraktion konsumieren")
+    require(re.search(r"if\(!input\.Interact\)return;\s*input\.ConsumeInteraction\(\);", tick),
+            "Feldarbeits-Schritt muss seine Interaktion konsumieren")
+
+    investigation = interaction_method("Assets/Scripts/Campaign/InvestigationObjective.cs",
+                                       "internal string Update(PlayerController player, GameInput input, Action complete)")
+    require(re.search(r"if\s*\(input\.Interact\)\s*\{\s*input\.ConsumeInteraction\(\);\s*director\.OpenInvestigation", investigation),
+            "Ermittlungsboard muss seine Öffnungsinteraktion konsumieren")
+    require(re.search(r"if\s*\(input\.Interact\)\s*\{\s*input\.ConsumeInteraction\(\);\s*mask\s*=\s*director\.CollectEvidence", investigation),
+            "Spurensammlung muss ihre Interaktion konsumieren")
+
+    settlement = interaction_method("Assets/Scripts/Campaign/SettlementWorld.cs", "private void Update()")
+    require(re.search(r"if\s*\(!input\.Interact\)\s*return;\s*input\.ConsumeInteraction\(\);\s*SettlementVisit visit = match\.Visit;[\s\S]*?OpenWorldConversation", settlement),
+            "Siedlungsgespräch muss seine Interaktion konsumieren")
+
+    relay = interaction_method("Assets/Scripts/World/RelayTowerSystem.cs", "private void Update()")
+    require(re.search(r"if\s*\(save\.activeRelayIds\.Contains\(relayId\)\)\s*return;\s*input\.ConsumeInteraction\(\);\s*save\.activeRelayIds\.Add\(relayId\)", relay),
+            "Relaisaktivierung muss ihre Interaktion konsumieren")
+
+
 def main():
     quests, sites, objectives = campaign_content()
     choices, conversations = dialogue_content(quests)
@@ -445,6 +476,7 @@ def main():
     print(f'{environment} Umweltgeschichten mit Missionszustand')
     print(f'{archives} versteckte Feldarchive')
     print(f'{mission_fieldwork(quests)} missionsspezifische Feldaufgaben')
+    interaction_routing()
     print(f'{world_residents(quests)} zivile Bewohnerprofile')
     print(f'{civilian_journeys(quests,sites)} zivile Reiseprofile')
     traders, events=world_life_services()
