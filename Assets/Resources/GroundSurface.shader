@@ -191,5 +191,5 @@ Shader "Aetherfall/GroundSurface"
         }
         ENDCG
     }
-    Fallback "Diffuse"
+    Fallback Off
 }
