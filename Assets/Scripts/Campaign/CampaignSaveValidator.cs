@@ -27,6 +27,12 @@ namespace Aetherfall.Campaign
             internal int FullMask;
         }
 
+        private sealed class FreightRule
+        {
+            internal string MissionId;
+            internal int Step;
+        }
+
         private sealed class Rules
         {
             internal CampaignCatalog Campaign;
@@ -34,7 +40,7 @@ namespace Aetherfall.Campaign
             internal Dictionary<string, InvestigationRule> InvestigationRules;
             internal Dictionary<string, FieldworkRule> FieldworkRules;
             internal Dictionary<string, DefenseRule> DefenseRules;
-            internal HashSet<string> FreightKeys;
+            internal Dictionary<string, FreightRule> FreightRules;
             internal HashSet<string> SettlementIds;
             internal HashSet<string> SettlementVisits;
             internal HashSet<string> FieldArchiveIds;
@@ -58,7 +64,8 @@ namespace Aetherfall.Campaign
             var progress = new Dictionary<string, int>();
             foreach (MissionProgress entry in save.missionProgress)
             {
-                if (entry == null || !rules.Campaign.ById.TryGetValue(entry.id, out CampaignMission mission) ||
+                if (entry == null || entry.id == null ||
+                    !rules.Campaign.ById.TryGetValue(entry.id, out CampaignMission mission) ||
                     entry.completedSteps < 0 || entry.completedSteps > mission.Objectives.Count)
                     return false;
                 progress[entry.id] = entry.completedSteps;
@@ -80,22 +87,25 @@ namespace Aetherfall.Campaign
             if (!string.IsNullOrEmpty(save.trackedSettlementId) &&
                 !rules.SettlementIds.Contains(save.trackedSettlementId))
                 return false;
-            if (save.storyDecisions.Any(entry => entry == null ||
+            if (save.storyDecisions.Any(entry => entry == null || entry.id == null || entry.value == null ||
                 !rules.Dialogues.RecognizesDecision(entry.id, entry.value)))
                 return false;
             if (save.investigationProgress.Any(entry => entry == null ||
+                entry.id == null ||
                 !rules.InvestigationRules.TryGetValue(entry.id, out InvestigationRule rule) ||
                 (entry.mask & ~rule.FullMask) != 0 ||
                 rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
                     completedSteps < rule.Step)))
                 return false;
             if (save.fieldworkProgress.Any(entry => entry == null ||
+                entry.id == null ||
                 !rules.FieldworkRules.TryGetValue(entry.id, out FieldworkRule rule) ||
                 rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
                     completedSteps < rule.Step) ||
                 entry.stage < 0 || entry.stage > 4))
                 return false;
             if (save.defenses.Any(entry => entry == null ||
+                entry.id == null ||
                 !rules.DefenseRules.TryGetValue(entry.id, out DefenseRule rule) ||
                 rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
                     completedSteps < rule.Step) ||
@@ -103,7 +113,10 @@ namespace Aetherfall.Campaign
                 float.IsNaN(entry.seconds) || float.IsInfinity(entry.seconds) ||
                 entry.seconds < 0f || entry.seconds > 8f))
                 return false;
-            if (save.inspectedFreight.Any(id => !rules.FreightKeys.Contains(id)) ||
+            if (save.inspectedFreight.Any(id => id == null ||
+                !rules.FreightRules.TryGetValue(id, out FreightRule rule) ||
+                rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
+                    completedSteps < rule.Step)) ||
                 save.settlementVisits.Any(id => !rules.SettlementVisits.Contains(id)) ||
                 save.fieldArchiveIds.Any(id => !rules.FieldArchiveIds.Contains(id)) ||
                 save.environmentStoryIds.Any(id => !rules.EnvironmentStoryIds.Contains(id)) ||
@@ -136,7 +149,7 @@ namespace Aetherfall.Campaign
                 InvestigationRules = new Dictionary<string, InvestigationRule>(),
                 FieldworkRules = new Dictionary<string, FieldworkRule>(),
                 DefenseRules = new Dictionary<string, DefenseRule>(),
-                FreightKeys = new HashSet<string>(),
+                FreightRules = new Dictionary<string, FreightRule>(),
                 SettlementIds = new HashSet<string>(settlements.Select(site => site.Id)),
                 SettlementVisits = new HashSet<string>(settlements.SelectMany(site => site.Visits)
                     .Select(visit => visit.Id)),
@@ -170,7 +183,11 @@ namespace Aetherfall.Campaign
                             FullMask = investigation.FullMask,
                         });
                     if (mission.Objectives[step].Kind == ObjectiveKind.Kinetic)
-                        result.FreightKeys.Add(key);
+                        result.FreightRules.Add(key, new FreightRule
+                        {
+                            MissionId = mission.Id,
+                            Step = step,
+                        });
                     if (mission.Objectives[step].Kind == ObjectiveKind.Defense)
                         result.DefenseRules.Add(key, new DefenseRule
                         {

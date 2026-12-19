@@ -88,7 +88,7 @@ require("InventoryRules.GrantOnce" in campaign and "InventoryRules.TryClaimOnce"
 require("InventoryRules.MissionExperience" in campaign and "SyncCharacterProgress" in campaign,
         "campaign XP/level synchronization is missing")
 require("InvestigationRules" in save_validator and "FieldworkRules" in save_validator and
-        "DefenseRules" in save_validator and
+        "DefenseRules" in save_validator and "FreightRules" in save_validator and
         "rule.Step > 0" in save_validator and "completedSteps < rule.Step" in save_validator,
         "saved investigation, fieldwork, and defense progress must require reachable mission objectives")
 require("InventoryRules.StoreAmmo" in game and "InventoryRules.GrantOnce" in game,
