@@ -835,7 +835,8 @@ def check_procedural_gameplay_models():
     assert "new InterfaceSurface(1120f, 630f)" in hud
     assert "CaptureGameplayViews" in builder and "CaptureView(camera" in builder
     assert "CaptureWeaponStyleViews" in builder and '"weapon-viewmodel-{selected}.png"' in builder
-    assert "GetComponentsInChildren<Renderer>(true).Length<9" in builder
+    assert "GetComponentsInChildren<Renderer>(true).Length<20" in builder
+    assert 'Find("DetailedWeapon")' in builder
     ground_shader = (root / "Assets/Resources/GroundSurface.shader").read_text()
     ground_generator = (root / "Tools/generate_ground_detail.py").read_text()
     assert "#pragma surface surf Standard fullforwardshadows" in ground_shader

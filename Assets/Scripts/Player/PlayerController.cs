@@ -1,6 +1,7 @@
 using Aetherfall.Core;
 using Aetherfall.Campaign;
 using Aetherfall.World;
+using Aetherfall.Graphics;
 using UnityEngine;
 
 namespace Aetherfall.Player
@@ -45,19 +46,7 @@ namespace Aetherfall.Player
         private float viewmodelPhase;
         private WeaponSystem weapons;
         private Transform rifle;
-        private Vector3 rifleRest;
-        private Transform magazine,barrel,handguard;
-        private Vector3 magazineRest,barrelScale,guardScale;
-        private int displayedWeapon=-1;
-        private readonly Transform[] weaponStyles=new Transform[5];
-        private static readonly float[] WeaponLengths={.65f,1f,1.15f,1.25f,1.35f};
-        private static readonly float[] WeaponWidths={.85f,1f,1.25f,.9f,1.8f};
-        private Light muzzleFlash;
-        private ParticleSystem muzzleParticles;
-        private float visualShotTime=float.NegativeInfinity;
-        private Transform muzzle;
-        private Vector3 muzzleRest;
-        private Transform muzzleEffect;
+        private WeaponVisualRuntime weaponVisuals;
         private KineticGlove kineticGlove;
         private Transform gloveModel,gloveCore;
         private Vector3 gloveRest,coreRest;
@@ -65,7 +54,6 @@ namespace Aetherfall.Player
         private float gloveBlend;
         private LineRenderer gloveBeam;
         private Material gloveBeamMaterial;
-        private Material muzzleMaterial;
         private Transform[] gloveFingers;
         private Quaternion[] fingerRest;
         private float launchVisual;
@@ -191,41 +179,8 @@ namespace Aetherfall.Player
             rifle=viewmodel.Find("ModularRifleMesh");
             if(rifle)
             {
-                rifleRest=rifle.localPosition;
-                for(int i=0;i<weaponStyles.Length;i++)weaponStyles[i]=rifle.Find("WeaponStyle"+i);
-                magazine=rifle.Find("Magazine");barrel=rifle.Find("Barrel");handguard=rifle.Find("Handguard");
-                muzzle=rifle.Find("Muzzle");
-                if(muzzle)
-                {
-                    var flash=new GameObject("Shot flash");
-                    muzzleRest=muzzle.localPosition;
-                    muzzleEffect=flash.transform;
-                    flash.transform.SetParent(rifle,false);
-                    flash.transform.localPosition=muzzle.localPosition+Vector3.forward*.04f;
-                    muzzleFlash=flash.AddComponent<Light>();
-                    muzzleFlash.type=LightType.Point;
-                    muzzleFlash.color=new Color(1f,.68f,.27f);
-                    muzzleFlash.range=2.2f;
-                    muzzleFlash.shadows=LightShadows.None;
-                    muzzleFlash.enabled=false;
-                    muzzleParticles=flash.AddComponent<ParticleSystem>();
-                    muzzleParticles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-                    var main=muzzleParticles.main;
-                    main.loop=false;main.playOnAwake=false;main.startLifetime=.07f;main.startSpeed=1.5f;main.startSize=.065f;main.startColor=new Color(1f,.65f,.2f);main.maxParticles=24;
-                    var emission=muzzleParticles.emission;emission.enabled=false;
-                    var shape=muzzleParticles.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=18f;shape.radius=.015f;
-                    var shader=Shader.Find("Particles/Standard Unlit");
-                    if(shader)
-                    {
-                        var renderer=muzzleParticles.GetComponent<ParticleSystemRenderer>();
-                        muzzleMaterial=new Material(shader);
-                        muzzleMaterial.name="Muzzle particles";
-                        renderer.sharedMaterial=muzzleMaterial;
-                    }
-                }
-                if(magazine)magazineRest=magazine.localPosition;
-                if(barrel)barrelScale=barrel.localScale;
-                if(handguard)guardScale=handguard.localScale;
+                weaponVisuals=rifle.gameObject.AddComponent<WeaponVisualRuntime>();
+                weaponVisuals.Initialize(weapons);
             }
             var save = GameManager.Instance.CurrentSave;
             maxHealth = 100f + 25f * save.suitUpgrades;
@@ -239,7 +194,6 @@ namespace Aetherfall.Player
             if(groundSteps!=null)foreach(var clip in groundSteps)if(clip)Destroy(clip);
             if(waterSplashMaterial)Destroy(waterSplashMaterial);
             if(gloveBeamMaterial)Destroy(gloveBeamMaterial);
-            if(muzzleMaterial)Destroy(muzzleMaterial);
         }
 
         private void Update()
@@ -404,7 +358,7 @@ namespace Aetherfall.Player
             if(!viewmodel)return;
             bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.UI.CampaignConversation.ConsumesInput;
             if(viewmodel.gameObject.activeSelf!=visible)viewmodel.gameObject.SetActive(visible);
-            if(!visible||Time.deltaTime<=0f){if(muzzleFlash)muzzleFlash.enabled=false;if(gloveBeam)gloveBeam.enabled=false;if(gloveLight)gloveLight.enabled=false;return;}
+            if(!visible||Time.deltaTime<=0f){if(weaponVisuals)weaponVisuals.HideEffects();if(gloveBeam)gloveBeam.enabled=false;if(gloveLight)gloveLight.enabled=false;return;}
             var input=GameInput.Current;
             if(!input)return;
             float speed=Controller.velocity.magnitude;
@@ -442,44 +396,7 @@ namespace Aetherfall.Player
                 }
                 if(gloveLight){gloveLight.enabled=gloveBlend>.01f||pulse>0f;gloveLight.intensity=gloveBlend*1.3f+pulse*2f;}
             }
-            if(rifle&&weapons)
-            {
-                int selected=Mathf.Clamp((int)weapons.currentWeapon,0,4);
-                if(displayedWeapon!=selected)
-                {
-                    displayedWeapon=selected;
-                    for(int i=0;i<weaponStyles.Length;i++)if(weaponStyles[i])weaponStyles[i].gameObject.SetActive(i==selected);
-                    if(barrel)barrel.localScale=Vector3.Scale(barrelScale,new Vector3(WeaponWidths[selected],WeaponLengths[selected],WeaponWidths[selected]));
-                    if(muzzle&&barrel)
-                    {
-                        muzzle.localPosition=muzzleRest+Vector3.forward*(barrelScale.y*(WeaponLengths[selected]-1f));
-                        if(muzzleEffect)muzzleEffect.localPosition=muzzle.localPosition+Vector3.forward*.04f;
-                    }
-                    if(handguard)handguard.localScale=Vector3.Scale(guardScale,new Vector3(WeaponWidths[selected],WeaponWidths[selected],WeaponLengths[selected]));
-                    if(magazine)magazine.gameObject.SetActive(selected!=4);
-                }
-                float shotAge=Time.time-WeaponSystem.LastShotTime;
-                if(muzzleParticles&&WeaponSystem.LastShotTime!=visualShotTime&&shotAge>=0f&&shotAge<.1f)
-                {
-                    visualShotTime=WeaponSystem.LastShotTime;
-                    muzzleParticles.Emit(8);
-                }
-                if(muzzleFlash)
-                {
-                    muzzleFlash.enabled=shotAge>=0f&&shotAge<.055f;
-                    if(muzzleFlash.enabled)muzzleFlash.intensity=2.5f*(1f-shotAge/.055f);
-                }
-                float kick=shotAge>=0f&&shotAge<.22f?Mathf.Exp(-shotAge*19f):0f;
-                float reload=0f;
-                if(weapons.ReloadWeapon==(int)weapons.currentWeapon&&weapons.ReloadDuration>0f)
-                {
-                    float t=(Time.time-weapons.ReloadStarted)/weapons.ReloadDuration;
-                    if(t>=0f&&t<1f)reload=Mathf.Sin(t*Mathf.PI);
-                }
-                if(magazine)magazine.localPosition=magazineRest+Vector3.down*(reload*.15f);
-                rifle.localPosition=rifleRest+new Vector3(0,-reload*.19f,-kick*.065f);
-                rifle.localRotation=Quaternion.Euler(-kick*8f+reload*32f,0,reload*18f);
-            }
+            if(rifle&&weapons&&weaponVisuals)weaponVisuals.UpdateVisuals();
             float blend=1f-Mathf.Exp(-12f*Time.deltaTime);
             viewmodel.localPosition=Vector3.Lerp(viewmodel.localPosition,offset,blend);
             viewmodel.localRotation=Quaternion.Slerp(viewmodel.localRotation,Quaternion.Euler(-input.Look.y*.35f,input.Look.x*.35f,0),blend);

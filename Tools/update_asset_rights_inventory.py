@@ -27,6 +27,8 @@ def asset_rows():
     voice_output = ROOT / "Assets/Resources/Voice"
     music_generator = ROOT / "Tools/generate_soundtrack.py"
     music_source = "Tools/generate_soundtrack.py SHA-256 " + sha256(music_generator)
+    weapon_generator = ROOT / "Tools/generate_weapon_textures.py"
+    weapon_source = "Tools/generate_weapon_textures.py SHA-256 " + sha256(weapon_generator)
     engine_path = voice_output / "engine.txt"
     engine_description = engine_path.read_text(encoding="utf-8").strip() if engine_path.is_file() else "voice-v2 espeak"
 
@@ -63,6 +65,17 @@ def asset_rows():
                 content_type = "Original generated soundtrack audio"
             elif path.name in {"manifest.json", "LICENSE.txt"}:
                 content_type = "Soundtrack provenance or license declaration"
+        elif relative.startswith("Assets/Resources/Weapons/"):
+            if suffix in {".png", ".jpg", ".jpeg"} or path.name in {"PROVENANCE.txt", "manifest.json"}:
+                source_evidence = weapon_source + "; PROVENANCE.txt and manifest.json declare original deterministic generation without third-party source assets"
+                rights_status = "Original procedural generation; no third-party assets; owner confirmation of authorship and redistribution scope remains required"
+                if suffix in {".png", ".jpg", ".jpeg"}:
+                    content_type = "Original generated PBR texture or particle sprite"
+                else:
+                    content_type = "Weapon asset provenance or hash manifest"
+            else:
+                source_evidence = "Original project-authored Unity shader/source; no third-party asset incorporated"
+                rights_status = "Original project source; owner confirmation of authorship and redistribution scope remains required"
         rows.append({
             "path": relative,
             "evidence_sha256": sha256(path),

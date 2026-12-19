@@ -1,0 +1,20 @@
+Aetherfall weapon visual assets — provenance
+
+Generator: Tools/generate_weapon_textures.py
+Generator version: aetherfall-weapon-pbr-1
+
+All raster textures in Textures/ are generated exclusively from deterministic
+mathematical noise, procedural wood grain, and programmatically drawn wear
+marks. No third-party image, scan, model, texture, sample, or other source
+asset is read or incorporated. The two particle sprites are generated the
+same way. The manifest.json file records dimensions, byte hashes, packing,
+and the empty third-party-source list.
+
+The separate albedo, normal, roughness, and metallic maps are supplied for
+review. metallicgloss.png packs the same generated channels for Unity's
+Standard shader (R=metallic, G=roughness for review, A=1-roughness).
+
+These are original project-generated assets. As with the other project
+content, the repository owner must confirm authorship and redistribution
+scope before public release; this file is a provenance record, not a
+legal clearance or a blanket license.

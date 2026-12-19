@@ -1,0 +1,360 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Aetherfall.Graphics
+{
+    /// <summary>
+    /// Original procedural hard-surface models and PBR materials for the five
+    /// existing weapon slots. No gameplay data or external art is used here.
+    /// </summary>
+    public static class WeaponVisualFactory
+    {
+        private static Material metal;
+        private static Material darkMetal;
+        private static Material wood;
+        private static Material polymer;
+        private static Material accent;
+        private static Material glass;
+        private static Material emissive;
+        private static Material rubber;
+        private static Material brass;
+
+        private static Texture2D Texture(string name)
+        {
+            return Resources.Load<Texture2D>("Weapons/Textures/" + name);
+        }
+
+        private static Material Pbr(string texture, string name, Color tint)
+        {
+            var shader = Shader.Find("Standard");
+            if (!shader) return null;
+            var material = new Material(shader) { name = name };
+            material.SetTexture("_MainTex", Texture(texture + "_albedo"));
+            material.SetTexture("_BumpMap", Texture(texture + "_normal"));
+            material.SetTexture("_MetallicGlossMap", Texture(texture + "_metallicgloss"));
+            material.SetColor("_Color", tint);
+            material.SetFloat("_Glossiness", 1f);
+            material.SetFloat("_Metallic", 1f);
+            if (material.GetTexture("_BumpMap")) material.EnableKeyword("_NORMALMAP");
+            if (material.GetTexture("_MetallicGlossMap")) material.EnableKeyword("_METALLICGLOSSMAP");
+            return material;
+        }
+
+        private static Material Simple(string name, Color color, float smoothness, float metallic, Color emission = default(Color))
+        {
+            var shader = Shader.Find("Standard");
+            if (!shader) return null;
+            var material = new Material(shader) { name = name };
+            material.SetColor("_Color", color);
+            material.SetFloat("_Glossiness", smoothness);
+            material.SetFloat("_Metallic", metallic);
+            if (emission != default(Color))
+            {
+                material.SetColor("_EmissionColor", emission);
+                material.EnableKeyword("_EMISSION");
+            }
+            return material;
+        }
+
+        private static void Materials()
+        {
+            if (metal) return;
+            metal = Pbr("metal", "Weapon | brushed steel with wear", Color.white);
+            darkMetal = Pbr("metal", "Weapon | dark gunmetal", new Color(.42f, .47f, .55f));
+            wood = Pbr("wood", "Weapon | oiled procedural wood", Color.white);
+            polymer = Pbr("polymer", "Weapon | textured polymer", Color.white);
+            accent = Pbr("metal", "Weapon | heat-treated accent", new Color(1f, .58f, .22f));
+            brass = Pbr("metal", "Weapon | brass cartridge", new Color(1f, .72f, .30f));
+            rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.30f, .34f, .38f));
+            glass = Simple("Weapon | coated optic glass", new Color(.025f, .16f, .22f), .92f, .15f, new Color(.01f, .08f, .12f));
+            emissive = Simple("Weapon | aether energy", new Color(.02f, .18f, .24f), .65f, .1f, new Color(.04f, .65f, 1f));
+        }
+
+        private static Transform Part(Transform parent, PrimitiveType type, string name, Vector3 position,
+            Vector3 scale, Material material, Vector3 rotation = default(Vector3), bool rounded = true)
+        {
+            var obj = GameObject.CreatePrimitive(type);
+            obj.name = name;
+            var collider = obj.GetComponent<Collider>();
+            if (collider)
+            {
+                collider.enabled = false;
+                if (Application.isPlaying) Object.Destroy(collider);
+                else Object.DestroyImmediate(collider);
+            }
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = position;
+            obj.transform.localScale = scale;
+            obj.transform.localRotation = Quaternion.Euler(rotation);
+            if (type == PrimitiveType.Cube && rounded && ProceduralAssetFactory.CanUseRoundedCube(scale))
+                obj.GetComponent<MeshFilter>().sharedMesh = ProceduralAssetFactory.RoundedCubeMesh;
+            var renderer = obj.GetComponent<Renderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            if (material) renderer.sharedMaterial = material;
+            return obj.transform;
+        }
+
+        private static Transform Box(Transform parent, string name, Vector3 position, Vector3 scale,
+            Material material, Vector3 rotation = default(Vector3))
+        {
+            return Part(parent, PrimitiveType.Cube, name, position, scale, material, rotation);
+        }
+
+        private static Transform Cylinder(Transform parent, string name, Vector3 position, Vector3 scale,
+            Material material, Vector3 rotation = default(Vector3))
+        {
+            // Unity cylinders are Y-aligned; the default rotation points them down +Z.
+            if (rotation == default(Vector3)) rotation = new Vector3(90f, 0f, 0f);
+            return Part(parent, PrimitiveType.Cylinder, name, position, scale, material, rotation, false);
+        }
+
+        private static Transform Sphere(Transform parent, string name, Vector3 position, Vector3 scale, Material material)
+        {
+            return Part(parent, PrimitiveType.Sphere, name, position, scale, material, default(Vector3), false);
+        }
+
+        private static Transform Anchor(Transform parent, string name, Vector3 position)
+        {
+            var anchor = new GameObject(name).transform;
+            anchor.SetParent(parent, false);
+            anchor.localPosition = position;
+            return anchor;
+        }
+
+        private static void Screws(Transform parent, float x, float y, float z, int count, float spacing)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Cylinder(parent, "Hex screw", new Vector3(x, y, z + i * spacing),
+                    new Vector3(.009f, .004f, .009f), darkMetal, new Vector3(0f, 0f, 90f));
+            }
+        }
+
+        private static void Rail(Transform parent, float y, float z, float length)
+        {
+            Box(parent, "Picatinny rail", new Vector3(0f, y, z), new Vector3(.058f, .018f, length), darkMetal);
+            int notches = Mathf.Max(3, Mathf.RoundToInt(length / .035f));
+            for (int i = 0; i < notches; i++)
+                Box(parent, "Rail tooth", new Vector3(0f, y + .012f, z - length * .5f + .018f + i * (length - .036f) / Mathf.Max(1, notches - 1)),
+                    new Vector3(.064f, .009f, .014f), metal);
+        }
+
+        private static void Grip(Transform parent, Vector3 position, Material material)
+        {
+            Box(parent, "Ergonomic grip", position, new Vector3(.060f, .155f, .072f), material, new Vector3(-18f, 0f, 0f));
+            for (int i = 0; i + 1 < 5; i++)
+                Box(parent, "Grip groove", position + new Vector3(0f, -.048f + i * .025f, .037f),
+                    new Vector3(.064f, .006f, .008f), rubber, new Vector3(-18f, 0f, 0f));
+            Box(parent, "Grip cap", position + new Vector3(0f, -.082f, -.014f), new Vector3(.068f, .018f, .078f), darkMetal, new Vector3(-18f, 0f, 0f));
+        }
+
+        private static Transform Magazine(Transform parent, Vector3 position, Vector3 size, Material material, bool curved = true)
+        {
+            var anchor = Anchor(parent, "MagazineAnchor", position);
+            Box(anchor, "Detachable magazine", Vector3.zero, size, material, new Vector3(curved ? -10f : 0f, 0f, 0f));
+            Box(anchor, "Magazine base plate", new Vector3(0f, -size.y * .52f, -.008f),
+                new Vector3(size.x * 1.12f, .018f, size.z * 1.10f), darkMetal, new Vector3(curved ? -10f : 0f, 0f, 0f));
+            for (int i = 0; i < 3; i++)
+                Box(anchor, "Magazine reinforcing rib", new Vector3(size.x * .52f, -.025f + i * .035f, 0f),
+                    new Vector3(.006f, .012f, size.z * .82f), darkMetal);
+            return anchor;
+        }
+
+        private static void Optic(Transform parent, Vector3 position, float length = .13f)
+        {
+            Box(parent, "Optic mount", position + new Vector3(0f, -.055f, 0f), new Vector3(.075f, .035f, length * .72f), darkMetal);
+            Cylinder(parent, "Optic tube", position, new Vector3(.072f, length, .072f), darkMetal);
+            Cylinder(parent, "Optic objective lens", position + new Vector3(0f, 0f, length * .51f),
+                new Vector3(.062f, .008f, .062f), glass);
+            Cylinder(parent, "Optic ocular lens", position + new Vector3(0f, 0f, -length * .51f),
+                new Vector3(.058f, .008f, .058f), glass);
+            Box(parent, "Optic elevation turret", position + new Vector3(0f, .047f, 0f), new Vector3(.032f, .025f, .032f), metal);
+        }
+
+        private static void IronSights(Transform parent, float z, float y)
+        {
+            Box(parent, "Rear sight base", new Vector3(0f, y, z - .08f), new Vector3(.055f, .018f, .035f), darkMetal);
+            Box(parent, "Rear sight left", new Vector3(-.022f, y + .025f, z - .08f), new Vector3(.008f, .045f, .012f), metal);
+            Box(parent, "Rear sight right", new Vector3(.022f, y + .025f, z - .08f), new Vector3(.008f, .045f, .012f), metal);
+            Box(parent, "Front sight base", new Vector3(0f, y, z + .15f), new Vector3(.045f, .018f, .030f), darkMetal);
+            Box(parent, "Front sight blade", new Vector3(0f, y + .030f, z + .15f), new Vector3(.008f, .050f, .010f), metal);
+        }
+
+        private static void ReceiverDetails(Transform parent, Vector3 size, Material finish)
+        {
+            Box(parent, "Receiver", Vector3.zero, size, finish);
+            Box(parent, "Upper receiver", new Vector3(0f, size.y * .48f, -.01f),
+                new Vector3(size.x * 1.03f, size.y * .20f, size.z * .88f), darkMetal);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Box(parent, "Receiver side panel", new Vector3(side * (size.x * .52f), 0f, -.025f),
+                    new Vector3(.010f, size.y * .62f, size.z * .64f), polymer);
+                Screws(parent, side * (size.x * .59f), size.y * .20f, -size.z * .28f, 3, size.z * .22f);
+                Box(parent, "Ejection port", new Vector3(side * (size.x * .58f), size.y * .12f, size.z * .12f),
+                    new Vector3(.008f, size.y * .25f, size.z * .22f), rubber);
+            }
+            Box(parent, "Charging handle", new Vector3(size.x * .62f, size.y * .22f, -size.z * .18f),
+                new Vector3(.055f, .018f, .025f), metal);
+            // Thin bright edge strips make the generated wear readable at close range.
+            Box(parent, "Edge wear upper", new Vector3(0f, size.y * .51f, size.z * .42f),
+                new Vector3(size.x * .82f, .003f, .012f), accent);
+        }
+
+        private static Transform Muzzle(Transform parent, Vector3 position, float diameter)
+        {
+            Cylinder(parent, "Muzzle brake", position, new Vector3(diameter, .055f, diameter), darkMetal);
+            for (int i = 0; i < 3; i++)
+                Cylinder(parent, "Muzzle brake ring", position + new Vector3(0f, 0f, -.018f + i * .018f),
+                    new Vector3(diameter * 1.12f, .006f, diameter * 1.12f), accent);
+            return Anchor(parent, "MuzzleAnchor", position + new Vector3(0f, 0f, .045f));
+        }
+
+        private static void BuildPistol(Transform root)
+        {
+            ReceiverDetails(root, new Vector3(.085f, .10f, .24f), metal);
+            Box(root, "Slide", new Vector3(0f, .065f, .025f), new Vector3(.092f, .042f, .28f), darkMetal);
+            Cylinder(root, "Short barrel", new Vector3(0f, .025f, .19f), new Vector3(.034f, .16f, .034f), darkMetal);
+            Muzzle(root, new Vector3(0f, .025f, .29f), .044f);
+            Grip(root, new Vector3(0f, -.115f, -.07f), polymer);
+            Magazine(root, new Vector3(0f, -.19f, -.07f), new Vector3(.052f, .12f, .058f), rubber);
+            Box(root, "Trigger guard front", new Vector3(0f, -.075f, .055f), new Vector3(.012f, .065f, .012f), darkMetal);
+            Box(root, "Trigger guard bottom", new Vector3(0f, -.105f, .015f), new Vector3(.012f, .012f, .09f), darkMetal);
+            Box(root, "Trigger", new Vector3(0f, -.065f, .005f), new Vector3(.012f, .040f, .012f), accent, new Vector3(-20f, 0f, 0f));
+            Cylinder(root, "Pulse capacitor", new Vector3(0f, .125f, .04f), new Vector3(.052f, .12f, .052f), darkMetal);
+            for (int i = 0; i < 3; i++)
+                Cylinder(root, "Capacitor coil", new Vector3(0f, .125f, .005f + i * .035f), new Vector3(.060f, .008f, .060f), accent);
+            Sphere(root, "Pulse charge lens", new Vector3(0f, .125f, .108f), new Vector3(.036f, .036f, .012f), emissive);
+            Rail(root, .105f, -.04f, .12f);
+            IronSights(root, .02f, .12f);
+        }
+
+        private static void BuildRifle(Transform root)
+        {
+            ReceiverDetails(root, new Vector3(.10f, .12f, .38f), metal);
+            Cylinder(root, "Rifle barrel", new Vector3(0f, .018f, .34f), new Vector3(.034f, .30f, .034f), darkMetal);
+            Box(root, "Ventilated handguard", new Vector3(0f, 0f, .20f), new Vector3(.105f, .10f, .22f), polymer);
+            for (int side = -1; side <= 1; side += 2)
+                for (int i = 0; i < 4; i++)
+                    Cylinder(root, "Handguard vent", new Vector3(side * .054f, .012f, .13f + i * .045f),
+                        new Vector3(.018f, .006f, .018f), rubber, new Vector3(0f, 0f, 90f));
+            Muzzle(root, new Vector3(0f, .018f, .51f), .047f);
+            Grip(root, new Vector3(0f, -.12f, -.15f), polymer);
+            Magazine(root, new Vector3(0f, -.14f, -.015f), new Vector3(.068f, .17f, .095f), polymer);
+            Box(root, "Rifle stock", new Vector3(0f, -.005f, -.31f), new Vector3(.082f, .105f, .22f), polymer);
+            Box(root, "Butt plate", new Vector3(0f, -.005f, -.43f), new Vector3(.092f, .12f, .022f), rubber);
+            Rail(root, .085f, -.02f, .25f);
+            Optic(root, new Vector3(0f, .18f, -.035f), .14f);
+            IronSights(root, .02f, .10f);
+        }
+
+        private static void BuildShotgun(Transform root)
+        {
+            ReceiverDetails(root, new Vector3(.11f, .12f, .30f), darkMetal);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Cylinder(root, "Twin scatter barrel", new Vector3(side * .042f, .025f, .34f),
+                    new Vector3(.043f, .36f, .043f), metal);
+                Cylinder(root, "Scatter muzzle collar", new Vector3(side * .042f, .025f, .525f),
+                    new Vector3(.055f, .035f, .055f), accent);
+            }
+            Anchor(root, "MuzzleAnchor", new Vector3(0f, .025f, .57f));
+            Anchor(root, "MuzzleAnchorLeft", new Vector3(-.042f, .025f, .57f));
+            Anchor(root, "MuzzleAnchorRight", new Vector3(.042f, .025f, .57f));
+            Cylinder(root, "Magazine tube", new Vector3(0f, -.045f, .30f), new Vector3(.035f, .31f, .035f), darkMetal);
+            var pump = Anchor(root, "PumpAnchor", new Vector3(0f, -.06f, .19f));
+            Box(pump, "Pump grip", Vector3.zero, new Vector3(.14f, .07f, .19f), wood);
+            for (int i = 0; i < 5; i++)
+                Box(pump, "Pump rib", new Vector3(0f, .037f, -.07f + i * .035f), new Vector3(.145f, .008f, .012f), darkMetal);
+            Grip(root, new Vector3(0f, -.12f, -.14f), wood);
+            Box(root, "Wooden stock", new Vector3(0f, -.01f, -.29f), new Vector3(.09f, .11f, .25f), wood);
+            Box(root, "Recoil pad", new Vector3(0f, -.01f, -.43f), new Vector3(.10f, .13f, .025f), rubber);
+            Rail(root, .085f, -.02f, .16f);
+            IronSights(root, .02f, .10f);
+            for (int i = 0; i < 4; i++)
+                Cylinder(root, "Spare shell", new Vector3(.065f, -.01f + i * .026f, -.06f),
+                    new Vector3(.018f, .055f, .018f), i % 2 == 0 ? brass : accent, new Vector3(0f, 0f, 90f));
+        }
+
+        private static void BuildBoltLauncher(Transform root)
+        {
+            ReceiverDetails(root, new Vector3(.10f, .12f, .36f), darkMetal);
+            Cylinder(root, "Bolt launcher barrel", new Vector3(0f, .018f, .36f), new Vector3(.032f, .38f, .032f), metal);
+            Muzzle(root, new Vector3(0f, .018f, .57f), .046f);
+            Grip(root, new Vector3(0f, -.12f, -.15f), polymer);
+            Magazine(root, new Vector3(0f, -.14f, -.02f), new Vector3(.062f, .15f, .085f), polymer);
+            Box(root, "Bolt launcher stock", new Vector3(0f, -.005f, -.30f), new Vector3(.085f, .11f, .23f), polymer);
+            Box(root, "Butt plate", new Vector3(0f, -.005f, -.43f), new Vector3(.095f, .12f, .022f), rubber);
+            Rail(root, .085f, -.02f, .24f);
+            Optic(root, new Vector3(0f, .18f, -.04f), .15f);
+            var bolt = Anchor(root, "BoltAnchor", new Vector3(.07f, .045f, .015f));
+            Cylinder(bolt, "Bolt handle", Vector3.zero, new Vector3(.018f, .09f, .018f), metal, new Vector3(0f, 0f, 90f));
+            Sphere(bolt, "Bolt knob", new Vector3(.055f, 0f, 0f), new Vector3(.032f, .032f, .032f), accent);
+            for (int side = -1; side <= 1; side += 2)
+                Cylinder(root, "Charged bolt guide", new Vector3(side * .075f, .04f, .16f),
+                    new Vector3(.016f, .25f, .016f), darkMetal);
+            Cylinder(root, "Charged bolt core", new Vector3(0f, .12f, .18f), new Vector3(.018f, .30f, .018f), emissive);
+            IronSights(root, .02f, .10f);
+        }
+
+        private static void BuildLauncher(Transform root)
+        {
+            Cylinder(root, "Launcher tube", new Vector3(0f, .025f, .18f), new Vector3(.18f, .58f, .18f), darkMetal);
+            Cylinder(root, "Launcher muzzle ring", new Vector3(0f, .025f, .49f), new Vector3(.21f, .055f, .21f), accent);
+            Cylinder(root, "Launcher rear ring", new Vector3(0f, .025f, -.13f), new Vector3(.20f, .045f, .20f), metal);
+            Anchor(root, "MuzzleAnchor", new Vector3(0f, .025f, .68f));
+            Box(root, "Launcher receiver", new Vector3(0f, -.015f, -.04f), new Vector3(.16f, .15f, .22f), polymer);
+            Grip(root, new Vector3(0f, -.15f, -.08f), rubber);
+            Box(root, "Launcher trigger guard", new Vector3(0f, -.10f, .055f), new Vector3(.012f, .075f, .10f), darkMetal);
+            Box(root, "Launcher sight", new Vector3(0f, .16f, -.015f), new Vector3(.065f, .065f, .12f), darkMetal);
+            Cylinder(root, "Launcher sight lens", new Vector3(0f, .16f, .049f), new Vector3(.045f, .008f, .045f), glass);
+            Box(root, "Side loading hatch", new Vector3(.10f, .025f, .02f), new Vector3(.018f, .11f, .16f), metal);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Box(root, "Launcher side rail", new Vector3(side * .095f, .025f, .20f), new Vector3(.018f, .025f, .30f), accent);
+                Box(root, "Launcher side handle", new Vector3(side * .13f, -.015f, .08f), new Vector3(.045f, .035f, .12f), polymer);
+                Cylinder(root, "Launcher reinforcement screw", new Vector3(side * .105f, .07f, -.04f),
+                    new Vector3(.012f, .006f, .012f), metal, new Vector3(0f, 0f, 90f));
+            }
+            for (int i = 0; i < 4; i++)
+                Cylinder(root, "Launcher tube reinforcing rib", new Vector3(0f, .025f, -.07f + i * .11f),
+                    new Vector3(.19f, .012f, .19f), metal);
+            Box(root, "Launcher rear exhaust", new Vector3(0f, .025f, -.165f), new Vector3(.12f, .12f, .025f), rubber);
+            Cylinder(root, "Visible rocket tip", new Vector3(0f, .025f, .515f), new Vector3(.09f, .06f, .09f), accent);
+        }
+
+        private static void BuildWeapon(Transform style, int index)
+        {
+            var root = Anchor(style, "DetailedWeapon", Vector3.zero);
+            switch (index)
+            {
+                case 0: BuildPistol(root); break;
+                case 1: BuildRifle(root); break;
+                case 2: BuildShotgun(root); break;
+                case 3: BuildBoltLauncher(root); break;
+                default: BuildLauncher(root); break;
+            }
+        }
+
+        /// <summary>Replace only the visual renderers; anchors and the hand remain intact.</summary>
+        public static void Enhance(Transform root)
+        {
+            Materials();
+            var rifle = root ? root.Find("ModularRifleMesh") : null;
+            if (!rifle || rifle.Find("WeaponStyle0/DetailedWeapon")) return;
+            var arm = rifle.Find("RightArmViewmodel");
+            foreach (var renderer in rifle.GetComponentsInChildren<Renderer>(true))
+            {
+                if (arm && renderer.transform.IsChildOf(arm)) continue;
+                renderer.enabled = false;
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                var style = rifle.Find("WeaponStyle" + i);
+                if (!style) continue;
+                BuildWeapon(style, i);
+                style.gameObject.SetActive(i == 0);
+            }
+        }
+    }
+}

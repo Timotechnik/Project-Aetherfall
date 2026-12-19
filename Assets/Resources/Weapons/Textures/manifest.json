@@ -1,0 +1,130 @@
+{
+  "deterministic": true,
+  "files": {
+    "metal_albedo.jpg": {
+      "bytes": 1220245,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/metal_albedo.jpg",
+      "sha256": "2bd622e11dfbf22568241d6dffdbb403fc5bd7d01c170169c93103d371d4d985",
+      "width": 4096
+    },
+    "metal_metallic.jpg": {
+      "bytes": 1387579,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/metal_metallic.jpg",
+      "sha256": "8100a0d9cb2b972ed701e85f418684fc8ceecab22fb0a122d69dea69869cbb0d",
+      "width": 4096
+    },
+    "metal_metallicgloss.png": {
+      "bytes": 7442197,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/metal_metallicgloss.png",
+      "sha256": "2a70cf9c389e19d4f8cb1cda783cec57797e83259bc55595cc3aea6236f5983c",
+      "width": 4096
+    },
+    "metal_normal.png": {
+      "bytes": 3035677,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/metal_normal.png",
+      "sha256": "aaec0e927016a31d91d0538a1905888abb2bb3b86b9f6ec96c1873d2c09bfeda",
+      "width": 4096
+    },
+    "metal_roughness.jpg": {
+      "bytes": 1203287,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/metal_roughness.jpg",
+      "sha256": "0d562f684540b12455266a51298a8b518d4d970c34a02cfba907168b4c536a5e",
+      "width": 4096
+    },
+    "particle_flash.png": {
+      "bytes": 31918,
+      "height": 256,
+      "path": "Assets/Resources/Weapons/Textures/particle_flash.png",
+      "sha256": "405c9a4ebca63530141f4eb387e2a611bc68defbd1049b77516fb51179c83513",
+      "width": 256
+    },
+    "particle_soft.png": {
+      "bytes": 12470,
+      "height": 256,
+      "path": "Assets/Resources/Weapons/Textures/particle_soft.png",
+      "sha256": "51f3fb63490940a4c4a5e9a38adcad881df25dfc7728d2756905568491aa8694",
+      "width": 256
+    },
+    "polymer_albedo.jpg": {
+      "bytes": 425205,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/polymer_albedo.jpg",
+      "sha256": "8e4a19055548b56267cfbabbbfa0624e8a0e8b7ee6c9c48b7502288a199b12ba",
+      "width": 4096
+    },
+    "polymer_metallic.jpg": {
+      "bytes": 220353,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/polymer_metallic.jpg",
+      "sha256": "8d3e4f7eeb296486219346990e617904b4894dc0e15b9e4c9f1a0f69dc7cf54d",
+      "width": 4096
+    },
+    "polymer_metallicgloss.png": {
+      "bytes": 1384486,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/polymer_metallicgloss.png",
+      "sha256": "cb2246e7455827a8d86fdd7cc5f454fc9cad3f1a18d01926a521b47980af8217",
+      "width": 4096
+    },
+    "polymer_normal.png": {
+      "bytes": 2679674,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/polymer_normal.png",
+      "sha256": "b8e65f20e172abf857b49a20441aac7dfa8e94723faf479d0c89cce1ce73972d",
+      "width": 4096
+    },
+    "polymer_roughness.jpg": {
+      "bytes": 470099,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/polymer_roughness.jpg",
+      "sha256": "c6d43fc3ecf6cb0f2c8be21bedd6a9421cb33c9b5d0ed8ea4d65b8075539521c",
+      "width": 4096
+    },
+    "wood_albedo.jpg": {
+      "bytes": 5811482,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/wood_albedo.jpg",
+      "sha256": "324bdcf2f1e34f0e3d7cb9888bf1c4a64a0925d4020f871e45af7bf666d53070",
+      "width": 4096
+    },
+    "wood_metallic.jpg": {
+      "bytes": 196892,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/wood_metallic.jpg",
+      "sha256": "a3843148a8bd9be952bfcfbac91df26a2d6f12ce4a602cf2edd3a72e8b10b54e",
+      "width": 4096
+    },
+    "wood_metallicgloss.png": {
+      "bytes": 11154083,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/wood_metallicgloss.png",
+      "sha256": "21c80865629d30f333a582964a35b8576a99b601200b3780fd3dee9e0bacc088",
+      "width": 4096
+    },
+    "wood_normal.png": {
+      "bytes": 15301857,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/wood_normal.png",
+      "sha256": "066e17ae35873d615564eb4286547e6319f707c85d02ca5a900d28e6915afd7f",
+      "width": 4096
+    },
+    "wood_roughness.jpg": {
+      "bytes": 2966830,
+      "height": 4096,
+      "path": "Assets/Resources/Weapons/Textures/wood_roughness.jpg",
+      "sha256": "e29dc46d35b4de4b51b9ef5fc76a8a8f9d9c08ccd5340641d60598c1cb793666",
+      "width": 4096
+    }
+  },
+  "generator": "aetherfall-weapon-pbr-1",
+  "generator_source": "Tools/generate_weapon_textures.py",
+  "packing": "Unity Standard metallic/roughness: R=metallic, G=roughness (review), A=1-roughness (smoothness).",
+  "provenance": "Original mathematical noise, procedural grain, and drawn wear marks; no external images or scans.",
+  "size": 4096,
+  "third_party_source_assets": []
+}

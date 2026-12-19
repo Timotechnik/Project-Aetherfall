@@ -2205,32 +2205,166 @@ namespace Aetherfall.Editor
             }
         }
 
+        [MenuItem("Aetherfall/13. Capture detailed weapon previews")]
+        public static void CaptureDetailedWeaponPreviews()
+        {
+            const int previewLayer=31;
+            var root=new GameObject("Temporary detailed weapon preview");
+            Aetherfall.Graphics.WeaponVisualRuntime runtime=null;
+            Transform previewArm=null,previewGlove=null;
+            bool previewArmActive=false,previewGloveActive=false;
+            try
+            {
+                var cameraObject=new GameObject("Weapon preview camera");
+                cameraObject.transform.SetParent(root.transform,false);
+                var camera=cameraObject.AddComponent<Camera>();
+                camera.cullingMask=1<<previewLayer;
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=new Color(.035f,.045f,.06f);
+                camera.nearClipPlane=.01f;
+                camera.farClipPlane=12f;
+                camera.fieldOfView=50f;
+                var keyObject=new GameObject("Weapon preview key");
+                keyObject.transform.SetParent(root.transform,false);
+                keyObject.transform.localRotation=Quaternion.Euler(35f,-28f,0f);
+                var key=keyObject.AddComponent<Light>();
+                key.type=LightType.Directional;key.intensity=2.2f;key.color=new Color(1f,.88f,.72f);
+                key.cullingMask=1<<previewLayer;key.shadows=LightShadows.None;
+                var fillObject=new GameObject("Weapon preview fill");
+                fillObject.transform.SetParent(root.transform,false);
+                fillObject.transform.localRotation=Quaternion.Euler(15f,155f,0f);
+                var fill=fillObject.AddComponent<Light>();
+                fill.type=LightType.Directional;fill.intensity=.8f;fill.color=new Color(.42f,.62f,1f);
+                fill.cullingMask=1<<previewLayer;fill.shadows=LightShadows.None;
+                var pointObject=new GameObject("Weapon preview point");
+                pointObject.transform.SetParent(root.transform,false);
+                pointObject.transform.localPosition=new Vector3(1f,.8f,1f);
+                var point=pointObject.AddComponent<Light>();
+                point.type=LightType.Point;point.intensity=2.5f;point.range=8f;point.color=new Color(1f,.82f,.62f);
+                point.cullingMask=1<<previewLayer;point.shadows=LightShadows.None;
+                var modelObject=new GameObject("Weapon preview model");
+                modelObject.transform.SetParent(root.transform,false);
+                var weapons=root.AddComponent<WeaponSystem>();
+                var viewmodel=Aetherfall.Graphics.ProceduralAssetFactory.BuildViewmodelWeapon(modelObject.transform);
+                var rifle=viewmodel.transform.Find("ModularRifleMesh");
+                if(!rifle)throw new InvalidOperationException("Detailed weapon preview could not find the production rifle.");
+                runtime=rifle.gameObject.AddComponent<Aetherfall.Graphics.WeaponVisualRuntime>();
+                runtime.Initialize(weapons);
+                runtime.enabled=false;
+                previewArm=rifle.Find("RightArmViewmodel");
+                previewGlove=viewmodel.transform.Find("KineticGloveEmitter");
+                previewArmActive=previewArm&&previewArm.gameObject.activeSelf;
+                previewGloveActive=previewGlove&&previewGlove.gameObject.activeSelf;
+                if(previewArm)previewArm.gameObject.SetActive(false);
+                if(previewGlove)previewGlove.gameObject.SetActive(false);
+                Vector3 previewPosition=Vector3.zero;
+                Quaternion previewRotation=Quaternion.Euler(0f,-25f,0f);
+                Vector3 previewScale=Vector3.one*.85f;
+                void Pose(float reload=0f)
+                {
+                    rifle.localPosition=previewPosition+Vector3.down*reload*.19f;
+                    rifle.localRotation=previewRotation*Quaternion.Euler(reload*32f,0f,reload*18f);
+                    rifle.localScale=previewScale;
+                }
+                foreach(Transform child in root.GetComponentsInChildren<Transform>(true))child.gameObject.layer=previewLayer;
+                string output=Path.Combine(VisualCaptureDirectory,"weapon-previews");
+                Directory.CreateDirectory(output);
+                Vector3 position=Vector3.zero,target=Vector3.zero;
+                for(int selected=0;selected<5;selected++)
+                {
+                    runtime.ResetPreview();
+                    Pose();
+                    for(int i=0;i<5;i++)rifle.Find("WeaponStyle"+i).gameObject.SetActive(i==selected);
+                    Bounds frameBounds=new Bounds();
+                    bool hasFrameBounds=false;
+                    foreach(var renderer in rifle.Find("WeaponStyle"+selected).GetComponentsInChildren<Renderer>(true))
+                    {
+                        if(!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;
+                        if(!hasFrameBounds){frameBounds=renderer.bounds;hasFrameBounds=true;}
+                        else frameBounds.Encapsulate(renderer.bounds);
+                    }
+                    foreach(Transform anchor in rifle.Find("WeaponStyle"+selected).GetComponentsInChildren<Transform>(true))
+                        if(anchor.name.StartsWith("MuzzleAnchor",StringComparison.Ordinal))frameBounds.Encapsulate(anchor.position);
+                    if(!hasFrameBounds)throw new InvalidOperationException($"Weapon preview {selected} has no active renderers.");
+                    Vector3 center=frameBounds.center;
+                    float radius=Mathf.Max(.25f,frameBounds.extents.magnitude);
+                    float distance=radius/Mathf.Tan(camera.fieldOfView*.5f*Mathf.Deg2Rad)*.90f;
+                    position=center+new Vector3(1f,.35f,1f).normalized*distance;
+                    target=center;
+                    camera.transform.position=position;
+                    camera.transform.rotation=Quaternion.LookRotation(target-position,Vector3.up);
+                    string idlePath=Path.Combine(output,$"weapon-viewmodel-{selected}.png");
+                    string reloadPath=Path.Combine(output,$"weapon-reload-{selected}.png");
+                    string firePath=Path.Combine(output,$"weapon-fire-{selected}.png");
+                    CaptureView(camera,position,target,idlePath,width:3840,height:2160);
+                    runtime.PreviewReload(selected,.7f);
+                    Pose(.7f);
+                    CaptureView(camera,position,target,reloadPath,width:3840,height:2160);
+                    runtime.ResetPreview();
+                    Pose();
+                    for(int i=0;i<5;i++)rifle.Find("WeaponStyle"+i).gameObject.SetActive(i==selected);
+                    runtime.PreviewShot(selected);
+                    Pose();
+                    CaptureView(camera,position,target,firePath,width:3840,height:2160);
+                    runtime.ResetPreview();
+                    if(FileSha256(idlePath)==FileSha256(reloadPath))throw new InvalidOperationException($"Reload preview {selected} is pixel-identical to idle.");
+                    if(FileSha256(idlePath)==FileSha256(firePath))throw new InvalidOperationException($"Fire preview {selected} is pixel-identical to idle; effects were not rendered.");
+                    Debug.Log($"Captured isolated production weapon {selected} idle/reload/fire previews at 3840x2160; all three image hashes differ.");
+                }
+            }
+            finally
+            {
+                if(runtime)runtime.ResetPreview();
+                if(previewArm)previewArm.gameObject.SetActive(previewArmActive);
+                if(previewGlove)previewGlove.gameObject.SetActive(previewGloveActive);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         private static void CaptureWeaponStyleViews(Camera camera,string output,Vector3 position,Vector3 target)
         {
             Transform rifle=camera?camera.transform.Find("PlayerViewmodelRig/ModularRifleMesh"):null;
             if(!rifle)throw new InvalidOperationException("The production camera rifle viewmodel is unavailable.");
+            var runtime=rifle.GetComponent<Aetherfall.Graphics.WeaponVisualRuntime>();
+            if(!runtime)throw new InvalidOperationException("The detailed weapon visual runtime is unavailable.");
             var styles=new Transform[5];
             var activeStates=new bool[5];
             for(int i=0;i<styles.Length;i++)
             {
                 styles[i]=rifle.Find("WeaponStyle"+i);
-                if(!styles[i]||styles[i].GetComponentsInChildren<Renderer>(true).Length<9)
-                    throw new InvalidOperationException($"Weapon viewmodel style {i} is missing its detailed shell.");
+                if(!styles[i]||!styles[i].Find("DetailedWeapon")||styles[i].GetComponentsInChildren<Renderer>(true).Length<20)
+                    throw new InvalidOperationException($"Weapon viewmodel style {i} is missing its detailed model.");
                 activeStates[i]=styles[i].gameObject.activeSelf;
             }
+            bool runtimeEnabled=runtime.enabled;
+            Vector3 riflePosition=rifle.localPosition;
+            Quaternion rifleRotation=rifle.localRotation;
             try
             {
+                runtime.enabled=false;
                 for(int selected=0;selected<styles.Length;selected++)
                 {
+                    runtime.ResetPreview();
                     for(int i=0;i<styles.Length;i++)styles[i].gameObject.SetActive(i==selected);
                     string path=Path.Combine(output,$"weapon-viewmodel-{selected}.png");
-                    CaptureView(camera,position,target,path);
-                    Debug.Log($"Captured live camera viewmodel weapon style {selected} with {styles[selected].GetComponentsInChildren<Renderer>(true).Length} shell renderers.");
+                    CaptureView(camera,position,target,path,width:3840,height:2160);
+                    runtime.PreviewReload(selected,.7f);
+                    CaptureView(camera,position,target,Path.Combine(output,$"weapon-reload-{selected}.png"),width:3840,height:2160);
+                    runtime.ResetPreview();
+                    for(int i=0;i<styles.Length;i++)styles[i].gameObject.SetActive(i==selected);
+                    runtime.PreviewShot(selected);
+                    CaptureView(camera,position,target,Path.Combine(output,$"weapon-fire-{selected}.png"),width:3840,height:2160);
+                    runtime.ResetPreview();
+                    Debug.Log($"Captured live 4K weapon style {selected}, reload and fire views with {styles[selected].GetComponentsInChildren<Renderer>(true).Length} model renderers.");
                 }
             }
             finally
             {
+                runtime.ResetPreview();
                 for(int i=0;i<styles.Length;i++)styles[i].gameObject.SetActive(activeStates[i]);
+                rifle.localPosition=riflePosition;
+                rifle.localRotation=rifleRotation;
+                runtime.enabled=runtimeEnabled;
             }
         }
 
@@ -2481,7 +2615,8 @@ namespace Aetherfall.Editor
                 Color32[] pixels = image.GetPixels32();
                 Color32 first = pixels[0];
                 int different = 0;
-                for (int i = pixels.Length / 128; i < pixels.Length; i += pixels.Length / 128)
+                int sampleStep=Mathf.Max(1,pixels.Length/4096);
+                for (int i = 0; i < pixels.Length; i += sampleStep)
                     if (pixels[i].r != first.r || pixels[i].g != first.g || pixels[i].b != first.b) different++;
                 if (different < 24) throw new InvalidOperationException("Rendered scene is blank or nearly uniform: " + path);
                 File.WriteAllBytes(path, image.EncodeToPNG());
