@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "Assets/Resources/Weapons/Textures"
 DEFAULT_SIZE = 4096
-GENERATOR_VERSION = "aetherfall-weapon-pbr-2"
+GENERATOR_VERSION = "aetherfall-weapon-pbr-3"
 
 
 def sha256(path: Path) -> str:
@@ -55,8 +55,8 @@ def scratches(size: int, seed: int, count: int = 150) -> np.ndarray:
         angle = float(rng.normal(0.0, 0.16))
         x2 = int(x + np.cos(angle) * length)
         y2 = int(y + np.sin(angle) * length)
-        value = int(rng.integers(45, 150))
-        draw.line((x, y, x2, y2), fill=value, width=int(rng.integers(1, 4)))
+        value = int(rng.integers(25, 90))
+        draw.line((x, y, x2, y2), fill=value, width=int(rng.integers(1, 3)))
     return np.asarray(image, dtype=np.float32) / 255.0
 
 
@@ -85,44 +85,47 @@ def save_png(path: Path, rgb: np.ndarray) -> None:
 
 
 def material_maps(name: str, size: int, seed: int) -> dict[str, np.ndarray]:
-    broad = noise(size, seed + 10, cells=24)
-    detail = noise(size, seed + 20, cells=180)
-    brushed = noise(size, seed + 30, rows=max(2, size // 256), columns=size // 2)
-    wear = scratches(size, seed + 40, count=170 if name == "metal" else 90)
+    # Fine, low-amplitude detail keeps the maps readable as manufactured
+    # surfaces instead of coarse stone-like noise. All patterns remain
+    # deterministic and project-owned.
+    broad = noise(size, seed + 10, cells=32)
+    detail = noise(size, seed + 20, cells=320)
+    brushed = noise(size, seed + 30, rows=max(2, size // 512), columns=size // 2)
+    wear = scratches(size, seed + 40, count=90 if name == "metal" else 35)
 
     if name == "metal":
-        base = 0.29 + detail * 0.045 + broad * 0.025 + (brushed - 0.5) * 0.025
-        grime = np.clip((broad - 0.52) * 2.2, 0, 1)
-        albedo = np.stack((base * 0.88, base * 0.94, base * 1.06), axis=-1)
-        albedo *= (1.0 - grime * 0.20)[:, :, None]
-        albedo += wear[:, :, None] * np.array([0.12, 0.13, 0.14], dtype=np.float32)
-        height = detail * 0.16 + brushed * 0.12 + wear * 0.12
-        roughness = 0.27 + detail * 0.10 + grime * 0.18 - wear * 0.08
-        metallic = 0.88 + detail * 0.08 - grime * 0.30
+        base = 0.24 + detail * 0.012 + broad * 0.006 + (brushed - 0.5) * 0.012
+        grime = np.clip((broad - 0.52) * 2.0, 0, 1)
+        albedo = np.stack((base * 0.90, base * 0.95, base * 1.04), axis=-1)
+        albedo *= (1.0 - grime * 0.05)[:, :, None]
+        albedo += wear[:, :, None] * np.array([0.020, 0.023, 0.026], dtype=np.float32)
+        height = detail * 0.055 + brushed * 0.045 + wear * 0.035
+        roughness = 0.36 + detail * 0.025 + (brushed - 0.5) * 0.040 + grime * 0.020 - wear * 0.020
+        metallic = 0.92 + detail * 0.04 - grime * 0.18
     elif name == "wood":
         y = np.linspace(0, 1, size, dtype=np.float32)[:, None]
         x = np.linspace(0, 1, size, dtype=np.float32)[None, :]
-        warp = broad * 11.0 + np.sin(x * 8.0) * 2.0
-        grain = 0.5 + 0.5 * np.sin((y * 145.0 + warp) * np.pi)
-        fine = 0.5 + 0.5 * np.sin((y * 920.0 + detail * 5.0) * np.pi)
-        base = 0.22 + grain * 0.13 + detail * 0.035
-        albedo = np.stack((base * 1.08, base * 0.74, base * 0.43), axis=-1)
-        albedo *= (0.82 + fine * 0.20)[:, :, None]
-        albedo *= (1.0 - np.power(1.0 - grain, 4.0) * 0.22)[:, :, None]
-        height = grain * 0.24 + fine * 0.10 + detail * 0.12 + wear * 0.06
-        roughness = 0.46 + detail * 0.12 + (1.0 - grain) * 0.10
-        metallic = np.full_like(detail, 0.015)
+        warp = broad * 7.0 + np.sin(x * 8.0) * 1.5
+        grain = 0.5 + 0.5 * np.sin((y * 110.0 + warp) * np.pi)
+        fine = 0.5 + 0.5 * np.sin((y * 720.0 + detail * 3.0) * np.pi)
+        base = 0.14 + grain * 0.11 + detail * 0.012
+        albedo = np.stack((base * 1.00, base * 0.68, base * 0.42), axis=-1)
+        albedo *= (0.82 + fine * 0.18)[:, :, None]
+        albedo *= (1.0 - np.power(1.0 - grain, 4.0) * 0.25)[:, :, None]
+        height = grain * 0.08 + fine * 0.035 + detail * 0.040 + wear * 0.025
+        roughness = 0.52 + detail * 0.025 + (1.0 - grain) * 0.030
+        metallic = np.full_like(detail, 0.010)
     elif name == "polymer":
-        base = 0.105 + detail * 0.025 + broad * 0.015
+        base = 0.075 + detail * 0.006 + broad * 0.003
         albedo = np.stack((base * 0.78, base * 0.88, base * 1.02), axis=-1)
-        albedo += wear[:, :, None] * np.array([0.040, 0.045, 0.050], dtype=np.float32)
-        height = detail * 0.20 + brushed * 0.08 + wear * 0.09
-        roughness = 0.54 + detail * 0.12 - wear * 0.06
-        metallic = np.full_like(detail, 0.025) + detail * 0.012
+        albedo += wear[:, :, None] * np.array([0.006, 0.007, 0.008], dtype=np.float32)
+        height = detail * 0.080 + brushed * 0.035 + wear * 0.035
+        roughness = 0.62 + detail * 0.025 - wear * 0.020
+        metallic = np.full_like(detail, 0.015) + detail * 0.008
     else:
         raise ValueError(f"Unknown material: {name}")
 
-    normal_strength = {"metal": 0.55, "wood": 0.80, "polymer": 0.45}[name]
+    normal_strength = {"metal": 0.16, "wood": 0.24, "polymer": 0.10}[name]
     albedo = np.rint(np.clip(albedo, 0, 1) * 255).astype(np.uint8)
     roughness = np.clip(roughness, 0.16, 0.92)
     metallic = np.clip(metallic, 0.0, 1.0)

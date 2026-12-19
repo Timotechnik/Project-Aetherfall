@@ -132,7 +132,7 @@ def material(name, color, roughness=0.5, metallic=0.0, emission=None, texture=No
         if ao and color_output:
             ao_mix = nodes.new("ShaderNodeMixRGB")
             ao_mix.blend_type = "MULTIPLY"
-            ao_mix.inputs[0].default_value = 0.35
+            ao_mix.inputs[0].default_value = 0.08
             ao_mix.location = (-250, 220)
             links.new(color_output, ao_mix.inputs[1])
             links.new(ao.outputs["Color"], ao_mix.inputs[2])
@@ -146,7 +146,7 @@ def material(name, color, roughness=0.5, metallic=0.0, emission=None, texture=No
         if normal:
             normal_node = nodes.new("ShaderNodeNormalMap")
             normal_node.location = (-200, -300)
-            normal_node.inputs["Strength"].default_value = 0.28
+            normal_node.inputs["Strength"].default_value = {"metal": 0.16, "wood": 0.24, "polymer": 0.10}.get(texture, 0.12)
             links.new(normal.outputs["Color"], normal_node.inputs["Color"])
             links.new(normal_node.outputs["Normal"], bsdf.inputs["Normal"])
     mat.diffuse_color = (*color, 1)
@@ -155,16 +155,16 @@ def material(name, color, roughness=0.5, metallic=0.0, emission=None, texture=No
 
 def make_materials():
     return {
-        "metal": material("Weapon_Satin_Metal", (0.30, 0.34, 0.39), 0.32, 0.88, texture="metal"),
-        "dark": material("Weapon_Dark_Blue_Metal", (0.12, 0.16, 0.22), 0.38, 0.82, texture="metal", tint=(0.48, 0.58, 0.72)),
-        "polymer": material("Weapon_Graphite_Polymer", (0.075, 0.09, 0.12), 0.62, 0.03, texture="polymer"),
-        "composite": material("Weapon_Dark_Composite", (0.055, 0.075, 0.095), 0.58, 0.04, texture="polymer", tint=(0.65, 0.78, 0.92)),
-        "wood": material("Weapon_Oiled_Wood", (0.24, 0.12, 0.055), 0.48, 0.01, texture="wood", tint=(0.30, 0.16, 0.07)),
-        "rubber": material("Weapon_Rubber", (0.025, 0.032, 0.04), 0.82, 0.0, texture="polymer", tint=(0.32, 0.38, 0.46)),
-        "accent": material("Weapon_Subdued_Warm_Accent", (0.32, 0.16, 0.065), 0.36, 0.72),
-        "cyan": material("Weapon_Diffuse_Cyan_Optics", (0.010, 0.075, 0.10), 0.34, 0.12, emission=((0.010, 0.16, 0.20), 0.25)),
-        "glass": material("Weapon_Coated_Optic_Glass", (0.018, 0.09, 0.13), 0.12, 0.22),
-        "warning": material("Weapon_Fictional_Warning_Marks", (0.48, 0.25, 0.075), 0.48, 0.12),
+        "metal": material("Weapon_Satin_Metal", (0.24, 0.27, 0.31), 0.38, 0.90, texture="metal"),
+        "dark": material("Weapon_Dark_Blue_Metal", (0.070, 0.10, 0.15), 0.42, 0.86, texture="metal", tint=(0.62, 0.70, 0.82)),
+        "polymer": material("Weapon_Graphite_Polymer", (0.045, 0.055, 0.070), 0.68, 0.02, texture="polymer", tint=(0.72, 0.80, 0.90)),
+        "composite": material("Weapon_Dark_Composite", (0.035, 0.045, 0.060), 0.62, 0.03, texture="polymer", tint=(0.52, 0.62, 0.76)),
+        "wood": material("Weapon_Oiled_Wood", (0.12, 0.055, 0.025), 0.52, 0.01, texture="wood", tint=(0.58, 0.38, 0.23)),
+        "rubber": material("Weapon_Rubber", (0.018, 0.022, 0.028), 0.86, 0.0, texture="polymer", tint=(0.25, 0.30, 0.36)),
+        "accent": material("Weapon_Subdued_Warm_Accent", (0.18, 0.09, 0.035), 0.42, 0.65),
+        "cyan": material("Weapon_Diffuse_Cyan_Optics", (0.008, 0.050, 0.070), 0.38, 0.10, emission=((0.008, 0.10, 0.14), 0.12)),
+        "glass": material("Weapon_Coated_Optic_Glass", (0.012, 0.055, 0.085), 0.18, 0.16),
+        "warning": material("Weapon_Fictional_Warning_Marks", (0.30, 0.14, 0.040), 0.52, 0.10),
     }
 
 
@@ -181,8 +181,30 @@ def unwrap(obj):
     try:
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.018)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.012)
         bpy.ops.object.mode_set(mode="OBJECT")
+        # Smart UV project normalizes every object independently. Rescale the
+        # resulting islands by physical size so a screw and a receiver do not
+        # receive the same texel density. Small parts retain a safe minimum
+        # island footprint for mip padding.
+        uv_layer = obj.data.uv_layers.active
+        if uv_layer and obj.data.loops:
+            coords = [uv_layer.data[loop.index].uv for loop in obj.data.loops]
+            min_u = min(uv.x for uv in coords)
+            max_u = max(uv.x for uv in coords)
+            min_v = min(uv.y for uv in coords)
+            max_v = max(uv.y for uv in coords)
+            width = max(max_u - min_u, 0.00001)
+            height = max(max_v - min_v, 0.00001)
+            physical_size = max(obj.dimensions)
+            target = max(0.08, min(0.92, physical_size * 2.0))
+            scale = target / max(width, height)
+            center_u = (min_u + max_u) * 0.5
+            center_v = (min_v + max_v) * 0.5
+            for loop in obj.data.loops:
+                uv = uv_layer.data[loop.index].uv
+                uv.x = (uv.x - center_u) * scale + 0.5
+                uv.y = (uv.y - center_v) * scale + 0.5
     except Exception:
         if bpy.context.object and bpy.context.object.mode != "OBJECT":
             bpy.ops.object.mode_set(mode="OBJECT")
@@ -341,12 +363,17 @@ def optic(parent_obj, mats, position, length=0.13):
 
 
 def iron_sights(parent_obj, mats, z, y, front_drop=0.0, front_offset=0.04):
+    # Low-profile open sights: a rectangular rear aperture and a short front
+    # post, rather than tall isolated pins above the receiver.
     cube("Rear sight base", (0, y, z - 0.08), (0.055, 0.018, 0.035), mats["dark"], parent_obj, bevel=0.003)
     for side in (-1, 1):
-        cube(f"Rear sight wing {side}", (side * 0.022, y + 0.025, z - 0.08), (0.008, 0.045, 0.012), mats["metal"], parent_obj, bevel=0.002)
+        cube(f"Rear sight wing {side}", (side * 0.020, y + 0.014, z - 0.08), (0.006, 0.028, 0.012), mats["metal"], parent_obj, bevel=0.0015)
+    cube("Rear sight aperture bridge", (0, y + 0.028, z - 0.08), (0.046, 0.006, 0.012), mats["metal"], parent_obj, bevel=0.0015)
     front_y = y - front_drop
     cube("Front sight base", (0, front_y, z + front_offset), (0.045, 0.018, 0.030), mats["dark"], parent_obj, bevel=0.003)
-    cube("Front sight blade", (0, front_y + 0.030, z + front_offset), (0.008, 0.050, 0.010), mats["metal"], parent_obj, bevel=0.002)
+    cube("Front sight blade", (0, front_y + 0.009, z + front_offset), (0.006, 0.018, 0.010), mats["metal"], parent_obj, bevel=0.0015)
+    for side in (-1, 1):
+        cube(f"Front sight wing {side}", (side * 0.014, front_y + 0.007, z + front_offset), (0.006, 0.014, 0.018), mats["dark"], parent_obj, bevel=0.0015)
 
 
 def receiver(parent_obj, mats, size, finish_key="dark"):
@@ -492,6 +519,121 @@ def build_launcher(root, m):
         cube(f"Warm coating variation {side}", (side * 0.092, -0.025, -0.04), (0.006, 0.035, 0.09), m["warning"], root, bevel=0.003)
 
 
+def set_material(obj, mat):
+    if obj.type == "MESH":
+        obj.data.materials.clear()
+        obj.data.materials.append(mat)
+
+
+def recolor(root, mat, *fragments):
+    """Apply a restrained material correction without replacing the mesh."""
+    for obj in model_objects(root):
+        if obj.type == "MESH" and any(fragment.lower() in obj.name.lower() for fragment in fragments):
+            set_material(obj, mat)
+
+
+def refine_model(root, weapon_index, mats):
+    """V2 visible-quality pass: seams, fasteners and slot-specific silhouette.
+
+    The original builders and all animation anchors remain intact. These are
+    exterior review details only; no internal mechanism or gameplay data is
+    introduced.
+    """
+    if weapon_index in (0, 1, 3):
+        size = {0: (0.085, 0.10, 0.24), 1: (0.10, 0.12, 0.38), 3: (0.10, 0.12, 0.36)}[weapon_index]
+        for side in (-1, 1):
+            cube(
+                "Receiver recessed panel seam",
+                (side * (size[0] * 0.59 + 0.002), size[1] * 0.02, -size[2] * 0.05),
+                (0.002, 0.004, size[2] * 0.48), mats["rubber"], root, bevel=0.0005,
+            )
+            for row in (-1, 1):
+                cylinder(
+                    "Recessed panel fastener",
+                    (side * (size[0] * 0.61), size[1] * 0.20, row * size[2] * 0.22),
+                    0.007, 0.003, mats["metal"], root, axis="x", bevel=0.0005, vertices=20,
+                )
+
+    if weapon_index == 0:
+        # Fine slide serrations break up the large flat slide without adding
+        # visual noise to the receiver.
+        for i in range(5):
+            cube(
+                "Slide serration", (0, 0.087, -0.075 + i * 0.012),
+                (0.094, 0.003, 0.004), mats["rubber"], root, bevel=0.0008,
+            )
+        cube("Pistol lower frame inset", (0, -0.052, -0.025), (0.070, 0.008, 0.12), mats["polymer"], root, bevel=0.006)
+
+    elif weapon_index == 1:
+        for side in (-1, 1):
+            cube(
+                "Handguard recessed seam", (side * 0.061, -0.005, 0.20),
+                (0.002, 0.004, 0.14), mats["rubber"], root, bevel=0.0005,
+            )
+            for z in (0.13, 0.175, 0.22, 0.265):
+                torus(
+                    "Handguard vent rim", (side * 0.058, 0.012, z),
+                    0.009, 0.0012, mats["metal"], root, axis="x",
+                )
+        cube("Rifle adjustable cheek rest", (0, -0.005, -0.27), (0.070, 0.035, 0.12), mats["polymer"], root, bevel=0.012)
+
+    elif weapon_index == 2:
+        # The shotgun keeps its wooden furniture, but the muzzle furniture and
+        # spare details no longer read as bright gold blocks.
+        recolor(root, mats["dark"], "scatter muzzle collar")
+        recolor(root, mats["metal"], "spare shell")
+        for side in (-1, 1):
+            cube(
+                "Wood stock side grain panel", (side * 0.047, -0.01, -0.29),
+                (0.004, 0.070, 0.15), mats["wood"], root, bevel=0.006,
+            )
+            torus(
+                "Restrained muzzle witness mark", (side * 0.042, 0.025, 0.545),
+                0.028, 0.0015, mats["warning"], root, axis="z",
+            )
+        cube("Shotgun receiver lower seam", (0, -0.062, -0.04), (0.082, 0.003, 0.16), mats["rubber"], root, bevel=0.0008)
+
+    elif weapon_index == 3:
+        # A broad angular shroud and asymmetric composite panels distinguish
+        # this slot from the rifle instead of reusing its exterior language.
+        cube("Bolt launcher angular barrel shroud", (0, 0.018, 0.34), (0.115, 0.095, 0.25), mats["composite"], root, bevel=0.018)
+        cube("Bolt core protective shroud", (0, 0.12, 0.18), (0.032, 0.040, 0.26), mats["composite"], root, bevel=0.008)
+        cylinder("Bolt core status lens", (0, 0.12, 0.325), 0.014, 0.006, mats["cyan"], root, axis="z", bevel=0.001)
+        for side in (-1, 1):
+            prism(
+                "Bolt launcher asymmetric side shell",
+                [(-0.10, 0.02), (0.02, 0.02), (0.08, -0.12), (-0.04, -0.16)],
+                0.008, mats["composite"] if side < 0 else mats["polymer"], root,
+                x=side * 0.064, bevel=0.004,
+            )
+            cube(
+                "Bolt launcher side accent insert", (side * 0.069, -0.035, -0.055),
+                (0.003, 0.025, 0.055), mats["accent"] if side > 0 else mats["warning"], root, bevel=0.001,
+            )
+            for z in (0.25, 0.34, 0.43):
+                cylinder(
+                    "Bolt shroud vent", (side * 0.059, 0.018, z),
+                    0.014, 0.004, mats["rubber"], root, axis="x", bevel=0.001, vertices=24,
+                )
+        cube("Bolt launcher stock crossbrace", (0, -0.01, -0.25), (0.11, 0.035, 0.035), mats["metal"], root, rotation=(0, 0, 25), bevel=0.006)
+
+    elif weapon_index == 4:
+        # Darken the large rings and rocket tip; warm color is reserved for
+        # small fictional witness marks and coating variation.
+        recolor(root, mats["dark"], "launcher muzzle ring", "launcher rear ring", "visible rocket tip", "launcher side rail")
+        recolor(root, mats["metal"], "launcher reinforcement rib")
+        for obj in model_objects(root):
+            if obj.type == "MESH" and "visible rocket tip" in obj.name.lower():
+                obj.scale *= 0.72
+        for z in (-0.07, 0.27):
+            torus("Launcher restrained warning band", (0, 0.025, z), 0.091, 0.0018, mats["warning"], root, axis="z")
+        for z in (0.06, 0.30):
+            cylinder(
+                "Launcher curved coating sleeve", (0, 0.025, z),
+                0.184, 0.12, mats["composite"], root, axis="z", bevel=0.002, vertices=64,
+            )
+
+
 BUILDERS = (build_pistol, build_rifle, build_shotgun, build_bolt, build_launcher)
 
 
@@ -549,6 +691,77 @@ def point_at(obj, target):
     obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
+def configure_review_background(scene):
+    """Use a seamless camera background while retaining studio illumination."""
+    world = scene.world
+    world.use_nodes = True
+    nodes = world.node_tree.nodes
+    links = world.node_tree.links
+    lighting = nodes.get("Background")
+    output = next((node for node in nodes if node.type == "OUTPUT_WORLD"), None)
+    if not lighting or not output:
+        return
+    camera_background = nodes.get("Review camera background")
+    if not camera_background:
+        camera_background = nodes.new("ShaderNodeBackground")
+        camera_background.name = "Review camera background"
+        camera_background.label = "Seamless review background / camera rays only"
+        camera_background.inputs["Color"].default_value = (0.18, 0.20, 0.23, 1)
+        camera_background.inputs["Strength"].default_value = 0.70
+        light_path = nodes.new("ShaderNodeLightPath")
+        light_path.name = "Review camera ray switch"
+        mix = nodes.new("ShaderNodeMixShader")
+        mix.name = "Review background mix"
+        links.new(light_path.outputs["Is Camera Ray"], mix.inputs[0])
+        links.new(lighting.outputs[0], mix.inputs[1])
+        links.new(camera_background.outputs[0], mix.inputs[2])
+        links.new(mix.outputs[0], output.inputs["Surface"])
+
+
+def frame_review_camera(camera, root, margin=1.18):
+    """Fit complete orthographic review views to the evaluated model bounds."""
+    scene = bpy.context.scene
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = 1.0
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+
+    def projected_points():
+        inverse = camera.matrix_world.inverted()
+        points = []
+        for obj in model_objects(root):
+            if obj.type != "MESH":
+                continue
+            evaluated = obj.evaluated_get(depsgraph)
+            for corner in evaluated.bound_box:
+                points.append(inverse @ (evaluated.matrix_world @ Vector(corner)))
+        return points
+
+    points = projected_points()
+    if not points:
+        return
+    min_x = min(point.x for point in points)
+    max_x = max(point.x for point in points)
+    min_y = min(point.y for point in points)
+    max_y = max(point.y for point in points)
+    # Center the complete silhouette, not just the receiver origin.
+    offset = camera.rotation_euler.to_matrix() @ Vector(((min_x + max_x) * 0.5, (min_y + max_y) * 0.5, 0))
+    camera.location += offset
+    bpy.context.view_layer.update()
+    points = projected_points()
+    min_x = min(point.x for point in points)
+    max_x = max(point.x for point in points)
+    min_y = min(point.y for point in points)
+    max_y = max(point.y for point in points)
+    frame = camera.data.view_frame(scene=scene)
+    frame_width = max(point.x for point in frame) - min(point.x for point in frame)
+    frame_height = max(point.y for point in frame) - min(point.y for point in frame)
+    camera.data.ortho_scale = max(
+        (max_x - min_x) / frame_width,
+        (max_y - min_y) / frame_height,
+    ) * margin
+
+
 def area_light(name, position, target, energy, color, size):
     data = bpy.data.lights.new(name, "AREA")
     data.energy = energy
@@ -584,16 +797,16 @@ def studio(root, weapon_index):
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.world.use_nodes = True
     background = scene.world.node_tree.nodes.get("Background")
-    background.inputs["Color"].default_value = (0.055, 0.065, 0.085, 1)
-    background.inputs["Strength"].default_value = 0.25
-    floor_mat = material("Studio charcoal floor", (0.018, 0.022, 0.030), 0.78, 0.02)
+    background.inputs["Color"].default_value = (0.035, 0.040, 0.050, 1)
+    background.inputs["Strength"].default_value = 0.18
+    floor_mat = material("Studio charcoal floor", (0.012, 0.015, 0.020), 0.84, 0.02)
     bpy.ops.mesh.primitive_plane_add(size=200, location=bp((0, -0.34, 0)))
     floor = bpy.context.object
     floor.name = "Studio floor (not exported)"
     floor.data.materials.append(floor_mat)
-    area_light("Studio key", (1.4, 1.8, 1.2), (0, 0, 0.1), 300, (1.0, 0.88, 0.72), 3.0)
-    area_light("Studio fill", (-1.4, 0.8, -0.8), (0, 0, 0.1), 180, (0.48, 0.65, 1.0), 3.5)
-    area_light("Studio rim", (0.4, 1.2, -1.5), (0, 0, 0.15), 260, (0.65, 0.78, 1.0), 2.0)
+    area_light("Studio key", (1.4, 1.8, 1.2), (0, 0, 0.1), 240, (1.0, 0.92, 0.82), 4.0)
+    area_light("Studio fill", (-1.4, 0.8, -0.8), (0, 0, 0.1), 120, (0.58, 0.70, 1.0), 4.0)
+    area_light("Studio rim", (0.4, 1.2, -1.5), (0, 0, 0.15), 190, (0.68, 0.80, 1.0), 3.0)
     camera_data = bpy.data.cameras.new("Review camera")
     camera = bpy.data.objects.new("Review camera", camera_data)
     bpy.context.collection.objects.link(camera)
@@ -634,6 +847,12 @@ def save_source(root, weapon_index, slug, title):
 def render_reviews(root, weapon_index, slug, title, resolution=3840, samples=32, all_lighting=False):
     """Render a compact but complete review set with logged studio settings."""
     scene = bpy.context.scene
+    configure_review_background(scene)
+    # Orthographic asset reviews use a seamless camera background. The floor
+    # remains in the editable master but is not allowed to create a horizon.
+    floor = bpy.data.objects.get("Studio floor (not exported)")
+    if floor:
+        floor.hide_render = True
     scene.render.resolution_x = resolution
     scene.render.resolution_y = round(resolution * 9 / 16)
     scene.cycles.samples = samples
@@ -641,7 +860,7 @@ def render_reviews(root, weapon_index, slug, title, resolution=3840, samples=32,
     camera = scene.camera
     # Orthographic review framing is calculated per silhouette so long weapons
     # are never cropped. Close-ups intentionally use smaller review frames.
-    frame = (0.78, 1.05, 1.05, 1.05, 1.00)[weapon_index]
+    frame = (1.10, 1.45, 1.45, 1.45, 1.35)[weapon_index]
     views = {
         "hero": ((1.25, 0.65, 1.65), (0, 0, 0.02), frame),
         "side": ((1.65, 0.20, 0.05), (0, 0, 0.02), frame),
@@ -656,6 +875,8 @@ def render_reviews(root, weapon_index, slug, title, resolution=3840, samples=32,
         camera.data.ortho_scale = ortho_scale
         camera.location = bp(position)
         point_at(camera, target)
+        if view_name not in {"detail_surface", "detail_optic"}:
+            frame_review_camera(camera, root)
         scene.render.filepath = str(RENDER_DIR / f"Weapon{weapon_index}_{slug}_{view_name}.png")
         bpy.ops.render.render(write_still=True)
     settings = {
@@ -674,6 +895,7 @@ def render_reviews(root, weapon_index, slug, title, resolution=3840, samples=32,
         camera.data.ortho_scale = frame
         camera.location = bp((1.25, 0.65, 1.65))
         point_at(camera, (0, 0, 0.02))
+        frame_review_camera(camera, root)
         for mode, values in modes.items():
             for light_name in ("key", "fill", "rim"):
                 light_obj = bpy.data.objects.get("Studio " + light_name)
@@ -703,6 +925,7 @@ def main():
         mats = make_materials()
         root = empty("DetailedWeapon", (0, 0, 0))
         BUILDERS[index](root, mats)
+        refine_model(root, index, mats)
         studio(root, index)
         mesh_objects = [o for o in model_objects(root) if o.type == "MESH"]
         stats = {

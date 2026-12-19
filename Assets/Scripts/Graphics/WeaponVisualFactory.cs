@@ -35,7 +35,7 @@ namespace Aetherfall.Graphics
             material.SetTexture("_MainTex", Texture(texture + "_albedo"));
             material.SetTexture("_BumpMap", Texture(texture + "_normal"));
             material.SetTexture("_MetallicGlossMap", Texture(texture + "_metallicgloss"));
-            material.SetFloat("_BumpScale", .28f);
+            material.SetFloat("_BumpScale", .10f);
             material.SetColor("_Color", tint);
             material.SetFloat("_Glossiness", 1f);
             material.SetFloat("_Metallic", 1f);
@@ -63,18 +63,18 @@ namespace Aetherfall.Graphics
         private static void Materials()
         {
             if (metal) return;
-            metal = Pbr("metal", "Weapon | brushed steel with wear", new Color(.62f, .66f, .72f));
-            darkMetal = Pbr("metal", "Weapon | dark gunmetal", new Color(.42f, .47f, .55f));
-            wood = Pbr("wood", "Weapon | oiled procedural wood", new Color(.20f, .11f, .055f));
-            polymer = Pbr("polymer", "Weapon | textured polymer", new Color(.58f, .64f, .72f));
-            accent = Pbr("metal", "Weapon | heat-treated accent", new Color(.65f, .48f, .30f));
-            brass = Pbr("metal", "Weapon | brass cartridge", new Color(1f, .72f, .30f));
-            rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.30f, .34f, .38f));
-            composite = Pbr("polymer", "Weapon | dark composite", new Color(.48f, .58f, .72f));
-            glass = Simple("Weapon | coated optic glass", new Color(.025f, .16f, .22f), .92f, .15f, new Color(.01f, .08f, .12f));
+            metal = Pbr("metal", "Weapon | brushed steel with wear", new Color(.52f, .56f, .62f));
+            darkMetal = Pbr("metal", "Weapon | dark gunmetal", new Color(.32f, .38f, .46f));
+            wood = Pbr("wood", "Weapon | oiled procedural wood", new Color(.65f, .45f, .28f));
+            polymer = Pbr("polymer", "Weapon | textured polymer", new Color(.65f, .72f, .82f));
+            accent = Pbr("metal", "Weapon | heat-treated accent", new Color(.38f, .25f, .14f));
+            brass = Pbr("metal", "Weapon | brass cartridge", new Color(.72f, .52f, .28f));
+            rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.25f, .28f, .32f));
+            composite = Pbr("polymer", "Weapon | dark composite", new Color(.42f, .50f, .62f));
+            glass = Simple("Weapon | coated optic glass", new Color(.012f, .055f, .085f), .82f, .16f, new Color(.004f, .035f, .055f));
             emissive = Simple("Weapon | aether energy", new Color(.02f, .18f, .24f), .65f, .1f, new Color(.04f, .65f, 1f));
-            cyan = Simple("Weapon | diffuse cyan optics", new Color(.010f, .075f, .10f), .34f, .12f, new Color(.005f, .10f, .13f));
-            warning = Simple("Weapon | fictional warning marks", new Color(.48f, .25f, .075f), .48f, .12f);
+            cyan = Simple("Weapon | diffuse cyan optics", new Color(.008f, .050f, .070f), .38f, .10f, new Color(.004f, .060f, .090f));
+            warning = Simple("Weapon | fictional warning marks", new Color(.30f, .14f, .040f), .52f, .10f);
         }
 
         private static Transform Part(Transform parent, PrimitiveType type, string name, Vector3 position,

@@ -11,7 +11,7 @@ import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Tools"))
-from build_weapon_blender import WEAPONS, bp, point_at, select_only, unwrap  # noqa: E402
+from build_weapon_blender import WEAPONS, bp, point_at, select_only, unwrap, frame_review_camera  # noqa: E402
 
 OUT = ROOT / "docs" / "weapon-photorealism" / "uv"
 
@@ -103,12 +103,13 @@ def main():
         scene.world.node_tree.nodes.get("Background").inputs["Color"].default_value = (0.08, 0.08, 0.08, 1)
         camera = scene.camera
         camera.data.type = "ORTHO"
-        camera.data.ortho_scale = (0.78, 1.05, 1.05, 1.05, 1.00)[index]
+        camera.data.ortho_scale = (1.10, 1.45, 1.45, 1.45, 1.35)[index]
         camera.location = bp((1.65, 0.20, 0.05))
         point_at(camera, (0, 0, 0.02))
+        frame_review_camera(camera, root)
         scene.render.filepath = str(OUT / f"Weapon{index}_{slug}_checker.png")
         bpy.ops.render.render(write_still=True)
-        stats["uv_padding"] = "Blender smart UV project island_margin=0.018; mipmaps enabled in Unity texture importer"
+        stats["uv_padding"] = "Smart UV project island_margin=0.012 plus physical-size UV density scaling; mipmaps enabled in Unity texture importer"
         stats["source"] = "Original project-generated geometry; no external UV or mesh asset"
         all_stats.append(stats)
         print("UV", index, title, flush=True)
