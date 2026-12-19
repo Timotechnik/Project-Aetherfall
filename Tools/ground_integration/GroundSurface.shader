@@ -139,13 +139,13 @@ Shader "Aetherfall/GroundSurface"
             half4 rockMaps = SAMPLE_GROUND(_RockMaps, coords);
 
             // Height-biased weight blending keeps transitions irregular without hard borders.
-            half soilHeight = soilWeight > 0.0h ? soil.a + soilWeight * .19h : -2.0h;
-            half sandHeight = sandWeight > 0.0h ? sand.a + sandWeight * .19h : -2.0h;
-            half grassHeight = grassWeight > 0.0h ? grass.a + grassWeight * .19h : -2.0h;
-            half forestHeight = forestWeight > 0.0h ? forest.a + forestWeight * .19h : -2.0h;
-            half mudHeight = mudWeight > 0.0h ? mud.a + mudWeight * .19h : -2.0h;
-            half gravelHeight = gravelWeight > 0.0h ? gravel.a + gravelWeight * .19h : -2.0h;
-            half rockHeight = rockWeight > 0.0h ? rock.a + rockWeight * .19h : -2.0h;
+            half soilHeight = soilWeight > 0.0h ? soil.a * .19h + soilWeight : -2.0h;
+            half sandHeight = sandWeight > 0.0h ? sand.a * .19h + sandWeight : -2.0h;
+            half grassHeight = grassWeight > 0.0h ? grass.a * .19h + grassWeight : -2.0h;
+            half forestHeight = forestWeight > 0.0h ? forest.a * .19h + forestWeight : -2.0h;
+            half mudHeight = mudWeight > 0.0h ? mud.a * .19h + mudWeight : -2.0h;
+            half gravelHeight = gravelWeight > 0.0h ? gravel.a * .19h + gravelWeight : -2.0h;
+            half rockHeight = rockWeight > 0.0h ? rock.a * .19h + rockWeight : -2.0h;
             half maximumHeight = max(max(max(soilHeight, sandHeight), max(grassHeight, forestHeight)),
                 max(max(mudHeight, gravelHeight), rockHeight));
             const half blendRange = .29h;

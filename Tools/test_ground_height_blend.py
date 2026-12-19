@@ -11,7 +11,7 @@ def blend(weights, heights):
     weights = list(weights)
     if sum(weights) < .0001:
         weights[0] = 1.0
-    scores = [h + .19 * w if w > 0 else -2.0
+    scores = [h * .19 + w if w > 0 else -2.0
               for w, h in zip(weights, heights)]
     maximum = max(scores)
     result = [w * max(0, min(1, (s - maximum + .29) / .29))
@@ -30,6 +30,18 @@ class GroundHeightBlendTests(unittest.TestCase):
         for name in NAMES:
             self.assertIn(f"{name}Weight > 0.0h ? {name}.a", shader)
         self.assertIn("if (totalWeight < .0001h)", shader)
+
+    def test_trace_material_cannot_displace_dominant_ground(self):
+        for dominant in range(7):
+            for trace in range(7):
+                if dominant == trace:
+                    continue
+                weights = [0.] * 7
+                heights = [0.] * 7
+                weights[dominant] = .999
+                weights[trace] = .001
+                heights[trace] = 1.
+                self.assertGreater(blend(weights, heights)[dominant], .99)
 
     def test_all_binary_masks_and_extreme_heights(self):
         for weights in itertools.product((0., 1.), repeat=7):
