@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -90,6 +91,9 @@ namespace Aetherfall.Editor
                 var falseCampaignCompletion = new SaveData { campaignCompleted = true };
                 falseCampaignCompletion.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 1 });
                 Require(!CampaignSaveValidator.IsValid(falseCampaignCompletion), "Kampagnenabschluss ohne erledigte Hauptmissionen wird quarantänisiert");
+                var completedCampaign = new SaveData { campaignCompleted = true };
+                CompleteEveryCampaignMission(completedCampaign);
+                Require(CampaignSaveValidator.IsValid(completedCampaign), "Vollständiger Kampagnenabschluss bleibt gültig");
                 var validFieldwork = new SaveData();
                 validFieldwork.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 1 });
                 validFieldwork.fieldworkProgress.Add(new FieldworkProgress { id = "H01/2", stage = 4 });
@@ -530,6 +534,32 @@ namespace Aetherfall.Editor
         {
             foreach (string missionId in new[] { "H01", "H02", "H03", "H04", "H05" })
                 save.missionProgress.Add(new MissionProgress { id = missionId, completedSteps = 5 });
+        }
+
+        private static void CompleteEveryCampaignMission(SaveData save)
+        {
+            var objectiveKinds = new HashSet<string> { "T", "S", "R", "K", "D", "E", "B", "X" };
+            var objectives = new Dictionary<string, int>();
+            string currentMission = null;
+            foreach (TextAsset asset in Resources.LoadAll<TextAsset>("Campaign"))
+                foreach (string raw in asset.text.Split('\n'))
+                {
+                    if (string.IsNullOrWhiteSpace(raw)) continue;
+                    string[] fields = raw.Trim().Split('|');
+                    if (fields[0] == "M" || fields[0] == "N")
+                    {
+                        currentMission = fields[1];
+                        objectives.Add(currentMission, 0);
+                    }
+                    else if (currentMission != null && objectiveKinds.Contains(fields[0]))
+                    {
+                        objectives[currentMission]++;
+                    }
+                }
+
+            Require(objectives.Count == 86, "Kampagnenendstand nutzt alle Ressourcemissionen");
+            foreach (var mission in objectives)
+                save.missionProgress.Add(new MissionProgress { id = mission.Key, completedSteps = mission.Value });
         }
 
         private static SaveData Load(string path)

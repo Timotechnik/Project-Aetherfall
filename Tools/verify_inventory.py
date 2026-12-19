@@ -35,6 +35,7 @@ hud = source("Assets/Scripts/UI/GameHUD.cs")
 world_life = source("Assets/Scripts/Campaign/WorldLifeServices.cs")
 relay = source("Assets/Scripts/World/RelayTowerSystem.cs")
 regressions = source("Assets/Editor/InventoryRegressionChecks.cs")
+save_regressions = source("Assets/Editor/SaveRegressionChecks.cs")
 
 items = {}
 ammo = {}
@@ -120,6 +121,9 @@ require("characterLevel" in hud and "InventoryRules.Quantity" in hud,
 for required in ("Schema-1-Migration", "Belohnung kann nicht doppelt beansprucht werden",
                 "Upgrade-Kosten über sechs Stufen", "Inventar-Schema-Rundlauf"):
     require(required in regressions, f"missing C# regression case: {required}")
+require("CompleteEveryCampaignMission(completedCampaign)" in save_regressions and
+        "Vollständiger Kampagnenabschluss bleibt gültig" in save_regressions,
+        "save regression does not validate the full campaign completion state")
 
 require(not re.search(r"Save\.upgradeCores\s*\+\+|Save\.supplyTokens\s*[+\-]=", campaign + world_life),
         "direct legacy reward counters remain outside InventoryRules")
