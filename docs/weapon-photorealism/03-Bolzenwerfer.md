@@ -1,5 +1,5 @@
 # Bolzenwerfer — visueller Bauplan
-Status UMGESETZT; ABNAHME OFFEN; WeaponStyle3; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
+Status V2-VERFEINERT; TECHNISCHE PRÜFUNG VORHANDEN; ABNAHME OFFEN; WeaponStyle3; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
 ## Individuelles Designziel
 Eigenständige futuristische Silhouette, dunkle Verbundwerkstoffoptik, kontrollierte Akzentfarben, saubere Rundungen. Bestehende digitale Effekte erhalten.
 
@@ -56,4 +56,6 @@ Bewerte jede Kategorie von 0 bis 5: Silhouette/Formensprache, Oberflächenqualit
 - Editierbarer Blender-Master: `art/weapon-photorealism/blender/Weapon3_bolt-launcher.blend`; Unity-Export: `Assets/Resources/Weapons/Models/Weapon3.fbx`.
 - Silhouetten- und Materialstudien: `docs/weapon-photorealism/studies/`; UV-/Materiallabor und Rendervergleiche: gleiches Verzeichnis.
 - Die Sichtanimation und `MuzzleAnchor` bleiben erhalten; keine Änderung an `WeaponSystem`, Munition, Schaden oder Spiellogik.
+- V2-Korrekturen: eigenständige angular barrel shroud, asymmetrische Composite-Seitenschalen, geschützte Core-Anzeige, Crossbrace und niedrig profilierte Visierform; keine riflenähnliche Exterior-Wiederverwendung. Die Composite-/Metall-Oberflächen nutzen die fleckenbereinigte Metallic-Map.
+- Bildnachweise: `renders/`, `studies/`, `uv/` und `comparisons/` unter `docs/weapon-photorealism/`; provisorische Bewertung und offene Gates in `QUALITY_REPORT.md`.
 - Die finale visuelle Besitzerfreigabe sowie Android-Zielgerät-/FPS-Messung bleiben ausdrücklich offene Gates.

@@ -1,5 +1,5 @@
 # Raketenwerfer — visueller Bauplan
-Status UMGESETZT; ABNAHME OFFEN; WeaponStyle4; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
+Status V2-VERFEINERT; TECHNISCHE PRÜFUNG VORHANDEN; ABNAHME OFFEN; WeaponStyle4; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
 ## Individuelles Designziel
 Massive fiktive röhrenartige Silhouette, differenzierte matte Außenflächen, sparsame Metallakzente und fiktive Warnmarkierungen. Räumlicher digitaler Licht- und Rauchimpuls, keine Hülsen.
 
@@ -56,4 +56,6 @@ Bewerte jede Kategorie von 0 bis 5: Silhouette/Formensprache, Oberflächenqualit
 - Editierbarer Blender-Master: `art/weapon-photorealism/blender/Weapon4_rocket-launcher.blend`; Unity-Export: `Assets/Resources/Weapons/Models/Weapon4.fbx`.
 - Silhouetten- und Materialstudien: `docs/weapon-photorealism/studies/`; UV-/Materiallabor und Rendervergleiche: gleiches Verzeichnis.
 - Die Sichtanimation und `MuzzleAnchor` bleiben erhalten; keine Änderung an `WeaponSystem`, Munition, Schaden oder Spiellogik.
+- V2-Korrekturen: dunkle große Ringe und Rocket Tip, gekrümmte Coating Sleeves statt schwebender Flachplatte, dezente Warm markings und bound-basierte Gesamtbild-Einpassung. Grobe Metallic-Flecken auf den großen röhrenförmigen Flächen wurden an der Texturquelle entfernt.
+- Bildnachweise: `renders/`, `studies/`, `uv/` und `comparisons/` unter `docs/weapon-photorealism/`; provisorische Bewertung und offene Gates in `QUALITY_REPORT.md`.
 - Die finale visuelle Besitzerfreigabe sowie Android-Zielgerät-/FPS-Messung bleiben ausdrücklich offene Gates.

@@ -1,0 +1,1203 @@
+{
+  "schema": 1,
+  "note": "Technical evidence only; visual acceptance requires the reviewed images and owner approval.",
+  "images": [
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-fire-0.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "5c3a2165b7ec79d6b7352e107d0901f9edd21e9e19032086f23b09955da58789",
+      "mean_rgb": [
+        17.565,
+        19.053,
+        21.2
+      ],
+      "std_rgb": [
+        31.068,
+        28.268,
+        16.994
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-fire-1.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "616ee849ad82aa64cba75a06a76d886dc0833a11dcb9d73145b7f9b28b1021f5",
+      "mean_rgb": [
+        14.03,
+        15.833,
+        19.252
+      ],
+      "std_rgb": [
+        19.715,
+        18.125,
+        13.132
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-fire-2.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "b92ecd2507499ae39de90942f272f7bfdc7b0c92c5e0d03dd25c4807e795fc05",
+      "mean_rgb": [
+        14.837,
+        16.252,
+        19.145
+      ],
+      "std_rgb": [
+        23.645,
+        21.102,
+        13.188
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-fire-3.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "9722ce2f66c06fd514de196334bf7cca87e814cd05da30d3aaf0315ec186204c",
+      "mean_rgb": [
+        14.456,
+        16.23,
+        19.652
+      ],
+      "std_rgb": [
+        19.533,
+        17.982,
+        13.427
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-fire-4.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "e0a3768db6d7a9f14a22f1db1a88e1fb0917702613bff66556d4052083e46ded",
+      "mean_rgb": [
+        14.341,
+        16.264,
+        19.903
+      ],
+      "std_rgb": [
+        20.056,
+        18.807,
+        14.204
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-reload-0.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "b1a57bb3b0658b33638461b4e7a42e0d7d7f38843136f4f534565d75ede8e30e",
+      "mean_rgb": [
+        12.076,
+        14.415,
+        18.933
+      ],
+      "std_rgb": [
+        8.6,
+        9.361,
+        10.477
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-reload-1.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "7a1c1ac809494be0d28414f62fac97be481e5826e216695ec6dab5c0ac2cc3e2",
+      "mean_rgb": [
+        12.222,
+        14.429,
+        18.781
+      ],
+      "std_rgb": [
+        9.616,
+        10.086,
+        10.956
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-reload-2.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "080a6be38eb2779ade4ac2ab8af1b2e79c91fb4d45e0080d4a52f29f580e60e6",
+      "mean_rgb": [
+        12.21,
+        14.14,
+        18.304
+      ],
+      "std_rgb": [
+        10.128,
+        9.603,
+        9.888
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-reload-3.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "ec641dc900949d7c145a78e9c5d0763f0229d3d5b406472a5521c1c3e8254bb2",
+      "mean_rgb": [
+        12.673,
+        14.857,
+        19.175
+      ],
+      "std_rgb": [
+        10.38,
+        10.751,
+        11.483
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-reload-4.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "5b7c253f9b17d122cd0b05d65b62e39144347c1e9cb4c43cf5ccd2e930b80896",
+      "mean_rgb": [
+        11.965,
+        14.158,
+        18.605
+      ],
+      "std_rgb": [
+        9.338,
+        9.357,
+        10.289
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-viewmodel-0.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "00a791fb2be44ae4a4d85a09e1c70265c3ec02e28ae9ec79a6a06a62c88838d2",
+      "mean_rgb": [
+        12.176,
+        14.568,
+        19.144
+      ],
+      "std_rgb": [
+        8.219,
+        9.097,
+        10.418
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-viewmodel-1.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "446e4e6d3cc7da80f56172a4ffc67f92d2514094c8260fe6b18a8a9115a40650",
+      "mean_rgb": [
+        12.086,
+        14.275,
+        18.561
+      ],
+      "std_rgb": [
+        9.369,
+        9.905,
+        10.797
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-viewmodel-2.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "2fc62eaf72d64947a3dff7e0b9ce064f7f183aa6d621f8b1264710ee27d9a53e",
+      "mean_rgb": [
+        12.295,
+        14.22,
+        18.357
+      ],
+      "std_rgb": [
+        10.479,
+        10.052,
+        10.481
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-viewmodel-3.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "4330fa35b9ae0147c270927f4baa55cf7709d6b0f9b6369f5a3fe878433ef264",
+      "mean_rgb": [
+        12.63,
+        14.787,
+        19.018
+      ],
+      "std_rgb": [
+        10.31,
+        10.679,
+        11.324
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "build/visual-verification-v10/weapon-previews/weapon-viewmodel-4.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "49459e01338e29d4ff0e1d724a9328f0bfa1e40e0ceec7b0d26a9fe0797f36f1",
+      "mean_rgb": [
+        12.303,
+        14.53,
+        18.977
+      ],
+      "std_rgb": [
+        10.102,
+        10.436,
+        11.515
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_detail_optic.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "654e3f04d46f5e2e2f8903687ef0f54bd2a0e48143747d9728049940fcff2acf",
+      "mean_rgb": [
+        67.646,
+        75.354,
+        84.709
+      ],
+      "std_rgb": [
+        36.301,
+        37.385,
+        39.101
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_detail_surface.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "84bb7596c29de491936e99c6911d2e26cf30869fd0bb73f6788da40310c194cf",
+      "mean_rgb": [
+        57.309,
+        64.12,
+        72.203
+      ],
+      "std_rgb": [
+        39.176,
+        41.697,
+        45.224
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_front.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "21680a9b51fc0fc29591fa0df079b7e60a66e6afddefa74444390ed0eebc4034",
+      "mean_rgb": [
+        87.52,
+        94.334,
+        102.096
+      ],
+      "std_rgb": [
+        24.052,
+        25.15,
+        26.582
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_hero.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "ea65122062497fe4ce986d28d6705cb8c3c7e5874b4eea1c5c2d3ad49a8dd5ec",
+      "mean_rgb": [
+        84.162,
+        91.111,
+        99.119
+      ],
+      "std_rgb": [
+        26.978,
+        28.199,
+        29.868
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_lighting_dark.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "c487979e416efc527412b2f6eb4ed4a6755db8d348b21dc25c82e3bd41bde847",
+      "mean_rgb": [
+        81.203,
+        87.922,
+        95.643
+      ],
+      "std_rgb": [
+        30.742,
+        32.133,
+        33.916
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_lighting_daylight.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "ad8bd5cce4fd45f010d6a63413f922c8d0febd06b275f258ed6ab0711fa1d846",
+      "mean_rgb": [
+        87.089,
+        94.181,
+        102.16
+      ],
+      "std_rgb": [
+        24.683,
+        25.734,
+        27.286
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_lighting_neutral.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "1693752a96dd2ce5e14f8a0ca9e86cf5116ea6e7984b56b87e90b4120506c80f",
+      "mean_rgb": [
+        85.309,
+        92.394,
+        100.523
+      ],
+      "std_rgb": [
+        26.0,
+        27.245,
+        29.072
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_lighting_rim.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "03719a73f7cbf542b08edafb84be2d0d012212d76e0d3f7a4dcd612e9e13756f",
+      "mean_rgb": [
+        85.929,
+        93.437,
+        102.062
+      ],
+      "std_rgb": [
+        27.649,
+        28.631,
+        30.345
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_rear.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "5618555c7fec2889ee6391730550360bcaf27e83d2008d4fb7c5afaf1653fd2a",
+      "mean_rgb": [
+        85.922,
+        92.891,
+        101.111
+      ],
+      "std_rgb": [
+        25.627,
+        25.994,
+        26.033
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_side.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "3005942a2512c53f5f7dbb9ad405fec8cc8be7627ec9cd9ad35ba1884ac88ca4",
+      "mean_rgb": [
+        84.167,
+        90.824,
+        98.597
+      ],
+      "std_rgb": [
+        26.157,
+        27.582,
+        29.223
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon0_impulse-pistol_silhouette.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "875bd507c34178443e8f154900160caddac23fa6434ec1cce659dfb6c9391f11",
+      "mean_rgb": [
+        84.12,
+        90.76,
+        98.502
+      ],
+      "std_rgb": [
+        25.845,
+        27.274,
+        28.893
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_detail_optic.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "35fded32da32ff0e06ea0d3d32cf2c33bc531738b51ed1c8729c165009ee0f52",
+      "mean_rgb": [
+        58.971,
+        67.0,
+        77.461
+      ],
+      "std_rgb": [
+        37.09,
+        39.078,
+        42.248
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_detail_surface.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "56e7c5a01702fd7c03a311debdb251dc849a91e155c88fdacef62b79d9e1d33d",
+      "mean_rgb": [
+        51.019,
+        56.582,
+        64.332
+      ],
+      "std_rgb": [
+        37.772,
+        40.976,
+        45.294
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_front.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "e5ae55bb0646a62112a25a9c1acdec69772fc6b261f378561ac6ddbb9cb8e0ca",
+      "mean_rgb": [
+        89.079,
+        96.017,
+        103.865
+      ],
+      "std_rgb": [
+        23.269,
+        23.939,
+        25.257
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_hero.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "5d86cfa9978def842f861eb3725eac91835c984f666d5e36ad22c0afa35ff37e",
+      "mean_rgb": [
+        83.995,
+        90.905,
+        98.926
+      ],
+      "std_rgb": [
+        27.49,
+        28.712,
+        30.499
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_lighting_dark.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "1fdea8bad3f89cddc186c735619d174314bf1c94816d4af54df69b4b65747b8a",
+      "mean_rgb": [
+        79.246,
+        85.927,
+        93.702
+      ],
+      "std_rgb": [
+        31.713,
+        33.298,
+        35.174
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_lighting_daylight.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "1aea3854f9cd9dce435645d5bf29baa6e2a7ce86e6f7c2788e1c2f0ff148d094",
+      "mean_rgb": [
+        88.405,
+        95.463,
+        103.327
+      ],
+      "std_rgb": [
+        25.723,
+        26.375,
+        27.737
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_lighting_neutral.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "cc42905ce2c6a7f6dd2323db9d76e8aaa45fc87fdb083fabffea597b844b26ea",
+      "mean_rgb": [
+        85.771,
+        92.854,
+        101.03
+      ],
+      "std_rgb": [
+        26.595,
+        27.812,
+        29.727
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_lighting_rim.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "5ef3086cc512e1886835b832b8ee2c4caab4cfe379869e27627ae908ad288c20",
+      "mean_rgb": [
+        87.089,
+        94.983,
+        104.07
+      ],
+      "std_rgb": [
+        28.476,
+        29.33,
+        30.975
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_rear.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "e21c2be88ece99c96cb1838f186b8619ee972948c5bdb978191362d808ce0914",
+      "mean_rgb": [
+        82.171,
+        89.13,
+        97.289
+      ],
+      "std_rgb": [
+        31.248,
+        31.447,
+        31.421
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_side.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "e1f2091a39ea25ccf4b9d743aaed7503cd77b1ab4d5f2d360c75f9f663648378",
+      "mean_rgb": [
+        84.355,
+        90.688,
+        98.212
+      ],
+      "std_rgb": [
+        24.688,
+        26.462,
+        28.271
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon1_storm-rifle_silhouette.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "347ac4e21fcfb7508a2cc9bc09cf92cea4f8493282ef8f118e1cac36fa560080",
+      "mean_rgb": [
+        84.398,
+        90.706,
+        98.184
+      ],
+      "std_rgb": [
+        24.292,
+        26.051,
+        27.817
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_detail_optic.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "f7b2e6d34ac9c9bd8fe8778ae1f201019ead730eddee95a2d41d266f93e651ec",
+      "mean_rgb": [
+        69.849,
+        77.348,
+        87.793
+      ],
+      "std_rgb": [
+        34.087,
+        34.918,
+        36.389
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_detail_surface.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "56cae9392886bff378f99ef68e6bc2f8ec2a1e953ce7754c563c1a271e0cc7dd",
+      "mean_rgb": [
+        57.16,
+        62.758,
+        71.664
+      ],
+      "std_rgb": [
+        40.424,
+        44.604,
+        50.421
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_front.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "e3041baa8c60e421f5edf9ec180c405e9ca6d5ef12296250648cc3aeb4d4e618",
+      "mean_rgb": [
+        86.721,
+        92.275,
+        99.423
+      ],
+      "std_rgb": [
+        34.365,
+        36.653,
+        39.019
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_hero.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "58524ebdde9c1418e6f65667833a888df120e3cf5e58851897944c8d7a51320a",
+      "mean_rgb": [
+        83.544,
+        88.959,
+        96.443
+      ],
+      "std_rgb": [
+        32.059,
+        35.216,
+        38.425
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_lighting_dark.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "0a11f0c71906cb94472d55624eb6051b5c3f8d09b04a7b155fa7d542f0a8c159",
+      "mean_rgb": [
+        76.043,
+        82.124,
+        89.762
+      ],
+      "std_rgb": [
+        34.528,
+        37.437,
+        40.475
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_lighting_daylight.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "ae4245a39a731eb4359da1af50e6820af77f5add450e01ed334a70daedfecef3",
+      "mean_rgb": [
+        89.929,
+        94.991,
+        101.93
+      ],
+      "std_rgb": [
+        32.725,
+        34.992,
+        37.407
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_lighting_neutral.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "76fb9d1b6a31258e89fd32d9178d88333e18281af5521c2276d213f48b2650de",
+      "mean_rgb": [
+        86.128,
+        91.629,
+        99.283
+      ],
+      "std_rgb": [
+        32.27,
+        35.401,
+        38.724
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_lighting_rim.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "90dc3f2c9b38f5a5c661e4b07334bf6e97d71a28d18affbf89ae2b8b84f8f487",
+      "mean_rgb": [
+        87.593,
+        94.43,
+        103.158
+      ],
+      "std_rgb": [
+        36.214,
+        38.307,
+        40.818
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_rear.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "97de4388a0591c850e0df95ec659195a629a40fe0730fd832f0d6299e38a3099",
+      "mean_rgb": [
+        81.727,
+        87.25,
+        94.52
+      ],
+      "std_rgb": [
+        33.149,
+        34.928,
+        35.845
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_side.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "a093fe7b6259887657f3617bd438f2046e21804e94b8df82edd5828bfcdf1ab4",
+      "mean_rgb": [
+        87.454,
+        93.036,
+        100.189
+      ],
+      "std_rgb": [
+        22.128,
+        24.935,
+        27.516
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon2_scatter-shotgun_silhouette.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "b0f038f6bcf5408ef1814998e221e6983762ab2ecec36785d85699db9fdc7aad",
+      "mean_rgb": [
+        87.412,
+        92.995,
+        100.121
+      ],
+      "std_rgb": [
+        21.815,
+        24.577,
+        27.082
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_detail_optic.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "2cc26e937cad54ba83c84234725789b7fd37497bf9e22877068764ec3cb626ea",
+      "mean_rgb": [
+        56.901,
+        63.875,
+        72.862
+      ],
+      "std_rgb": [
+        37.962,
+        39.777,
+        42.973
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_detail_surface.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "e0605b6f04f1f49116344482bc63783a86283a3bc3d7c345340f1060b1910f6d",
+      "mean_rgb": [
+        43.608,
+        47.806,
+        53.865
+      ],
+      "std_rgb": [
+        36.467,
+        38.3,
+        42.299
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_front.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "33a7df59fa41e05b884aafc4fc1738b6da5154c3bd4e8cf29400eb0098d427e4",
+      "mean_rgb": [
+        88.636,
+        95.469,
+        103.21
+      ],
+      "std_rgb": [
+        24.52,
+        25.296,
+        26.865
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_hero.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "0b2e9238569dab837f77d7e5d9597c6e5cd125a8e74f9a6ef5e979e60cafc328",
+      "mean_rgb": [
+        82.412,
+        89.145,
+        96.97
+      ],
+      "std_rgb": [
+        29.02,
+        30.358,
+        32.47
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_lighting_dark.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "e2384038407d9ebc55babf4014868aeb1504f21ea574075e68fae6e735ba896a",
+      "mean_rgb": [
+        76.7,
+        83.229,
+        90.854
+      ],
+      "std_rgb": [
+        33.367,
+        35.128,
+        37.266
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_lighting_daylight.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "aecd58e72c96d9451ca6cef389ba6026e3154c1dfacc267acf053f2a579c0ec6",
+      "mean_rgb": [
+        87.703,
+        94.563,
+        102.195
+      ],
+      "std_rgb": [
+        27.562,
+        28.184,
+        29.781
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_lighting_neutral.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "40f22bd15a5103de4e297b0fc50e30d93666e19ab1db81cd68eefeb59cc76c60",
+      "mean_rgb": [
+        84.58,
+        91.462,
+        99.419
+      ],
+      "std_rgb": [
+        28.212,
+        29.558,
+        31.861
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_lighting_rim.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "199fbbf43939b140d0547646b95f03d66329f4bde01dfd93783cb3749588cbf4",
+      "mean_rgb": [
+        86.449,
+        94.417,
+        103.603
+      ],
+      "std_rgb": [
+        30.553,
+        31.566,
+        33.604
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_rear.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "ab651976af4e90151c37c3834127736987c21c56c622e12649cac11d87843daa",
+      "mean_rgb": [
+        80.058,
+        86.874,
+        94.925
+      ],
+      "std_rgb": [
+        32.923,
+        33.115,
+        33.101
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_side.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "2d565bc83d53aa387b8d478fdf7612efdc1323ed11b8d60cc387a636aa25b129",
+      "mean_rgb": [
+        83.973,
+        90.098,
+        97.387
+      ],
+      "std_rgb": [
+        24.56,
+        26.301,
+        28.216
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon3_bolt-launcher_silhouette.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "77bfd7372f1ec2c2c045b1f0bc8234b2079c8389b2748e31924168e0bfb27cfc",
+      "mean_rgb": [
+        84.068,
+        90.175,
+        97.421
+      ],
+      "std_rgb": [
+        24.174,
+        25.894,
+        27.792
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_detail_optic.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "576a92771fd46c09598a73f6daedd30cd3163684a8e95fd92c2aa081e78e47b1",
+      "mean_rgb": [
+        73.616,
+        81.601,
+        92.601
+      ],
+      "std_rgb": [
+        30.691,
+        31.472,
+        33.447
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_detail_surface.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "784ead819f7abc92b20403668a1c1a1737740d6aba95979869c332e50b27fcde",
+      "mean_rgb": [
+        59.104,
+        66.265,
+        76.43
+      ],
+      "std_rgb": [
+        41.47,
+        45.197,
+        52.079
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_front.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "f65bd4bb0050b23b3ab1aab546884ad429f8586a3611b8d494213fd3c7e51f8a",
+      "mean_rgb": [
+        84.871,
+        91.342,
+        98.792
+      ],
+      "std_rgb": [
+        34.895,
+        36.599,
+        38.85
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_hero.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "e1dbdefc24771d0a01290a50d3a366ec99cb2787374e2cd23fec9c524716afe8",
+      "mean_rgb": [
+        80.709,
+        87.49,
+        95.619
+      ],
+      "std_rgb": [
+        35.992,
+        38.404,
+        41.839
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_lighting_dark.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "6eb6b5592c997c51d572dd0f4b5992b5aeacafd9a2532ecd2d958990515ebdac",
+      "mean_rgb": [
+        74.24,
+        80.968,
+        88.97
+      ],
+      "std_rgb": [
+        36.29,
+        38.878,
+        42.299
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_lighting_daylight.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "6d240505b5f7e7ffb6ee7e6334281ffc160574f4894d200bb126f59a613df8de",
+      "mean_rgb": [
+        86.317,
+        93.082,
+        100.879
+      ],
+      "std_rgb": [
+        38.385,
+        40.051,
+        42.46
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_lighting_neutral.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "ada7fd44ef33bffceb750ddcc6bbed41281e73fdc5c45e4f8fa24c1ee392c84a",
+      "mean_rgb": [
+        83.11,
+        90.001,
+        98.198
+      ],
+      "std_rgb": [
+        36.97,
+        39.461,
+        43.081
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_lighting_rim.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "36e542cc630e554e284fddfc049f91ea840eb898918c40ca66dbe82e6518557b",
+      "mean_rgb": [
+        85.216,
+        92.674,
+        101.475
+      ],
+      "std_rgb": [
+        41.51,
+        43.935,
+        47.459
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_rear.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "f4d65667d8abe6018aa74e059ca6ef01a7227477f85bd9c64b9649ddb8e27716",
+      "mean_rgb": [
+        83.364,
+        89.909,
+        97.844
+      ],
+      "std_rgb": [
+        30.289,
+        30.633,
+        30.707
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_side.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "933fb1f47712e67d2fbdddd1e8c16c2392ad9beb1d918e05a26c7d1c1991245a",
+      "mean_rgb": [
+        77.598,
+        83.567,
+        90.965
+      ],
+      "std_rgb": [
+        32.902,
+        34.792,
+        37.395
+      ],
+      "nonblank": true
+    },
+    {
+      "path": "docs/weapon-photorealism/renders/Weapon4_rocket-launcher_silhouette.png",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "afe645efb349c97de46a2fc2980b9c4ba2a19b412bae538bf511e9c6c4d4c24e",
+      "mean_rgb": [
+        77.443,
+        83.372,
+        90.72
+      ],
+      "std_rgb": [
+        32.941,
+        34.859,
+        37.47
+      ],
+      "nonblank": true
+    }
+  ],
+  "comparisons": [
+    "docs/weapon-photorealism/comparisons/Weapon0_impulse-pistol_blender_unity.jpg",
+    "docs/weapon-photorealism/comparisons/Weapon1_storm-rifle_blender_unity.jpg",
+    "docs/weapon-photorealism/comparisons/Weapon2_scatter-shotgun_blender_unity.jpg",
+    "docs/weapon-photorealism/comparisons/Weapon3_bolt-launcher_blender_unity.jpg",
+    "docs/weapon-photorealism/comparisons/Weapon4_rocket-launcher_blender_unity.jpg"
+  ]
+}

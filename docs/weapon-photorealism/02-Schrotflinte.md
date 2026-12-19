@@ -1,5 +1,5 @@
 # Schrotflinte — visueller Bauplan
-Status UMGESETZT; ABNAHME OFFEN; WeaponStyle2; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
+Status V2-VERFEINERT; TECHNISCHE PRÜFUNG VORHANDEN; ABNAHME OFFEN; WeaponStyle2; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
 ## Individuelles Designziel
 Robuste geschwungene Außenkonturen, Holzmaserung entlang der Form, gerichtete Metallmikrostruktur, keine beigen Quader. Vorhandene Sichtanimationen und Rauch ohne Comic-Sprites.
 
@@ -56,4 +56,6 @@ Bewerte jede Kategorie von 0 bis 5: Silhouette/Formensprache, Oberflächenqualit
 - Editierbarer Blender-Master: `art/weapon-photorealism/blender/Weapon2_scatter-shotgun.blend`; Unity-Export: `Assets/Resources/Weapons/Models/Weapon2.fbx`.
 - Silhouetten- und Materialstudien: `docs/weapon-photorealism/studies/`; UV-/Materiallabor und Rendervergleiche: gleiches Verzeichnis.
 - Die Sichtanimation und `MuzzleAnchor` bleiben erhalten; keine Änderung an `WeaponSystem`, Munition, Schaden oder Spiellogik.
+- V2-Korrekturen: dunkles gerichtetes Holz, zurückhaltende Mündungs- und Hülsenakzente, Holz-Seitenpanele und niedrig profilierte Visierform; keine hellen goldfarbenen Kolben mehr. Metallische Flächen verwenden die bereinigte, nahezu konstante Metallic-Map.
+- Bildnachweise: `renders/`, `studies/`, `uv/` und `comparisons/` unter `docs/weapon-photorealism/`; provisorische Bewertung und offene Gates in `QUALITY_REPORT.md`.
 - Die finale visuelle Besitzerfreigabe sowie Android-Zielgerät-/FPS-Messung bleiben ausdrücklich offene Gates.

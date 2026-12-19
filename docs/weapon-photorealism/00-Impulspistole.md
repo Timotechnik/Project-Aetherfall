@@ -1,5 +1,5 @@
 # Impulspistole — visueller Bauplan
-Status UMGESETZT; ABNAHME OFFEN; WeaponStyle0; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
+Status V2-VERFEINERT; TECHNISCHE PRÜFUNG VORHANDEN; ABNAHME OFFEN; WeaponStyle0; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
 ## Individuelles Designziel
 Kompakte futuristische Außenhülle mit fließenden Übergängen, mattem Polymer, satiniertem Metall und dezenten cyanfarbenen Lichtflächen. Weicher digitaler Lichtimpuls, keine Hülsen.
 
@@ -56,4 +56,6 @@ Bewerte jede Kategorie von 0 bis 5: Silhouette/Formensprache, Oberflächenqualit
 - Editierbarer Blender-Master: `art/weapon-photorealism/blender/Weapon0_impulse-pistol.blend`; Unity-Export: `Assets/Resources/Weapons/Models/Weapon0.fbx`.
 - Silhouetten- und Materialstudien: `docs/weapon-photorealism/studies/`; UV-/Materiallabor und Rendervergleiche: gleiches Verzeichnis.
 - Die Sichtanimation und `MuzzleAnchor` bleiben erhalten; keine Änderung an `WeaponSystem`, Munition, Schaden oder Spiellogik.
+- V2-Korrekturen: niedrig profilierte Visierform, Slide-Serrationen, recessed Panel-Nähte und Fasteners, reduzierte Normal-/Rauheitsvariation sowie bound-basierte Gesamtbild-Einpassung. Die groben Tarnflecken auf dem Receiver wurden durch die Metallic-Quelle identifiziert und durch nahezu konstante Metallic-Werte behoben; Albedo und Roughness tragen die lokale Abnutzung weiter.
+- Bildnachweise: `renders/`, `studies/`, `uv/` und `comparisons/` unter `docs/weapon-photorealism/`; provisorische Bewertung und offene Gates in `QUALITY_REPORT.md`.
 - Die finale visuelle Besitzerfreigabe sowie Android-Zielgerät-/FPS-Messung bleiben ausdrücklich offene Gates.

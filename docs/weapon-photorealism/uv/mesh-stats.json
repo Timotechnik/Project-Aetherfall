@@ -2,282 +2,282 @@
   {
     "index": 0,
     "slug": "impulse-pistol",
-    "mesh_objects": 60,
+    "mesh_objects": 75,
     "meshes": [
       {
         "name": "Receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003682,
-          "max_u": 0.996318,
-          "min_v": 0.003682,
-          "max_v": 0.902896
+          "min_u": 0.26,
+          "max_u": 0.74,
+          "min_v": 0.286405,
+          "max_v": 0.713595
         }
       },
       {
         "name": "Upper receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003585,
-          "max_u": 0.996415,
-          "min_v": 0.003585,
-          "max_v": 0.869721
+          "min_u": 0.2888,
+          "max_u": 0.7112,
+          "min_v": 0.300595,
+          "max_v": 0.699405
         }
       },
       {
         "name": "Receiver side panel -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003642,
-          "max_u": 0.996358,
-          "min_v": 0.003642,
-          "max_v": 0.96472
+          "min_u": 0.350181,
+          "max_u": 0.649819,
+          "min_v": 0.3464,
+          "max_v": 0.6536
         }
       },
       {
         "name": "Flush fastener 01",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 01",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 02",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 02",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 03",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 03",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Ejection port inset -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00334,
-          "max_u": 0.99666,
-          "min_v": 0.00334,
-          "max_v": 0.693023
+          "min_u": 0.4472,
+          "max_u": 0.5528,
+          "min_v": 0.460279,
+          "max_v": 0.539721
         }
       },
       {
         "name": "Receiver side panel 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003642,
-          "max_u": 0.996358,
-          "min_v": 0.003642,
-          "max_v": 0.96472
+          "min_u": 0.350181,
+          "max_u": 0.649819,
+          "min_v": 0.3464,
+          "max_v": 0.6536
         }
       },
       {
         "name": "Flush fastener 01.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 01.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 02.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 02.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 03.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 03.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Ejection port inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00334,
-          "max_u": 0.99666,
-          "min_v": 0.00334,
-          "max_v": 0.693023
+          "min_u": 0.4472,
+          "max_u": 0.5528,
+          "min_v": 0.460279,
+          "max_v": 0.539721
         }
       },
       {
         "name": "Charging handle",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003648,
-          "max_u": 0.996352,
-          "min_v": 0.003648,
-          "max_v": 0.91403
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.449258,
+          "max_v": 0.550742
         }
       },
       {
         "name": "Subtle edge wear strip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002538,
-          "max_u": 0.493893,
-          "min_v": 0.002538,
-          "max_v": 0.997462
+          "min_u": 0.468054,
+          "max_u": 0.531946,
+          "min_v": 0.4303,
+          "max_v": 0.5697
         }
       },
       {
         "name": "Rounded slide",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003703,
-          "max_u": 0.996297,
-          "min_v": 0.003703,
-          "max_v": 0.873485
+          "min_u": 0.22,
+          "max_u": 0.78,
+          "min_v": 0.230427,
+          "max_v": 0.769573
         }
       },
       {
         "name": "Short barrel",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003526,
-          "max_u": 0.83781,
-          "min_v": 0.003526,
-          "max_v": 0.996474
+          "min_u": 0.365641,
+          "max_u": 0.634359,
+          "min_v": 0.34,
+          "max_v": 0.66
         }
       },
       {
         "name": "Muzzle brake",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003129,
-          "max_u": 0.771895,
-          "min_v": 0.003129,
-          "max_v": 0.996871
+          "min_u": 0.458411,
+          "max_u": 0.541589,
+          "min_v": 0.445,
+          "max_v": 0.555
         }
       },
       {
@@ -286,10 +286,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.004423,
-          "max_u": 0.931642,
-          "min_v": 0.004423,
-          "max_v": 0.995577
+          "min_u": 0.450923,
+          "max_u": 0.549077,
+          "min_v": 0.44736,
+          "max_v": 0.55264
         }
       },
       {
@@ -298,10 +298,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.004423,
-          "max_u": 0.931642,
-          "min_v": 0.004423,
-          "max_v": 0.995577
+          "min_u": 0.450923,
+          "max_u": 0.549077,
+          "min_v": 0.44736,
+          "max_v": 0.55264
         }
       },
       {
@@ -310,154 +310,154 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.004423,
-          "max_u": 0.931642,
-          "min_v": 0.004423,
-          "max_v": 0.995577
+          "min_u": 0.450923,
+          "max_u": 0.549077,
+          "min_v": 0.44736,
+          "max_v": 0.55264
         }
       },
       {
         "name": "Ergonomic rounded grip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003494,
-          "max_u": 0.996506,
-          "min_v": 0.003494,
-          "max_v": 0.825086
+          "min_u": 0.34,
+          "max_u": 0.66,
+          "min_v": 0.371387,
+          "max_v": 0.628613
         }
       },
       {
         "name": "Grip traction inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 4",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 5",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip end cap",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00326,
-          "max_u": 0.864343,
-          "min_v": 0.00326,
-          "max_v": 0.99674
+          "min_u": 0.418846,
+          "max_u": 0.581154,
+          "min_v": 0.418,
+          "max_v": 0.582
         }
       },
       {
         "name": "MagazineBody",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003629,
-          "max_u": 0.850331,
-          "min_v": 0.003629,
-          "max_v": 0.996371
+          "min_u": 0.42871,
+          "max_u": 0.57129,
+          "min_v": 0.41,
+          "max_v": 0.59
         }
       },
       {
         "name": "MagazineBasePlate",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003679,
-          "max_u": 0.937066,
-          "min_v": 0.003679,
-          "max_v": 0.996321
+          "min_u": 0.445531,
+          "max_u": 0.554469,
+          "min_v": 0.4428,
+          "max_v": 0.5572
         }
       },
       {
         "name": "Magazine reinforcing rib 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003881,
-          "max_u": 0.996119,
-          "min_v": 0.003881,
-          "max_v": 0.979722
+          "min_u": 0.460797,
+          "max_u": 0.539203,
+          "min_v": 0.45736,
+          "max_v": 0.54264
         }
       },
       {
         "name": "Magazine reinforcing rib 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003881,
-          "max_u": 0.996119,
-          "min_v": 0.003881,
-          "max_v": 0.979722
+          "min_u": 0.460797,
+          "max_u": 0.539203,
+          "min_v": 0.45736,
+          "max_v": 0.54264
         }
       },
       {
         "name": "Magazine reinforcing rib 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003881,
-          "max_u": 0.996119,
-          "min_v": 0.003881,
-          "max_v": 0.979722
+          "min_u": 0.460797,
+          "max_u": 0.539203,
+          "min_v": 0.45736,
+          "max_v": 0.54264
         }
       },
       {
@@ -466,34 +466,34 @@
         "polygons": 480,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003439,
-          "max_u": 0.996562,
-          "min_v": 0.003439,
-          "max_v": 0.976573
+          "min_u": 0.387576,
+          "max_u": 0.612424,
+          "min_v": 0.389332,
+          "max_v": 0.610668
         }
       },
       {
         "name": "Trigger",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003805,
-          "max_u": 0.935664,
-          "min_v": 0.003805,
-          "max_v": 0.996195
+          "min_u": 0.462588,
+          "max_u": 0.537412,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Pulse capacitor",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003807,
-          "max_u": 0.867476,
-          "min_v": 0.003807,
-          "max_v": 0.996193
+          "min_u": 0.393901,
+          "max_u": 0.606099,
+          "min_v": 0.38,
+          "max_v": 0.62
         }
       },
       {
@@ -502,10 +502,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00486,
-          "max_u": 0.992099,
-          "min_v": 0.00486,
-          "max_v": 0.99514
+          "min_u": 0.432879,
+          "max_u": 0.567121,
+          "min_v": 0.432,
+          "max_v": 0.568
         }
       },
       {
@@ -514,10 +514,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00486,
-          "max_u": 0.992099,
-          "min_v": 0.00486,
-          "max_v": 0.99514
+          "min_u": 0.432879,
+          "max_u": 0.567121,
+          "min_v": 0.432,
+          "max_v": 0.568
         }
       },
       {
@@ -526,10 +526,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00486,
-          "max_u": 0.992099,
-          "min_v": 0.00486,
-          "max_v": 0.99514
+          "min_u": 0.432879,
+          "max_u": 0.567121,
+          "min_v": 0.432,
+          "max_v": 0.568
         }
       },
       {
@@ -538,142 +538,178 @@
         "polygons": 512,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003143,
-          "max_u": 0.996857,
-          "min_v": 0.003143,
-          "max_v": 0.930612
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462672,
+          "max_v": 0.537328
         }
       },
       {
         "name": "Continuous rail spine",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003467,
-          "max_u": 0.996533,
-          "min_v": 0.003467,
-          "max_v": 0.765567
+          "min_u": 0.38,
+          "max_u": 0.62,
+          "min_v": 0.404507,
+          "max_v": 0.595493
         }
       },
       {
         "name": "Rail cross slot 01",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 02",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 03",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rear sight base",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003321,
-          "max_u": 0.996679,
-          "min_v": 0.003321,
-          "max_v": 0.836464
+          "min_u": 0.453773,
+          "max_u": 0.546227,
+          "min_v": 0.445,
+          "max_v": 0.555
         }
       },
       {
         "name": "Rear sight wing -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003754,
-          "max_u": 0.996246,
-          "min_v": 0.003754,
-          "max_v": 0.906058
+          "min_u": 0.463786,
+          "max_u": 0.536214,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Rear sight wing 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003754,
-          "max_u": 0.996246,
-          "min_v": 0.003754,
-          "max_v": 0.906058
+          "min_u": 0.463786,
+          "max_u": 0.536214,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Rear sight aperture bridge",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.459232,
+          "max_u": 0.540768,
+          "min_v": 0.454,
+          "max_v": 0.546
         }
       },
       {
         "name": "Front sight base",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003488,
-          "max_u": 0.872015,
-          "min_v": 0.003488,
-          "max_v": 0.996512
+          "min_u": 0.459261,
+          "max_u": 0.540739,
+          "min_v": 0.455,
+          "max_v": 0.545
         }
       },
       {
         "name": "Front sight blade",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003667,
-          "max_u": 0.906548,
-          "min_v": 0.003667,
-          "max_v": 0.996333
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.463996,
+          "max_v": 0.536004
+        }
+      },
+      {
+        "name": "Front sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462439,
+          "max_u": 0.537561,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Front sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462439,
+          "max_u": 0.537561,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Polymer side inset -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003654,
-          "max_u": 0.996346,
-          "min_v": 0.003654,
-          "max_v": 0.982164
+          "min_u": 0.375891,
+          "max_u": 0.624109,
+          "min_v": 0.37,
+          "max_v": 0.63
         }
       },
       {
         "name": "Optic window bezel -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003475,
-          "max_u": 0.996525,
-          "min_v": 0.003475,
-          "max_v": 0.845265
+          "min_u": 0.425,
+          "max_u": 0.575,
+          "min_v": 0.433386,
+          "max_v": 0.566614
         }
       },
       {
@@ -682,34 +718,34 @@
         "polygons": 512,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002897,
-          "max_u": 0.934847,
-          "min_v": 0.002897,
-          "max_v": 0.997103
+          "min_u": 0.45808,
+          "max_u": 0.54192,
+          "min_v": 0.455,
+          "max_v": 0.545
         }
       },
       {
         "name": "Polymer side inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003654,
-          "max_u": 0.996346,
-          "min_v": 0.003654,
-          "max_v": 0.982164
+          "min_u": 0.375891,
+          "max_u": 0.624109,
+          "min_v": 0.37,
+          "max_v": 0.63
         }
       },
       {
         "name": "Optic window bezel 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003475,
-          "max_u": 0.996525,
-          "min_v": 0.003475,
-          "max_v": 0.845265
+          "min_u": 0.425,
+          "max_u": 0.575,
+          "min_v": 0.433386,
+          "max_v": 0.566614
         }
       },
       {
@@ -718,391 +754,535 @@
         "polygons": 512,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002897,
-          "max_u": 0.934847,
-          "min_v": 0.002897,
-          "max_v": 0.997103
+          "min_u": 0.45808,
+          "max_u": 0.54192,
+          "min_v": 0.455,
+          "max_v": 0.545
+        }
+      },
+      {
+        "name": "Receiver recessed panel seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.486302,
+          "max_u": 0.513698,
+          "min_v": 0.3848,
+          "max_v": 0.6152
+        }
+      },
+      {
+        "name": "Recessed panel fastener",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Recessed panel fastener.001",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Receiver recessed panel seam.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.486302,
+          "max_u": 0.513698,
+          "min_v": 0.3848,
+          "max_v": 0.6152
+        }
+      },
+      {
+        "name": "Recessed panel fastener.002",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Recessed panel fastener.003",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Slide serration",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.48362,
+          "max_u": 0.51638,
+          "min_v": 0.406,
+          "max_v": 0.594
+        }
+      },
+      {
+        "name": "Slide serration.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.48362,
+          "max_u": 0.51638,
+          "min_v": 0.406,
+          "max_v": 0.594
+        }
+      },
+      {
+        "name": "Slide serration.002",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.48362,
+          "max_u": 0.51638,
+          "min_v": 0.406,
+          "max_v": 0.594
+        }
+      },
+      {
+        "name": "Slide serration.003",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.48362,
+          "max_u": 0.51638,
+          "min_v": 0.406,
+          "max_v": 0.594
+        }
+      },
+      {
+        "name": "Slide serration.004",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.48362,
+          "max_u": 0.51638,
+          "min_v": 0.406,
+          "max_v": 0.594
+        }
+      },
+      {
+        "name": "Pistol lower frame inset",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.38,
+          "max_u": 0.62,
+          "min_v": 0.402657,
+          "max_v": 0.597343
         }
       }
     ],
-    "uv_padding": "Blender smart UV project island_margin=0.018; mipmaps enabled in Unity texture importer",
+    "uv_padding": "Smart UV project island_margin=0.012 plus physical-size UV density scaling; mipmaps enabled in Unity texture importer",
     "source": "Original project-generated geometry; no external UV or mesh asset"
   },
   {
     "index": 1,
     "slug": "storm-rifle",
-    "mesh_objects": 68,
+    "mesh_objects": 88,
     "meshes": [
       {
         "name": "Receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003675,
-          "max_u": 0.892789,
-          "min_v": 0.003675,
-          "max_v": 0.996325
+          "min_u": 0.164075,
+          "max_u": 0.835925,
+          "min_v": 0.12,
+          "max_v": 0.88
         }
       },
       {
         "name": "Upper receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003473,
-          "max_u": 0.856825,
-          "min_v": 0.003473,
-          "max_v": 0.996527
+          "min_u": 0.226092,
+          "max_u": 0.773908,
+          "min_v": 0.1656,
+          "max_v": 0.8344
         }
       },
       {
         "name": "Receiver side panel -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003106,
-          "max_u": 0.758581,
-          "min_v": 0.003106,
-          "max_v": 0.996894
+          "min_u": 0.330816,
+          "max_u": 0.669184,
+          "min_v": 0.2568,
+          "max_v": 0.7432
         }
       },
       {
         "name": "Flush fastener 01",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 01",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 02",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 02",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 03",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 03",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Ejection port inset -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003771,
-          "max_u": 0.996229,
-          "min_v": 0.003771,
-          "max_v": 0.96148
+          "min_u": 0.419729,
+          "max_u": 0.580271,
+          "min_v": 0.4164,
+          "max_v": 0.5836
         }
       },
       {
         "name": "Receiver side panel 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003106,
-          "max_u": 0.758581,
-          "min_v": 0.003106,
-          "max_v": 0.996894
+          "min_u": 0.330816,
+          "max_u": 0.669184,
+          "min_v": 0.2568,
+          "max_v": 0.7432
         }
       },
       {
         "name": "Flush fastener 01.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 01.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 02.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 02.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 03.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 03.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Ejection port inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003771,
-          "max_u": 0.996229,
-          "min_v": 0.003771,
-          "max_v": 0.96148
+          "min_u": 0.419729,
+          "max_u": 0.580271,
+          "min_v": 0.4164,
+          "max_v": 0.5836
         }
       },
       {
         "name": "Charging handle",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003648,
-          "max_u": 0.996352,
-          "min_v": 0.003648,
-          "max_v": 0.91403
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.449258,
+          "max_v": 0.550742
         }
       },
       {
         "name": "Subtle edge wear strip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002318,
-          "max_u": 0.421439,
-          "min_v": 0.002318,
-          "max_v": 0.997682
+          "min_u": 0.467249,
+          "max_u": 0.532751,
+          "min_v": 0.418,
+          "max_v": 0.582
         }
       },
       {
         "name": "Rifle barrel",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002431,
-          "max_u": 0.452736,
-          "min_v": 0.002431,
-          "max_v": 0.997569
+          "min_u": 0.367825,
+          "max_u": 0.632175,
+          "min_v": 0.2,
+          "max_v": 0.8
         }
       },
       {
         "name": "Ventilated handguard",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003439,
-          "max_u": 0.996561,
-          "min_v": 0.003439,
-          "max_v": 0.781191
+          "min_u": 0.28,
+          "max_u": 0.72,
+          "min_v": 0.326999,
+          "max_v": 0.673001
         }
       },
       {
         "name": "Handguard vent -1 0",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003501,
-          "max_u": 0.840759,
-          "min_v": 0.003501,
-          "max_v": 0.996499
+          "min_u": 0.468885,
+          "max_u": 0.531115,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Handguard vent -1 1",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003501,
-          "max_u": 0.840759,
-          "min_v": 0.003501,
-          "max_v": 0.996499
+          "min_u": 0.468885,
+          "max_u": 0.531115,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Handguard vent -1 2",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003501,
-          "max_u": 0.840759,
-          "min_v": 0.003501,
-          "max_v": 0.996499
+          "min_u": 0.468885,
+          "max_u": 0.531115,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Handguard vent -1 3",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003501,
-          "max_u": 0.840759,
-          "min_v": 0.003501,
-          "max_v": 0.996499
+          "min_u": 0.468885,
+          "max_u": 0.531115,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Handguard vent 1 0",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003501,
-          "max_u": 0.840759,
-          "min_v": 0.003501,
-          "max_v": 0.996499
+          "min_u": 0.468885,
+          "max_u": 0.531115,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Handguard vent 1 1",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003501,
-          "max_u": 0.840759,
-          "min_v": 0.003501,
-          "max_v": 0.996499
+          "min_u": 0.468885,
+          "max_u": 0.531115,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Handguard vent 1 2",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003501,
-          "max_u": 0.840759,
-          "min_v": 0.003501,
-          "max_v": 0.996499
+          "min_u": 0.468885,
+          "max_u": 0.531115,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Handguard vent 1 3",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003501,
-          "max_u": 0.840759,
-          "min_v": 0.003501,
-          "max_v": 0.996499
+          "min_u": 0.468885,
+          "max_u": 0.531115,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Muzzle brake",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00314,
-          "max_u": 0.776624,
-          "min_v": 0.00314,
-          "max_v": 0.99686
+          "min_u": 0.457389,
+          "max_u": 0.542611,
+          "min_v": 0.445,
+          "max_v": 0.555
         }
       },
       {
@@ -1111,10 +1291,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005333,
-          "max_u": 0.994667,
-          "min_v": 0.005333,
-          "max_v": 0.966709
+          "min_u": 0.44418,
+          "max_u": 0.55582,
+          "min_v": 0.444969,
+          "max_v": 0.555031
         }
       },
       {
@@ -1123,10 +1303,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005333,
-          "max_u": 0.994667,
-          "min_v": 0.005333,
-          "max_v": 0.966709
+          "min_u": 0.44418,
+          "max_u": 0.55582,
+          "min_v": 0.444969,
+          "max_v": 0.555031
         }
       },
       {
@@ -1135,691 +1315,931 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005333,
-          "max_u": 0.994667,
-          "min_v": 0.005333,
-          "max_v": 0.966709
+          "min_u": 0.44418,
+          "max_u": 0.55582,
+          "min_v": 0.444969,
+          "max_v": 0.555031
         }
       },
       {
         "name": "Ergonomic rounded grip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003494,
-          "max_u": 0.996506,
-          "min_v": 0.003494,
-          "max_v": 0.825086
+          "min_u": 0.34,
+          "max_u": 0.66,
+          "min_v": 0.371387,
+          "max_v": 0.628613
         }
       },
       {
         "name": "Grip traction inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 4",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 5",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip end cap",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00326,
-          "max_u": 0.864343,
-          "min_v": 0.00326,
-          "max_v": 0.99674
+          "min_u": 0.418846,
+          "max_u": 0.581154,
+          "min_v": 0.418,
+          "max_v": 0.582
         }
       },
       {
         "name": "MagazineBody",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003384,
-          "max_u": 0.996616,
-          "min_v": 0.003384,
-          "max_v": 0.801029
+          "min_u": 0.33,
+          "max_u": 0.67,
+          "min_v": 0.361147,
+          "max_v": 0.638853
         }
       },
       {
         "name": "MagazineBasePlate",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00316,
-          "max_u": 0.99684,
-          "min_v": 0.00316,
-          "max_v": 0.944551
+          "min_u": 0.3955,
+          "max_u": 0.6045,
+          "min_v": 0.400079,
+          "max_v": 0.599921
         }
       },
       {
         "name": "Magazine reinforcing rib 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002789,
-          "max_u": 0.561243,
-          "min_v": 0.002789,
-          "max_v": 0.997211
+          "min_u": 0.459297,
+          "max_u": 0.540703,
+          "min_v": 0.4221,
+          "max_v": 0.5779
         }
       },
       {
         "name": "Magazine reinforcing rib 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002789,
-          "max_u": 0.561243,
-          "min_v": 0.002789,
-          "max_v": 0.997211
+          "min_u": 0.459297,
+          "max_u": 0.540703,
+          "min_v": 0.4221,
+          "max_v": 0.5779
         }
       },
       {
         "name": "Magazine reinforcing rib 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002789,
-          "max_u": 0.561243,
-          "min_v": 0.002789,
-          "max_v": 0.997211
+          "min_u": 0.459297,
+          "max_u": 0.540703,
+          "min_v": 0.4221,
+          "max_v": 0.5779
         }
       },
       {
         "name": "Rifle stock",
-        "vertices": 10,
-        "polygons": 7,
+        "vertices": 104,
+        "polygons": 105,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003489,
-          "max_u": 0.996511,
-          "min_v": 0.003489,
-          "max_v": 0.852623
+          "min_u": 0.26,
+          "max_u": 0.74,
+          "min_v": 0.301684,
+          "max_v": 0.698316
         }
       },
       {
         "name": "Butt plate",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003102,
-          "max_u": 0.996898,
-          "min_v": 0.003102,
-          "max_v": 0.916057
+          "min_u": 0.38,
+          "max_u": 0.62,
+          "min_v": 0.38636,
+          "max_v": 0.61364
         }
       },
       {
         "name": "Continuous rail spine",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00295,
-          "max_u": 0.630966,
-          "min_v": 0.00295,
-          "max_v": 0.99705
+          "min_u": 0.348879,
+          "max_u": 0.651121,
+          "min_v": 0.25,
+          "max_v": 0.75
         }
       },
       {
         "name": "Rail cross slot 01",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 02",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 03",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 04",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 05",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 06",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 07",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Optic mount",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00389,
-          "max_u": 0.99611,
-          "min_v": 0.00389,
-          "max_v": 0.906646
+          "min_u": 0.3992,
+          "max_u": 0.6008,
+          "min_v": 0.410077,
+          "max_v": 0.589923
         }
       },
       {
         "name": "Optic tube",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.004021,
-          "max_u": 0.971959,
-          "min_v": 0.004021,
-          "max_v": 0.995979
+          "min_u": 0.36,
+          "max_u": 0.64,
+          "min_v": 0.364369,
+          "max_v": 0.635631
         }
       },
       {
         "name": "Optic objective lens",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002856,
-          "max_u": 0.636399,
-          "min_v": 0.002856,
-          "max_v": 0.997145
+          "min_u": 0.460894,
+          "max_u": 0.539106,
+          "min_v": 0.438,
+          "max_v": 0.562
         }
       },
       {
         "name": "Optic ocular lens",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002892,
-          "max_u": 0.645303,
-          "min_v": 0.002892,
-          "max_v": 0.997108
+          "min_u": 0.463649,
+          "max_u": 0.536351,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Optic elevation turret",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.0038,
-          "max_u": 0.9962,
-          "min_v": 0.0038,
-          "max_v": 0.774093
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.467581,
+          "max_v": 0.532419
         }
       },
       {
         "name": "Rear sight base",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003321,
-          "max_u": 0.996679,
-          "min_v": 0.003321,
-          "max_v": 0.836464
+          "min_u": 0.453773,
+          "max_u": 0.546227,
+          "min_v": 0.445,
+          "max_v": 0.555
         }
       },
       {
         "name": "Rear sight wing -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003754,
-          "max_u": 0.996246,
-          "min_v": 0.003754,
-          "max_v": 0.906058
+          "min_u": 0.463786,
+          "max_u": 0.536214,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Rear sight wing 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003754,
-          "max_u": 0.996246,
-          "min_v": 0.003754,
-          "max_v": 0.906058
+          "min_u": 0.463786,
+          "max_u": 0.536214,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Rear sight aperture bridge",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.459232,
+          "max_u": 0.540768,
+          "min_v": 0.454,
+          "max_v": 0.546
         }
       },
       {
         "name": "Front sight base",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003488,
-          "max_u": 0.872015,
-          "min_v": 0.003488,
-          "max_v": 0.996512
+          "min_u": 0.459261,
+          "max_u": 0.540739,
+          "min_v": 0.455,
+          "max_v": 0.545
         }
       },
       {
         "name": "Front sight blade",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003667,
-          "max_u": 0.906548,
-          "min_v": 0.003667,
-          "max_v": 0.996333
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.463996,
+          "max_v": 0.536004
+        }
+      },
+      {
+        "name": "Front sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462439,
+          "max_u": 0.537561,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Front sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462439,
+          "max_u": 0.537561,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Cool grey handguard panel -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003417,
-          "max_u": 0.878255,
-          "min_v": 0.003417,
-          "max_v": 0.996583
+          "min_u": 0.373846,
+          "max_u": 0.626154,
+          "min_v": 0.35,
+          "max_v": 0.65
         }
       },
       {
         "name": "Cool grey handguard panel 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003417,
-          "max_u": 0.878255,
-          "min_v": 0.003417,
-          "max_v": 0.996583
+          "min_u": 0.373846,
+          "max_u": 0.626154,
+          "min_v": 0.35,
+          "max_v": 0.65
+        }
+      },
+      {
+        "name": "Receiver recessed panel seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.487847,
+          "max_u": 0.512153,
+          "min_v": 0.3176,
+          "max_v": 0.6824
+        }
+      },
+      {
+        "name": "Recessed panel fastener",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Recessed panel fastener.001",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Receiver recessed panel seam.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.487847,
+          "max_u": 0.512153,
+          "min_v": 0.3176,
+          "max_v": 0.6824
+        }
+      },
+      {
+        "name": "Recessed panel fastener.002",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Recessed panel fastener.003",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Handguard recessed seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.48796,
+          "max_u": 0.51204,
+          "min_v": 0.36,
+          "max_v": 0.64
+        }
+      },
+      {
+        "name": "Handguard vent rim",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462324,
+          "max_u": 0.537676,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Handguard vent rim.001",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462324,
+          "max_u": 0.537676,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Handguard vent rim.002",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462324,
+          "max_u": 0.537676,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Handguard vent rim.003",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462324,
+          "max_u": 0.537676,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Handguard recessed seam.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.48796,
+          "max_u": 0.51204,
+          "min_v": 0.36,
+          "max_v": 0.64
+        }
+      },
+      {
+        "name": "Handguard vent rim.004",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462324,
+          "max_u": 0.537676,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Handguard vent rim.005",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462324,
+          "max_u": 0.537676,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Handguard vent rim.006",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462324,
+          "max_u": 0.537676,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Handguard vent rim.007",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462324,
+          "max_u": 0.537676,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Rifle adjustable cheek rest",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.38,
+          "max_u": 0.62,
+          "min_v": 0.386192,
+          "max_v": 0.613808
         }
       }
     ],
-    "uv_padding": "Blender smart UV project island_margin=0.018; mipmaps enabled in Unity texture importer",
+    "uv_padding": "Smart UV project island_margin=0.012 plus physical-size UV density scaling; mipmaps enabled in Unity texture importer",
     "source": "Original project-generated geometry; no external UV or mesh asset"
   },
   {
     "index": 2,
     "slug": "scatter-shotgun",
-    "mesh_objects": 56,
+    "mesh_objects": 64,
     "meshes": [
       {
         "name": "Receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003693,
-          "max_u": 0.996307,
-          "min_v": 0.003693,
-          "max_v": 0.897146
+          "min_u": 0.2,
+          "max_u": 0.8,
+          "min_v": 0.222038,
+          "max_v": 0.777962
         }
       },
       {
         "name": "Upper receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003543,
-          "max_u": 0.996457,
-          "min_v": 0.003543,
-          "max_v": 0.856342
+          "min_u": 0.236,
+          "max_u": 0.764,
+          "min_v": 0.258258,
+          "max_v": 0.741742
         }
       },
       {
         "name": "Receiver side panel -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003549,
-          "max_u": 0.956579,
-          "min_v": 0.003549,
-          "max_v": 0.996451
+          "min_u": 0.324905,
+          "max_u": 0.675095,
+          "min_v": 0.308,
+          "max_v": 0.692
         }
       },
       {
         "name": "Flush fastener 01",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 01",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 02",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 02",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 03",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 03",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Ejection port inset -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003434,
-          "max_u": 0.996566,
-          "min_v": 0.003434,
-          "max_v": 0.762169
+          "min_u": 0.434,
+          "max_u": 0.566,
+          "min_v": 0.445229,
+          "max_v": 0.554771
         }
       },
       {
         "name": "Receiver side panel 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003549,
-          "max_u": 0.956579,
-          "min_v": 0.003549,
-          "max_v": 0.996451
+          "min_u": 0.324905,
+          "max_u": 0.675095,
+          "min_v": 0.308,
+          "max_v": 0.692
         }
       },
       {
         "name": "Flush fastener 01.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 01.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 02.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 02.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 03.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 03.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Ejection port inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003434,
-          "max_u": 0.996566,
-          "min_v": 0.003434,
-          "max_v": 0.762169
+          "min_u": 0.434,
+          "max_u": 0.566,
+          "min_v": 0.445229,
+          "max_v": 0.554771
         }
       },
       {
         "name": "Charging handle",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003648,
-          "max_u": 0.996352,
-          "min_v": 0.003648,
-          "max_v": 0.91403
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.449258,
+          "max_v": 0.550742
         }
       },
       {
         "name": "Subtle edge wear strip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002199,
-          "max_u": 0.384039,
-          "min_v": 0.002199,
-          "max_v": 0.997801
+          "min_u": 0.467216,
+          "max_u": 0.532785,
+          "min_v": 0.4098,
+          "max_v": 0.5902
         }
       },
       {
         "name": "Twin scatter barrel",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002507,
-          "max_u": 0.476578,
-          "min_v": 0.002507,
-          "max_v": 0.997493
+          "min_u": 0.326239,
+          "max_u": 0.673761,
+          "min_v": 0.14,
+          "max_v": 0.86
         }
       },
       {
         "name": "Scatter muzzle collar",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003626,
-          "max_u": 0.996374,
-          "min_v": 0.003626,
-          "max_v": 0.8707
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.448377,
+          "max_v": 0.551623
         }
       },
       {
@@ -1828,34 +2248,34 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.004878,
-          "max_u": 0.995122,
-          "min_v": 0.004878,
-          "max_v": 0.959215
+          "min_u": 0.446,
+          "max_u": 0.554,
+          "min_v": 0.447619,
+          "max_v": 0.552381
         }
       },
       {
         "name": "Twin scatter barrel.001",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002507,
-          "max_u": 0.476578,
-          "min_v": 0.002507,
-          "max_v": 0.997493
+          "min_u": 0.326239,
+          "max_u": 0.673761,
+          "min_v": 0.14,
+          "max_v": 0.86
         }
       },
       {
         "name": "Scatter muzzle collar.001",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003626,
-          "max_u": 0.996374,
-          "min_v": 0.003626,
-          "max_v": 0.8707
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.448377,
+          "max_v": 0.551623
         }
       },
       {
@@ -1864,643 +2284,739 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.004878,
-          "max_u": 0.995122,
-          "min_v": 0.004878,
-          "max_v": 0.959215
+          "min_u": 0.446,
+          "max_u": 0.554,
+          "min_v": 0.447619,
+          "max_v": 0.552381
         }
       },
       {
         "name": "Magazine tube",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002425,
-          "max_u": 0.451053,
-          "min_v": 0.002425,
-          "max_v": 0.997575
+          "min_u": 0.361759,
+          "max_u": 0.638241,
+          "min_v": 0.19,
+          "max_v": 0.81
         }
       },
       {
         "name": "PumpGrip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003525,
-          "max_u": 0.925691,
-          "min_v": 0.003525,
-          "max_v": 0.996475
+          "min_u": 0.314543,
+          "max_u": 0.685457,
+          "min_v": 0.31,
+          "max_v": 0.69
         }
       },
       {
         "name": "Pump rib 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002116,
-          "max_u": 0.348674,
-          "min_v": 0.002116,
-          "max_v": 0.997885
+          "min_u": 0.455271,
+          "max_u": 0.544729,
+          "min_v": 0.355,
+          "max_v": 0.645
         }
       },
       {
         "name": "Pump rib 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002116,
-          "max_u": 0.348674,
-          "min_v": 0.002116,
-          "max_v": 0.997885
+          "min_u": 0.455271,
+          "max_u": 0.544729,
+          "min_v": 0.355,
+          "max_v": 0.645
         }
       },
       {
         "name": "Pump rib 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002116,
-          "max_u": 0.348674,
-          "min_v": 0.002116,
-          "max_v": 0.997885
+          "min_u": 0.455271,
+          "max_u": 0.544729,
+          "min_v": 0.355,
+          "max_v": 0.645
         }
       },
       {
         "name": "Pump rib 4",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002116,
-          "max_u": 0.348674,
-          "min_v": 0.002116,
-          "max_v": 0.997885
+          "min_u": 0.455271,
+          "max_u": 0.544729,
+          "min_v": 0.355,
+          "max_v": 0.645
         }
       },
       {
         "name": "Pump rib 5",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002116,
-          "max_u": 0.348674,
-          "min_v": 0.002116,
-          "max_v": 0.997885
+          "min_u": 0.455271,
+          "max_u": 0.544729,
+          "min_v": 0.355,
+          "max_v": 0.645
         }
       },
       {
         "name": "Ergonomic rounded grip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003494,
-          "max_u": 0.996506,
-          "min_v": 0.003494,
-          "max_v": 0.825086
+          "min_u": 0.34,
+          "max_u": 0.66,
+          "min_v": 0.371387,
+          "max_v": 0.628613
         }
       },
       {
         "name": "Grip traction inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 4",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 5",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip end cap",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00326,
-          "max_u": 0.864343,
-          "min_v": 0.00326,
-          "max_v": 0.99674
+          "min_u": 0.418846,
+          "max_u": 0.581154,
+          "min_v": 0.418,
+          "max_v": 0.582
         }
       },
       {
         "name": "Wooden stock",
-        "vertices": 10,
-        "polygons": 7,
+        "vertices": 104,
+        "polygons": 105,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003431,
-          "max_u": 0.996569,
-          "min_v": 0.003431,
-          "max_v": 0.820754
+          "min_u": 0.24,
+          "max_u": 0.76,
+          "min_v": 0.28051,
+          "max_v": 0.71949
         }
       },
       {
         "name": "Recoil pad",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003104,
-          "max_u": 0.996896,
-          "min_v": 0.003104,
-          "max_v": 0.906468
+          "min_u": 0.37,
+          "max_u": 0.63,
+          "min_v": 0.380454,
+          "max_v": 0.619546
         }
       },
       {
         "name": "Continuous rail spine",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00381,
-          "max_u": 0.977055,
-          "min_v": 0.00381,
-          "max_v": 0.99619
+          "min_u": 0.349183,
+          "max_u": 0.650817,
+          "min_v": 0.34,
+          "max_v": 0.66
         }
       },
       {
         "name": "Rail cross slot 01",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 02",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 03",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 04",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rear sight base",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003321,
-          "max_u": 0.996679,
-          "min_v": 0.003321,
-          "max_v": 0.836464
+          "min_u": 0.453773,
+          "max_u": 0.546227,
+          "min_v": 0.445,
+          "max_v": 0.555
         }
       },
       {
         "name": "Rear sight wing -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003754,
-          "max_u": 0.996246,
-          "min_v": 0.003754,
-          "max_v": 0.906058
+          "min_u": 0.463786,
+          "max_u": 0.536214,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Rear sight wing 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003754,
-          "max_u": 0.996246,
-          "min_v": 0.003754,
-          "max_v": 0.906058
+          "min_u": 0.463786,
+          "max_u": 0.536214,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Rear sight aperture bridge",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.459232,
+          "max_u": 0.540768,
+          "min_v": 0.454,
+          "max_v": 0.546
         }
       },
       {
         "name": "Front sight base",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003488,
-          "max_u": 0.872015,
-          "min_v": 0.003488,
-          "max_v": 0.996512
+          "min_u": 0.459261,
+          "max_u": 0.540739,
+          "min_v": 0.455,
+          "max_v": 0.545
         }
       },
       {
         "name": "Front sight blade",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003667,
-          "max_u": 0.906548,
-          "min_v": 0.003667,
-          "max_v": 0.996333
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.463996,
+          "max_v": 0.536004
+        }
+      },
+      {
+        "name": "Front sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462439,
+          "max_u": 0.537561,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Front sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462439,
+          "max_u": 0.537561,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Spare shell 1",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003577,
-          "max_u": 0.996423,
-          "min_v": 0.003577,
-          "max_v": 0.776875
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.456869,
+          "max_v": 0.543131
         }
       },
       {
         "name": "Spare shell 2",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003577,
-          "max_u": 0.996423,
-          "min_v": 0.003577,
-          "max_v": 0.776875
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.456869,
+          "max_v": 0.543131
         }
       },
       {
         "name": "Spare shell 3",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003577,
-          "max_u": 0.996423,
-          "min_v": 0.003577,
-          "max_v": 0.776875
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.456869,
+          "max_v": 0.543131
         }
       },
       {
         "name": "Spare shell 4",
-        "vertices": 64,
-        "polygons": 34,
+        "vertices": 256,
+        "polygons": 226,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003577,
-          "max_u": 0.996423,
-          "min_v": 0.003577,
-          "max_v": 0.776875
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.456869,
+          "max_v": 0.543131
+        }
+      },
+      {
+        "name": "Wood stock side grain panel",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.350491,
+          "max_u": 0.649509,
+          "min_v": 0.35,
+          "max_v": 0.65
+        }
+      },
+      {
+        "name": "Restrained muzzle witness mark",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.447082,
+          "max_u": 0.552918,
+          "min_v": 0.441,
+          "max_v": 0.559
+        }
+      },
+      {
+        "name": "Wood stock side grain panel.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.350491,
+          "max_u": 0.649509,
+          "min_v": 0.35,
+          "max_v": 0.65
+        }
+      },
+      {
+        "name": "Restrained muzzle witness mark.001",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.447082,
+          "max_u": 0.552918,
+          "min_v": 0.441,
+          "max_v": 0.559
+        }
+      },
+      {
+        "name": "Shotgun receiver lower seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.34,
+          "max_u": 0.66,
+          "min_v": 0.344101,
+          "max_v": 0.655899
         }
       }
     ],
-    "uv_padding": "Blender smart UV project island_margin=0.018; mipmaps enabled in Unity texture importer",
+    "uv_padding": "Smart UV project island_margin=0.012 plus physical-size UV density scaling; mipmaps enabled in Unity texture importer",
     "source": "Original project-generated geometry; no external UV or mesh asset"
   },
   {
     "index": 3,
     "slug": "bolt-launcher",
-    "mesh_objects": 68,
+    "mesh_objects": 91,
     "meshes": [
       {
         "name": "Receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003746,
-          "max_u": 0.929155,
-          "min_v": 0.003746,
-          "max_v": 0.996254
+          "min_u": 0.168091,
+          "max_u": 0.831909,
+          "min_v": 0.14,
+          "max_v": 0.86
         }
       },
       {
         "name": "Upper receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003583,
-          "max_u": 0.903482,
-          "min_v": 0.003583,
-          "max_v": 0.996417
+          "min_u": 0.22612,
+          "max_u": 0.77388,
+          "min_v": 0.1832,
+          "max_v": 0.8168
         }
       },
       {
         "name": "Receiver side panel -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003201,
-          "max_u": 0.799885,
-          "min_v": 0.003201,
-          "max_v": 0.996799
+          "min_u": 0.324777,
+          "max_u": 0.675223,
+          "min_v": 0.2696,
+          "max_v": 0.7304
         }
       },
       {
         "name": "Flush fastener 01",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 01",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 02",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 02",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 03",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 03",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Ejection port inset -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00369,
-          "max_u": 0.99631,
-          "min_v": 0.00369,
-          "max_v": 0.911753
+          "min_u": 0.4208,
+          "max_u": 0.5792,
+          "min_v": 0.421862,
+          "max_v": 0.578138
         }
       },
       {
         "name": "Receiver side panel 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003201,
-          "max_u": 0.799885,
-          "min_v": 0.003201,
-          "max_v": 0.996799
+          "min_u": 0.324777,
+          "max_u": 0.675223,
+          "min_v": 0.2696,
+          "max_v": 0.7304
         }
       },
       {
         "name": "Flush fastener 01.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 01.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 02.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 02.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Flush fastener 03.001",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Fastener inset 03.001",
-        "vertices": 32,
-        "polygons": 18,
+        "vertices": 128,
+        "polygons": 114,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003738,
-          "max_u": 0.851698,
-          "min_v": 0.003738,
-          "max_v": 0.996262
+          "min_u": 0.465692,
+          "max_u": 0.534307,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Ejection port inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00369,
-          "max_u": 0.99631,
-          "min_v": 0.00369,
-          "max_v": 0.911753
+          "min_u": 0.4208,
+          "max_u": 0.5792,
+          "min_v": 0.421862,
+          "max_v": 0.578138
         }
       },
       {
         "name": "Charging handle",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003648,
-          "max_u": 0.996352,
-          "min_v": 0.003648,
-          "max_v": 0.91403
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.449258,
+          "max_v": 0.550742
         }
       },
       {
         "name": "Subtle edge wear strip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002318,
-          "max_u": 0.421439,
-          "min_v": 0.002318,
-          "max_v": 0.997682
+          "min_u": 0.467249,
+          "max_u": 0.532751,
+          "min_v": 0.418,
+          "max_v": 0.582
         }
       },
       {
         "name": "Bolt launcher barrel",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002049,
-          "max_u": 0.338823,
-          "min_v": 0.002049,
-          "max_v": 0.997951
+          "min_u": 0.372248,
+          "max_u": 0.627752,
+          "min_v": 0.12,
+          "max_v": 0.88
         }
       },
       {
         "name": "Muzzle brake",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003137,
-          "max_u": 0.770558,
-          "min_v": 0.003137,
-          "max_v": 0.996863
+          "min_u": 0.456095,
+          "max_u": 0.543905,
+          "min_v": 0.445,
+          "max_v": 0.555
         }
       },
       {
@@ -2509,10 +3025,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005123,
-          "max_u": 0.994877,
-          "min_v": 0.005123,
-          "max_v": 0.964337
+          "min_u": 0.44524,
+          "max_u": 0.55476,
+          "min_v": 0.44619,
+          "max_v": 0.55381
         }
       },
       {
@@ -2521,10 +3037,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005123,
-          "max_u": 0.994877,
-          "min_v": 0.005123,
-          "max_v": 0.964337
+          "min_u": 0.44524,
+          "max_u": 0.55476,
+          "min_v": 0.44619,
+          "max_v": 0.55381
         }
       },
       {
@@ -2533,334 +3049,334 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005123,
-          "max_u": 0.994877,
-          "min_v": 0.005123,
-          "max_v": 0.964337
+          "min_u": 0.44524,
+          "max_u": 0.55476,
+          "min_v": 0.44619,
+          "max_v": 0.55381
         }
       },
       {
         "name": "Ergonomic rounded grip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003494,
-          "max_u": 0.996506,
-          "min_v": 0.003494,
-          "max_v": 0.825086
+          "min_u": 0.34,
+          "max_u": 0.66,
+          "min_v": 0.371387,
+          "max_v": 0.628613
         }
       },
       {
         "name": "Grip traction inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 4",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 5",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip end cap",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00326,
-          "max_u": 0.864343,
-          "min_v": 0.00326,
-          "max_v": 0.99674
+          "min_u": 0.418846,
+          "max_u": 0.581154,
+          "min_v": 0.418,
+          "max_v": 0.582
         }
       },
       {
         "name": "MagazineBody",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00336,
-          "max_u": 0.99664,
-          "min_v": 0.00336,
-          "max_v": 0.787915
+          "min_u": 0.380605,
+          "max_u": 0.619395,
+          "min_v": 0.35,
+          "max_v": 0.65
         }
       },
       {
         "name": "MagazineBasePlate",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00315,
-          "max_u": 0.99685,
-          "min_v": 0.00315,
-          "max_v": 0.917697
+          "min_u": 0.4065,
+          "max_u": 0.5935,
+          "min_v": 0.413939,
+          "max_v": 0.586061
         }
       },
       {
         "name": "Magazine reinforcing rib 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002971,
-          "max_u": 0.625737,
-          "min_v": 0.00297,
-          "max_v": 0.997029
+          "min_u": 0.462864,
+          "max_u": 0.537136,
+          "min_v": 0.4303,
+          "max_v": 0.5697
         }
       },
       {
         "name": "Magazine reinforcing rib 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002971,
-          "max_u": 0.625737,
-          "min_v": 0.00297,
-          "max_v": 0.997029
+          "min_u": 0.462864,
+          "max_u": 0.537136,
+          "min_v": 0.4303,
+          "max_v": 0.5697
         }
       },
       {
         "name": "Magazine reinforcing rib 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002971,
-          "max_u": 0.625737,
-          "min_v": 0.00297,
-          "max_v": 0.997029
+          "min_u": 0.462864,
+          "max_u": 0.537136,
+          "min_v": 0.4303,
+          "max_v": 0.5697
         }
       },
       {
         "name": "Bolt launcher stock",
-        "vertices": 10,
-        "polygons": 7,
+        "vertices": 104,
+        "polygons": 105,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003563,
-          "max_u": 0.996437,
-          "min_v": 0.003563,
-          "max_v": 0.872891
+          "min_u": 0.25,
+          "max_u": 0.75,
+          "min_v": 0.286974,
+          "max_v": 0.713026
         }
       },
       {
         "name": "Butt plate",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00306,
-          "max_u": 0.99694,
-          "min_v": 0.00306,
-          "max_v": 0.905493
+          "min_u": 0.38,
+          "max_u": 0.62,
+          "min_v": 0.388957,
+          "max_v": 0.611043
         }
       },
       {
         "name": "Continuous rail spine",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00302,
-          "max_u": 0.656685,
-          "min_v": 0.00302,
-          "max_v": 0.99698
+          "min_u": 0.348919,
+          "max_u": 0.651081,
+          "min_v": 0.26,
+          "max_v": 0.74
         }
       },
       {
         "name": "Rail cross slot 01",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 02",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 03",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 04",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 05",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Rail cross slot 06",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003557,
-          "max_u": 0.853713,
-          "min_v": 0.003557,
-          "max_v": 0.996443
+          "min_u": 0.45319,
+          "max_u": 0.54681,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Optic mount",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003984,
-          "max_u": 0.996016,
-          "min_v": 0.003984,
-          "max_v": 0.970302
+          "min_u": 0.392,
+          "max_u": 0.608,
+          "min_v": 0.396661,
+          "max_v": 0.603339
         }
       },
       {
         "name": "Optic tube",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003936,
-          "max_u": 0.92913,
-          "min_v": 0.003936,
-          "max_v": 0.996064
+          "min_u": 0.354713,
+          "max_u": 0.645287,
+          "min_v": 0.35,
+          "max_v": 0.65
         }
       },
       {
         "name": "Optic objective lens",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002856,
-          "max_u": 0.636399,
-          "min_v": 0.002856,
-          "max_v": 0.997145
+          "min_u": 0.460894,
+          "max_u": 0.539106,
+          "min_v": 0.438,
+          "max_v": 0.562
         }
       },
       {
         "name": "Optic ocular lens",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002892,
-          "max_u": 0.645303,
-          "min_v": 0.002892,
-          "max_v": 0.997108
+          "min_u": 0.463649,
+          "max_u": 0.536351,
+          "min_v": 0.442,
+          "max_v": 0.558
         }
       },
       {
         "name": "Optic elevation turret",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.0038,
-          "max_u": 0.9962,
-          "min_v": 0.0038,
-          "max_v": 0.774093
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.467581,
+          "max_v": 0.532419
         }
       },
       {
         "name": "BoltHandle",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003399,
-          "max_u": 0.789444,
-          "min_v": 0.003399,
-          "max_v": 0.996601
+          "min_u": 0.428035,
+          "max_u": 0.571965,
+          "min_v": 0.41,
+          "max_v": 0.59
         }
       },
       {
@@ -2869,331 +3385,607 @@
         "polygons": 512,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003569,
-          "max_u": 0.996431,
-          "min_v": 0.003569,
-          "max_v": 0.688262
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.472379,
+          "max_v": 0.527621
         }
       },
       {
         "name": "Charged bolt guide -1",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.001754,
-          "max_u": 0.259421,
-          "min_v": 0.001754,
-          "max_v": 0.998246
+          "min_u": 0.43802,
+          "max_u": 0.56198,
+          "min_v": 0.25,
+          "max_v": 0.75
         }
       },
       {
         "name": "Bolt guide support -1 0.055",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003958,
-          "max_u": 0.967052,
-          "min_v": 0.003958,
-          "max_v": 0.996042
+          "min_u": 0.460333,
+          "max_u": 0.539667,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Bolt guide support -1 0.265",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003958,
-          "max_u": 0.967052,
-          "min_v": 0.003958,
-          "max_v": 0.996042
+          "min_u": 0.460333,
+          "max_u": 0.539667,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Asymmetric decorative panel -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003309,
-          "max_u": 0.996691,
-          "min_v": 0.003309,
-          "max_v": 0.86811
+          "min_u": 0.34093,
+          "max_u": 0.65907,
+          "min_v": 0.358602,
+          "max_v": 0.641398
         }
       },
       {
         "name": "Charged bolt guide 1",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.001754,
-          "max_u": 0.259421,
-          "min_v": 0.001754,
-          "max_v": 0.998246
+          "min_u": 0.43802,
+          "max_u": 0.56198,
+          "min_v": 0.25,
+          "max_v": 0.75
         }
       },
       {
         "name": "Bolt guide support 1 0.055",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003958,
-          "max_u": 0.967052,
-          "min_v": 0.003958,
-          "max_v": 0.996042
+          "min_u": 0.460333,
+          "max_u": 0.539667,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Bolt guide support 1 0.265",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003958,
-          "max_u": 0.967052,
-          "min_v": 0.003958,
-          "max_v": 0.996042
+          "min_u": 0.460333,
+          "max_u": 0.539667,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Asymmetric decorative panel 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003309,
-          "max_u": 0.996691,
-          "min_v": 0.003309,
-          "max_v": 0.86811
+          "min_u": 0.34093,
+          "max_u": 0.65907,
+          "min_v": 0.358602,
+          "max_v": 0.641398
         }
       },
       {
         "name": "Charged core lower housing",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003784,
-          "max_u": 0.996216,
-          "min_v": 0.003784,
-          "max_v": 0.922862
+          "min_u": 0.18,
+          "max_u": 0.82,
+          "min_v": 0.187688,
+          "max_v": 0.812312
         }
       },
       {
         "name": "Charged bolt core",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.001691,
-          "max_u": 0.24366,
-          "min_v": 0.001691,
-          "max_v": 0.998309
+          "min_u": 0.425254,
+          "max_u": 0.574746,
+          "min_v": 0.2,
+          "max_v": 0.8
         }
       },
       {
         "name": "Rear sight base",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003321,
-          "max_u": 0.996679,
-          "min_v": 0.003321,
-          "max_v": 0.836464
+          "min_u": 0.453773,
+          "max_u": 0.546227,
+          "min_v": 0.445,
+          "max_v": 0.555
         }
       },
       {
         "name": "Rear sight wing -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003754,
-          "max_u": 0.996246,
-          "min_v": 0.003754,
-          "max_v": 0.906058
+          "min_u": 0.463786,
+          "max_u": 0.536214,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Rear sight wing 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003754,
-          "max_u": 0.996246,
-          "min_v": 0.003754,
-          "max_v": 0.906058
+          "min_u": 0.463786,
+          "max_u": 0.536214,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Rear sight aperture bridge",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.459232,
+          "max_u": 0.540768,
+          "min_v": 0.454,
+          "max_v": 0.546
         }
       },
       {
         "name": "Front sight base",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003488,
-          "max_u": 0.872015,
-          "min_v": 0.003488,
-          "max_v": 0.996512
+          "min_u": 0.459261,
+          "max_u": 0.540739,
+          "min_v": 0.455,
+          "max_v": 0.545
         }
       },
       {
         "name": "Front sight blade",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003667,
-          "max_u": 0.906548,
-          "min_v": 0.003667,
-          "max_v": 0.996333
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.463996,
+          "max_v": 0.536004
+        }
+      },
+      {
+        "name": "Front sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462439,
+          "max_u": 0.537561,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Front sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.462439,
+          "max_u": 0.537561,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Receiver recessed panel seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.486545,
+          "max_u": 0.513455,
+          "min_v": 0.3272,
+          "max_v": 0.6728
+        }
+      },
+      {
+        "name": "Recessed panel fastener",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Recessed panel fastener.001",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Receiver recessed panel seam.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.486545,
+          "max_u": 0.513455,
+          "min_v": 0.3272,
+          "max_v": 0.6728
+        }
+      },
+      {
+        "name": "Recessed panel fastener.002",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Recessed panel fastener.003",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.462974,
+          "max_v": 0.537026
+        }
+      },
+      {
+        "name": "Bolt launcher angular barrel shroud",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.25,
+          "max_u": 0.75,
+          "min_v": 0.264956,
+          "max_v": 0.735044
+        }
+      },
+      {
+        "name": "Bolt core protective shroud",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.342262,
+          "max_u": 0.657738,
+          "min_v": 0.24,
+          "max_v": 0.76
+        }
+      },
+      {
+        "name": "Bolt core status lens",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.463584,
+          "max_u": 0.536416,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Bolt launcher asymmetric side shell",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.32114,
+          "max_u": 0.67886,
+          "min_v": 0.339032,
+          "max_v": 0.660968
+        }
+      },
+      {
+        "name": "Bolt launcher side accent insert",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.448759,
+          "max_v": 0.551241
+        }
+      },
+      {
+        "name": "Bolt shroud vent",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.470962,
+          "max_u": 0.529038,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Bolt shroud vent.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.470962,
+          "max_u": 0.529038,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Bolt shroud vent.002",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.470962,
+          "max_u": 0.529038,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Bolt launcher asymmetric side shell.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.32114,
+          "max_u": 0.67886,
+          "min_v": 0.339032,
+          "max_v": 0.660968
+        }
+      },
+      {
+        "name": "Bolt launcher side accent insert.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.445,
+          "max_u": 0.555,
+          "min_v": 0.448759,
+          "max_v": 0.551241
+        }
+      },
+      {
+        "name": "Bolt shroud vent.003",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.470962,
+          "max_u": 0.529038,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Bolt shroud vent.004",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.470962,
+          "max_u": 0.529038,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Bolt shroud vent.005",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.470962,
+          "max_u": 0.529038,
+          "min_v": 0.46,
+          "max_v": 0.54
+        }
+      },
+      {
+        "name": "Bolt launcher stock crossbrace",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.390684,
+          "max_u": 0.609316,
+          "min_v": 0.39,
+          "max_v": 0.61
         }
       }
     ],
-    "uv_padding": "Blender smart UV project island_margin=0.018; mipmaps enabled in Unity texture importer",
+    "uv_padding": "Smart UV project island_margin=0.012 plus physical-size UV density scaling; mipmaps enabled in Unity texture importer",
     "source": "Original project-generated geometry; no external UV or mesh asset"
   },
   {
     "index": 4,
     "slug": "rocket-launcher",
-    "mesh_objects": 33,
+    "mesh_objects": 37,
     "meshes": [
       {
         "name": "Launcher tube",
-        "vertices": 128,
-        "polygons": 66,
+        "vertices": 512,
+        "polygons": 450,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003643,
-          "max_u": 0.996357,
-          "min_v": 0.003643,
-          "max_v": 0.815619
+          "min_u": 0.04,
+          "max_u": 0.96,
+          "min_v": 0.12609,
+          "max_v": 0.87391
         }
       },
       {
         "name": "Launcher muzzle ring",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003306,
-          "max_u": 0.768914,
-          "min_v": 0.003306,
-          "max_v": 0.996694
+          "min_u": 0.346251,
+          "max_u": 0.653749,
+          "min_v": 0.29,
+          "max_v": 0.71
         }
       },
       {
         "name": "Launcher rear ring",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003196,
-          "max_u": 0.732189,
-          "min_v": 0.003196,
-          "max_v": 0.996804
+          "min_u": 0.3,
+          "max_u": 0.7,
+          "min_v": 0.315055,
+          "max_v": 0.684945
         }
       },
       {
         "name": "Launcher receiver",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003921,
-          "max_u": 0.996079,
-          "min_v": 0.003921,
-          "max_v": 0.92591
+          "min_u": 0.28,
+          "max_u": 0.72,
+          "min_v": 0.299167,
+          "max_v": 0.700833
         }
       },
       {
         "name": "Ergonomic rounded grip",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003494,
-          "max_u": 0.996506,
-          "min_v": 0.003494,
-          "max_v": 0.825086
+          "min_u": 0.34,
+          "max_u": 0.66,
+          "min_v": 0.371387,
+          "max_v": 0.628613
         }
       },
       {
         "name": "Grip traction inset 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 2",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 3",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 4",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip traction inset 5",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002649,
-          "max_u": 0.513771,
-          "min_v": 0.002649,
-          "max_v": 0.997351
+          "min_u": 0.469216,
+          "max_u": 0.530784,
+          "min_v": 0.433,
+          "max_v": 0.567
         }
       },
       {
         "name": "Grip end cap",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00326,
-          "max_u": 0.864343,
-          "min_v": 0.00326,
-          "max_v": 0.99674
+          "min_u": 0.418846,
+          "max_u": 0.581154,
+          "min_v": 0.418,
+          "max_v": 0.582
         }
       },
       {
@@ -3202,118 +3994,118 @@
         "polygons": 480,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003248,
-          "max_u": 0.983081,
-          "min_v": 0.003248,
-          "max_v": 0.996752
+          "min_u": 0.376314,
+          "max_u": 0.623686,
+          "min_v": 0.374584,
+          "max_v": 0.625416
         }
       },
       {
         "name": "Launcher sight",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003573,
-          "max_u": 0.818752,
-          "min_v": 0.003573,
-          "max_v": 0.996427
+          "min_u": 0.38,
+          "max_u": 0.62,
+          "min_v": 0.411939,
+          "max_v": 0.588061
         }
       },
       {
         "name": "Launcher sight lens",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00304,
-          "max_u": 0.685113,
-          "min_v": 0.00304,
-          "max_v": 0.99696
+          "min_u": 0.470431,
+          "max_u": 0.529569,
+          "min_v": 0.455,
+          "max_v": 0.545
         }
       },
       {
         "name": "SideLoadingHatch",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00304,
-          "max_u": 0.9579,
-          "min_v": 0.00304,
-          "max_v": 0.99696
+          "min_u": 0.344331,
+          "max_u": 0.655669,
+          "min_v": 0.34,
+          "max_v": 0.66
         }
       },
       {
         "name": "Launcher side rail -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002166,
-          "max_u": 0.364661,
-          "min_v": 0.002166,
-          "max_v": 0.997834
+          "min_u": 0.416702,
+          "max_u": 0.583298,
+          "min_v": 0.2,
+          "max_v": 0.8
         }
       },
       {
         "name": "Launcher side handle -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003824,
-          "max_u": 0.981632,
-          "min_v": 0.003824,
-          "max_v": 0.996176
+          "min_u": 0.390621,
+          "max_u": 0.609379,
+          "min_v": 0.38,
+          "max_v": 0.62
         }
       },
       {
         "name": "Launcher reinforcement screw -1",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
         "name": "Launcher side rail 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.002166,
-          "max_u": 0.364661,
-          "min_v": 0.002166,
-          "max_v": 0.997834
+          "min_u": 0.416702,
+          "max_u": 0.583298,
+          "min_v": 0.2,
+          "max_v": 0.8
         }
       },
       {
         "name": "Launcher side handle 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003824,
-          "max_u": 0.981632,
-          "min_v": 0.003824,
-          "max_v": 0.996176
+          "min_u": 0.390621,
+          "max_u": 0.609379,
+          "min_v": 0.38,
+          "max_v": 0.62
         }
       },
       {
         "name": "Launcher reinforcement screw 1",
-        "vertices": 48,
-        "polygons": 26,
+        "vertices": 192,
+        "polygons": 170,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.00384,
-          "max_u": 0.99616,
-          "min_v": 0.00384,
-          "max_v": 0.984283
+          "min_u": 0.462584,
+          "max_u": 0.537416,
+          "min_v": 0.46,
+          "max_v": 0.54
         }
       },
       {
@@ -3322,10 +4114,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005472,
-          "max_u": 0.994528,
-          "min_v": 0.005472,
-          "max_v": 0.987695
+          "min_u": 0.300935,
+          "max_u": 0.699065,
+          "min_v": 0.3,
+          "max_v": 0.7
         }
       },
       {
@@ -3334,10 +4126,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005472,
-          "max_u": 0.994528,
-          "min_v": 0.005472,
-          "max_v": 0.987695
+          "min_u": 0.300935,
+          "max_u": 0.699065,
+          "min_v": 0.3,
+          "max_v": 0.7
         }
       },
       {
@@ -3346,10 +4138,10 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005472,
-          "max_u": 0.994528,
-          "min_v": 0.005472,
-          "max_v": 0.987695
+          "min_u": 0.300935,
+          "max_u": 0.699065,
+          "min_v": 0.3,
+          "max_v": 0.7
         }
       },
       {
@@ -3358,34 +4150,34 @@
         "polygons": 768,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.005472,
-          "max_u": 0.994528,
-          "min_v": 0.005472,
-          "max_v": 0.987695
+          "min_u": 0.300935,
+          "max_u": 0.699065,
+          "min_v": 0.3,
+          "max_v": 0.7
         }
       },
       {
         "name": "Launcher rear exhaust",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003396,
-          "max_u": 0.715692,
-          "min_v": 0.003396,
-          "max_v": 0.996604
+          "min_u": 0.417147,
+          "max_u": 0.582853,
+          "min_v": 0.38,
+          "max_v": 0.62
         }
       },
       {
         "name": "Visible rocket tip",
-        "vertices": 96,
-        "polygons": 50,
+        "vertices": 384,
+        "polygons": 338,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003581,
-          "max_u": 0.996419,
-          "min_v": 0.003581,
-          "max_v": 0.848443
+          "min_u": 0.4352,
+          "max_u": 0.5648,
+          "min_v": 0.435912,
+          "max_v": 0.564088
         }
       },
       {
@@ -3394,34 +4186,34 @@
         "polygons": 1,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.001527,
-          "max_u": 0.723454,
-          "min_v": 0.001527,
-          "max_v": 0.998473
+          "min_u": 0.44931,
+          "max_u": 0.55069,
+          "min_v": 0.43,
+          "max_v": 0.57
         }
       },
       {
         "name": "Warning mark stem",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003721,
-          "max_u": 0.996278,
-          "min_v": 0.003721,
-          "max_v": 0.886274
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.460502,
+          "max_v": 0.539498
         }
       },
       {
         "name": "Warm coating variation -1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003698,
-          "max_u": 0.996302,
-          "min_v": 0.003698,
-          "max_v": 0.988609
+          "min_u": 0.415631,
+          "max_u": 0.584369,
+          "min_v": 0.41,
+          "max_v": 0.59
         }
       },
       {
@@ -3430,38 +4222,86 @@
         "polygons": 1,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.001527,
-          "max_u": 0.723454,
-          "min_v": 0.001527,
-          "max_v": 0.998473
+          "min_u": 0.44931,
+          "max_u": 0.55069,
+          "min_v": 0.43,
+          "max_v": 0.57
         }
       },
       {
         "name": "Warning mark stem.001",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003721,
-          "max_u": 0.996278,
-          "min_v": 0.003721,
-          "max_v": 0.886274
+          "min_u": 0.46,
+          "max_u": 0.54,
+          "min_v": 0.460502,
+          "max_v": 0.539498
         }
       },
       {
         "name": "Warm coating variation 1",
-        "vertices": 8,
-        "polygons": 6,
+        "vertices": 96,
+        "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.003698,
-          "max_u": 0.996302,
-          "min_v": 0.003698,
-          "max_v": 0.988609
+          "min_u": 0.415631,
+          "max_u": 0.584369,
+          "min_v": 0.41,
+          "max_v": 0.59
+        }
+      },
+      {
+        "name": "Launcher restrained warning band",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.334979,
+          "max_u": 0.665021,
+          "min_v": 0.3144,
+          "max_v": 0.6856
+        }
+      },
+      {
+        "name": "Launcher restrained warning band.001",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.334979,
+          "max_u": 0.665021,
+          "min_v": 0.3144,
+          "max_v": 0.6856
+        }
+      },
+      {
+        "name": "Launcher curved coating sleeve",
+        "vertices": 512,
+        "polygons": 450,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.316,
+          "max_u": 0.684,
+          "min_v": 0.323205,
+          "max_v": 0.676795
+        }
+      },
+      {
+        "name": "Launcher curved coating sleeve.001",
+        "vertices": 512,
+        "polygons": 450,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.316,
+          "max_u": 0.684,
+          "min_v": 0.323205,
+          "max_v": 0.676795
         }
       }
     ],
-    "uv_padding": "Blender smart UV project island_margin=0.018; mipmaps enabled in Unity texture importer",
+    "uv_padding": "Smart UV project island_margin=0.012 plus physical-size UV density scaling; mipmaps enabled in Unity texture importer",
     "source": "Original project-generated geometry; no external UV or mesh asset"
   }
 ]

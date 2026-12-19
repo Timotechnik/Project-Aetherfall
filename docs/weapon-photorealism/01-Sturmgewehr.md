@@ -1,5 +1,5 @@
 # Sturmgewehr — visueller Bauplan
-Status UMGESETZT; ABNAHME OFFEN; WeaponStyle1; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
+Status V2-VERFEINERT; TECHNISCHE PRÜFUNG VORHANDEN; ABNAHME OFFEN; WeaponStyle1; Basis b06cd8f13568819cd455a6e6932c5a49863ef0ee.
 ## Individuelles Designziel
 Eigenständige langgestreckte Silhouette, differenzierte matte und satinierte Außenflächen, glaubwürdige Glasoptik, lokale Kantenabnutzung. Bestehende digitale Rauch-, Licht- und Hülseneffekte prüfen.
 
@@ -56,4 +56,6 @@ Bewerte jede Kategorie von 0 bis 5: Silhouette/Formensprache, Oberflächenqualit
 - Editierbarer Blender-Master: `art/weapon-photorealism/blender/Weapon1_storm-rifle.blend`; Unity-Export: `Assets/Resources/Weapons/Models/Weapon1.fbx`.
 - Silhouetten- und Materialstudien: `docs/weapon-photorealism/studies/`; UV-/Materiallabor und Rendervergleiche: gleiches Verzeichnis.
 - Die Sichtanimation und `MuzzleAnchor` bleiben erhalten; keine Änderung an `WeaponSystem`, Munition, Schaden oder Spiellogik.
+- V2-Korrekturen: niedrig profilierte Visierform, Handguard-Ventrims und Panel-Nähte, verstellbarer Cheek Rest sowie beruhigte Metall-/Polymer-Oberflächen; die Optikhülse bleibt Metall und nicht Glas. Die Metallic-Maps sind ebenfalls von grobem Fleckenrauschen bereinigt.
+- Bildnachweise: `renders/`, `studies/`, `uv/` und `comparisons/` unter `docs/weapon-photorealism/`; provisorische Bewertung und offene Gates in `QUALITY_REPORT.md`.
 - Die finale visuelle Besitzerfreigabe sowie Android-Zielgerät-/FPS-Messung bleiben ausdrücklich offene Gates.
