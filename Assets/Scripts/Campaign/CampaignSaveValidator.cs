@@ -7,13 +7,20 @@ namespace Aetherfall.Campaign
 {
     public static class CampaignSaveValidator
     {
+        private sealed class DefenseRule
+        {
+            internal string MissionId;
+            internal int Step;
+            internal int MaxWaves;
+        }
+
         private sealed class Rules
         {
             internal CampaignCatalog Campaign;
             internal CampaignDialogues Dialogues;
             internal InvestigationCatalog Investigations;
             internal HashSet<string> FieldworkKeys;
-            internal Dictionary<string, int> DefenseMaxWaves;
+            internal Dictionary<string, DefenseRule> DefenseRules;
             internal HashSet<string> FreightKeys;
             internal HashSet<string> SettlementIds;
             internal HashSet<string> SettlementVisits;
@@ -71,8 +78,10 @@ namespace Aetherfall.Campaign
                 entry.stage < 0 || entry.stage > 4))
                 return false;
             if (save.defenses.Any(entry => entry == null ||
-                !rules.DefenseMaxWaves.TryGetValue(entry.id, out int maxWaves) ||
-                entry.cleared < 0 || entry.cleared > maxWaves ||
+                !rules.DefenseRules.TryGetValue(entry.id, out DefenseRule rule) ||
+                rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
+                    completedSteps < rule.Step) ||
+                entry.cleared < 0 || entry.cleared > rule.MaxWaves ||
                 float.IsNaN(entry.seconds) || float.IsInfinity(entry.seconds) ||
                 entry.seconds < 0f || entry.seconds > 8f))
                 return false;
@@ -109,7 +118,7 @@ namespace Aetherfall.Campaign
                 Investigations = investigations,
                 FieldworkKeys = new HashSet<string>(fieldwork.Keys.Select(key =>
                     key.Item1 + "/" + (key.Item2 + 1).ToString(CultureInfo.InvariantCulture))),
-                DefenseMaxWaves = new Dictionary<string, int>(),
+                DefenseRules = new Dictionary<string, DefenseRule>(),
                 FreightKeys = new HashSet<string>(),
                 SettlementIds = new HashSet<string>(settlements.Select(site => site.Id)),
                 SettlementVisits = new HashSet<string>(settlements.SelectMany(site => site.Visits)
@@ -128,7 +137,12 @@ namespace Aetherfall.Campaign
                     if (mission.Objectives[step].Kind == ObjectiveKind.Kinetic)
                         result.FreightKeys.Add(key);
                     if (mission.Objectives[step].Kind == ObjectiveKind.Defense)
-                        result.DefenseMaxWaves.Add(key, mission.IsMain ? 2 + (mission.Chapter >= 3 ? 1 : 0) : 1);
+                        result.DefenseRules.Add(key, new DefenseRule
+                        {
+                            MissionId = mission.Id,
+                            Step = step,
+                            MaxWaves = mission.IsMain ? 2 + (mission.Chapter >= 3 ? 1 : 0) : 1,
+                        });
                 }
             return result;
         }
