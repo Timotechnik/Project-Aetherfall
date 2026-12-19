@@ -1138,10 +1138,11 @@ namespace Aetherfall.Editor
 
         private struct TerrainReferenceSector
         {
-            internal Vector3 Center,RoadPoint,ForestPoint,ForestTarget,MeadowPoint,SlopePoint;
-            internal int RoadSamples,ForestSamples,MeadowSamples,SlopeSamples,TreeSamples;
+            internal Vector3 Center,RoadPoint,ForestPoint,ForestTarget,MeadowPoint,MaterialPoint,SlopePoint;
+            internal int RoadSamples,ForestSamples,MeadowSamples,MaterialSamples,SlopeSamples,TreeSamples;
+            internal float MaterialWeight;
             internal int Coverage=>Math.Min(Math.Min(RoadSamples,ForestSamples),
-                Math.Min(Math.Min(MeadowSamples,SlopeSamples),TreeSamples));
+                Math.Min(Math.Min(MeadowSamples,MaterialSamples),Math.Min(SlopeSamples,TreeSamples)));
         }
 
         private struct ReferenceTreeCandidate
@@ -1168,8 +1169,10 @@ namespace Aetherfall.Editor
                 var candidate=new TerrainReferenceSector
                 {
                     Center=new Vector3(minX+sectorSize*.5f,0f,minZ+sectorSize*.5f),
-                    RoadPoint=Vector3.zero,ForestPoint=Vector3.zero,MeadowPoint=Vector3.zero,SlopePoint=Vector3.zero,
-                    ForestSamples=0,MeadowSamples=0,SlopeSamples=0,RoadSamples=0,TreeSamples=0
+                    RoadPoint=Vector3.zero,ForestPoint=Vector3.zero,MeadowPoint=Vector3.zero,
+                    MaterialPoint=Vector3.zero,SlopePoint=Vector3.zero,
+                    ForestSamples=0,MeadowSamples=0,MaterialSamples=0,SlopeSamples=0,RoadSamples=0,
+                    TreeSamples=0,MaterialWeight=0f
                 };
                 float bestRoad=0f,bestForest=0f,bestMeadow=0f,bestSlope=1f;
                 for(int z=0;z<samplesPerSide;z++)
@@ -1194,6 +1197,18 @@ namespace Aetherfall.Editor
                         candidate.MeadowSamples++;
                         if(sample.VegetationDensity>bestMeadow){bestMeadow=sample.VegetationDensity;candidate.MeadowPoint=point;}
                     }
+                    float secondaryMass=sample.Materials.Secondary.x+sample.Materials.Secondary.y+
+                        sample.Materials.Secondary.z+sample.Materials.Secondary.w+sample.Materials.ForestFloor;
+                    if(secondaryMass>=.08f&&sample.VegetationDensity<.10f&&sample.RoadMask<.15f&&
+                       sample.Normal.y>.65f&&sample.ShoreDistance>8f)
+                    {
+                        candidate.MaterialSamples++;
+                        if(secondaryMass>candidate.MaterialWeight)
+                        {
+                            candidate.MaterialWeight=secondaryMass;
+                            candidate.MaterialPoint=point;
+                        }
+                    }
                     if(sample.Normal.y<.94f&&sample.Normal.y>.55f&&sample.RoadMask<.2f)
                     {
                         candidate.SlopeSamples++;
@@ -1212,7 +1227,7 @@ namespace Aetherfall.Editor
             best.RoadPoint=FindReferenceRoadPoint(best);
             best.ForestPoint=FindReferenceTreePoint(best,treeCandidates,out best.ForestTarget);
             Debug.Log($"240 m terrain reference sector selected at ({best.Center.x:F0},{best.Center.z:F0}); " +
-                $"coverage={bestCoverage}, road/forest/meadow/slope/tree samples={best.RoadSamples}/{best.ForestSamples}/{best.MeadowSamples}/{best.SlopeSamples}/{best.TreeSamples}, " +
+                $"coverage={bestCoverage}, road/forest/meadow/material/slope/tree samples={best.RoadSamples}/{best.ForestSamples}/{best.MeadowSamples}/{best.MaterialSamples}/{best.SlopeSamples}/{best.TreeSamples}, " +
                 $"road point=({best.RoadPoint.x:F1},{best.RoadPoint.z:F1}), forest point=({best.ForestPoint.x:F1},{best.ForestPoint.z:F1}).");
             return best;
         }
@@ -1375,6 +1390,7 @@ namespace Aetherfall.Editor
                 float[] localDistances={.5f,2f,10f};
                 var points=new[]{
                     new KeyValuePair<string,Vector3>("meadow",sector.MeadowPoint),
+                    new KeyValuePair<string,Vector3>("material",sector.MaterialPoint),
                     new KeyValuePair<string,Vector3>("forest",sector.ForestPoint),
                     new KeyValuePair<string,Vector3>("road",sector.RoadPoint),
                     new KeyValuePair<string,Vector3>("slope",sector.SlopePoint)
@@ -1402,11 +1418,11 @@ namespace Aetherfall.Editor
                 }
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 setAsphaltWetness.Invoke(null,new object[]{0f});
-                Vector3 referenceMeadowPoint=sector.MeadowPoint;
-                Vector3 comparisonTarget=referenceMeadowPoint+Vector3.up*.04f;
-                Vector3 comparisonPosition=referenceMeadowPoint+Vector3.up*1.6f+Vector3.back*2f;
-                string legacyMaterial=Path.Combine(output,"reference-meadow-2m-legacy-4k.png");
-                string advancedMaterial=Path.Combine(output,"reference-meadow-2m-advanced-4k.png");
+                Vector3 referenceMaterialPoint=sector.MaterialPoint;
+                Vector3 comparisonTarget=referenceMaterialPoint+Vector3.up*.04f;
+                Vector3 comparisonPosition=referenceMaterialPoint+Vector3.up*1.6f+Vector3.back*2f;
+                string legacyMaterial=Path.Combine(output,"reference-material-2m-legacy-4k.png");
+                string advancedMaterial=Path.Combine(output,"reference-material-2m-advanced-4k.png");
                 Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
                 CaptureView(camera,comparisonPosition,comparisonTarget,legacyMaterial,
                     includeCulledWorld:true,width:3840,height:2160);

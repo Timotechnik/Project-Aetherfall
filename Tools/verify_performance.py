@@ -392,6 +392,8 @@ def check_weather_driven_ground():
     assert 'sample.Key=="road"?-FindRoadTangent(sample.Value):Vector3.back;' in builder
     assert 'reference-sector-240m-overview.png' in builder and 'CountChangedPixels(dry,wet)' in builder
     assert 'reference-sector-240m-overview-4k.png' in builder and 'width:3840,height:2160' in builder
+    assert 'reference-material-2m-legacy-4k.png' in builder and 'reference-material-2m-advanced-4k.png' in builder
+    assert 'materialChanged=CountChangedPixels(legacyMaterial,advancedMaterial)' in builder
     assert 'int width=1280,int height=720' in builder and 'RenderTexture(width,height,24' in builder
     assert 'CaptureView(camera,position,target,path,includeCulledWorld:true)' in builder
     assert 'Reference-sector wetness comparison is visually unchanged' in builder
