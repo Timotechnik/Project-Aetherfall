@@ -115,7 +115,9 @@ Shader "Aetherfall/GroundSurface"
             soilWeight -= mudWeight;
             half gravelWeight = rockWeight * (1.0h - smoothstep(.35h, .77h, wetness)) * .38h;
             rockWeight -= gravelWeight;
-            gravelWeight += soilWeight * (1.0h - smoothstep(.31h, .68h, wetness)) * .08h;
+            half soilGravelWeight = soilWeight * (1.0h - smoothstep(.31h, .68h, wetness)) * .08h;
+            soilWeight -= soilGravelWeight;
+            gravelWeight += soilGravelWeight;
 
             // Randomized offsets are smoothly blended from shared world-space lattice
             // points, removing repeated tiles without UV seams between material layers.
