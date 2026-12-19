@@ -264,7 +264,8 @@ def save_material(name: str, size: int, seed: int, output_dir: Path) -> None:
         # A persistent marker makes an interrupted multi-file publication detectable.
         marker = output_dir / (".ground-publish-" + name)
         with marker.open("w", encoding="utf-8") as pending:
-            pending.write("Incomplete material publication; regenerate this material.\n")
+            import json
+            pending.write(json.dumps({"material": name, "size": size, "seed": seed}) + "\n")
             pending.flush()
             import os
             os.fsync(pending.fileno())
@@ -293,7 +294,20 @@ def main() -> None:
                     if (args.output_dir / (".ground-publish-" + name)).exists()}
     for index, name in enumerate(MATERIALS):
         if name in selected:
-            save_material(name, args.size, args.seed + index * 7919, args.output_dir)
+            size, seed = args.size, args.seed + index * 7919
+            if args.recover:
+                import json
+                marker = args.output_dir / (".ground-publish-" + name)
+                try:
+                    record = json.loads(marker.read_text(encoding="utf-8"))
+                    size, seed = record["size"], record["seed"]
+                    if (record["material"] != name or type(size) is not int
+                            or size < 256 or size & (size - 1)
+                            or type(seed) is not int or seed < 0):
+                        raise ValueError("invalid recovery parameters")
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    parser.error(f"{marker}: {exc}; regenerate explicitly with --material and original parameters")
+            save_material(name, size, seed, args.output_dir)
     print(f"Wrote {len(selected) * 2} texture maps to {args.output_dir}")
 
 

@@ -16,10 +16,10 @@ class GroundRecoveryTests(unittest.TestCase):
     def test_recovery_selects_only_interrupted_material(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / ".ground-publish-mud").touch()
+            (root / ".ground-publish-mud").write_text('{"material":"mud","size":512,"seed":12345}')
             with patch("sys.argv", ["generator", "--output-dir", tmp, "--recover"]), patch.object(generator, "save_material") as save:
                 generator.main()
-            save.assert_called_once_with("mud", 4096, 92173 + generator.MATERIALS.index("mud") * 7919, root)
+            save.assert_called_once_with("mud", 512, 12345, root)
 
     def test_recovery_without_markers_does_not_generate(self):
         with tempfile.TemporaryDirectory() as tmp:
