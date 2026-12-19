@@ -493,24 +493,58 @@ namespace Aetherfall.World
 
         internal void Flowers(Vector3 p, float scale, float angle, bool golden)
         {
-            Color petals = golden ? new Color(.96f,.72f,.22f) : new Color(.72f,.59f,.86f);
-            for (int bloom=0;bloom<3;bloom++)
+            Color green=new Color(.27f,.43f,.16f);
+            Color petals=golden?new Color(.96f,.72f,.22f):new Color(.72f,.59f,.86f);
+            int species=Mathf.Abs(Mathf.FloorToInt(angle*13f))%3;
+            int blooms=species==2?5:3;
+            for(int bloom=0;bloom<blooms;bloom++)
             {
-                Vector3 dir = Direction(angle+bloom*2.4f);
-                Vector3 tip = p+(dir*.13f+Vector3.up*(.31f+.065f*bloom))*scale;
-                Stem(p,tip,.012f*scale,.008f*scale,4,new Color(.25f,.40f,.15f),false,.55f);
-                Leaf(Vector3.Lerp(p,tip,.4f),dir*.16f*scale,Vector3.Cross(Vector3.up,dir)*.033f*scale,
-                    new Color(.29f,.44f,.18f),6,LeafForm.Oval,.05f);
-                for (int i=0;i<8;i++)
+                Vector3 dir=Direction(angle+bloom*2.39996f);
+                Vector3 tip=p+(dir*(.11f+.025f*bloom)+Vector3.up*(.26f+.055f*bloom))*scale;
+                Vector3[] spine={p,Vector3.Lerp(p,tip,.32f)+dir*.025f*scale,
+                    Vector3.Lerp(p,tip,.72f)-dir*.018f*scale,tip};
+                float[] radii={.008f*scale,.006f*scale,.0045f*scale,.003f*scale};
+                SweepPath(spine,radii,7,green,false,.55f);
+                for(int l=0;l<4;l++)
                 {
-                    Vector3 ray=Direction(angle+i*Mathf.PI*.25f);
-                    Vector3 petalAxis=(ray*.082f+Vector3.up*.034f)*scale;
-                    Leaf(tip,petalAxis,Vector3.Cross(Vector3.up,ray)*.032f*scale,
-                        petals,6,LeafForm.Petal,.02f);
+                    Vector3 ray=Direction(angle+bloom+l*2.39996f);
+                    Leaf(Vector3.Lerp(p,tip,.18f+l*.16f),(ray*(.105f-.012f*l)+Vector3.up*.035f)*scale,
+                        Vector3.Cross(Vector3.up,ray)*(.027f-.003f*l)*scale,green,10,LeafForm.BirchSerrated,.08f);
                 }
-                Stem(tip,tip+Vector3.up*.012f*scale,.026f*scale,.023f*scale,8,
-                    new Color(.96f,.75f,.24f),false,.6f);
-                Stem(tip,tip+Vector3.up*.027f*scale,.022f*scale,.008f*scale,5,new Color(.87f,.52f,.10f),false,.35f);
+                int heads=species==2?4:1;
+                for(int head=0;head<heads;head++)
+                {
+                    Vector3 ray=Direction(angle+head*2.39996f);
+                    Vector3 center=tip+(heads>1?(ray*.035f+Vector3.up*.035f*(head%2))*scale:Vector3.zero);
+                    if(heads>1)Stem(tip,center,.0035f*scale,.002f*scale,5,green,false,.4f);
+                    float size=scale*(species==2?.48f:1f);
+                    int petalCount=species==0?13:species==1?5:6;
+                    for(int i=0;i<5;i++)
+                    {
+                        Vector3 radial=Direction(angle+i*2f*Mathf.PI/5f);
+                        Leaf(center-Vector3.up*.006f*size,(radial*.034f-Vector3.up*.018f)*size,
+                            Vector3.Cross(Vector3.up,radial)*.009f*size,green,7,LeafForm.Oval,.02f);
+                    }
+                    for(int i=0;i<petalCount;i++)
+                    {
+                        Vector3 radial=Direction(angle+i*2f*Mathf.PI/petalCount);
+                        float length=(species==1?.064f:.085f)*size;
+                        Leaf(center,(radial*length+Vector3.up*length*(species==1?.65f:.18f)),
+                            Vector3.Cross(Vector3.up,radial)*length*(species==1?.48f:.19f),
+                            petals*(.86f+.035f*(i%5)),12,LeafForm.Petal,.02f);
+                    }
+                    Stem(center,center+Vector3.up*.014f*size,.019f*size,.015f*size,12,
+                        new Color(.88f,.58f,.12f),false,.6f);
+                    for(int stamen=0;stamen<12;stamen++)
+                    {
+                        Vector3 radial=Direction(stamen*2.39996f);
+                        Vector3 basePoint=center+radial*.011f*size;
+                        Vector3 top=basePoint+Vector3.up*(.017f+.003f*(stamen%3))*size;
+                        Stem(basePoint,top,.0018f*size,.0012f*size,4,new Color(.94f,.76f,.27f),false,.5f);
+                        Stem(top,top+Vector3.up*.004f*size,.003f*size,.002f*size,5,
+                            new Color(.97f,.65f,.12f),false,.5f);
+                    }
+                }
             }
         }
 
