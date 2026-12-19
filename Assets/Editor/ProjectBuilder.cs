@@ -922,7 +922,7 @@ namespace Aetherfall.Editor
                                 maximumGaitDisplacement=Mathf.Max(maximumGaitDisplacement,
                                     Vector3.Distance(referencePose[i],poseVertices[i]));
                         string sequencePath=Path.Combine(output,$"deer-reference-walk-seq-{frame:00}.png");
-                        CaptureView(camera,position,target,sequencePath,includeCulledWorld:true);
+                        CaptureViewWithoutViewmodel(camera,position,target,sequencePath,includeCulledWorld:true);
                         Debug.Log($"Integrated deer walk-cycle frame {frame}: max skin displacement={maximumGaitDisplacement:F4} m; SHA-256={FileSha256(sequencePath)}.");
                     }
                 }
@@ -966,7 +966,7 @@ namespace Aetherfall.Editor
             setState.Invoke(motion,new[]{Enum.Parse(stateType,pose)});
             updateWeather.Invoke(motion,new object[]{wind});
             string path=Path.Combine(output,$"deer-reference-{label}-4k.png");
-            CaptureView(camera,position,target,path,includeCulledWorld:true,width:3840,height:2160);
+            CaptureViewWithoutViewmodel(camera,position,target,path,includeCulledWorld:true,width:3840,height:2160);
             Debug.Log($"Reference deer pose {pose}, light preset {label}, position={position}, world state={deer.transform.position}; SHA-256={FileSha256(path)}.");
         }
 
@@ -1492,7 +1492,7 @@ namespace Aetherfall.Editor
                             Vector3 target=sample.Key=="forest"?sector.ForestTarget:sample.Value+Vector3.up*.04f;
                             Vector3 position=sample.Value+Vector3.up*1.6f+back*distance;
                             string path=Path.Combine(output,$"reference-{sample.Key}-{distanceName}m-{state}.png");
-                            CaptureView(camera,position,target,path,includeCulledWorld:true);
+                            CaptureViewWithoutViewmodel(camera,position,target,path,includeCulledWorld:true);
                         }
                     }
                 }
@@ -1549,7 +1549,7 @@ namespace Aetherfall.Editor
                     Vector3 target=sample.Key=="forest"?sector.ForestTarget:sample.Value+Vector3.up*.04f;
                     Vector3 position=sample.Value+Vector3.up*1.6f+back*distance;
                     string path=Path.Combine(output,$"reference-{sample.Key}-{distance.ToString("0.#",CultureInfo.InvariantCulture)}m-dry-4k.png");
-                    CaptureView(camera,position,target,path,includeCulledWorld:true,width:3840,height:2160);
+                    CaptureViewWithoutViewmodel(camera,position,target,path,includeCulledWorld:true,width:3840,height:2160);
                     Debug.Log($"4K player-eye master captured at {position}: {path}; SHA-256={FileSha256(path)}.");
                 }
                 foreach(var sample in points)
@@ -2410,6 +2410,22 @@ namespace Aetherfall.Editor
             finally
             {
                 if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+            }
+        }
+
+        private static void CaptureViewWithoutViewmodel(Camera camera,Vector3 position,Vector3 target,string path,
+            Vector3? viewUp=null,bool includeCulledWorld=false,int width=1280,int height=720)
+        {
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool wasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            try
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                CaptureView(camera,position,target,path,viewUp,includeCulledWorld,width,height);
+            }
+            finally
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(wasActive);
             }
         }
 
