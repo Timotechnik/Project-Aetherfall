@@ -51,6 +51,8 @@ ALLOWED_FILES = {
     "Assets/Scripts/UI/WorkbenchAndInventoryUI.cs",
     "Assets/Scripts/UI/GamepadMenuNavigationRegressionChecks.cs",
     "Assets/Scripts/UI/GamepadMenuNavigationRegressionChecks.cs.meta",
+    "Assets/Scripts/UI/CampaignJournal.cs",
+    "Assets/Scripts/UI/SettlementDirectory.cs",
     "Assets/Scripts/Vehicles/BuggyController.cs",
 }
 FORBIDDEN = {
