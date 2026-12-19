@@ -32,6 +32,12 @@ Shader "Aetherfall/SurfaceWater"
                 height=longAmplitude*sin(longPhase)+shortAmplitude*sin(shortPhase);
                 gradient=longAmplitude*longK*longDirection*cos(longPhase)+
                     shortAmplitude*shortK*shortDirection*cos(shortPhase);
+                float2 rippleDirection=normalize(wind*.72+acrossWind*.693974);
+                float rippleK=6.28318530718/1.7;
+                float rippleAmplitude=.004+.009*windStrength+.012*storm;
+                float ripplePhase=rippleK*dot(p,rippleDirection)-sqrt(9.81*rippleK)*time;
+                height+=rippleAmplitude*sin(ripplePhase);
+                gradient+=rippleAmplitude*rippleK*rippleDirection*cos(ripplePhase);
             }
             struct Varyings
             {
@@ -111,6 +117,12 @@ Shader "Aetherfall/SurfaceWater"
                 float wake=saturate(_AetherfallWaterMotion.w)*wakeContact*(1-smoothstep(.25,3.5,wakeDistance));
                 float wakeWave=cos(wakeDistance*12-_Time.y*8)*wake*.16;
                 n=normalize(n+half3(wakeDelta.x/max(wakeDistance,.08)*wakeWave,0,wakeDelta.y/max(wakeDistance,.08)*wakeWave));
+                // Subpixel capillary waves affect reflections without moving the collision surface.
+                float2 microUV=p*float2(7.1,9.3)+wind*_Time.y*.7;
+                float footprint=max(length(ddx(microUV)),length(ddy(microUV)));
+                float microFade=1-smoothstep(.35,1.3,footprint);
+                float2 microSlope=float2(cos(dot(microUV,float2(1.7,.8))),sin(dot(microUV,float2(-.6,2.1))));
+                n=normalize(n+half3(microSlope.x,0,microSlope.y)*(.025+.045*windStrength)*microFade*shoreFade);
                 half3 view=normalize(_WorldSpaceCameraPos-i.world);
                 half3 reflection=reflect(-view,n);
                 half3 sky=DecodeHDR(UNITY_SAMPLE_TEXCUBE(unity_SpecCube0,reflection),unity_SpecCube0_HDR);
@@ -121,8 +133,11 @@ Shader "Aetherfall/SurfaceWater"
                 half3 lighting=max(.12h,ShadeSH9(half4(0,1,0,1))+.4*_LightColor0.rgb);
                 half3 color=lerp(body*lighting,sky,fresnel);
                 // Subtle moving light bands in shallow water; fade before deep water.
-                half caustic=pow(saturate(.30h+.42h*broadNoise+.28h*detailNoise),1.5h);
-                color+=body*lighting*caustic*(1-smoothstep(.08,.65,i.depth))*(1-fresnel)*.025h;
+                float2 causticUV=p*2.7+totalGradient*1.8;
+                half caustic=pow(saturate(1-abs(sin(causticUV.x+sin(causticUV.y+_Time.y*.8)*1.6))),6);
+                caustic*=pow(saturate(1-abs(sin(causticUV.y-sin(causticUV.x-_Time.y*.6)*1.3))),3);
+                caustic*=1-smoothstep(.4,1.4,max(length(ddx(causticUV)),length(ddy(causticUV))));
+                color+=body*lighting*caustic*(1-smoothstep(.08,.65,i.depth))*(1-fresnel)*.12h;
                 color+=_LightColor0.rgb*pow(saturate(dot(reflection,normalize(_WorldSpaceLightPos0.xyz))),12)*(.03h+.06h*storm)*shoreFade;
                 half edge=1-smoothstep(.05h,2.8h,i.shoreDistance);
                 half crestShape=saturate(.5h+.32h*a+.18h*b);
@@ -131,7 +146,8 @@ Shader "Aetherfall/SurfaceWater"
                 half foamBreakup=smoothstep(.31h,.73h,foamPattern+foamCrest*.12h);
                 half foamCoverage=foamBreakup*lerp(.45h,1.0h,foamCrest);
                 half wash=(1-smoothstep(.15h,1.8h,i.shoreDistance))*smoothstep(.38h,.78h,foamPattern+.12h*a);
-                half foam=saturate(wash*(.18h+.25h*windStrength)+edge*foamCoverage*storm);
+                half whitecaps=smoothstep(.78h,.98h,crestShape)*foamBreakup*storm*shoreFade;
+                half foam=saturate(wash*(.18h+.25h*windStrength)+edge*foamCoverage*storm+whitecaps*.38h);
                 foam=saturate(foam+wake*.15*smoothstep(.65,.95,cos(wakeDistance*12-_Time.y*8)));
                 half3 foamColor=lerp(half3(.90h,.96h,.99h),lighting,.08h);
                 color=lerp(color,foamColor,saturate(foam*1.4h));

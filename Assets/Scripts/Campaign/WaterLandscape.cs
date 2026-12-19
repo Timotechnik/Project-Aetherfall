@@ -88,9 +88,14 @@ namespace Aetherfall.Campaign
             float longSine=Mathf.Sin(longPhase),shortSine=Mathf.Sin(shortPhase);
             float longSlope=longAmplitude*longK*Mathf.Cos(longPhase);
             float shortSlope=shortAmplitude*shortK*Mathf.Cos(shortPhase);
-            height=longAmplitude*longSine+shortAmplitude*shortSine;
-            normal=new Vector3(-(longSlope*longDirection.x+shortSlope*shortDirection.x),1f,
-                -(longSlope*longDirection.y+shortSlope*shortDirection.y)).normalized;
+            Vector2 rippleDirection=(direction*.72f+across*.693974f).normalized;
+            float rippleK=2f*Mathf.PI/1.7f;
+            float rippleAmplitude=(.004f+.009f*windStrength+.012f*storm)*depthFade;
+            float ripplePhase=rippleK*Vector2.Dot(new Vector2(x,z),rippleDirection)-Mathf.Sqrt(Gravity*rippleK)*time;
+            float rippleSlope=rippleAmplitude*rippleK*Mathf.Cos(ripplePhase);
+            height=longAmplitude*longSine+shortAmplitude*shortSine+rippleAmplitude*Mathf.Sin(ripplePhase);
+            Vector2 slope=longSlope*longDirection+shortSlope*shortDirection+rippleSlope*rippleDirection;
+            normal=new Vector3(-slope.x,1f,-slope.y).normalized;
         }
 
         internal static float Bed(float original,float level,float shore)
