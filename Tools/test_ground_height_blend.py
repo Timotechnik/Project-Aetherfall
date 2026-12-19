@@ -31,6 +31,32 @@ class GroundHeightBlendTests(unittest.TestCase):
             self.assertIn(f"{name}Weight > 0.0h ? {name}.a", shader)
         self.assertIn("if (totalWeight < .0001h)", shader)
 
+    def test_material_transfers_conserve_coverage(self):
+        def smooth(a, b, x):
+            t = max(0., min(1., (x-a)/(b-a)))
+            return t*t*(3.-2.*t)
+        shader = (ROOT / "Assets/Resources/GroundSurface.shader").read_text()
+        for statement in ("grassWeight -= forestWeight;", "soilWeight -= mudWeight;",
+                          "rockWeight -= gravelWeight;", "soilWeight -= soilGravelWeight;",
+                          "gravelWeight += soilGravelWeight;"):
+            self.assertIn(statement, shader)
+        for base in itertools.product((0., .1, .5, 1.), repeat=4):
+            for step in range(101):
+                wet = step / 100.
+                soil, sand, grass, rock = base
+                forest = grass * smooth(.57, .88, wet) * .68
+                grass -= forest
+                mud = soil * smooth(.56, .86, wet) * .72
+                soil -= mud
+                gravel = rock * (1.-smooth(.35, .77, wet)) * .38
+                rock -= gravel
+                transfer = soil * (1.-smooth(.31, .68, wet)) * .08
+                soil -= transfer
+                gravel += transfer
+                result = (soil, sand, grass, forest, mud, gravel, rock)
+                self.assertAlmostEqual(sum(result), sum(base))
+                self.assertGreaterEqual(min(result), 0.)
+
     def test_trace_material_cannot_displace_dominant_ground(self):
         for dominant in range(7):
             for trace in range(7):
