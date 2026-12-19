@@ -267,7 +267,7 @@ namespace Aetherfall.Campaign
             int index=variant&3;
             Mesh cached=landscapeRocks[index];
             if(cached)return cached;
-            const int sides=48,rings=24;
+            const int sides=96,rings=48;
             float phase=index*2.399963f;
             float shapeHeight=index==0?.78f:index==1?1.24f:index==2?.92f:1.08f;
             float shapeWidth=index==0?1.12f:index==1?.84f:index==2?1.20f:.96f;
@@ -291,7 +291,9 @@ namespace Aetherfall.Campaign
                     float strata=Mathf.Sin((t*11f+cosine*.19f+sine*.13f+phase*.11f)*Mathf.PI);
                     float ledge=Mathf.Pow(Mathf.Abs(strata),.38f);
                     float fracture=Mathf.Pow(Mathf.Abs(Mathf.Sin(3f*angle+phase+t*5f)),.22f);
-                    float radius=profile*shapeWidth*.5f*irregular*layer*(1f+(ledge-.5f)*.12f-(1f-fracture)*.13f);
+                    float joint=Mathf.Pow(Mathf.Abs(Mathf.Sin(angle*5f+t*3f+phase)),.16f);
+                    float erosion=1f+(fine-.5f)*.12f-(1f-joint)*.10f;
+                    float radius=profile*shapeWidth*.5f*irregular*layer*erosion*(1f+(ledge-.5f)*.19f-(1f-fracture)*.18f);
                     float height=(t-.5f)*shapeHeight+(broad-.5f)*Mathf.Sin(Mathf.PI*t)*.10f*shapeHeight+
                         .045f*Mathf.Sin(angle+phase)*Mathf.Sin(Mathf.PI*t)*shapeHeight;
                     Vector3 point=new Vector3(cosine*radius+lean*(t-.5f),height,sine*radius-lean*(t-.5f)*.8f);
@@ -321,7 +323,7 @@ namespace Aetherfall.Campaign
                 indices.Add(top);indices.Add(lastRing+next);indices.Add(lastRing+side);
             }
             if(vertices.Count!=(rings-1)*sides+2||indices.Count!=sides*(rings-1)*6)
-                throw new InvalidOperationException("Strata rock topology does not match the closed 48x24 profile.");
+                throw new InvalidOperationException("Strata rock topology does not match the closed strata profile.");
             cached=new Mesh{name=$"Verwitterter Landschaftsfels {index}"};
             cached.SetVertices(vertices);cached.SetUVs(0,uv);cached.SetTriangles(indices,0);cached.RecalculateNormals();
             var rockNormals=cached.normals;
