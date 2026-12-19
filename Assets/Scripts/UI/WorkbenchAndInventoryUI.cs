@@ -16,6 +16,7 @@ namespace Aetherfall.UI
         private int selectedTab;
         private bool fieldLore;
         private int upgradeChoice;
+        private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
         private Vector2 scrollPosition;
         private static readonly string[] UpgradeIds =
             { InventoryRules.PlasmaUpgradeId, InventoryRules.SuitUpgradeId, InventoryRules.GloveUpgradeId };
@@ -30,27 +31,28 @@ namespace Aetherfall.UI
             var pad=GameInput.ActiveGamepad;
             if (input.Datapad || IsOpen && (input.Pause || (pad!=null&&pad.buttonEast.wasPressedThisFrame))) {Toggle();return;}
             if(!IsOpen||pad==null)return;
+            GamepadMenuInput menuInput=menuNavigation.Read(pad);
             if(pad.leftShoulder.wasPressedThisFrame)selectedTab=(selectedTab+3)%4;
             if(pad.rightShoulder.wasPressedThisFrame)selectedTab=(selectedTab+1)%4;
             if(selectedTab==0)
             {
-                if(pad.dpad.up.wasPressedThisFrame)upgradeChoice=(upgradeChoice+2)%3;
-                if(pad.dpad.down.wasPressedThisFrame)upgradeChoice=(upgradeChoice+1)%3;
+                if(menuInput.Up)upgradeChoice=(upgradeChoice+2)%3;
+                if(menuInput.Down)upgradeChoice=(upgradeChoice+1)%3;
                 if(pad.buttonSouth.wasPressedThisFrame)BuyUpgrade(GameManager.Instance,UpgradeIds[upgradeChoice]);
-                if(pad.dpad.left.wasPressedThisFrame||pad.dpad.right.wasPressedThisFrame)
+                if(menuInput.Left||menuInput.Right)
                 {
                     var player=PlayerController.Instance;
                     var weapon=player?player.GetComponent<WeaponSystem>():null;
                     if(weapon)
                     {
-                        int step=pad.dpad.left.wasPressedThisFrame?InventoryRules.WeaponCount-1:1;
+                        int step=menuInput.Left?InventoryRules.WeaponCount-1:1;
                         weapon.EquipWeapon((weapon.CurrentWeaponIndex+step)%InventoryRules.WeaponCount);
                     }
                 }
             }
             if(selectedTab==1)
             {
-                if(pad.dpad.left.wasPressedThisFrame||pad.dpad.right.wasPressedThisFrame){fieldLore=!fieldLore;scrollPosition=Vector2.zero;}
+                if(menuInput.Left||menuInput.Right){fieldLore=!fieldLore;scrollPosition=Vector2.zero;}
                 scrollPosition.y=Mathf.Max(0,scrollPosition.y-pad.rightStick.ReadValue().y*260f*Time.unscaledDeltaTime);
             }
             if(selectedTab==3)GetComponent<CampaignJournal>().ReadController(pad);
@@ -69,6 +71,7 @@ namespace Aetherfall.UI
 
         private void Toggle()
         {
+            menuNavigation.Reset(GameInput.ActiveGamepad);
             IsOpen = !IsOpen;
             if(!IsOpen)worldMap.ReleaseOverhead();
             else worldMap.PrepareOpen();
@@ -162,7 +165,7 @@ namespace Aetherfall.UI
             GUI.enabled=enabled;
             InterfaceSurface.Panel(new Rect(x+25,y+337,670,64),"BESTAND UND BEDIENUNG");
             GUI.Label(new Rect(x+37,y+360,646,21),$"Versorgungsmarken: {InventoryRules.Quantity(state,InventoryRules.SupplyTokenId)} · Kerne: {cores} · Munition ist je Waffe gespeichert.",style);
-            GUI.Label(new Rect(x+37,y+380,646,20),GameInput.ActiveGamepad!=null?"Steuerkreuz: Upgrade/Waffe wählen · Kreuz: kaufen · L1/R1: Register":Application.isMobilePlatform?"Touch: Verbesserungen, Waffen und Register antippen.":"Upgrade wählen, Waffen anklicken oder die Zifferntasten 1–5 verwenden.",style);
+            GUI.Label(new Rect(x+37,y+380,646,20),GameInput.ActiveGamepad!=null?"Stick/Steuerkreuz: Upgrade/Waffe wählen · Kreuz: kaufen · L1/R1: Register":Application.isMobilePlatform?"Touch: Verbesserungen, Waffen und Register antippen.":"Upgrade wählen, Waffen anklicken oder die Zifferntasten 1–5 verwenden.",style);
         }
 
         private static void BuyUpgrade(GameManager game,string id)

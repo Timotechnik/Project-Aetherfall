@@ -93,6 +93,9 @@ require("InventoryRules.Add" in world_life and "InventoryRules.Remove" in world_
 require("InventoryRules.Add" in relay, "relay rewards do not use bounded inventory quantities")
 require("InventoryRules.TryUpgrade" in workbench and "CurrentWeaponIndex" in workbench,
         "workbench does not bind upgrades and weapon selection")
+require("GamepadMenuNavigation" in workbench and "menuNavigation.Read(pad)" in workbench and
+        "menuInput.Up" in workbench and "menuInput.Left" in workbench,
+        "workbench does not support analog-stick upgrade and weapon navigation")
 require("characterLevel" in hud and "InventoryRules.Quantity" in hud,
         "HUD does not show saved progression/resources")
 for required in ("Schema-1-Migration", "Belohnung kann nicht doppelt beansprucht werden",
