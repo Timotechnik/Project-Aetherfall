@@ -1516,10 +1516,34 @@ namespace Aetherfall.Editor
             if(!renderer)renderer=hit.collider.GetComponentInParent<Renderer>();
             string shader=renderer&&renderer.sharedMaterial&&renderer.sharedMaterial.shader?
                 renderer.sharedMaterial.shader.name:"missing";
+            MeshCollider meshCollider=hit.collider as MeshCollider;
+            if(!meshCollider||!meshCollider.sharedMesh||hit.triangleIndex<0)
+                throw new InvalidOperationException("The reference A/B target is not a triangle-addressable terrain mesh collider.");
+            Mesh source=meshCollider.sharedMesh;
+            int[] indices=source.triangles;
+            int offset=hit.triangleIndex*3;
+            if(offset+2>=indices.Length)throw new InvalidOperationException("Terrain hit triangle index is outside the shared mesh.");
+            var surfaceUVs=new List<Vector2>();
+            var firstMaterialUVs=new List<Vector2>();
+            var secondMaterialUVs=new List<Vector2>();
+            source.GetUVs(1,surfaceUVs);
+            source.GetUVs(2,firstMaterialUVs);
+            source.GetUVs(3,secondMaterialUVs);
+            Color[] vertexColors=source.colors;
+            int i0=indices[offset],i1=indices[offset+1],i2=indices[offset+2];
+            Vector3 bary=hit.barycentricCoordinate;
+            Vector2 sampledSurface=surfaceUVs[i0]*bary.x+surfaceUVs[i1]*bary.y+surfaceUVs[i2]*bary.z;
+            Vector2 first=firstMaterialUVs[i0]*bary.x+firstMaterialUVs[i1]*bary.y+firstMaterialUVs[i2]*bary.z;
+            Vector2 second=secondMaterialUVs[i0]*bary.x+secondMaterialUVs[i1]*bary.y+secondMaterialUVs[i2]*bary.z;
+            Color primary=vertexColors[i0]*bary.x+vertexColors[i1]*bary.y+vertexColors[i2]*bary.z;
+            float sampledAdvancedMass=Mathf.Max(0f,1f-primary.r-primary.g-primary.b-primary.a-first.x-first.y-second.x-second.y);
             Debug.Log($"Same-camera material target ray hit {hit.collider.name}/{shader} at {hit.point}; " +
+                $"uvGate={sampledSurface.y:F3}, uvRoad={sampledSurface.x:F3}, advancedMass={sampledAdvancedMass:F3}, " +
                 $"reference material gate={Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"):F1}.");
             if(shader!="Aetherfall/GroundSurface")
                 throw new InvalidOperationException("The material A/B camera is not hitting a production GroundSurface renderer.");
+            if(sampledSurface.y<.5f||sampledAdvancedMass<.01f)
+                throw new InvalidOperationException("The material A/B hit lacks the reference sector gate or secondary vertex weights.");
         }
 
         private static int CountChangedPixels(string firstPath,string secondPath)
