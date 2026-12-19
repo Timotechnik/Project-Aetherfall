@@ -114,6 +114,28 @@ class GroundIntegrationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "differs from the integration payload"):
                 integration.install(project, check_only=True)
 
+    def test_rejects_import_hook_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            project = self.project_fixture(Path(temporary))
+            integration.install(project, check_only=False)
+            hook = project / integration.IMPORTER
+            hook.write_text(hook.read_text(encoding="utf-8").replace("anisoLevel = 8", "anisoLevel = 1"), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "import hook differs"):
+                integration.install(project, check_only=True)
+
+    def test_check_rejects_old_moisture_order_without_writing(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            project = self.project_fixture(Path(temporary))
+            integration.install(project, check_only=False)
+            atlas = project / integration.WORLD_ATLAS
+            source = atlas.read_text(encoding="utf-8").replace(integration.NEW_WETNESS, integration.OLD_INSTALLED_COMMENT, 1)
+            source = source.replace(integration.SHORE_ANCHOR, integration.OLD_INSTALLED_SHORE_WETNESS, 1)
+            atlas.write_text(source, encoding="utf-8")
+            before = atlas.read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "moisture-order correction"):
+                integration.install(project, check_only=True)
+            self.assertEqual(atlas.read_bytes(), before)
+
     def test_detects_partial_installation(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             project = self.project_fixture(Path(temporary))
