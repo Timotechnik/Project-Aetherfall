@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
+import statistics
 import sys
 
 import bpy
+import bmesh
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Tools"))
-from build_weapon_blender import WEAPONS, bp, point_at, select_only, frame_review_camera  # noqa: E402
+from build_weapon_blender import WEAPONS, bp, point_at, select_only, frame_review_camera, unwrap, atlas_uvs  # noqa: E402
 
 OUT = ROOT / "docs" / "weapon-photorealism" / "uv"
 
@@ -47,6 +50,42 @@ def descendants(root):
     return result
 
 
+def mesh_measurements(obj, resolution):
+    """Measure evaluated surface/UV area and Blender's actual UV overlap set."""
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    uv_layer = mesh.uv_layers.active
+    surface_area = 0.0
+    uv_area = 0.0
+    for triangle in mesh.loop_triangles:
+        points = [obj.matrix_world @ mesh.vertices[index].co for index in triangle.vertices]
+        surface_area += (points[1] - points[0]).cross(points[2] - points[0]).length * 0.5
+        if uv_layer:
+            uv = [uv_layer.data[loop_index].uv for loop_index in triangle.loops]
+            uv_area += abs((uv[1].x - uv[0].x) * (uv[2].y - uv[0].y) -
+                           (uv[1].y - uv[0].y) * (uv[2].x - uv[0].x)) * 0.5
+    density = math.sqrt(uv_area / surface_area) * resolution if surface_area > 0.0 and uv_area > 0.0 else 0.0
+
+    # uv.select_overlap is more reliable than pairwise object bounds: it finds
+    # overlapping islands inside a mesh as well.  The operator leaves the
+    # overlapping loops selected; a clean mesh has no selected loops afterward.
+    select_only([obj])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.select_overlap()
+    edit_mesh = bmesh.from_edit_mesh(mesh)
+    uv_layer = edit_mesh.loops.layers.uv.active
+    overlap_loops = sum(1 for face in edit_mesh.faces for loop in face.loops if loop[uv_layer].select) if uv_layer else 0
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return {
+        "surface_area_m2": round(surface_area, 9),
+        "uv_area_fraction": round(uv_area, 9),
+        "texels_per_meter_at_4k": round(density, 3),
+        "uv_island_overlap_loops": overlap_loops,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--resolution", type=int, default=960)
@@ -76,6 +115,11 @@ def main():
             select_only([obj])
             for modifier in list(obj.modifiers):
                 bpy.ops.object.modifier_apply(modifier=modifier.name)
+        # Match the evaluated FBX pass: bevel-generated faces need a fresh
+        # unwrap before the shared area atlas can be validated or baked.
+        for obj in meshes:
+            unwrap(obj)
+        atlas_uvs(root)
         stats = {"index": index, "slug": slug, "mesh_objects": len(meshes), "meshes": []}
         checker = checker_material()
         for obj in meshes:
@@ -98,6 +142,10 @@ def main():
                         entry["error"] = "UV coordinates outside 0-1"
             else:
                 entry["error"] = "missing UV layer"
+            if uv_layers and obj.data.loops:
+                entry.update(mesh_measurements(obj, 4096))
+                if entry["uv_island_overlap_loops"]:
+                    entry["error"] = "overlapping UV islands"
             stats["meshes"].append(entry)
             obj.data.materials.clear()
             obj.data.materials.append(checker)
@@ -115,6 +163,16 @@ def main():
         stats["uv_bounds_overlap_pairs"] = len(overlaps)
         if overlaps:
             raise RuntimeError(f"UV atlas has {len(overlaps)} overlapping object bounds")
+        densities = [entry["texels_per_meter_at_4k"] for entry in stats["meshes"] if entry.get("texels_per_meter_at_4k", 0.0) > 0.0]
+        stats["texel_density"] = {
+            "resolution": 4096,
+            "overall": round(math.sqrt(sum(entry["uv_area_fraction"] for entry in stats["meshes"]) /
+                                      sum(entry["surface_area_m2"] for entry in stats["meshes"])) * 4096, 3),
+            "min": round(min(densities), 3) if densities else 0.0,
+            "median": round(statistics.median(densities), 3) if densities else 0.0,
+            "max": round(max(densities), 3) if densities else 0.0,
+        }
+        stats["uv_island_overlap_loops"] = sum(entry.get("uv_island_overlap_loops", 0) for entry in stats["meshes"])
         floor = bpy.data.objects.get("Studio floor (not exported)")
         if floor:
             floor.hide_render = True
@@ -127,7 +185,7 @@ def main():
         frame_review_camera(camera, root)
         scene.render.filepath = str(OUT / f"Weapon{index}_{slug}_checker.png")
         bpy.ops.render.render(write_still=True)
-        stats["uv_padding"] = "Weapon-wide atlas with unique padded object cells; smart-project islands inside meshes; mipmaps enabled in Unity texture importer"
+        stats["uv_padding"] = "Area-weighted shelf atlas with unique padded object cells; smart-project islands inside meshes; 4-8 px bake margin; mipmaps enabled in Unity texture importer"
         stats["source"] = "Original project-generated geometry; no external UV or mesh asset"
         all_stats.append(stats)
         print("UV", index, title, flush=True)

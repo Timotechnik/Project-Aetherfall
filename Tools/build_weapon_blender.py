@@ -199,7 +199,10 @@ def unwrap(obj):
     try:
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.012)
+        # The boolean launcher tube needs a tighter projection angle; the
+        # default 66/89-degree layouts contain overlapping islands.
+        angle = 45 if "launcher tube" in obj.name.lower() else 66
+        bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=0.012)
         bpy.ops.object.mode_set(mode="OBJECT")
         # Smart UV project normalizes every object independently. Rescale the
         # resulting islands by physical size so a screw and a receiver do not
@@ -237,7 +240,11 @@ def finish(obj, mat, parent_obj=None, bevel=0.0, smooth=True, uv=True):
                 poly.use_smooth = True
         if bevel > 0:
             mod = obj.modifiers.new("Non-destructive edge radii", "BEVEL")
-            mod.width = bevel
+            # Thin inset panels must not receive a bevel wider than the panel.
+            # Otherwise Blender creates zero-area faces and degenerate UVs.
+            smallest = min(obj.dimensions) if obj.dimensions else 0.0
+            mod.width = max(0.00001, min(bevel, smallest * 0.20)) if smallest > 0.0 else bevel
+            mod.use_clamp_overlap = True
             mod.segments = 3
             mod.limit_method = "ANGLE"
             mod.angle_limit = math.radians(28)
@@ -763,12 +770,52 @@ def model_objects(root):
     return result
 
 
-def atlas_uvs(root):
-    """Pack each mesh into a unique, padded cell of a weapon-wide UV atlas.
+def _atlas_surface_area(obj, depsgraph):
+    """Return evaluated world-space surface area for area-weighted packing."""
+    evaluated = obj.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    mesh.calc_loop_triangles()
+    area = 0.0
+    for triangle in mesh.loop_triangles:
+        points = [evaluated.matrix_world @ mesh.vertices[index].co for index in triangle.vertices]
+        area += (points[1] - points[0]).cross(points[2] - points[0]).length * 0.5
+    evaluated.to_mesh_clear()
+    return area
 
-    Smart projection remains responsible for islands inside each mesh.  This
-    final pass prevents different objects from occupying the same UV space and
-    gives the FBX export the exact same layout as the editable master.
+
+def _atlas_pack(items, scale, padding):
+    """Shelf-pack area-weighted rectangles; return None when they do not fit."""
+    cells = []
+    for item in items:
+        area = item["atlas_area"] * scale
+        width = math.sqrt(area * item["atlas_aspect"]) + 2.0 * padding
+        height = math.sqrt(area / item["atlas_aspect"]) + 2.0 * padding
+        cells.append((item, width, height))
+    cells.sort(key=lambda cell: (-cell[2], -cell[1], cell[0]["obj"].name))
+    x = y = shelf_height = 0.0
+    placed = []
+    for item, width, height in cells:
+        if x + width > 1.0 + 1.0e-9:
+            x = 0.0
+            y += shelf_height
+            shelf_height = 0.0
+        if y + height > 1.0 + 1.0e-9:
+            return None
+        placed.append((item, x, y, width, height))
+        x += width
+        shelf_height = max(shelf_height, height)
+    return placed
+
+
+def atlas_uvs(root):
+    """Pack a weapon-wide atlas with area-weighted, padded object cells.
+
+    Smart projection remains responsible for islands inside each mesh.  The
+    previous equal-grid atlas gave large receivers too few texels and tiny
+    fasteners far too many.  This deterministic shelf packer allocates cell
+    area from evaluated surface area while preserving each object's UV aspect
+    and keeping object bounds disjoint.  A failed pack is an error, not a
+    reason to silently reduce texture quality.
     """
     meshes = sorted((obj for obj in model_objects(root) if obj.type == "MESH"), key=lambda obj: obj.name)
     if not meshes:
@@ -776,48 +823,83 @@ def atlas_uvs(root):
     for obj in meshes:
         if not obj.data.uv_layers:
             unwrap(obj)
-    columns = max(1, math.ceil(math.sqrt(len(meshes))))
-    rows = max(1, math.ceil(len(meshes) / columns))
-    for index, obj in enumerate(meshes):
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    items = []
+    for obj in meshes:
         uv_layer = obj.data.uv_layers.active
         if uv_layer is None or not obj.data.loops:
-            continue
+            raise RuntimeError(f"Missing UV coordinates for atlas object {obj.name}")
         coords = [loop.uv for loop in uv_layer.data]
         min_u = min(v.x for v in coords)
         max_u = max(v.x for v in coords)
         min_v = min(v.y for v in coords)
         max_v = max(v.y for v in coords)
-        du = max(max_u - min_u, 1.0e-8)
-        dv = max(max_v - min_v, 1.0e-8)
-        cell_x = index % columns
-        cell_y = index // columns
-        cell_w = 1.0 / columns
-        cell_h = 1.0 / rows
-        padding = min(cell_w, cell_h) * 0.035
-        scale = min((cell_w - 2.0 * padding) / du, (cell_h - 2.0 * padding) / dv)
-        used_w = du * scale
-        used_h = dv * scale
-        offset_x = cell_x * cell_w + (cell_w - used_w) * 0.5
-        offset_y = cell_y * cell_h + (cell_h - used_h) * 0.5
+        items.append({
+            "obj": obj,
+            "min_u": min_u,
+            "min_v": min_v,
+            "du": max(max_u - min_u, 1.0e-8),
+            "dv": max(max_v - min_v, 1.0e-8),
+            "surface": _atlas_surface_area(obj, depsgraph),
+        })
+    total_surface = sum(item["surface"] for item in items)
+    if total_surface <= 0.0:
+        raise RuntimeError("Cannot area-pack a weapon with zero surface area")
+    for item in items:
+        item["atlas_aspect"] = max(0.20, min(5.0, item["du"] / item["dv"]))
+        item["atlas_area"] = max(0.000015, item["surface"] / total_surface * 0.72)
+    # At 4K this leaves about 8 px per cell edge: enough for a 4 px bake
+    # margin plus mip bleed, unlike the earlier approximately 5 px layout.
+    padding = 0.002
+    low, high = 0.001, 4.0
+    best = None
+    for _ in range(35):
+        midpoint = (low + high) * 0.5
+        packed = _atlas_pack(items, midpoint, padding)
+        if packed is not None:
+            best = packed
+            low = midpoint
+        else:
+            high = midpoint
+    if best is None:
+        raise RuntimeError(f"Area-weighted UV atlas does not fit for {root.name}")
+    for item, cell_x, cell_y, cell_w, cell_h in best:
+        inner_w = cell_w - 2.0 * padding
+        inner_h = cell_h - 2.0 * padding
+        scale = min(inner_w / item["du"], inner_h / item["dv"])
+        used_w = item["du"] * scale
+        used_h = item["dv"] * scale
+        offset_x = cell_x + padding + (inner_w - used_w) * 0.5
+        offset_y = cell_y + padding + (inner_h - used_h) * 0.5
+        uv_layer = item["obj"].data.uv_layers.active
         for loop in uv_layer.data:
-            loop.uv.x = offset_x + (loop.uv.x - min_u) * scale
-            loop.uv.y = offset_y + (loop.uv.y - min_v) * scale
-        obj["v3_atlas_uv"] = True
+            old_u, old_v = loop.uv.x, loop.uv.y
+            loop.uv.x = offset_x + (old_u - item["min_u"]) * scale
+            loop.uv.y = offset_y + (old_v - item["min_v"]) * scale
+        item["obj"]["v3_atlas_uv"] = True
+    root["uv_atlas_packing"] = "area-weighted-shelf-v1"
+    root["uv_atlas_scale"] = low
+    root["uv_atlas_padding"] = padding
 
 
 def export_fbx(root, path):
     objects = model_objects(root)
-    # Apply modifiers only in the export pass.  The master atlas is preserved
-    # instead of being replaced by independent per-object unwraps.
+    # Apply modifiers only in the export pass.  The editable source master is
+    # saved before this pass; the evaluated copy receives the final atlas.
     for obj in objects:
         if obj.type != "MESH":
             continue
         select_only([obj])
         for modifier in list(obj.modifiers):
             bpy.ops.object.modifier_apply(modifier=modifier.name)
-        if not obj.get("v3_atlas_uv"):
+    # Bevel-generated faces do not inherit usable UVs from the base cage.
+    # Re-unwrap the evaluated meshes before the final area pack so the FBX and
+    # the bake LOW target share exactly the same non-degenerate atlas.
+    for obj in objects:
+        if obj.type == "MESH":
             unwrap(obj)
-            obj["v3_atlas_uv"] = True
+    atlas_uvs(root)
     select_only(objects)
     kwargs = dict(
         filepath=str(path), use_selection=True, export_apply=True,
@@ -989,6 +1071,12 @@ def save_source(root, weapon_index, slug, title):
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_DIR / f"Weapon{weapon_index}_{slug}.blend"))
     export_fbx(root, MODEL_DIR / f"Weapon{weapon_index}.fbx")
+    # The in-memory export pass has evaluated modifiers and corrected UVs.
+    # Preserve that render/runtime master separately; the editable source above
+    # remains untouched on disk with its non-destructive modifiers.
+    evaluated_dir = BLEND_DIR / "evaluated"
+    evaluated_dir.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(evaluated_dir / f"Weapon{weapon_index}_{slug}.blend"))
 
 
 def render_reviews(root, weapon_index, slug, title, resolution=3840, samples=32, all_lighting=False):
@@ -1082,6 +1170,7 @@ def main():
             "base_vertices": sum(len(o.data.vertices) for o in mesh_objects),
             "base_polygons": sum(len(o.data.polygons) for o in mesh_objects),
             "blend": str((BLEND_DIR / f"Weapon{index}_{slug}.blend").relative_to(ROOT)),
+            "evaluated_blend": str((BLEND_DIR / "evaluated" / f"Weapon{index}_{slug}.blend").relative_to(ROOT)),
             "fbx": str((MODEL_DIR / f"Weapon{index}.fbx").relative_to(ROOT)),
             "non_functional": True, "gameplay_changed": False,
         }
