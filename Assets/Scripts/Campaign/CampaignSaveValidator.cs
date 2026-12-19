@@ -67,9 +67,11 @@ namespace Aetherfall.Campaign
 
             Rules rules = cachedRules ?? (cachedRules = LoadRules());
             var progress = new Dictionary<string, int>();
+            var missionIds = new HashSet<string>();
             foreach (MissionProgress entry in save.missionProgress)
             {
                 if (entry == null || entry.id == null ||
+                    !missionIds.Add(entry.id) ||
                     !rules.Campaign.ById.TryGetValue(entry.id, out CampaignMission mission) ||
                     entry.completedSteps < 0 || entry.completedSteps > mission.Objectives.Count)
                     return false;

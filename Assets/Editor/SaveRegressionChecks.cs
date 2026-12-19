@@ -35,6 +35,10 @@ namespace Aetherfall.Editor
                 var nullMissionId = new SaveData();
                 nullMissionId.missionProgress.Add(new MissionProgress { id = null });
                 Require(!CampaignSaveValidator.IsValid(nullMissionId), "Null-Missions-ID wird abgewiesen");
+                var duplicateMissionProgress = new SaveData();
+                duplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 0 });
+                duplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 5 });
+                Require(!CampaignSaveValidator.IsValid(duplicateMissionProgress), "Doppelte Missionsstände werden abgewiesen");
                 var nullInvestigationId = new SaveData();
                 nullInvestigationId.investigationProgress.Add(new InvestigationProgress { id = null, mask = 1 });
                 Require(!CampaignSaveValidator.IsValid(nullInvestigationId), "Null-Ermittlungs-ID wird abgewiesen");
