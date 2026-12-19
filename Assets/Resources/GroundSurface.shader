@@ -27,6 +27,16 @@ Shader "Aetherfall/GroundSurface"
         #pragma target 3.5
 
         sampler2D _MainTex;
+        // All ground maps use identical repeat/trilinear/aniso import settings.
+        // Separate texture objects from sampler state on supported backends.
+        #if defined(SHADER_API_D3D11) || defined(SHADER_API_METAL) || defined(SHADER_API_VULKAN)
+        Texture2D _SoilAlbedo, _SoilMaps, _SandAlbedo, _SandMaps;
+        Texture2D _GrassAlbedo, _GrassMaps, _ForestAlbedo, _ForestMaps;
+        Texture2D _MudAlbedo, _MudMaps, _GravelAlbedo, _GravelMaps;
+        Texture2D _RockAlbedo, _RockMaps;
+        SamplerState sampler_SoilAlbedo;
+        #define GROUND_GRAD(tex, uv, dx, dy) tex.SampleGrad(sampler_SoilAlbedo, uv, dx, dy)
+        #else
         sampler2D _SoilAlbedo, _SoilMaps;
         sampler2D _SandAlbedo, _SandMaps;
         sampler2D _GrassAlbedo, _GrassMaps;
@@ -34,6 +44,8 @@ Shader "Aetherfall/GroundSurface"
         sampler2D _MudAlbedo, _MudMaps;
         sampler2D _GravelAlbedo, _GravelMaps;
         sampler2D _RockAlbedo, _RockMaps;
+        #define GROUND_GRAD(tex, uv, dx, dy) tex2Dgrad(tex, uv, dx, dy)
+        #endif
 
         struct Input
         {
@@ -93,10 +105,10 @@ Shader "Aetherfall/GroundSurface"
         }
 
         #define SAMPLE_GROUND(tex, coords) \
-            (tex2Dgrad(tex, coords.uv00, coords.gradientX, coords.gradientY) * coords.weights.x \
-            + tex2Dgrad(tex, coords.uv10, coords.gradientX, coords.gradientY) * coords.weights.y \
-            + tex2Dgrad(tex, coords.uv01, coords.gradientX, coords.gradientY) * coords.weights.z \
-            + tex2Dgrad(tex, coords.uv11, coords.gradientX, coords.gradientY) * coords.weights.w)
+            (GROUND_GRAD(tex, coords.uv00, coords.gradientX, coords.gradientY) * coords.weights.x \
+            + GROUND_GRAD(tex, coords.uv10, coords.gradientX, coords.gradientY) * coords.weights.y \
+            + GROUND_GRAD(tex, coords.uv01, coords.gradientX, coords.gradientY) * coords.weights.z \
+            + GROUND_GRAD(tex, coords.uv11, coords.gradientX, coords.gradientY) * coords.weights.w)
 
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
