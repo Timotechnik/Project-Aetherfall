@@ -1526,9 +1526,10 @@ namespace Aetherfall.Editor
                         includeCulledWorld:true,width:3840,height:2160);
                     int materialChanged=CountChangedPixels(legacyMaterial,advancedMaterial);
                     if(materialChanged<256)
-                        throw new InvalidOperationException($"Same-camera reference material A/B capture is visually unchanged ({materialChanged} pixels).");
-                    Debug.Log($"Same-camera legacy/advanced 4K terrain comparison: {materialChanged} changed pixels; " +
-                        $"legacy/advanced SHA-256={FileSha256(legacyMaterial)}/{FileSha256(advancedMaterial)}.");
+                        RecordCaptureFailure($"Same-camera reference material A/B is not visibly changed ({materialChanged} pixels).");
+                    else
+                        Debug.Log($"Same-camera legacy/advanced 4K terrain comparison: {materialChanged} changed pixels; " +
+                            $"legacy/advanced SHA-256={FileSha256(legacyMaterial)}/{FileSha256(advancedMaterial)}.");
                 }
                 finally
                 {
@@ -1560,7 +1561,7 @@ namespace Aetherfall.Editor
                         string wet=Path.Combine(output,$"reference-{sample.Key}-{distanceName}m-wet.png");
                         int changed=CountChangedPixels(dry,wet);
                         if(sample.Key!="forest"&&changed<256)
-                            throw new InvalidOperationException($"Reference-sector wetness comparison is visually unchanged: {sample.Key} at {distanceName} m ({changed} pixels).");
+                            RecordCaptureFailure($"Reference-sector wetness comparison unchanged: {sample.Key} at {distanceName} m ({changed} pixels).");
                         string weatherNote=sample.Key=="forest"&&changed<256?" (foliage is intentionally ground-moisture neutral)":string.Empty;
                         Debug.Log($"Reference-sector {sample.Key} at {distanceName} m: {changed} pixels change between dry/wet{weatherNote}; SHA-256 dry/wet={FileSha256(dry)}/{FileSha256(wet)}.");
                     }

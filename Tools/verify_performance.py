@@ -322,7 +322,8 @@ def check_weather_driven_ground():
     assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
     assert 'float2 uv2_SurfaceData;' in ground
     assert 'half _AetherfallReferenceMaterialBlend;' in ground
-    assert 'saturate(IN.uv2_SurfaceData.y)*saturate(_AetherfallReferenceMaterialBlend)' in ground
+    assert 'saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend)' in ground
+    assert 'primaryRock=saturate(1.0h-dot(primaryRgb,half3(1,1,1))-' in ground
     assert 'half strataPhase=sin(IN.worldPos.y*(.88h+macro.g*.52h)+macro.b*3.0h)' in ground
     assert 'half strataNoise=saturate(.5h+.5h*strataPhase+(macro.r-.5h)*.7h)' in ground
     assert 'half rockStrata=lerp(1.0h,.88h+.14h*strataNoise,smoothstep(.12h,.64h,weights.a))' in ground
@@ -402,7 +403,8 @@ def check_weather_driven_ground():
     assert 'SetReferenceMaterialBlend(0f,true)' in builder and 'SetReferenceMaterialBlend(1f,false)' in builder
     assert 'int width=1280,int height=720' in builder and 'RenderTexture(width,height,24' in builder
     assert 'CaptureView(camera,position,target,path,includeCulledWorld:true)' in builder
-    assert 'Reference-sector wetness comparison is visually unchanged' in builder
+    assert 'Reference-sector wetness comparison unchanged:' in builder
+    assert 'Same-camera reference material A/B is not visibly changed' in builder
     assert 'Mathf.Clamp01(1f-primary.r-primary.g-primary.b-primary.a)' in builder
     assert 'sample.Key!="forest"&&changed<256' in builder
     assert 'foliage is intentionally ground-moisture neutral' in builder
@@ -416,10 +418,13 @@ def check_weather_driven_ground():
     assert 'half4 advancedSecondary=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights))' in ground
     assert 'half4 legacyWeights=primaryTotal>.001h?advancedWeights/primaryTotal:half4(1,0,0,0)' in ground
     assert 'half4 secondaryWeights=advancedSecondary*referenceBlend' in ground
-    assert 'half referenceBlend=saturate(IN.uv2_SurfaceData.y)' in ground
-    assert 'half forestFloorWeight=advancedForest*referenceBlend' in ground
+    assert 'half referenceBlend=saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend)' in ground
+    assert 'forestFloorWeight=advancedForest*referenceBlend;' in ground
+    assert 'half3 primaryRgb=saturate(IN.color.rgb)' in ground and 'half4 advancedWeights=half4(primaryRgb,primaryRock)' in ground
     assert 'half legacyMudMask=legacyWeights.r*smoothstep' in ground
     assert 'half3 surface=lerp(legacySurface,advancedSurface,referenceBlend)' in ground
+    assert 'CheckGroundMaterialBlend();' in regression
+    assert 'changed>32' in regression and 'material.SetFloat("_AetherfallReferenceMaterialBlend",0f)' in regression
     assert 'half asphaltWeight=secondaryWeights.a;' in ground
     assert 'dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h' in ground
     assert 'Aetherfall.Campaign.WorldAtlas.SampleSurface(groundHit.point.x,groundHit.point.z' in player
@@ -468,7 +473,7 @@ def check_weathered_asphalt():
     assert 'triangulated four-way road junction' in regression
     assert 'RoadSplineMesh.Resample(Vector3.zero,new Vector3(30f,0f,0f),5f,slope,1f,0f)' in regression
     assert 'WorldVisuals.Surface.Asphalt' in atlas
-    assert 'new Vector2(roadSurface[source],WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z))' in atlas
+    assert 'new Vector2(roadSurface[source],forestFloorWeights[source])' in atlas
     assert 'float2 uv2_SurfaceData;' in ground and 'roadMask=saturate(IN.uv2_SurfaceData.x)' in ground
     assert 'half aggregate=saturate(roadForest.g*.70h+macro.a*.30h)' in ground
     assert 'tex2D(_DetailTex,uv*2.7' not in ground

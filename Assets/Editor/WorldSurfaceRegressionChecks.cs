@@ -22,7 +22,8 @@ namespace Aetherfall.Editor
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
-            Debug.Log("World-surface and water regression checks passed: reference-sector gate, nine weights, shared sampling, physical waves, constant lakes, swimming hysteresis and compiled terrain/water shaders.");
+            CheckGroundMaterialBlend();
+            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, reference-only nine-channel blend and compiled shaders.");
         }
 
         private static void CheckWeightNormalization()
@@ -423,6 +424,114 @@ namespace Aetherfall.Editor
             Require(ground&&!ShaderUtil.ShaderHasError(ground),"packed nine-channel ground shader compiles");
             Require(water&&!ShaderUtil.ShaderHasError(water),"shared physical water shader compiles");
             Require(vegetation&&!ShaderUtil.ShaderHasError(vegetation),"double-sided, texture-backed vegetation shader compiles");
+        }
+
+        private static void CheckGroundMaterialBlend()
+        {
+            Shader shader=Resources.Load<Shader>("GroundSurface");
+            var material=new Material(shader);
+            var plane=new GameObject("Temporary production ground blend regression");
+            Camera camera=null;
+            Light light=null;
+            RenderTexture target=null;
+            Texture2D pixels=null;
+            float previousBlend=Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend");
+            float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
+            RenderTexture previousTarget=RenderTexture.active;
+            try
+            {
+                var mesh=new Mesh{name="Ground material blend regression quad"};
+                mesh.vertices=new[]{new Vector3(-2f,0f,-2f),new Vector3(2f,0f,-2f),
+                    new Vector3(2f,0f,2f),new Vector3(-2f,0f,2f)};
+                mesh.triangles=new[]{0,2,1,0,3,2};
+                mesh.colors=new[]{new Color(.752f,0f,.027f,1f),new Color(.752f,0f,.027f,1f),
+                    new Color(.752f,0f,.027f,1f),new Color(.752f,0f,.027f,1f)};
+                mesh.SetUVs(1,new[]{new Vector2(0f,.001f),new Vector2(0f,.001f),new Vector2(0f,.001f),new Vector2(0f,.001f)});
+                mesh.SetUVs(2,new[]{new Vector2(.22f,0f),new Vector2(.22f,0f),new Vector2(.22f,0f),new Vector2(.22f,0f)});
+                mesh.SetUVs(3,new[]{Vector2.zero,Vector2.zero,Vector2.zero,Vector2.zero});
+                mesh.RecalculateNormals();
+                plane.AddComponent<MeshFilter>().sharedMesh=mesh;
+                plane.AddComponent<MeshRenderer>().sharedMaterial=material;
+                material.SetTexture("_MainTex",Resources.Load<Texture2D>("GroundDetail"));
+                material.SetTexture("_DetailTex",Resources.Load<Texture2D>("GroundDetail"));
+                Texture2D secondary=Resources.Load<Texture2D>("GroundSecondary");
+                if(secondary)material.SetTexture("_SecondaryTex",secondary);
+                material.SetFloat("_HasSecondary",secondary?1f:0f);
+                material.SetFloat("_HasRoadForest",0f);
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
+                camera=new GameObject("Temporary ground blend camera").AddComponent<Camera>();
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=new Color(.025f,.03f,.04f);
+                camera.cullingMask=1;
+                camera.orthographic=true;
+                camera.orthographicSize=2.3f;
+                camera.nearClipPlane=.1f;
+                camera.farClipPlane=20f;
+                camera.transform.position=new Vector3(0f,6f,0f);
+                camera.transform.rotation=Quaternion.LookRotation(Vector3.down,Vector3.forward);
+                light=new GameObject("Temporary ground blend light").AddComponent<Light>();
+                light.type=LightType.Directional;
+                light.intensity=1.1f;
+                light.transform.rotation=Quaternion.Euler(40f,-28f,0f);
+                target=new RenderTexture(160,160,24,RenderTextureFormat.ARGB32);
+                pixels=new Texture2D(160,160,TextureFormat.RGBA32,false);
+                camera.targetTexture=target;
+                Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
+                material.SetFloat("_AetherfallReferenceMaterialBlend",0f);
+                camera.Render();
+                RenderTexture.active=target;
+                pixels.ReadPixels(new Rect(0f,0f,160f,160f),0,0);
+                pixels.Apply();
+                Color32[] legacy=pixels.GetPixels32();
+                Color32 legacyCenter=legacy[80*160+80];
+                float legacyMaterialValue=material.GetFloat("_AetherfallReferenceMaterialBlend");
+                Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
+                material.SetFloat("_AetherfallReferenceMaterialBlend",1f);
+                camera.Render();
+                RenderTexture.active=target;
+                pixels.ReadPixels(new Rect(0f,0f,160f,160f),0,0);
+                pixels.Apply();
+                Color32[] advanced=pixels.GetPixels32();
+                Color32 advancedCenter=advanced[80*160+80];
+                var contrastColors=new[]{new Color(0f,0f,1f,0f),new Color(0f,0f,1f,0f),
+                    new Color(0f,0f,1f,0f),new Color(0f,0f,1f,0f)};
+                mesh.colors=contrastColors;
+                camera.Render();
+                RenderTexture.active=target;
+                pixels.ReadPixels(new Rect(0f,0f,160f,160f),0,0);
+                pixels.Apply();
+                Color32[] contrast=pixels.GetPixels32();
+                int changed=0,controlChanged=0;
+                for(int i=0;i<legacy.Length;i++)
+                {
+                    if(Mathf.Abs(legacy[i].r-advanced[i].r)>2||Mathf.Abs(legacy[i].g-advanced[i].g)>2||
+                       Mathf.Abs(legacy[i].b-advanced[i].b)>2)changed++;
+                    if(Mathf.Abs(legacy[i].r-contrast[i].r)>2||Mathf.Abs(legacy[i].g-contrast[i].g)>2||
+                       Mathf.Abs(legacy[i].b-contrast[i].b)>2)controlChanged++;
+                }
+                Debug.Log($"Ground blend raster diagnostic: legacy property={legacyMaterialValue:F1}, advanced property={material.GetFloat("_AetherfallReferenceMaterialBlend"):F1}, " +
+                    $"center RGBA={legacyCenter}/{advancedCenter}/{contrast[80*160+80]}, changed A/B/control pixels={changed}/{controlChanged}.");
+                Require(controlChanged>32,"production ground shader raster output responds to vertex-color changes");
+                Require(changed>32,$"the production ground shader material approval gate changes the render ({changed} pixels; center {legacyCenter}/{advancedCenter}).");
+            }
+            finally
+            {
+                Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",previousBlend);
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
+                RenderTexture.active=previousTarget;
+                if(camera)camera.targetTexture=null;
+                if(pixels)UnityEngine.Object.DestroyImmediate(pixels);
+                if(target){target.Release();UnityEngine.Object.DestroyImmediate(target);}
+                if(plane)
+                {
+                    MeshFilter filter=plane.GetComponent<MeshFilter>();
+                    if(filter&&filter.sharedMesh)UnityEngine.Object.DestroyImmediate(filter.sharedMesh);
+                    UnityEngine.Object.DestroyImmediate(plane);
+                }
+                if(camera)UnityEngine.Object.DestroyImmediate(camera.gameObject);
+                if(light)UnityEngine.Object.DestroyImmediate(light.gameObject);
+                if(material)UnityEngine.Object.DestroyImmediate(material);
+            }
         }
 
         private static void Require(bool condition,string name)

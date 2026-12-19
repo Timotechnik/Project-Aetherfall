@@ -1075,13 +1075,13 @@ namespace Aetherfall.Campaign
             for (int z = 0; z < rows; z += tileSize)
             for (int x = 0; x < columns; x += tileSize)
                 assets.Tiles.Add(CreateTile(x,z,tileSize,width,vertices,normals,weights,secondaryWeights,
-                    roadSurface,assets.Materials[0]));
+                    forestFloorWeights,roadSurface,assets.Materials[0]));
             return assets;
         }
 
         private static ReliefTile CreateTile(int startX, int startZ, int size, int gridWidth,
             Vector3[] baseVertices,Vector3[] baseNormals,Color[] baseColors,Color[] secondaryWeights,
-            float[] roadSurface,Material groundMaterial)
+            float[] forestFloorWeights,float[] roadSurface,Material groundMaterial)
         {
             int side = size + 1;
             var vertices = new Vector3[side * side];
@@ -1099,8 +1099,10 @@ namespace Aetherfall.Campaign
                 int index = z * side + x;
                 Vector3 vertex = vertices[index] = baseVertices[source];
                 normals[index] = baseNormals[source];
-                colors[index] = baseColors[source];
-                surfaceData[index]=new Vector2(roadSurface[source],WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z));
+                Color materialWeights=baseColors[source];
+                float referenceBlend=WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z);
+                colors[index]=new Color(materialWeights.r,materialWeights.g,materialWeights.b,referenceBlend);
+                surfaceData[index]=new Vector2(roadSurface[source],forestFloorWeights[source]);
                 Color secondary=secondaryWeights[source];
                 secondaryFirstData[index]=new Vector2(secondary.r,secondary.g);
                 secondarySecondData[index]=new Vector2(secondary.b,secondary.a);

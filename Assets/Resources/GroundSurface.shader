@@ -95,16 +95,19 @@ Shader "Aetherfall/GroundSurface"
         }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
-            half4 advancedWeights=saturate(IN.color);
             half4 advancedSecondary=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights));
-            half advancedForest=saturate(1.0h-dot(advancedWeights,half4(1,1,1,1))-
-                dot(advancedSecondary,half4(1,1,1,1)));
-            half referenceBlend=saturate(IN.uv2_SurfaceData.y)*saturate(_AetherfallReferenceMaterialBlend);
+            half forestFloorWeight=saturate(IN.uv2_SurfaceData.y);
+            half referenceBlend=saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend);
+            half3 primaryRgb=saturate(IN.color.rgb);
+            half primaryRock=saturate(1.0h-dot(primaryRgb,half3(1,1,1))-
+                dot(advancedSecondary,half4(1,1,1,1))-forestFloorWeight);
+            half4 advancedWeights=half4(primaryRgb,primaryRock);
+            half advancedForest=forestFloorWeight;
             half primaryTotal=dot(advancedWeights,half4(1,1,1,1));
             half4 legacyWeights=primaryTotal>.001h?advancedWeights/primaryTotal:half4(1,0,0,0);
             half4 weights=lerp(legacyWeights,advancedWeights,referenceBlend);
             half4 secondaryWeights=advancedSecondary*referenceBlend;
-            half forestFloorWeight=advancedForest*referenceBlend;
+            forestFloorWeight=advancedForest*referenceBlend;
             float2 uv = IN.worldPos.xz/3.5h;
             float2 worldUV=saturate((IN.worldPos.xz-float2(-1150.0h,-850.0h))/float2(2400.0h,1800.0h));
             float2 mainUV=lerp(_MainTex_TexelSize.xy*.5,1.0h-_MainTex_TexelSize.xy*.5,worldUV);
