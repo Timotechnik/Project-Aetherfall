@@ -53,7 +53,7 @@ the Unity Editor.
    ```sh
    bash Tools/install-ground-tools.sh
    .venv-ground/bin/python Tools/verify_ground_materials.py
-   .venv-ground/bin/python -m unittest Tools/test_ground_antitiling.py
+   (cd Tools && ../.venv-ground/bin/python test_ground_antitiling.py)
    python3 -m unittest discover -s Tools -p 'test_ground_integration.py'
    python3 Tools/apply_ground_integration.py --check
    git diff --check
