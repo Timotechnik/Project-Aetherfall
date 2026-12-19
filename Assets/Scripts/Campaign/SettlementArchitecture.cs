@@ -380,8 +380,7 @@ namespace Aetherfall.Campaign
         private void Room(string name, float x, float z, Color wall, Color roof, string opensAfter = null)
         {
             Box(name + " Boden", x, 0.64f, z, 10, 0.15f, 10, wall);
-            if(name=="Fensterhaus")WindowedRearWall(name,x,z,wall);
-            else Box(name+" Rückwand",x,2.24f,z+4.9f,10f,3.2f,.35f,wall);
+            WindowedRearWall(name,x,z,wall);
             for (int i = -1; i <= 1; i += 2)
             {
                 Box(name + " Seitenwand", x + i * 4.88f, 2.24f, z, 0.32f, 3.2f, 10, wall);
@@ -425,7 +424,7 @@ namespace Aetherfall.Campaign
             for(int bay=-2;bay<=2;bay++)
             {
                 float windowX=bay*1.9f;
-                GameObject pane=Trim("Rückfenster Glas",windowX,2.30f,5.115f,1.52f,2.14f,.035f,Glass);
+                GameObject pane=Trim("Rückfenster Glas",windowX,2.30f,4.92f,1.52f,2.14f,.035f,Glass);
                 Renderer paneRenderer=pane.GetComponent<Renderer>();
                 if(WorldVisuals.WindowGlassMaterial)
                 {
@@ -440,6 +439,39 @@ namespace Aetherfall.Campaign
                 Trim("Rückfenster Sohlbank",windowX,1.15f,5.17f,1.92f,.16f,.22f,roof);
                 Trim("Rückfenster Mittelstrebe",windowX,2.30f,5.17f,.065f,2.08f,.15f,frame);
                 Trim("Rückfenster Quersprosse",windowX,2.30f,5.17f,1.50f,.065f,.15f,frame);
+            }
+            // Window openings retain the original solid collision envelope.
+            for(int bay=-2;bay<=2;bay++)
+            {
+                var barrier=new GameObject(name+" Fenster Sicherheitskollision");
+                barrier.transform.SetParent(root,false);
+                barrier.transform.position=center+new Vector3(x+bay*1.9f,2.30f,z+4.9f);
+                barrier.AddComponent<BoxCollider>().size=new Vector3(1.52f,2.14f,.12f);
+            }
+            // Raised roof seams, facade panel joints and rainwater fittings.
+            bool pitched=name=="Fensterhaus";
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int course=0;course<8;course++)
+                {
+                    float y=1.08f+course*.34f;
+                    Trim("Fassadenfuge",side*5.045f,y,0,.018f,.018f,9.7f,wall*.68f);
+                    for(int panel=0;panel<9;panel++)
+                    {
+                        float dz=-4.5f+panel*1.08f+(course%2)*.24f;
+                        if(dz<4.8f)Trim("Stoßfuge",side*5.048f,y+.17f,dz,.018f,.32f,.016f,wall*.73f);
+                    }
+                }
+                Trim("Regenfallrohr",side*5.22f,2.48f,4.65f,.14f,3.35f,.14f,Steel);
+                for(int clamp=0;clamp<4;clamp++)
+                    Trim("Rohrschelle",side*5.22f,1.05f+clamp*.86f,4.65f,.19f,.065f,.19f,roof);
+                for(int seam=0;seam<15;seam++)
+                {
+                    float dz=-4.9f+seam*.70f;
+                    float roofY=pitched?4.02f+1.06f*.5f:4.39f;
+                    var rib=Trim("Dachfalz",side*2.65f,roofY+.025f,dz,5.25f,.055f,.045f,roof*.82f);
+                    if(pitched)rib.transform.rotation=Quaternion.Euler(0,0,-side*Mathf.Atan2(1.06f,5.4f)*Mathf.Rad2Deg);
+                }
             }
             // Shallow interior wall fittings leave floor space and quest interactions intact.
             for(int side=-1;side<=1;side+=2)
