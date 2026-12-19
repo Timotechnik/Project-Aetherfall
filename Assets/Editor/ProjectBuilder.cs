@@ -910,10 +910,10 @@ namespace Aetherfall.Editor
                     UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name:"Built-in",
                 graphicsDevice=SystemInfo.graphicsDeviceType+" / "+SystemInfo.graphicsDeviceName,
                 seedPolicy="Deterministic world-coordinate hashes; fixed regional variants; one deer seed 0x0D33.",
+                reviewNote="G5 requires human approval for each reference sector. Original fauna species templates were not found, so only one issue-text-guided deer is integrated; other species remain unbuilt. G6 device/FPS/controller tests were not run and no APK was built.",
                 overallStatus="REVIEW_PENDING",g0=capturePreflightPassed?"PASS":"FAIL",
                 g1=capturePreflightPassed?"PASS":"FAIL",g2="NOT_RUN",g3="NOT_RUN",
                 g4=File.Exists(Path.Combine(output,"deer-reference-walk-seq-07.png"))?"PASS":"NOT_RUN",
-                reviewNote="G5 requires human approval for each reference sector; G6 device/FPS/controller tests were not run and no APK was built.",
                 g5="REVIEW_PENDING",g6="NOT_RUN"
             };
             foreach(string file in Directory.GetFiles(output,"*.png"))manifest.captureFiles.Add(Path.GetFileName(file));
@@ -1536,8 +1536,9 @@ namespace Aetherfall.Editor
             Vector2 first=firstMaterialUVs[i0]*bary.x+firstMaterialUVs[i1]*bary.y+firstMaterialUVs[i2]*bary.z;
             Vector2 second=secondMaterialUVs[i0]*bary.x+secondMaterialUVs[i1]*bary.y+secondMaterialUVs[i2]*bary.z;
             Color primary=vertexColors[i0]*bary.x+vertexColors[i1]*bary.y+vertexColors[i2]*bary.z;
-            float sampledAdvancedMass=Mathf.Max(0f,1f-primary.r-primary.g-primary.b-primary.a-first.x-first.y-second.x-second.y);
+            float sampledAdvancedMass=Mathf.Clamp01(1f-primary.r-primary.g-primary.b-primary.a);
             Debug.Log($"Same-camera material target ray hit {hit.collider.name}/{shader} at {hit.point}; " +
+                $"mesh={source.name}[{i0}/{i1}/{i2}], primary={primary}, secondary={first}/{second}, " +
                 $"uvGate={sampledSurface.y:F3}, uvRoad={sampledSurface.x:F3}, advancedMass={sampledAdvancedMass:F3}, " +
                 $"reference material gate={Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend"):F1}.");
             if(shader!="Aetherfall/GroundSurface")

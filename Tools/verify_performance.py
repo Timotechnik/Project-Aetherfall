@@ -399,6 +399,7 @@ def check_weather_driven_ground():
     assert 'int width=1280,int height=720' in builder and 'RenderTexture(width,height,24' in builder
     assert 'CaptureView(camera,position,target,path,includeCulledWorld:true)' in builder
     assert 'Reference-sector wetness comparison is visually unchanged' in builder
+    assert 'Mathf.Clamp01(1f-primary.r-primary.g-primary.b-primary.a)' in builder
     assert 'sample.Key!="forest"&&changed<256' in builder
     assert 'foliage is intentionally ground-moisture neutral' in builder
     assert 'float wx = MinX + x * grid;' in atlas and 'float wz = MinZ + z * grid;' in atlas
