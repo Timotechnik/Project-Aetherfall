@@ -25,7 +25,53 @@ namespace Aetherfall.Campaign
             Vector3 position=FindHabitat();
             GameObject deer=CreateReferenceDeer(parent,position,seed);
             Debug.Log($"Single production deer spawned at ({position.x:F1},{position.y:F1},{position.z:F1}); further species remain gated.");
+            for(int i=0;i<3;i++)
+            {
+                float angle=i*2.39996f+seed*.17f;
+                Vector3 candidate=position+new Vector3(Mathf.Cos(angle)*7f,0f,Mathf.Sin(angle)*7f);
+                if(!WorldAtlas.SampleSurface(candidate.x,candidate.z,out WorldSurfaceSample sample)||
+                    sample.ShoreDistance<2f||sample.Normal.y<.85f||sample.RoadMask>.12f)continue;
+                candidate.y=sample.Height;
+                CreateHare(parent,candidate,seed+i+1);
+            }
             return deer;
+        }
+
+        private static GameObject CreateHare(Transform parent,Vector3 position,int seed)
+        {
+            var hare=new GameObject("Wildlife Hare");
+            hare.transform.SetParent(parent,false);
+            hare.transform.position=position;
+            var body=CreateBone(hare.transform,"HareBody",Vector3.zero);
+            var head=CreateBone(body,"HareHead",new Vector3(0,.27f,.22f));
+            var ears=CreateBone(head,"HareEars",new Vector3(0,.10f,.03f));
+            var mesh=new SkinMeshData();
+            Color fur=new Color(.64f,.48f,.32f);
+            mesh.AddTube(new[]{new Vector3(0,.21f,-.27f),new Vector3(0,.25f,-.15f),new Vector3(0,.23f,.08f),new Vector3(0,.27f,.22f)},
+                new[]{new Vector2(.065f,.08f),new Vector2(.145f,.18f),new Vector2(.12f,.13f),new Vector2(.065f,.07f)},
+                UniformWeights(0,4),24,fur);
+            mesh.AddTube(new[]{new Vector3(0,.27f,.17f),new Vector3(0,.34f,.25f),new Vector3(0,.30f,.39f)},
+                new[]{new Vector2(.07f,.07f),new Vector2(.085f,.095f),new Vector2(.038f,.04f)},UniformWeights(1,3),20,fur);
+            for(int side=-1;side<=1;side+=2)
+            {
+                mesh.AddTube(new[]{new Vector3(side*.04f,.39f,.24f),new Vector3(side*.065f,.51f,.20f),new Vector3(side*.09f,.66f,.16f)},
+                    new[]{new Vector2(.028f,.018f),new Vector2(.035f,.017f),new Vector2(.009f,.006f)},UniformWeights(2,3),12,fur);
+                mesh.AddTube(new[]{new Vector3(side*.10f,.23f,-.15f),new Vector3(side*.13f,.09f,-.22f),new Vector3(side*.13f,.04f,.02f)},
+                    new[]{new Vector2(.075f,.085f),new Vector2(.045f,.05f),new Vector2(.03f,.025f)},UniformWeights(0,3),16,fur);
+                mesh.AddTube(new[]{new Vector3(side*.065f,.22f,.13f),new Vector3(side*.07f,.045f,.20f),new Vector3(side*.07f,.035f,.29f)},
+                    new[]{new Vector2(.028f,.035f),new Vector2(.022f,.023f),new Vector2(.025f,.016f)},UniformWeights(0,3),12,fur);
+                mesh.AddTube(new[]{new Vector3(side*.072f,.35f,.29f),new Vector3(side*.085f,.35f,.31f)},
+                    new[]{new Vector2(.012f,.012f),new Vector2(.011f,.011f)},UniformWeights(1,2),10,new Color(.08f,.055f,.035f));
+            }
+            mesh.AddTube(new[]{new Vector3(0,.24f,-.26f),new Vector3(0,.28f,-.34f)},new[]{new Vector2(.055f,.055f),new Vector2(.028f,.028f)},UniformWeights(0,2),12,new Color(.85f,.79f,.67f));
+            var bones=new[]{body,head,ears};
+            var renderer=hare.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh=mesh.Build(hare.transform,bones,"Hare anatomy");
+            renderer.sharedMaterial=SkinMaterial;renderer.bones=bones;renderer.rootBone=body;
+            renderer.localBounds=new Bounds(new Vector3(0,.4f,0),new Vector3(1,1.4f,1.4f));
+            hare.AddComponent<HareMotion>().Initialize(body,head,ears,seed);
+            WorldRenderRange.Instance?.Register(hare.transform,180f);
+            return hare;
         }
 
         public static GameObject CreateReferenceDeer(Transform parent,Vector3 position,int seed)
@@ -332,6 +378,39 @@ namespace Aetherfall.Campaign
                 hideMaterial.SetFloat("_Metallic",0f);
                 return hideMaterial;
             }
+        }
+    }
+
+    internal sealed class HareMotion:MonoBehaviour
+    {
+        private Transform body,head,ears;
+        private Vector3 home;
+        private int seed;
+        internal void Initialize(Transform b,Transform h,Transform e,int value)
+        {body=b;head=h;ears=e;seed=value;home=transform.position;}
+        private void Update()
+        {
+            if(!body)return;
+            float time=Time.time+seed*.71f;
+            var player=PlayerController.Instance;
+            Vector3 away=player?transform.position-player.transform.position:Vector3.zero;
+            away.y=0;
+            bool flee=player&&away.sqrMagnitude<64f;
+            bool move=flee||Mathf.Repeat(time,12f)<3f;
+            Vector3 direction=flee?away.normalized:new Vector3(Mathf.Sin(time*.27f),0,Mathf.Cos(time*.27f));
+            if(!flee&&Vector3.Distance(home,transform.position)>12f){direction=home-transform.position;direction.y=0;direction.Normalize();}
+            if(move&&direction.sqrMagnitude>.001f)
+            {
+                Vector3 next=transform.position+direction*(flee?2.8f:.65f)*Time.deltaTime;
+                if(WorldAtlas.SampleSurface(next.x,next.z,out WorldSurfaceSample sample)&&sample.ShoreDistance>1f&&sample.Normal.y>.78f&&sample.RoadMask<.2f)
+                {next.y=sample.Height;transform.position=next;transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(direction),180f*Time.deltaTime);}
+                else move=false;
+            }
+            float hop=move?Mathf.Abs(Mathf.Sin(time*(flee?12f:7f))):0f;
+            body.localPosition=Vector3.up*hop*(flee?.18f:.065f);
+            body.localRotation=Quaternion.Euler(hop*-9f,0,0);
+            head.localRotation=Quaternion.Euler(move?0:Mathf.Sin(time*1.5f)*8f,Mathf.Sin(time*.8f)*12f,0);
+            ears.localRotation=Quaternion.Euler(Mathf.Sin(time*2.1f)*7f,0,Mathf.Sin(time*1.7f)*5f);
         }
     }
 
