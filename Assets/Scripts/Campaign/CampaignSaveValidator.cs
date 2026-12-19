@@ -20,11 +20,18 @@ namespace Aetherfall.Campaign
             internal int Step;
         }
 
+        private sealed class InvestigationRule
+        {
+            internal string MissionId;
+            internal int Step;
+            internal int FullMask;
+        }
+
         private sealed class Rules
         {
             internal CampaignCatalog Campaign;
             internal CampaignDialogues Dialogues;
-            internal InvestigationCatalog Investigations;
+            internal Dictionary<string, InvestigationRule> InvestigationRules;
             internal Dictionary<string, FieldworkRule> FieldworkRules;
             internal Dictionary<string, DefenseRule> DefenseRules;
             internal HashSet<string> FreightKeys;
@@ -77,8 +84,10 @@ namespace Aetherfall.Campaign
                 !rules.Dialogues.RecognizesDecision(entry.id, entry.value)))
                 return false;
             if (save.investigationProgress.Any(entry => entry == null ||
-                !rules.Investigations.TryGetByKey(entry.id, out InvestigationCase file) ||
-                (entry.mask & ~file.FullMask) != 0))
+                !rules.InvestigationRules.TryGetValue(entry.id, out InvestigationRule rule) ||
+                (entry.mask & ~rule.FullMask) != 0 ||
+                rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
+                    completedSteps < rule.Step)))
                 return false;
             if (save.fieldworkProgress.Any(entry => entry == null ||
                 !rules.FieldworkRules.TryGetValue(entry.id, out FieldworkRule rule) ||
@@ -124,7 +133,7 @@ namespace Aetherfall.Campaign
             {
                 Campaign = campaign,
                 Dialogues = dialogues,
-                Investigations = investigations,
+                InvestigationRules = new Dictionary<string, InvestigationRule>(),
                 FieldworkRules = new Dictionary<string, FieldworkRule>(),
                 DefenseRules = new Dictionary<string, DefenseRule>(),
                 FreightKeys = new HashSet<string>(),
@@ -152,6 +161,14 @@ namespace Aetherfall.Campaign
                 for (int step = 0; step < mission.Objectives.Count; step++)
                 {
                     string key = mission.Id + "/" + step;
+                    InvestigationCase investigation = investigations.Get(mission.Id, step);
+                    if (investigation != null)
+                        result.InvestigationRules.Add(investigation.Key, new InvestigationRule
+                        {
+                            MissionId = mission.Id,
+                            Step = step,
+                            FullMask = investigation.FullMask,
+                        });
                     if (mission.Objectives[step].Kind == ObjectiveKind.Kinetic)
                         result.FreightKeys.Add(key);
                     if (mission.Objectives[step].Kind == ObjectiveKind.Defense)

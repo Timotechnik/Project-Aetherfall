@@ -87,9 +87,10 @@ require("InventoryRules.GrantOnce" in campaign and "InventoryRules.TryClaimOnce"
         "mission core/ammo rewards are not idempotent")
 require("InventoryRules.MissionExperience" in campaign and "SyncCharacterProgress" in campaign,
         "campaign XP/level synchronization is missing")
-require("FieldworkRules" in save_validator and "DefenseRules" in save_validator and
+require("InvestigationRules" in save_validator and "FieldworkRules" in save_validator and
+        "DefenseRules" in save_validator and
         "rule.Step > 0" in save_validator and "completedSteps < rule.Step" in save_validator,
-        "saved fieldwork and defense progress must require reachable mission objectives")
+        "saved investigation, fieldwork, and defense progress must require reachable mission objectives")
 require("InventoryRules.StoreAmmo" in game and "InventoryRules.GrantOnce" in game,
         "runtime save capture/vault rewards do not use inventory rules")
 require("InventoryRules.LoadAmmo" in weapon and "InventoryRules.IsUnlocked" in weapon and
