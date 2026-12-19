@@ -14,12 +14,18 @@ namespace Aetherfall.Campaign
             internal int MaxWaves;
         }
 
+        private sealed class FieldworkRule
+        {
+            internal string MissionId;
+            internal int Step;
+        }
+
         private sealed class Rules
         {
             internal CampaignCatalog Campaign;
             internal CampaignDialogues Dialogues;
             internal InvestigationCatalog Investigations;
-            internal HashSet<string> FieldworkKeys;
+            internal Dictionary<string, FieldworkRule> FieldworkRules;
             internal Dictionary<string, DefenseRule> DefenseRules;
             internal HashSet<string> FreightKeys;
             internal HashSet<string> SettlementIds;
@@ -74,7 +80,10 @@ namespace Aetherfall.Campaign
                 !rules.Investigations.TryGetByKey(entry.id, out InvestigationCase file) ||
                 (entry.mask & ~file.FullMask) != 0))
                 return false;
-            if (save.fieldworkProgress.Any(entry => entry == null || !rules.FieldworkKeys.Contains(entry.id) ||
+            if (save.fieldworkProgress.Any(entry => entry == null ||
+                !rules.FieldworkRules.TryGetValue(entry.id, out FieldworkRule rule) ||
+                rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
+                    completedSteps < rule.Step) ||
                 entry.stage < 0 || entry.stage > 4))
                 return false;
             if (save.defenses.Any(entry => entry == null ||
@@ -116,8 +125,7 @@ namespace Aetherfall.Campaign
                 Campaign = campaign,
                 Dialogues = dialogues,
                 Investigations = investigations,
-                FieldworkKeys = new HashSet<string>(fieldwork.Keys.Select(key =>
-                    key.Item1 + "/" + (key.Item2 + 1).ToString(CultureInfo.InvariantCulture))),
+                FieldworkRules = new Dictionary<string, FieldworkRule>(),
                 DefenseRules = new Dictionary<string, DefenseRule>(),
                 FreightKeys = new HashSet<string>(),
                 SettlementIds = new HashSet<string>(settlements.Select(site => site.Id)),
@@ -129,6 +137,16 @@ namespace Aetherfall.Campaign
                 WorldLifeEventIds = new HashSet<string>(services.Incidents.Select(incident => incident.Journey.Id)),
                 WorldLifeCoreIds = new HashSet<string>(services.Traders.Select(trader => trader.Resident.Id)),
             };
+
+            foreach (var entry in fieldwork)
+            {
+                string key = entry.Key.Item1 + "/" + (entry.Key.Item2 + 1).ToString(CultureInfo.InvariantCulture);
+                result.FieldworkRules.Add(key, new FieldworkRule
+                {
+                    MissionId = entry.Key.Item1,
+                    Step = entry.Key.Item2,
+                });
+            }
 
             foreach (CampaignMission mission in campaign.Missions)
                 for (int step = 0; step < mission.Objectives.Count; step++)

@@ -31,6 +31,7 @@ ALLOWED_FILES = {
     "Assets/Scripts/Core/GameExpansionBootstrap.cs",
     "Assets/Scripts/Core/GameManager.cs",
     "Assets/Scripts/Campaign/StoryActor.cs",
+    "Assets/Scripts/Campaign/CampaignSaveValidator.cs",
     "Assets/Scripts/Campaign/StoryActorDesign.cs",
     "Assets/Scripts/Campaign/StoryActorDesign.cs.meta",
     "Assets/Scripts/Campaign/StoryActorPerformance.cs",
