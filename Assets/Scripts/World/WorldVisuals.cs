@@ -12,6 +12,8 @@ namespace Aetherfall.World
         private static readonly System.Collections.Generic.List<Renderer> FacadeRenderers = new System.Collections.Generic.List<Renderer>();
         private static Material windowGlassMaterial;
         private static Material splineSurfaceBase;
+        private static readonly System.Collections.Generic.Dictionary<int,Material> WorldSignMaterials=
+            new System.Collections.Generic.Dictionary<int,Material>();
         private static Texture2D facadeEmission;
         private static float facadeEmissionIntensity=-1f;
 
@@ -59,6 +61,20 @@ namespace Aetherfall.World
                 splineSurfaceBase.color=Color.white;
                 return splineSurfaceBase;
             }
+        }
+
+        internal static Material WorldSignMaterial(Font font)
+        {
+            if(!font||!font.material)return null;
+            int key=font.GetInstanceID();
+            if(WorldSignMaterials.TryGetValue(key,out Material existing)&&existing)return existing;
+            Shader shader=Resources.Load<Shader>("WorldSign");
+            if(!shader)return null;
+            var material=new Material(shader){name="Depth-tested world sign "+font.name};
+            material.SetTexture("_MainTex",font.material.mainTexture);
+            material.SetColor("_Color",Color.white);
+            WorldSignMaterials[key]=material;
+            return material;
         }
 
         public static bool IsWindowGlassMaterial(Material material) =>
@@ -401,6 +417,8 @@ namespace Aetherfall.World
             foreach(var texture in Normals.Values)if(texture)Object.Destroy(texture);
             if(splineSurfaceBase)Object.Destroy(splineSurfaceBase);
             splineSurfaceBase=null;
+            foreach(Material signMaterial in WorldSignMaterials.Values)if(signMaterial)Object.Destroy(signMaterial);
+            WorldSignMaterials.Clear();
             if(facadeEmission)Object.Destroy(facadeEmission);
             facadeEmission=null;FacadeRenderers.Clear();facadeEmissionIntensity=-1f;
             Normals.Clear();BaseMaterials.Clear();Surfaces.Clear();Textures.Clear();

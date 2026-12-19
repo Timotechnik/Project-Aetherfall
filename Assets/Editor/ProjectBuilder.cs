@@ -778,12 +778,18 @@ namespace Aetherfall.Editor
                 if(Mathf.Abs(candidate.bounds.center.x-roomRoot.position.x)<Mathf.Abs(windowView.bounds.center.x-roomRoot.position.x))windowView=candidate;
             Vector3 viewCenter=windowView.bounds.center;
             string closeup=Path.Combine(output,"fensterhaus-window-opening-2m-4k.png");
-            CaptureView(camera,viewCenter+new Vector3(0f,1.2f,2f),viewCenter,closeup,includeCulledWorld:true,width:3840,height:2160);
+            CaptureViewWithoutViewmodel(camera,viewCenter+new Vector3(0f,1.2f,2f),viewCenter,closeup,
+                includeCulledWorld:true,width:3840,height:2160);
             string facade=Path.Combine(output,"fensterhaus-pitched-facade-10m-4k.png");
-            CaptureView(camera,viewCenter+new Vector3(0f,3.2f,10f),viewCenter+Vector3.up*.55f,facade,
+            CaptureViewWithoutViewmodel(camera,viewCenter+new Vector3(0f,3.2f,10f),viewCenter+Vector3.up*.55f,facade,
+                includeCulledWorld:true,width:3840,height:2160);
+            Vector3 frontTarget=windowView.bounds.center+Vector3.right*3.8f+Vector3.back*10f+Vector3.up*.45f;
+            Vector3 frontPosition=frontTarget+Vector3.up*3f+Vector3.back*12f;
+            string front=Path.Combine(output,"fensterhaus-front-label-12m-4k.png");
+            CaptureViewWithoutViewmodel(camera,frontPosition,frontTarget,front,
                 includeCulledWorld:true,width:3840,height:2160);
             Debug.Log($"Fensterhaus opening/roof checked: 5 real apertures, 45 interior probes, 50 roof vertices/24 triangles, shared collider; " +
-                $"SHA-256 window/facade={FileSha256(closeup)}/{FileSha256(facade)}.");
+                $"SHA-256 window/rear/front={FileSha256(closeup)}/{FileSha256(facade)}/{FileSha256(front)}.");
         }
 
         private static void ValidateReferenceDoorStepsAndRoads()

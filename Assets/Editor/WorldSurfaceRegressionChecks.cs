@@ -421,9 +421,11 @@ namespace Aetherfall.Editor
             Shader ground=Resources.Load<Shader>("GroundSurface");
             Shader water=Resources.Load<Shader>("SurfaceWater");
             Shader vegetation=Resources.Load<Shader>("Vegetation");
+            Shader signs=Resources.Load<Shader>("WorldSign");
             Require(ground&&!ShaderUtil.ShaderHasError(ground),"packed nine-channel ground shader compiles");
             Require(water&&!ShaderUtil.ShaderHasError(water),"shared physical water shader compiles");
             Require(vegetation&&!ShaderUtil.ShaderHasError(vegetation),"double-sided, texture-backed vegetation shader compiles");
+            Require(signs&&!ShaderUtil.ShaderHasError(signs),"depth-tested world text shader compiles");
         }
 
         private static void CheckGroundMaterialBlend()

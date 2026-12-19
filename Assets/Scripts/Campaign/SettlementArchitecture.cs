@@ -490,6 +490,13 @@ namespace Aetherfall.Campaign
             var lettering=sign.AddComponent<TextMesh>();
             lettering.text=name;lettering.anchor=TextAnchor.MiddleCenter;lettering.alignment=TextAlignment.Center;
             lettering.characterSize=.095f;lettering.fontSize=48;lettering.color=Pale;
+            var signRenderer=sign.GetComponent<Renderer>();
+            Material signMaterial=WorldVisuals.WorldSignMaterial(lettering.font);
+            if(signRenderer&&signMaterial)
+            {
+                signRenderer.sharedMaterial=signMaterial;
+                signRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             for(int i=-2;i<=2;i++)
             {
                 Trim("Bodenfuge",i*1.8f,.721f,0,.025f,.012f,9.3f,roof*.65f);
