@@ -132,23 +132,39 @@ namespace Aetherfall.Editor
             Require(Mathf.Abs(sample.Height-1.125f)<1e-6f,"mesh-triangle height interpolation");
             Require(Vector3.Distance(sample.Normal,new Vector3(-.25f,1f,-.5f).normalized)<1e-5f,
                 "central-difference normal on an analytic ramp");
-            Require(Mathf.Abs(sample.Materials.Sum-1f)<1e-6f&&Mathf.Abs(sample.Materials.Ground.y-2f/7f)<1e-6f&&
-                    Mathf.Abs(sample.Materials.Secondary.z-1f/7f)<1e-6f&&Mathf.Abs(sample.Materials.Secondary.w-2f/7f)<1e-6f&&
-                    Mathf.Abs(sample.Materials.ForestFloor-1f/7f)<1e-6f,
-                "interpolated nine-channel weights normalize together");
+            Require(Mathf.Abs(sample.Materials.Sum-1f)<1e-6f&&Mathf.Abs(sample.Materials.Ground.x-1f/3f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Ground.y-2f/3f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Secondary.x+sample.Materials.Secondary.y+
+                        sample.Materials.Secondary.z+sample.Materials.Secondary.w)<1e-6f&&
+                    sample.Materials.ForestFloor==0f,"outside reference sector retains legacy ground weights");
             Require(Mathf.Abs(sample.Moisture-.375f)<1e-6f&&Mathf.Abs(sample.RoadMask-.4f)<1e-6f&&
                     Mathf.Abs(sample.VegetationDensity-.375f)<1e-6f,"sampled moisture, road and meadow fields");
 
+            for(int i=0;i<vertices.Length;i++)
+            {
+                Vector3 shifted=vertices[i];
+                shifted.x+=170f;shifted.z+=711f;
+                vertices[i]=shifted;
+            }
+            float referenceMinX=minX+170f,referenceMinZ=minZ+711f;
             Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
-                width,rows,grid,minX,minZ,0f,-1.5f,out WorldSurfaceSample boundary),
+                width,rows,grid,referenceMinX,referenceMinZ,169.5f,709.5f,out WorldSurfaceSample reference),
+                "positive-coordinate reference-sector sample");
+            Require(Mathf.Abs(reference.Materials.Sum-1f)<1e-6f&&Mathf.Abs(reference.Materials.Ground.y-2f/7f)<1e-6f&&
+                    Mathf.Abs(reference.Materials.Secondary.z-1f/7f)<1e-6f&&Mathf.Abs(reference.Materials.Secondary.w-2f/7f)<1e-6f&&
+                    Mathf.Abs(reference.Materials.ForestFloor-1f/7f)<1e-6f,
+                "reference sector blends all nine material weights");
+
+            Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
+                width,rows,grid,referenceMinX,referenceMinZ,170f,709.5f,out WorldSurfaceSample boundary),
                 "global tile-boundary sample");
             Require(Mathf.Abs(boundary.Height-1.25f)<1e-6f,"shared boundary height");
             Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
-                width,rows,grid,minX,minZ,2f,1f,out WorldSurfaceSample maximum),"inclusive outer grid vertex");
+                width,rows,grid,referenceMinX,referenceMinZ,172f,712f,out WorldSurfaceSample maximum),"inclusive outer grid vertex");
             Require(WorldSurfaceSampler.Finite(maximum.Height)&&WorldSurfaceSampler.Finite(maximum.Normal.y),
                 "finite sample at inclusive world bounds");
             Require(!WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
-                width,rows,grid,minX,minZ,minX-.01f,-1.5f,out _),"out-of-bounds sample rejection");
+                width,rows,grid,referenceMinX,referenceMinZ,referenceMinX-.01f,709.5f,out _),"out-of-bounds sample rejection");
             Require(!WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
                 width,rows,0f,minX,minZ,-.5f,-1.5f,out _),"invalid grid spacing rejection");
         }

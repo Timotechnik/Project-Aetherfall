@@ -1402,9 +1402,9 @@ namespace Aetherfall.Editor
                 }
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 setAsphaltWetness.Invoke(null,new object[]{0f});
-                Vector3 referenceMeadow=sector.MeadowPoint;
-                Vector3 comparisonTarget=referenceMeadow+Vector3.up*.04f;
-                Vector3 comparisonPosition=referenceMeadow+Vector3.up*1.6f+Vector3.back*2f;
+                Vector3 referenceMeadowPoint=sector.MeadowPoint;
+                Vector3 comparisonTarget=referenceMeadowPoint+Vector3.up*.04f;
+                Vector3 comparisonPosition=referenceMeadowPoint+Vector3.up*1.6f+Vector3.back*2f;
                 string legacyMaterial=Path.Combine(output,"reference-meadow-2m-legacy-4k.png");
                 string advancedMaterial=Path.Combine(output,"reference-meadow-2m-advanced-4k.png");
                 Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
