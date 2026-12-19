@@ -463,6 +463,10 @@ def interaction_routing():
     require("CampaignConversation.ConsumesInput" in relay,
             "Dialog- und Ermittlungsaktionen dürfen kein nahegelegenes Relais aktivieren")
 
+    buggy = interaction_method("Assets/Scripts/Vehicles/BuggyController.cs", "private void Update()")
+    require("CampaignConversation.ConsumesInput" in buggy,
+            "Dialog- und Ermittlungsaktionen dürfen keinen Fahrzeugein- oder -ausstieg auslösen")
+
 
 def main():
     quests, sites, objectives = campaign_content()

@@ -1,5 +1,6 @@
 using Aetherfall.Core;
 using Aetherfall.Player;
+using Aetherfall.UI;
 using UnityEngine;
 
 namespace Aetherfall.Vehicles
@@ -157,7 +158,8 @@ namespace Aetherfall.Vehicles
         {
             var input = GameInput.Current;
             var player = PlayerController.Instance;
-            if (!input || !player || player.currentHealth <= 0f || Time.timeScale == 0f) return;
+            if (!input || !player || player.currentHealth <= 0f || Time.timeScale == 0f ||
+                CampaignConversation.ConsumesInput) return;
 
             if (input.Interact)
             {
