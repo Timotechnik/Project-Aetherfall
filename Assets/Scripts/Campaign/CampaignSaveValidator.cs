@@ -51,7 +51,7 @@ namespace Aetherfall.Campaign
             internal HashSet<string> FieldArchiveIds;
             internal HashSet<string> EnvironmentStoryIds;
             internal Dictionary<string, string> WorldLifeEventUnlocks;
-            internal HashSet<string> WorldLifeCoreIds;
+            internal Dictionary<string, string> WorldLifeCoreUnlocks;
         }
 
         private static Rules cachedRules;
@@ -133,7 +133,10 @@ namespace Aetherfall.Campaign
                     entry.stage < 1 || entry.stage > 2 ||
                     !progress.TryGetValue(unlock, out int completedSteps) ||
                     completedSteps < rules.Campaign.ById[unlock].Objectives.Count) ||
-                save.worldLifeCorePurchases.Any(id => !rules.WorldLifeCoreIds.Contains(id)))
+                save.worldLifeCorePurchases.Any(id => id == null ||
+                    !rules.WorldLifeCoreUnlocks.TryGetValue(id, out string unlock) ||
+                    !progress.TryGetValue(unlock, out int completedSteps) ||
+                    completedSteps < rules.Campaign.ById[unlock].Objectives.Count))
                 return false;
 
             bool allMainMissionsComplete = rules.Campaign.Missions
@@ -173,7 +176,8 @@ namespace Aetherfall.Campaign
                     .Select(story => story.Id)),
                 WorldLifeEventUnlocks = services.Incidents.ToDictionary(
                     incident => incident.Journey.Id, incident => incident.Journey.Unlock),
-                WorldLifeCoreIds = new HashSet<string>(services.Traders.Select(trader => trader.Resident.Id)),
+                WorldLifeCoreUnlocks = services.Traders.ToDictionary(
+                    trader => trader.Resident.Id, trader => trader.Resident.Unlock),
             };
 
             foreach (var entry in fieldwork)
