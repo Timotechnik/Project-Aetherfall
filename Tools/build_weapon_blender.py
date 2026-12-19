@@ -98,6 +98,21 @@ def material(name, color, roughness=0.5, metallic=0.0, emission=None, texture=No
     bsdf.inputs["Base Color"].default_value = (*color, 1)
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
+    # Blender 4.x Principled controls are guarded by name so the generator
+    # remains usable with minor Blender point releases.
+    coat = 0.12 if name == "Weapon_Coated_Optic_Glass" else 0.05 if "Metal" in name else 0.06
+    for input_name, value in (
+        ("Coat Weight", coat),
+        ("Coat Roughness", 0.18),
+        ("Specular IOR Level", 0.35 if name == "Weapon_Coated_Optic_Glass" else 0.50),
+        ("Anisotropic IOR Level", 0.30 if "Metal" in name else 0.08),
+    ):
+        if input_name in bsdf.inputs:
+            bsdf.inputs[input_name].default_value = value
+    if name == "Weapon_Coated_Optic_Glass":
+        for input_name, value in (("Transmission Weight", 0.0), ("IOR", 1.46)):
+            if input_name in bsdf.inputs:
+                bsdf.inputs[input_name].default_value = value
     if emission:
         bsdf.inputs["Emission Color"].default_value = (*emission[0], 1)
         bsdf.inputs["Emission Strength"].default_value = emission[1]
@@ -116,10 +131,10 @@ def material(name, color, roughness=0.5, metallic=0.0, emission=None, texture=No
             node.location = (-620, y)
             return node
         albedo = image_node(f"{texture}_albedo.jpg", "Albedo / sRGB", 420)
-        rough = image_node(f"{texture}_roughness.jpg", "Roughness / linear", 180, True)
-        metal = image_node(f"{texture}_metallic.jpg", "Metallic / linear", -60, True)
+        rough = image_node(f"{texture}_roughness.png", "Roughness / linear", 180, True)
+        metal = image_node(f"{texture}_metallic.png", "Metallic / linear", -60, True)
         normal = image_node(f"{texture}_normal.png", "Normal / linear", -300, True)
-        ao = image_node(f"{texture}_ao.jpg", "AO / linear review channel", -500, True)
+        ao = image_node(f"{texture}_ao.png", "AO / linear review channel", -500, True)
         color_output = albedo.outputs["Color"] if albedo else None
         if albedo and tint:
             mix = nodes.new("ShaderNodeMixRGB")
@@ -149,7 +164,7 @@ def material(name, color, roughness=0.5, metallic=0.0, emission=None, texture=No
         if normal:
             normal_node = nodes.new("ShaderNodeNormalMap")
             normal_node.location = (-200, -300)
-            normal_node.inputs["Strength"].default_value = {"metal": 0.16, "wood": 0.24, "polymer": 0.10}.get(texture, 0.12)
+            normal_node.inputs["Strength"].default_value = {"metal": 0.28, "wood": 0.38, "polymer": 0.22}.get(texture, 0.22)
             links.new(normal.outputs["Color"], normal_node.inputs["Color"])
             links.new(normal_node.outputs["Normal"], bsdf.inputs["Normal"])
     mat.diffuse_color = (*color, 1)
@@ -166,7 +181,7 @@ def make_materials():
         "rubber": material("Weapon_Rubber", (0.018, 0.022, 0.028), 0.86, 0.0, texture="polymer", tint=(0.25, 0.30, 0.36)),
         "accent": material("Weapon_Subdued_Warm_Accent", (0.18, 0.09, 0.035), 0.42, 0.65),
         "cyan": material("Weapon_Diffuse_Cyan_Optics", (0.008, 0.050, 0.070), 0.38, 0.10, emission=((0.008, 0.10, 0.14), 0.12)),
-        "glass": material("Weapon_Coated_Optic_Glass", (0.012, 0.055, 0.085), 0.18, 0.16),
+        "glass": material("Weapon_Coated_Optic_Glass", (0.003, 0.012, 0.025), 0.24, 0.0),
         "warning": material("Weapon_Fictional_Warning_Marks", (0.30, 0.14, 0.040), 0.52, 0.10),
     }
 
@@ -259,6 +274,29 @@ def cylinder(name, position, diameter, length, mat, parent_obj=None, axis="z", r
     base = Matrix.Rotation(math.radians(base_rotation[2]), 4, "Z") @ Matrix.Rotation(math.radians(base_rotation[1]), 4, "Y") @ Matrix.Rotation(math.radians(base_rotation[0]), 4, "X")
     obj.rotation_euler = (M4 @ combined @ base @ MI4).to_euler()
     return finish(obj, mat, parent_obj, bevel)
+
+
+def bore(name, position, diameter, bore_diameter, length, mat, parent_obj=None, axis="z", bevel=0.003, vertices=64):
+    """Create an exterior tube with a real open bore, not a capped cylinder.
+
+    The cutter is applied only to the new exterior mesh and is never exported.
+    This is a fictional non-functional exterior detail; no internal mechanism or
+    construction data is introduced.
+    """
+    outer = cylinder(name, position, diameter, length, mat, parent_obj, axis=axis, bevel=0, vertices=vertices)
+    cutter = cylinder(name + " bore cutter", position, bore_diameter, length + 0.02, mat, None, axis=axis, bevel=0, vertices=vertices)
+    cutter.hide_render = True
+    cutter.display_type = "WIRE"
+    modifier = outer.modifiers.new("Exterior bore", "BOOLEAN")
+    modifier.operation = "DIFFERENCE"
+    modifier.solver = "EXACT"
+    modifier.object = cutter
+    select_only([outer])
+    bpy.context.view_layer.objects.active = outer
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+    outer.data.materials.clear()
+    return finish(outer, mat, parent_obj, bevel)
 
 
 def sphere(name, position, size, mat, parent_obj=None):
@@ -359,9 +397,11 @@ def magazine(parent_obj, mats, position, size, curved=True):
 
 def optic(parent_obj, mats, position, length=0.13):
     cube("Optic mount", (position[0], position[1] - 0.065, position[2]), (0.075, 0.070, length * 0.72), mats["dark"], parent_obj, bevel=0.006)
-    cylinder("Optic tube", position, 0.072, length, mats["dark"], parent_obj, axis="z", bevel=0.005)
+    bore("Optic tube", position, 0.072, 0.058, length, mats["dark"], parent_obj, axis="z", bevel=0.003, vertices=64)
     cylinder("Optic objective lens", (position[0], position[1], position[2] + length * 0.51), 0.062, 0.008, mats["glass"], parent_obj, axis="z", bevel=0.001)
     cylinder("Optic ocular lens", (position[0], position[1], position[2] - length * 0.51), 0.058, 0.008, mats["glass"], parent_obj, axis="z", bevel=0.001)
+    torus("Optic objective retaining rim", (position[0], position[1], position[2] + length * 0.51), 0.031, 0.002, mats["metal"], parent_obj, axis="z")
+    torus("Optic ocular retaining rim", (position[0], position[1], position[2] - length * 0.51), 0.029, 0.002, mats["metal"], parent_obj, axis="z")
     cube("Optic elevation turret", (position[0], position[1] + 0.047, position[2]), (0.032, 0.025, 0.032), mats["metal"], parent_obj, bevel=0.005)
 
 
@@ -391,7 +431,7 @@ def receiver(parent_obj, mats, size, finish_key="dark"):
 
 
 def muzzle(parent_obj, mats, position, diameter):
-    cylinder("Muzzle brake", position, diameter, 0.055, mats["dark"], parent_obj, axis="z", bevel=0.005)
+    bore("Muzzle brake", position, diameter, diameter * 0.58, 0.055, mats["dark"], parent_obj, axis="z", bevel=0.003, vertices=64)
     for i in range(3):
         torus(f"Muzzle brake ring {i + 1}", (position[0], position[1], position[2] - 0.018 + i * 0.018), diameter * 0.53, 0.003, mats["dark"], parent_obj, axis="z")
     return empty("MuzzleAnchor", (position[0], position[1], position[2] + 0.045), parent_obj)
@@ -400,7 +440,7 @@ def muzzle(parent_obj, mats, position, diameter):
 def build_pistol(root, m):
     receiver(root, m, (0.085, 0.10, 0.24), "metal")
     cube("Rounded slide", (0, 0.065, 0.025), (0.092, 0.042, 0.28), m["dark"], root, bevel=0.014)
-    cylinder("Short barrel", (0, 0.025, 0.19), 0.034, 0.16, m["dark"], root, axis="z")
+    bore("Short barrel", (0, 0.025, 0.19), 0.034, 0.022, 0.16, m["dark"], root, axis="z", bevel=0.002, vertices=64)
     muzzle(root, m, (0, 0.025, 0.29), 0.044)
     grip(root, m, (0, -0.115, -0.07))
     magazine(root, m, (0, -0.16, -0.07), (0.048, 0.09, 0.052), False)
@@ -420,7 +460,7 @@ def build_pistol(root, m):
 
 def build_rifle(root, m):
     receiver(root, m, (0.10, 0.12, 0.38), "metal")
-    cylinder("Rifle barrel", (0, 0.018, 0.34), 0.034, 0.30, m["dark"], root, axis="z")
+    bore("Rifle barrel", (0, 0.018, 0.34), 0.034, 0.022, 0.30, m["dark"], root, axis="z", bevel=0.002, vertices=64)
     cube("Ventilated handguard", (0, 0, 0.20), (0.105, 0.10, 0.22), m["polymer"], root, bevel=0.016)
     for side in (-1, 1):
         for i in range(4):
@@ -440,8 +480,8 @@ def build_rifle(root, m):
 def build_shotgun(root, m):
     receiver(root, m, (0.11, 0.12, 0.30), "dark")
     for side in (-1, 1):
-        cylinder("Twin scatter barrel", (side * 0.042, 0.025, 0.34), 0.043, 0.36, m["metal"], root, axis="z")
-        cylinder("Scatter muzzle collar", (side * 0.042, 0.025, 0.525), 0.055, 0.035, m["accent"], root, axis="z", bevel=0.005)
+        bore("Twin scatter barrel", (side * 0.042, 0.025, 0.34), 0.043, 0.029, 0.36, m["metal"], root, axis="z", bevel=0.002, vertices=64)
+        bore("Scatter muzzle collar", (side * 0.042, 0.025, 0.525), 0.055, 0.032, 0.035, m["accent"], root, axis="z", bevel=0.003, vertices=64)
         torus(f"Barrel muzzle lip {side}", (side * 0.042, 0.025, 0.545), 0.023, 0.004, m["dark"], root, axis="z")
     empty("MuzzleAnchor", (0, 0.025, 0.57), root)
     empty("MuzzleAnchorLeft", (-0.042, 0.025, 0.57), root)
@@ -449,8 +489,8 @@ def build_shotgun(root, m):
     cylinder("Magazine tube", (0, -0.045, 0.30), 0.035, 0.31, m["dark"], root, axis="z")
     pump = empty("PumpAnchor", (0, -0.06, 0.19), root)
     cube("PumpGrip", (0, 0, 0), (0.14, 0.07, 0.19), m["wood"], pump, bevel=0.022)
-    for i in range(5):
-        cube(f"Pump rib {i + 1}", (0, 0.037, -0.07 + i * 0.035), (0.145, 0.008, 0.012), m["dark"], pump, bevel=0.003)
+    for i in range(9):
+        cube(f"Pump rib {i + 1}", (0, 0.037, -0.072 + i * 0.018), (0.145, 0.008, 0.008), m["dark"], pump, bevel=0.002)
     grip(root, m, (0, -0.12, -0.14), "wood")
     prism("Wooden stock", [(-0.07, -0.43), (-0.07, -0.17), (0.045, -0.17), (0.065, -0.31), (0.04, -0.43)], 0.09, m["wood"], root, bevel=0.018)
     cube("Recoil pad", (0, -0.01, -0.43), (0.10, 0.13, 0.025), m["rubber"], root, bevel=0.008)
@@ -462,7 +502,7 @@ def build_shotgun(root, m):
 
 def build_bolt(root, m):
     receiver(root, m, (0.10, 0.12, 0.36), "composite")
-    cylinder("Bolt launcher barrel", (0, 0.018, 0.36), 0.032, 0.38, m["metal"], root, axis="z")
+    bore("Bolt launcher barrel", (0, 0.018, 0.36), 0.032, 0.021, 0.38, m["metal"], root, axis="z", bevel=0.002, vertices=64)
     muzzle(root, m, (0, 0.018, 0.57), 0.046)
     grip(root, m, (0, -0.12, -0.15))
     magazine(root, m, (0, -0.14, -0.02), (0.062, 0.15, 0.085))
@@ -494,13 +534,16 @@ def warning_symbol(parent_obj, m, position, side=1):
     obj = bpy.data.objects.new("Fictional warning triangle", mesh)
     bpy.context.collection.objects.link(obj)
     finish(obj, m["warning"], parent_obj, 0, smooth=False)
+    thickness = obj.modifiers.new("Raised fictional marking", "SOLIDIFY")
+    thickness.thickness = 0.001
     cube("Warning mark stem", (x + side * 0.002, y - 0.002, z), (0.004, 0.022, 0.006), m["dark"], parent_obj, bevel=0.001)
+    return obj
 
 
 def build_launcher(root, m):
-    cylinder("Launcher tube", (0, 0.025, 0.18), 0.18, 0.58, m["dark"], root, axis="z", bevel=0.012, vertices=64)
-    cylinder("Launcher muzzle ring", (0, 0.025, 0.49), 0.21, 0.055, m["metal"], root, axis="z", bevel=0.008)
-    cylinder("Launcher rear ring", (0, 0.025, -0.13), 0.20, 0.045, m["metal"], root, axis="z", bevel=0.008)
+    bore("Launcher tube", (0, 0.025, 0.18), 0.18, 0.145, 0.58, m["dark"], root, axis="z", bevel=0.006, vertices=96)
+    bore("Launcher muzzle ring", (0, 0.025, 0.49), 0.21, 0.15, 0.055, m["metal"], root, axis="z", bevel=0.004, vertices=96)
+    bore("Launcher rear ring", (0, 0.025, -0.13), 0.20, 0.14, 0.045, m["metal"], root, axis="z", bevel=0.004, vertices=96)
     empty("MuzzleAnchor", (0, 0.025, 0.68), root)
     cube("Launcher receiver", (0, -0.015, -0.04), (0.16, 0.15, 0.22), m["composite"], root, bevel=0.018)
     grip(root, m, (0, -0.15, -0.08), "rubber")
@@ -513,8 +556,8 @@ def build_launcher(root, m):
         cube(f"Launcher side rail {side}", (side * 0.095, 0.025, 0.20), (0.018, 0.025, 0.30), m["metal"], root, bevel=0.005)
         cube(f"Launcher side handle {side}", (side * 0.13, -0.015, 0.08), (0.045, 0.035, 0.12), m["polymer"], root, bevel=0.012)
         cylinder(f"Launcher reinforcement screw {side}", (side * 0.105, 0.07, -0.04), 0.012, 0.006, m["metal"], root, axis="x", bevel=0.001, vertices=24)
-    for i in range(4):
-        torus(f"Launcher reinforcement rib {i + 1}", (0, 0.025, -0.07 + i * 0.11), 0.094, 0.006, m["metal"], root, axis="z")
+    for i in range(6):
+        torus(f"Launcher reinforcement rib {i + 1}", (0, 0.025, -0.07 + i * 0.09), 0.094, 0.006, m["metal"], root, axis="z")
     cube("Launcher rear exhaust", (0, 0.025, -0.165), (0.12, 0.12, 0.025), m["rubber"], root, bevel=0.008)
     cylinder("Visible rocket tip", (0, 0.025, 0.515), 0.09, 0.06, m["accent"], root, axis="z", bevel=0.012)
     for side in (-1, 1):
@@ -560,9 +603,9 @@ def refine_model(root, weapon_index, mats):
     if weapon_index == 0:
         # Fine slide serrations break up the large flat slide without adding
         # visual noise to the receiver.
-        for i in range(5):
+        for i in range(9):
             cube(
-                "Slide serration", (0, 0.087, -0.075 + i * 0.012),
+                "Slide serration", (0, 0.087, -0.075 + i * 0.009),
                 (0.094, 0.003, 0.004), mats["rubber"], root, bevel=0.0008,
             )
         cube("Pistol lower frame inset", (0, -0.052, -0.025), (0.070, 0.008, 0.12), mats["polymer"], root, bevel=0.006)
@@ -635,6 +678,63 @@ def refine_model(root, weapon_index, mats):
                 "Launcher curved coating sleeve", (0, 0.025, z),
                 0.184, 0.12, mats["composite"], root, axis="z", bevel=0.002, vertices=64,
             )
+    v3_surface_details(root, weapon_index, mats)
+
+
+def v3_surface_details(root, weapon_index, mats):
+    """Small, named exterior details for the V3 photorealism detail pass."""
+    if weapon_index in (0, 1, 3):
+        size = {0: (0.085, 0.10, 0.24), 1: (0.10, 0.12, 0.38), 3: (0.10, 0.12, 0.36)}[weapon_index]
+        for side in (-1, 1):
+            for row in (-1, 1):
+                cube(
+                    "V3 fastener driver slot",
+                    (side * (size[0] * 0.61 + 0.003), size[1] * 0.20, row * size[2] * 0.22),
+                    (0.0015, 0.006, 0.0015), mats["rubber"], root, bevel=0.0002,
+                )
+    if weapon_index == 0:
+        for i in range(4):
+            cube(
+                "V3 slide machining groove", (0, 0.089, -0.060 + i * 0.018),
+                (0.090, 0.0015, 0.0015), mats["metal"], root, bevel=0.0002,
+            )
+    elif weapon_index == 1:
+        for side in (-1, 1):
+            for i in range(6):
+                angle = math.tau * i / 6.0
+                cylinder(
+                    "V3 barrel flute",
+                    (math.cos(angle) * 0.032, 0.018 + math.sin(angle) * 0.032, 0.34),
+                    0.0015, 0.25, mats["metal"], root, axis="z", bevel=0.0003, vertices=16,
+                )
+            for i in range(2):
+                cube(
+                    "V3 handguard cooling slot", (side * 0.061, 0.012, 0.31 + i * 0.025),
+                    (0.002, 0.018, 0.010), mats["rubber"], root, bevel=0.0005,
+                )
+    elif weapon_index == 2:
+        for side in (-1, 1):
+            for z in (0.20, 0.28, 0.36, 0.44):
+                torus("V3 barrel heat band", (side * 0.042, 0.025, z), 0.022, 0.0015, mats["metal"], root, axis="z")
+    elif weapon_index == 3:
+        for side in (-1, 1):
+            for z in (0.28, 0.31, 0.37, 0.40):
+                cylinder(
+                    "V3 shroud vent inset", (side * 0.061, 0.018, z),
+                    0.010, 0.003, mats["rubber"], root, axis="x", bevel=0.0005, vertices=24,
+                )
+        for z in (0.12, 0.20, 0.28):
+            torus("V3 core lens ring", (0, 0.12, z), 0.010, 0.001, mats["metal"], root, axis="z")
+    elif weapon_index == 4:
+        for z in (0.49, -0.13):
+            radius = 0.098 if z > 0 else 0.093
+            for i in range(8):
+                angle = math.tau * i / 8.0
+                cylinder(
+                    "V3 ring fastener",
+                    (math.cos(angle) * radius, 0.025 + math.sin(angle) * radius, z),
+                    0.008, 0.008, mats["metal"], root, axis="z", bevel=0.0005, vertices=20,
+                )
 
 
 BUILDERS = (build_pistol, build_rifle, build_shotgun, build_bolt, build_launcher)
@@ -663,18 +763,61 @@ def model_objects(root):
     return result
 
 
+def atlas_uvs(root):
+    """Pack each mesh into a unique, padded cell of a weapon-wide UV atlas.
+
+    Smart projection remains responsible for islands inside each mesh.  This
+    final pass prevents different objects from occupying the same UV space and
+    gives the FBX export the exact same layout as the editable master.
+    """
+    meshes = sorted((obj for obj in model_objects(root) if obj.type == "MESH"), key=lambda obj: obj.name)
+    if not meshes:
+        return
+    for obj in meshes:
+        if not obj.data.uv_layers:
+            unwrap(obj)
+    columns = max(1, math.ceil(math.sqrt(len(meshes))))
+    rows = max(1, math.ceil(len(meshes) / columns))
+    for index, obj in enumerate(meshes):
+        uv_layer = obj.data.uv_layers.active
+        if uv_layer is None or not obj.data.loops:
+            continue
+        coords = [loop.uv for loop in uv_layer.data]
+        min_u = min(v.x for v in coords)
+        max_u = max(v.x for v in coords)
+        min_v = min(v.y for v in coords)
+        max_v = max(v.y for v in coords)
+        du = max(max_u - min_u, 1.0e-8)
+        dv = max(max_v - min_v, 1.0e-8)
+        cell_x = index % columns
+        cell_y = index // columns
+        cell_w = 1.0 / columns
+        cell_h = 1.0 / rows
+        padding = min(cell_w, cell_h) * 0.035
+        scale = min((cell_w - 2.0 * padding) / du, (cell_h - 2.0 * padding) / dv)
+        used_w = du * scale
+        used_h = dv * scale
+        offset_x = cell_x * cell_w + (cell_w - used_w) * 0.5
+        offset_y = cell_y * cell_h + (cell_h - used_h) * 0.5
+        for loop in uv_layer.data:
+            loop.uv.x = offset_x + (loop.uv.x - min_u) * scale
+            loop.uv.y = offset_y + (loop.uv.y - min_v) * scale
+        obj["v3_atlas_uv"] = True
+
+
 def export_fbx(root, path):
     objects = model_objects(root)
-    # The editable master has already been saved with non-destructive modifiers.
-    # Apply them only in this export pass, then unwrap the evaluated mesh so the
-    # FBX does not inherit compressed UVs from the unbevelled cage.
+    # Apply modifiers only in the export pass.  The master atlas is preserved
+    # instead of being replaced by independent per-object unwraps.
     for obj in objects:
         if obj.type != "MESH":
             continue
         select_only([obj])
         for modifier in list(obj.modifiers):
             bpy.ops.object.modifier_apply(modifier=modifier.name)
-        unwrap(obj)
+        if not obj.get("v3_atlas_uv"):
+            unwrap(obj)
+            obj["v3_atlas_uv"] = True
     select_only(objects)
     kwargs = dict(
         filepath=str(path), use_selection=True, export_apply=True,
@@ -782,13 +925,13 @@ def studio(root, weapon_index):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 32
+    scene.cycles.samples = 64
     scene.cycles.use_denoising = True
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.20
-    scene.cycles.max_bounces = 4
-    scene.cycles.diffuse_bounces = 2
-    scene.cycles.glossy_bounces = 2
+    scene.cycles.adaptive_threshold = 0.12
+    scene.cycles.max_bounces = 6
+    scene.cycles.diffuse_bounces = 3
+    scene.cycles.glossy_bounces = 4
     scene.render.use_persistent_data = True
     scene.render.resolution_x = 3840
     scene.render.resolution_y = 2160
@@ -800,16 +943,17 @@ def studio(root, weapon_index):
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.world.use_nodes = True
     background = scene.world.node_tree.nodes.get("Background")
-    background.inputs["Color"].default_value = (0.035, 0.040, 0.050, 1)
-    background.inputs["Strength"].default_value = 0.18
+    background.inputs["Color"].default_value = (0.055, 0.065, 0.080, 1)
+    background.inputs["Strength"].default_value = 0.24
     floor_mat = material("Studio charcoal floor", (0.012, 0.015, 0.020), 0.84, 0.02)
     bpy.ops.mesh.primitive_plane_add(size=200, location=bp((0, -0.34, 0)))
     floor = bpy.context.object
     floor.name = "Studio floor (not exported)"
     floor.data.materials.append(floor_mat)
-    area_light("Studio key", (1.4, 1.8, 1.2), (0, 0, 0.1), 240, (1.0, 0.92, 0.82), 4.0)
-    area_light("Studio fill", (-1.4, 0.8, -0.8), (0, 0, 0.1), 120, (0.58, 0.70, 1.0), 4.0)
-    area_light("Studio rim", (0.4, 1.2, -1.5), (0, 0, 0.15), 190, (0.68, 0.80, 1.0), 3.0)
+    area_light("Studio key", (1.4, 1.8, 1.2), (0, 0, 0.1), 340, (1.0, 0.92, 0.82), 5.0)
+    area_light("Studio fill", (-1.4, 0.8, -0.8), (0, 0, 0.1), 180, (0.58, 0.70, 1.0), 5.0)
+    area_light("Studio rim", (0.4, 1.2, -1.5), (0, 0, 0.15), 260, (0.68, 0.80, 1.0), 4.0)
+    area_light("Studio top reflection", (0, 0, 2.0), (0, 0, 0.1), 100, (0.85, 0.92, 1.0), 5.0)
     camera_data = bpy.data.cameras.new("Review camera")
     camera = bpy.data.objects.new("Review camera", camera_data)
     bpy.context.collection.objects.link(camera)
@@ -929,6 +1073,7 @@ def main():
         root = empty("DetailedWeapon", (0, 0, 0))
         BUILDERS[index](root, mats)
         refine_model(root, index, mats)
+        atlas_uvs(root)
         studio(root, index)
         mesh_objects = [o for o in model_objects(root) if o.type == "MESH"]
         stats = {
@@ -946,7 +1091,14 @@ def main():
         if not args.no_render:
             render_reviews(root, index, slug, title, args.resolution, args.samples, args.render_all)
     ART.mkdir(parents=True, exist_ok=True)
-    (ART / "blender-manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    manifest_path = ART / "blender-manifest.json"
+    if args.only is not None and manifest_path.exists():
+        # A single-weapon rebuild must not discard the other four records.
+        existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+        by_index = {entry["index"]: entry for entry in existing}
+        by_index.update({entry["index"]: entry for entry in manifest})
+        manifest = [by_index[index] for index in sorted(by_index)]
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

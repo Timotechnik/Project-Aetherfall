@@ -1,5 +1,7 @@
 # Weapon V2 — Quality Report
 
+> **V3-Hinweis:** Der aktuelle V3-Zwischenstand und seine offenen Gates sind in `V3_STATUS.md` dokumentiert. Die folgenden V2-Bilder und Bewertungen sind historische Nachweise, keine finale fotorealistische 100-%-Abnahme.
+
 Stand: finale technische Bild- und Integrationsprüfung nach dem Metallic-Korrektur-Build. Diese Datei dokumentiert konkrete Korrekturen, die durchgeführte Sichtprüfung und provisorische Bewertungen. Sie ist **keine visuelle Besitzerfreigabe**, keine Referenzqualitätsbehauptung und kein Android-/Spielabnahmetest.
 
 ## Umfang und erhaltene Assets

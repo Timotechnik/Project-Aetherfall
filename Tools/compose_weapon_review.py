@@ -65,9 +65,9 @@ def material_channel_sheets(output):
         maps = (
             ("Albedo / sRGB", f"{material}_albedo.jpg"),
             ("Normal / linear", f"{material}_normal.png"),
-            ("Roughness / linear", f"{material}_roughness.jpg"),
-            ("Metallic / linear", f"{material}_metallic.jpg"),
-            ("AO review / linear", f"{material}_ao.jpg"),
+            ("Roughness / linear (lossless)", f"{material}_roughness.png"),
+            ("Metallic / linear (lossless)", f"{material}_metallic.png"),
+            ("AO review / linear (lossless)", f"{material}_ao.png"),
             ("Unity metallic-gloss", f"{material}_metallicgloss.png"),
         )
         sheet = Image.new("RGB", (1536, 2 * 310), (18, 20, 25))
@@ -87,7 +87,7 @@ def material_channel_sheets(output):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--blender", type=Path, default=DOCS / "renders")
-    parser.add_argument("--unity", type=Path, default=ROOT / "build" / "visual-verification-v2" / "weapon-previews")
+    parser.add_argument("--unity", type=Path, default=ROOT / "build" / "visual-verification-v10" / "weapon-previews")
     parser.add_argument("--output", type=Path, default=DOCS)
     args = parser.parse_args()
     args.blender = args.blender.resolve()

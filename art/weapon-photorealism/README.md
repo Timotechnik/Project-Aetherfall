@@ -75,3 +75,13 @@ The reviewed images, concrete corrections, provisional ratings, and remaining
 owner/device gates are recorded in `docs/weapon-photorealism/QUALITY_REPORT.md`.
 Android LOD/compression and physical-device FPS remain separate gates; master
 assets are not optimized away during the visual review.
+
+## V3 detail pass
+
+The current V3 checkpoint uses generator `aetherfall-weapon-pbr-5`, lossless
+PNG data maps, exterior bores, named fine details and a weapon-wide UV atlas.
+The atlas is preserved through FBX export and checked for out-of-range
+coordinates and overlapping object bounds. See
+`docs/weapon-photorealism/V3_STATUS.md` for completed checks and the still-open
+photorealism, HDR/target-device, gameplay and owner-approval gates. Historical
+V2 images are not final V3 visual acceptance.

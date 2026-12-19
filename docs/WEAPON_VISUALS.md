@@ -1,6 +1,6 @@
 # Waffenvisuals — technischer Stand V2
 
-**Status:** Blender-/Unity-Implementierung und isolierte finale Bildprüfung vorhanden; **visuelle Besitzerfreigabe, Android-Zielgerät und vollständige Spielabnahme bleiben offen**.
+**Status:** V3-Detail-/Integrations-Zwischenstand vorhanden; die historischen V2-Nachweise sind in `docs/weapon-photorealism/V3_STATUS.md` eingeordnet. **Fotorealistische 100-%-Abnahme, visuelle Besitzerfreigabe, Android-Zielgerät und vollständige Spielabnahme bleiben offen**.
 
 ## Umfang
 

@@ -81,7 +81,7 @@ namespace Aetherfall.Graphics
             brass = Pbr("metal", "Weapon | brass cartridge", new Color(.72f, .52f, .28f));
             rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.25f, .30f, .36f));
             composite = Pbr("polymer", "Weapon | dark composite", new Color(.52f, .62f, .76f));
-            glass = Simple("Weapon | coated optic glass", new Color(.012f, .055f, .085f), .82f, .16f, new Color(.004f, .035f, .055f));
+            glass = Simple("Weapon | coated optic glass", new Color(.003f, .012f, .025f), .75f, 0f);
             emissive = Simple("Weapon | aether energy", new Color(.02f, .18f, .24f), .65f, .1f, new Color(.04f, .65f, 1f));
             cyan = Simple("Weapon | diffuse cyan optics", new Color(.008f, .050f, .070f), .38f, .10f, new Color(.004f, .060f, .090f));
             warning = Simple("Weapon | fictional warning marks", new Color(.30f, .14f, .040f), .52f, .10f);
