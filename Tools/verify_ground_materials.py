@@ -11,19 +11,28 @@ from generate_ground_materials import MATERIALS, DEFAULT_OUTPUT
 
 
 def verify(directory: Path, size: int) -> None:
+    if size < 2:
+        raise ValueError('Texture size must be at least two pixels.')
     errors: list[str] = []
     for material in MATERIALS:
         albedo_path = directory / f"{material}_albedo.png"
         maps_path = directory / f"{material}_maps.png"
+        decoded = {}
         for path in (albedo_path, maps_path):
             if not path.is_file():
                 errors.append(f"missing: {path}")
                 continue
-            image = Image.open(path)
-            if image.size != (size, size):
-                errors.append(f"{path.name}: expected {size}x{size}, got {image.size}")
-            if image.mode != "RGBA":
-                errors.append(f"{path.name}: expected RGBA, got {image.mode}")
+            try:
+                with Image.open(path) as image:
+                    image.load()
+                    if image.size != (size, size):
+                        errors.append(f"{path.name}: expected {size}x{size}, got {image.size}")
+                    elif image.mode != "RGBA":
+                        errors.append(f"{path.name}: expected RGBA, got {image.mode}")
+                    else:
+                        decoded[path] = np.asarray(image, dtype=np.float32) / 255.0
+            except (OSError, ValueError) as exc:
+                errors.append(f"{path.name}: cannot decode texture: {exc}")
             meta = path.with_suffix(path.suffix + ".meta")
             if not meta.is_file():
                 errors.append(f"missing Unity import settings: {meta.name}")
@@ -40,10 +49,10 @@ def verify(directory: Path, size: int) -> None:
                 if "    textureCompression: 0" not in settings:
                     errors.append(f"{meta.name}: import is not lossless/uncompressed")
 
-        if not albedo_path.is_file() or not maps_path.is_file():
+        if albedo_path not in decoded or maps_path not in decoded:
             continue
-        albedo = np.asarray(Image.open(albedo_path), dtype=np.float32) / 255.0
-        packed = np.asarray(Image.open(maps_path), dtype=np.float32) / 255.0
+        albedo = decoded[albedo_path]
+        packed = decoded[maps_path]
         if np.ptp(albedo[..., 0]) < 0.06:
             errors.append(f"{material}: albedo lacks visible colour variation")
         height = albedo[..., 3]
