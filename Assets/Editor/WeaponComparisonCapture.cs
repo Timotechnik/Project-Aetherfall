@@ -189,10 +189,11 @@ namespace Aetherfall.Editor
                         throw new InvalidOperationException("Detailed weapon style is missing: " + i);
                 }
 
-                Directional(root.transform, "Comparison key", new Vector3(35f, -28f, 0f), new Color(1f, .92f, .82f), 1.25f);
-                Directional(root.transform, "Comparison fill", new Vector3(18f, 135f, 0f), new Color(.58f, .70f, 1f), .65f);
-                Directional(root.transform, "Comparison rim", new Vector3(55f, 35f, 0f), new Color(.68f, .80f, 1f), .90f);
-                RenderSettings.ambientLight = new Color(.055f, .065f, .080f);
+                Directional(root.transform, "Comparison key", new Vector3(35f, -28f, 0f), new Color(1f, .92f, .82f), 3.2f);
+                Directional(root.transform, "Comparison fill", new Vector3(18f, 135f, 0f), new Color(.58f, .70f, 1f), 1.6f);
+                Directional(root.transform, "Comparison rim", new Vector3(55f, 35f, 0f), new Color(.68f, .80f, 1f), 2.1f);
+                Directional(root.transform, "Comparison top", new Vector3(90f, 0f, 0f), new Color(.85f, .92f, 1f), .9f);
+                RenderSettings.ambientLight = new Color(.11f, .13f, .16f);
                 RenderSettings.ambientMode = AmbientMode.Flat;
                 var skyShader = Shader.Find("Skybox/Procedural");
                 if (skyShader)
