@@ -729,11 +729,26 @@ namespace Aetherfall.Editor
                     throw new InvalidOperationException("The closed reference door collider does not occupy its visible door plane.");
             }
 
-            var steps=new List<BoxCollider>();
+            var stairGroups=new Dictionary<Vector2Int,List<BoxCollider>>();
             foreach(BoxCollider candidate in UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None))
-                if(candidate&&candidate.enabled&&candidate.gameObject.name.StartsWith("Relaisstufe",StringComparison.Ordinal))steps.Add(candidate);
-            steps.Sort((a,b)=>a.bounds.center.z.CompareTo(b.bounds.center.z));
-            if(steps.Count<3)throw new InvalidOperationException("The existing reference stair run is incomplete or has no physical steps.");
+            {
+                if(!candidate||!candidate.enabled||!candidate.gameObject.name.StartsWith("Relaisstufe",StringComparison.Ordinal))continue;
+                Bounds bounds=candidate.bounds;
+                int stepIndex=Mathf.RoundToInt(bounds.size.y/.8f)-1;
+                if(stepIndex<0||stepIndex>3)continue;
+                float startZ=bounds.center.z+5.8f-stepIndex*.98f;
+                var key=new Vector2Int(Mathf.RoundToInt(bounds.center.x),Mathf.RoundToInt(startZ));
+                if(!stairGroups.TryGetValue(key,out List<BoxCollider> group))
+                    stairGroups.Add(key,group=new List<BoxCollider>());
+                group.Add(candidate);
+            }
+            List<BoxCollider> steps=null;
+            Vector2Int stairKey=default;
+            foreach(var group in stairGroups)
+                if(group.Value.Count>(steps?.Count??0)){steps=group.Value;stairKey=group.Key;}
+            if(steps==null||steps.Count<3)
+                throw new InvalidOperationException("The existing reference stair run is incomplete or has no physical steps.");
+            steps.Sort((a,b)=>a.bounds.size.y.CompareTo(b.bounds.size.y));
             float previousTop=float.NegativeInfinity;
             foreach(BoxCollider step in steps)
             {
@@ -761,7 +776,7 @@ namespace Aetherfall.Editor
                     throw new InvalidOperationException($"Road/junction collider does not meet its rendered mesh: {surface.name}.");
             }
             Debug.Log($"Reference collision checks passed: door={(doorBlocks?"closed collider":"mission-open")}, " +
-                $"stairs={steps.Count}, road/junction use exact MeshCollider meshes.");
+                $"stair run={stairKey}/{steps.Count} increasing physical risers, road/junction use exact MeshCollider meshes.");
         }
 
         private static void CaptureWildlifeReference(Camera camera,string output)
