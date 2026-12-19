@@ -34,6 +34,9 @@ def verify(directory: Path, size: int) -> None:
                 expected_colour_space = "  sRGBTexture: " + ("1" if path == albedo_path else "0")
                 if expected_colour_space not in settings:
                     errors.append(f"{meta.name}: incorrect colour-space setting")
+                for setting in ("enableMipMap: 1", "alphaSource: 1", "alphaIsTransparency: 0", "filterMode: 2", "aniso: 8", "wrapU: 0", "wrapV: 0"):
+                    if setting not in settings:
+                        errors.append(f"{meta.name}: missing import setting {setting}")
                 if "    textureCompression: 0" not in settings:
                     errors.append(f"{meta.name}: import is not lossless/uncompressed")
 
@@ -52,20 +55,18 @@ def verify(directory: Path, size: int) -> None:
         if packed[..., 2].std() < 0.015 or packed[..., 3].std() < 0.008:
             errors.append(f"{material}: roughness or occlusion channel is flat")
         for label, pixels in (("albedo", albedo), ("maps", packed)):
-            seam = np.abs(pixels[:, 0, :3] - pixels[:, -1, :3]).mean()
-            interior = np.abs(pixels[:, 1:, :3] - pixels[:, :-1, :3]).mean()
-            if seam > max(interior * 1.8, 0.055):
-                errors.append(
-                    f"{material} {label}: horizontal tile seam {seam:.4f} exceeds "
-                    f"interior variation {interior:.4f}"
-                )
-            seam = np.abs(pixels[0, :, :3] - pixels[-1, :, :3]).mean()
-            interior = np.abs(pixels[1:, :, :3] - pixels[:-1, :, :3]).mean()
-            if seam > max(interior * 1.8, 0.055):
-                errors.append(
-                    f"{material} {label}: vertical tile seam {seam:.4f} exceeds "
-                    f"interior variation {interior:.4f}"
-                )
+            # Check every channel independently, including height and AO in alpha.
+            for channel in range(4):
+                plane = pixels[..., channel]
+                for axis, direction in ((1, "horizontal"), (0, "vertical")):
+                    seam = np.abs(np.take(plane, 0, axis=axis) -
+                                  np.take(plane, -1, axis=axis)).mean()
+                    interior = np.abs(np.diff(plane, axis=axis)).mean()
+                    if seam > max(interior * 1.8, 0.055):
+                        errors.append(
+                            f"{material} {label} channel {channel}: {direction} tile "
+                            f"seam {seam:.4f} exceeds interior variation {interior:.4f}"
+                        )
         print(
             f"{material}: {size}x{size}, height σ={height.std():.3f}, "
             f"roughness σ={packed[..., 2].std():.3f}, AO σ={packed[..., 3].std():.3f}"
