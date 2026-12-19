@@ -111,6 +111,25 @@ namespace Aetherfall.Editor
                 invalidDefenseTime.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 2 });
                 invalidDefenseTime.defenses.Add(new DefenseProgress { id = "H01/2", seconds = float.NaN });
                 Require(!CampaignSaveValidator.IsValid(invalidDefenseTime), "Nicht-endliche Verteidigungszeit wird abgewiesen");
+                var validWorldLife = new SaveData();
+                CompleteHarborMissions(validWorldLife);
+                validWorldLife.worldLifeEvents.Add(new WorldLifeEventProgress { id = "J1-1", stage = 1 });
+                Require(CampaignSaveValidator.IsValid(validWorldLife), "Freigeschaltete zivile Hilfe bleibt gültig");
+                var completedWorldLife = new SaveData();
+                CompleteHarborMissions(completedWorldLife);
+                completedWorldLife.worldLifeEvents.Add(new WorldLifeEventProgress { id = "J1-1", stage = 2 });
+                Require(CampaignSaveValidator.IsValid(completedWorldLife), "Abgeschlossene zivile Hilfe bleibt gültig");
+                var lockedWorldLife = new SaveData();
+                lockedWorldLife.worldLifeEvents.Add(new WorldLifeEventProgress { id = "J1-1", stage = 1 });
+                Require(!CampaignSaveValidator.IsValid(lockedWorldLife), "Zivile Hilfe setzt Missions-Unlock voraus");
+                var unstartedWorldLife = new SaveData();
+                CompleteHarborMissions(unstartedWorldLife);
+                unstartedWorldLife.worldLifeEvents.Add(new WorldLifeEventProgress { id = "J1-1", stage = 0 });
+                Require(!CampaignSaveValidator.IsValid(unstartedWorldLife), "Nicht begonnene zivile Hilfe wird nicht gespeichert");
+                var invalidWorldLifeStage = new SaveData();
+                CompleteHarborMissions(invalidWorldLifeStage);
+                invalidWorldLifeStage.worldLifeEvents.Add(new WorldLifeEventProgress { id = "J1-1", stage = 3 });
+                Require(!CampaignSaveValidator.IsValid(invalidWorldLifeStage), "Unmögliche zivile Ereignisstufe wird abgewiesen");
                 var invalidDecision = new SaveData();
                 invalidDecision.storyDecisions.Add(new StoryDecision { id = "unbekannt", value = "unbekannt" });
                 Require(!CampaignSaveValidator.IsValid(invalidDecision), "Unbekannte Story-Entscheidung quarantänisiert");
@@ -470,6 +489,12 @@ namespace Aetherfall.Editor
             int difference = 0;
             for (int i = 0; i < actual.Length; i++) difference |= actual[i] ^ expected[i];
             return difference == 0;
+        }
+
+        private static void CompleteHarborMissions(SaveData save)
+        {
+            foreach (string missionId in new[] { "H01", "H02", "H03", "H04", "H05" })
+                save.missionProgress.Add(new MissionProgress { id = missionId, completedSteps = 5 });
         }
 
         private static SaveData Load(string path)

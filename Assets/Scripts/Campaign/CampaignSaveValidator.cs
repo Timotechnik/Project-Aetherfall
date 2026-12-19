@@ -45,7 +45,7 @@ namespace Aetherfall.Campaign
             internal HashSet<string> SettlementVisits;
             internal HashSet<string> FieldArchiveIds;
             internal HashSet<string> EnvironmentStoryIds;
-            internal HashSet<string> WorldLifeEventIds;
+            internal Dictionary<string, string> WorldLifeEventUnlocks;
             internal HashSet<string> WorldLifeCoreIds;
         }
 
@@ -120,7 +120,11 @@ namespace Aetherfall.Campaign
                 save.settlementVisits.Any(id => !rules.SettlementVisits.Contains(id)) ||
                 save.fieldArchiveIds.Any(id => !rules.FieldArchiveIds.Contains(id)) ||
                 save.environmentStoryIds.Any(id => !rules.EnvironmentStoryIds.Contains(id)) ||
-                save.worldLifeEvents.Any(entry => entry == null || !rules.WorldLifeEventIds.Contains(entry.id)) ||
+                save.worldLifeEvents.Any(entry => entry == null || entry.id == null ||
+                    !rules.WorldLifeEventUnlocks.TryGetValue(entry.id, out string unlock) ||
+                    entry.stage < 1 || entry.stage > 2 ||
+                    !progress.TryGetValue(unlock, out int completedSteps) ||
+                    completedSteps < rules.Campaign.ById[unlock].Objectives.Count) ||
                 save.worldLifeCorePurchases.Any(id => !rules.WorldLifeCoreIds.Contains(id)))
                 return false;
 
@@ -156,7 +160,8 @@ namespace Aetherfall.Campaign
                 FieldArchiveIds = new HashSet<string>(FieldArchiveWorld.Load().Select(entry => entry.Id)),
                 EnvironmentStoryIds = new HashSet<string>(EnvironmentStoryWorld.Load(campaign)
                     .Select(story => story.Id)),
-                WorldLifeEventIds = new HashSet<string>(services.Incidents.Select(incident => incident.Journey.Id)),
+                WorldLifeEventUnlocks = services.Incidents.ToDictionary(
+                    incident => incident.Journey.Id, incident => incident.Journey.Unlock),
                 WorldLifeCoreIds = new HashSet<string>(services.Traders.Select(trader => trader.Resident.Id)),
             };
 
