@@ -36,7 +36,57 @@ namespace Aetherfall.Campaign
             }
             for(int i=0;i<5;i++)
                 CreateBird(parent,position+new Vector3(i*2.4f,12f+i*.7f,8f),seed+i+17);
+            for(int i=0;i<2;i++)
+            {
+                Vector3 p=position+new Vector3(22f+i*18f,0,18f+i*9f);
+                if(WorldAtlas.SampleSurface(p.x,p.z,out WorldSurfaceSample sample)&&sample.ShoreDistance>3f&&sample.Normal.y>.82f&&sample.RoadMask<.12f)
+                {p.y=sample.Height;CreateForestMammal(parent,p,seed+i+31,i==1);}
+            }
             return deer;
+        }
+
+        private static GameObject CreateForestMammal(Transform parent,Vector3 position,int seed,bool boar)
+        {
+            var animal=new GameObject(boar?"Wildlife Boar":"Wildlife Fox");
+            animal.transform.SetParent(parent,false);animal.transform.position=position;
+            float h=boar?.64f:.43f, length=boar?.72f:.49f, width=boar?.24f:.12f;
+            Color coat=boar?new Color(.27f,.22f,.17f):new Color(.72f,.32f,.12f);
+            var bones=new List<Transform>();
+            bones.Add(CreateBone(animal.transform,"Torso",Vector3.zero));
+            bones.Add(CreateBone(bones[0],"Head",new Vector3(0,h,length*.65f)));
+            bones.Add(CreateBone(bones[0],"Tail",new Vector3(0,h,-length*.85f)));
+            var mesh=new SkinMeshData();
+            mesh.AddTube(new[]{new Vector3(0,h,-length),new Vector3(0,h,-length*.55f),new Vector3(0,h,length*.3f),new Vector3(0,h,length*.72f)},
+                new[]{new Vector2(width*.4f,width*.5f),new Vector2(width,width*1.1f),new Vector2(width*.92f,width*1.15f),new Vector2(width*.55f,width*.65f)},UniformWeights(0,4),28,coat);
+            mesh.AddTube(new[]{new Vector3(0,h,length*.65f),new Vector3(0,h+.06f,length*.9f),new Vector3(0,h-.06f,length*1.4f)},
+                new[]{new Vector2(width*.55f,width*.65f),new Vector2(width*.65f,width*.65f),new Vector2(width*.27f,width*.23f)},UniformWeights(1,3),24,coat);
+            mesh.AddTube(new[]{new Vector3(0,h,-length*.85f),new Vector3(0,h-.04f,-length*1.3f),new Vector3(0,h-.12f,-length*(boar?1.5f:2.1f))},
+                new[]{new Vector2(width*.2f,width*.2f),new Vector2(width*(boar?.08f:.65f),width*(boar?.08f:.65f)),new Vector2(.008f,.008f)},UniformWeights(2,3),18,coat);
+            for(int side=-1;side<=1;side+=2)
+            {
+                mesh.AddTube(new[]{new Vector3(side*width*.4f,h+width*.4f,length*.88f),new Vector3(side*width*.7f,h+width*(boar?1.1f:1.6f),length*.8f)},
+                    new[]{new Vector2(width*.24f,width*.18f),new Vector2(.009f,.006f)},UniformWeights(1,2),12,coat);
+                mesh.AddTube(new[]{new Vector3(side*width*.57f,h+.065f,length*1.03f),new Vector3(side*width*.65f,h+.065f,length*1.07f)},
+                    new[]{new Vector2(.015f,.015f),new Vector2(.012f,.012f)},UniformWeights(1,2),10,new Color(.06f,.04f,.025f));
+                if(boar)mesh.AddTube(new[]{new Vector3(side*.07f,h-.09f,length*1.24f),new Vector3(side*.12f,h-.02f,length*1.35f)},
+                    new[]{new Vector2(.018f,.018f),new Vector2(.003f,.003f)},UniformWeights(1,2),10,new Color(.85f,.81f,.68f));
+            }
+            var legs=new Transform[4];
+            for(int i=0;i<4;i++)
+            {
+                float side=i%2==0?-1f:1f,z=i<2?length*.52f:-length*.55f;
+                Vector3 hip=new Vector3(side*width*.68f,h-width*.45f,z);
+                legs[i]=CreateBone(animal.transform,"Leg"+i,hip);bones.Add(legs[i]);
+                mesh.AddTube(new[]{hip,new Vector3(hip.x,h*.35f,z-.035f),new Vector3(hip.x,.045f,z+.035f)},
+                    new[]{new Vector2(width*.35f,width*.38f),new Vector2(width*.22f,width*.24f),new Vector2(width*.19f,width*.23f)},UniformWeights(3+i,3),16,coat);
+            }
+            var renderer=animal.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh=mesh.Build(animal.transform,bones.ToArray(),boar?"Boar anatomy":"Fox anatomy");
+            renderer.sharedMaterial=SkinMaterial;renderer.bones=bones.ToArray();renderer.rootBone=bones[0];
+            renderer.localBounds=new Bounds(new Vector3(0,h,0),new Vector3(2,2,4));
+            animal.AddComponent<ForestMammalMotion>().Initialize(bones[1],bones[2],legs,seed,boar);
+            WorldRenderRange.Instance?.Register(animal.transform,260f);
+            return animal;
         }
 
         private static GameObject CreateBird(Transform parent,Vector3 position,int seed)
@@ -420,6 +470,39 @@ namespace Aetherfall.Campaign
                 hideMaterial.SetFloat("_Metallic",0f);
                 return hideMaterial;
             }
+        }
+    }
+
+    internal sealed class ForestMammalMotion:MonoBehaviour
+    {
+        private Transform head,tail;
+        private Transform[] legs;
+        private Vector3 home;
+        private int seed;
+        private bool boar;
+        internal void Initialize(Transform h,Transform t,Transform[] l,int value,bool isBoar)
+        {head=h;tail=t;legs=l;seed=value;boar=isBoar;home=transform.position;}
+        private void Update()
+        {
+            if(legs==null)return;
+            float t=Time.time+seed*.37f;
+            var player=PlayerController.Instance;
+            Vector3 away=player?transform.position-player.transform.position:Vector3.zero;away.y=0;
+            bool flee=player&&away.sqrMagnitude<(boar?81f:144f);
+            bool moving=flee||Mathf.Repeat(t,19f)<8f;
+            Vector3 direction=flee?away.normalized:new Vector3(Mathf.Sin(t*.19f),0,Mathf.Cos(t*.19f));
+            if(!flee&&Vector3.Distance(home,transform.position)>22f){direction=home-transform.position;direction.y=0;direction.Normalize();}
+            if(moving&&direction.sqrMagnitude>.001f)
+            {
+                Vector3 next=transform.position+direction*(flee?(boar?3f:4f):.65f)*Time.deltaTime;
+                if(WorldAtlas.SampleSurface(next.x,next.z,out WorldSurfaceSample sample)&&sample.ShoreDistance>1f&&sample.Normal.y>.75f&&sample.RoadMask<.2f)
+                {next.y=sample.Height;transform.position=next;transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(direction),120f*Time.deltaTime);}
+                else moving=false;
+            }
+            for(int i=0;i<legs.Length;i++)
+                legs[i].localRotation=Quaternion.Euler(moving?Mathf.Sin(t*(flee?15f:6f)+(i==0||i==3?0:Mathf.PI))*(flee?35f:18f):0,0,0);
+            head.localRotation=Quaternion.Euler(!moving&&boar?25f:Mathf.Sin(t)*4f,Mathf.Sin(t*.7f)*8f,0);
+            tail.localRotation=Quaternion.Euler(0,Mathf.Sin(t*3f)*(boar?8f:18f),0);
         }
     }
 
