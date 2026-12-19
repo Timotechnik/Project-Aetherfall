@@ -37,6 +37,7 @@ ALLOWED_FILES = {
     "Assets/Scripts/UI/ConversationCast.cs",
     "Assets/Scripts/UI/MainMenuAndPauseUI.cs",
     "Assets/Editor/InventoryRegressionChecks.cs",
+    "Assets/Editor/SaveRegressionChecks.cs",
     "Assets/Editor/DialogueVisemeRegressionChecks.cs",
     "Assets/Editor/DialogueVisemeRegressionChecks.cs.meta",
     "Assets/Editor/StoryActorDesignRegressionChecks.cs",
