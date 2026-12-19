@@ -55,6 +55,7 @@ the Unity Editor.
    .venv-ground/bin/python Tools/verify_ground_materials.py
    (cd Tools && ../.venv-ground/bin/python test_ground_antitiling.py)
    python3 -m unittest discover -s Tools -p 'test_ground_integration.py'
+   python3 -m unittest discover -s Tools -p 'test_ground_height_blend.py'
    python3 Tools/apply_ground_integration.py --check
    git diff --check
    ```
@@ -76,3 +77,11 @@ the Unity Editor.
 - The stochastic shader path samples four coordinates for each of 14 texture
   maps. Verify the desired visual quality in the actual target renderer; do
   not trade away the requested visual quality without approval.
+
+## Additional acceptance gates after review
+
+- Run the nine installer fixture tests and both height-blend regression tests; record actual exit codes.
+- Confirm all 14 imported textures retain 4096x4096 dimensions and mipmaps on the active build target.
+- Confirm the PBR shader is supported without a Diffuse fallback and inspect Unity compiler diagnostics.
+- Exercise pure and mixed material masks, including dry and wet transitions, in the actual renderer. CPU reference results do not establish GPU correctness.
+- Do not merge or mark the ground work complete until Unity and visual acceptance evidence exists.
