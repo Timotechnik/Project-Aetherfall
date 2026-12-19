@@ -90,6 +90,9 @@ def main():
     parser.add_argument("--unity", type=Path, default=ROOT / "build" / "visual-verification-v2" / "weapon-previews")
     parser.add_argument("--output", type=Path, default=DOCS)
     args = parser.parse_args()
+    args.blender = args.blender.resolve()
+    args.unity = args.unity.resolve()
+    args.output = args.output.resolve()
     records = []
     for path in sorted(list(args.blender.glob("*.png")) + list(args.unity.glob("*.png"))):
         if path.exists():

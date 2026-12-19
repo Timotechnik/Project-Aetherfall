@@ -26,7 +26,10 @@ def checker_material():
     checker = nodes.new("ShaderNodeTexChecker")
     checker.inputs["Color1"].default_value = (0.8, 0.8, 0.8, 1)
     checker.inputs["Color2"].default_value = (0.025, 0.025, 0.025, 1)
-    checker.inputs["Scale"].default_value = 12
+    checker.inputs["Scale"].default_value = 38
+    texcoord = nodes.new("ShaderNodeTexCoord")
+    texcoord.location = (-620, 0)
+    mat.node_tree.links.new(texcoord.outputs["UV"], checker.inputs["Vector"])
     mat.node_tree.links.new(checker.outputs["Color"], emission.inputs["Color"])
     mat.node_tree.links.new(emission.outputs[0], out.inputs["Surface"])
     return mat

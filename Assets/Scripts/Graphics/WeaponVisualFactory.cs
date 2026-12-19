@@ -65,12 +65,12 @@ namespace Aetherfall.Graphics
             if (metal) return;
             metal = Pbr("metal", "Weapon | brushed steel with wear", new Color(.52f, .56f, .62f));
             darkMetal = Pbr("metal", "Weapon | dark gunmetal", new Color(.32f, .38f, .46f));
-            wood = Pbr("wood", "Weapon | oiled procedural wood", new Color(.65f, .45f, .28f));
-            polymer = Pbr("polymer", "Weapon | textured polymer", new Color(.65f, .72f, .82f));
+            wood = Pbr("wood", "Weapon | oiled procedural wood", new Color(.28f, .15f, .070f));
+            polymer = Pbr("polymer", "Weapon | textured polymer", new Color(.30f, .36f, .44f));
             accent = Pbr("metal", "Weapon | heat-treated accent", new Color(.38f, .25f, .14f));
             brass = Pbr("metal", "Weapon | brass cartridge", new Color(.72f, .52f, .28f));
-            rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.25f, .28f, .32f));
-            composite = Pbr("polymer", "Weapon | dark composite", new Color(.42f, .50f, .62f));
+            rubber = Pbr("polymer", "Weapon | rubber grip", new Color(.15f, .18f, .22f));
+            composite = Pbr("polymer", "Weapon | dark composite", new Color(.24f, .29f, .36f));
             glass = Simple("Weapon | coated optic glass", new Color(.012f, .055f, .085f), .82f, .16f, new Color(.004f, .035f, .055f));
             emissive = Simple("Weapon | aether energy", new Color(.02f, .18f, .24f), .65f, .1f, new Color(.04f, .65f, 1f));
             cyan = Simple("Weapon | diffuse cyan optics", new Color(.008f, .050f, .070f), .38f, .10f, new Color(.004f, .060f, .090f));
