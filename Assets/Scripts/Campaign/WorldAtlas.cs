@@ -609,6 +609,10 @@ namespace Aetherfall.Campaign
         {
             var texture=Resources.Load<Texture2D>("GroundPBR/"+asset);
             if(!texture)throw new System.InvalidOperationException("Missing terrain PBR texture Assets/Resources/GroundPBR/"+asset+".png");
+            if(!material.HasProperty(property))
+                throw new System.InvalidOperationException("Missing terrain shader property "+property);
+            if(texture.width!=4096 || texture.height!=4096 || texture.mipmapCount<2)
+                throw new System.InvalidOperationException("Invalid 4K terrain texture or missing mipmaps: "+asset);
             material.SetTexture(property,texture);
         }
 
