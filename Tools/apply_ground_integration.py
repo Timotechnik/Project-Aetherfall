@@ -54,10 +54,16 @@ OLD_HEIGHT_UV = "uv[index] = new Vector2(vertex.x / 3.5f, vertex.z / 3.5f);"
 NEW_HEIGHT_UV = "uv[index] = new Vector2(vertex.x / 18f, vertex.z / 18f);"
 OLD_WETNESS = """                colors[index].a = 1f;
 """
-NEW_WETNESS = """                // The regional texture alpha receives generated moisture below.
+NEW_WETNESS = """                float shoreMoisture=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,72f,Mathf.Max(0f,shore[index])));
+                float soilMoisture=Mathf.PerlinNoise(wx*.0091f+241f,wz*.0091f+53f);
+                colors[index].a=Mathf.Clamp01(.08f+soilMoisture*.42f+shoreMoisture*.50f);
+"""
+GROUND_COLOR_ANCHOR = """                colors[index] = Color.Lerp(colors[index],new Color(.30f,.29f,.26f),developed[index]*.55f);
 """
 SHORE_ANCHOR = "                shore[index] = WaterLandscape.Shore(wx,wz);"
-SHORE_WETNESS = """                shore[index] = WaterLandscape.Shore(wx,wz);
+OLD_INSTALLED_COMMENT = """                // The regional texture alpha receives generated moisture below.
+"""
+OLD_INSTALLED_SHORE_WETNESS = """                shore[index] = WaterLandscape.Shore(wx,wz);
                 float shoreMoisture=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,72f,Mathf.Max(0f,shore[index])));
                 float soilMoisture=Mathf.PerlinNoise(wx*.0091f+241f,wz*.0091f+53f);
                 colors[index].a=Mathf.Clamp01(.08f+soilMoisture*.42f+shoreMoisture*.50f);
@@ -69,6 +75,15 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     if count != 1:
         raise RuntimeError(f"Expected one {label} integration anchor, found {count}.")
     return source.replace(old, new, 1)
+
+
+def write_atomic(path: Path, contents: str) -> None:
+    temporary = path.with_suffix(path.suffix + ".ground-pbr.tmp")
+    try:
+        temporary.write_text(contents, encoding="utf-8", newline="\n")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def install(project: Path, check_only: bool) -> None:
@@ -87,6 +102,21 @@ def install(project: Path, check_only: bool) -> None:
                 raise RuntimeError("The shader and terrain bindings are installed, but the texture import hook is missing.")
             if not importer_meta_path.is_file() or "6b9e8d0f66c647d6b602bc4dc7b8f017" not in importer_meta_path.read_text(encoding="utf-8"):
                 raise RuntimeError("The Unity texture import hook metadata is missing or has changed.")
+            if OLD_INSTALLED_SHORE_WETNESS in atlas and OLD_INSTALLED_COMMENT in atlas:
+                atlas = replace_once(
+                    atlas, OLD_INSTALLED_SHORE_WETNESS, SHORE_ANCHOR, "previous moisture insertion"
+                )
+                atlas = replace_once(
+                    atlas, OLD_INSTALLED_COMMENT, NEW_WETNESS, "previous terrain alpha assignment"
+                )
+                if check_only:
+                    print(f"Ground PBR integration needs a moisture-order correction in {project}.")
+                    return
+                write_atomic(world_path, atlas)
+                print(f"Corrected terrain moisture ordering in {project}.")
+                return
+            if NEW_WETNESS not in atlas:
+                raise RuntimeError("The PBR shader is installed but the regional moisture mask is missing.")
             print(f"Ground PBR integration is already installed in {project}.")
             return
         raise RuntimeError("The shader is installed but the terrain material bindings are incomplete.")
@@ -101,7 +131,8 @@ def install(project: Path, check_only: bool) -> None:
     atlas = replace_once(atlas, TEXTURE_HELPER_ANCHOR, TEXTURE_HELPER, "ground texture loader")
     atlas = replace_once(atlas, OLD_HEIGHT_UV, NEW_HEIGHT_UV, "world-space detail scale")
     atlas = replace_once(atlas, OLD_WETNESS, NEW_WETNESS, "legacy terrain alpha")
-    atlas = replace_once(atlas, SHORE_ANCHOR, SHORE_WETNESS, "terrain moisture")
+    if atlas.count(SHORE_ANCHOR) != 1:
+        raise RuntimeError(f"Expected one terrain shoreline anchor, found {atlas.count(SHORE_ANCHOR)}.")
     if check_only:
         print(f"Ground PBR integration patch applies cleanly to {project}.")
         return

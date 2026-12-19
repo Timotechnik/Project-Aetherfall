@@ -605,6 +605,13 @@ namespace Aetherfall.Campaign
             }
         }
 
+        private static void SetGroundTexture(Material material,string property,string asset)
+        {
+            var texture=Resources.Load<Texture2D>("GroundPBR/"+asset);
+            if(!texture)throw new System.InvalidOperationException("Missing terrain PBR texture Assets/Resources/GroundPBR/"+asset+".png");
+            material.SetTexture(property,texture);
+        }
+
         private ReliefAssets CreateReliefAssets()
         {
             int columns = WorldRenderRange.LegacyMode?160:320;
@@ -649,6 +656,7 @@ namespace Aetherfall.Campaign
                 }
                 developed[index]=disturbance;
                 shore[index] = WaterLandscape.Shore(wx,wz);
+
                 height = WaterLandscape.Bed(height+.5f,WaterLandscape.Level(wx),shore[index])-.5f;
                 vertices[index] = new Vector3(wx, .5f + height, wz);
                 // Continuous macro-scale erosion and vegetation tint, independent of tile boundaries.
@@ -659,7 +667,9 @@ namespace Aetherfall.Campaign
                 Color stone = Color.Lerp(color,new Color(.37f,.35f,.32f),.32f);
                 colors[index] = Color.Lerp(soil,stone,exposed*Mathf.SmoothStep(0f,1f,fine)*.55f);
                 colors[index] = Color.Lerp(colors[index],new Color(.30f,.29f,.26f),developed[index]*.55f);
-                colors[index].a = 1f;
+                float shoreMoisture=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,72f,Mathf.Max(0f,shore[index])));
+                float soilMoisture=Mathf.PerlinNoise(wx*.0091f+241f,wz*.0091f+53f);
+                colors[index].a=Mathf.Clamp01(.08f+soilMoisture*.42f+shoreMoisture*.50f);
                 float contourDistance=Mathf.Abs(Mathf.Repeat(height+2f,4f)-2f);
                 float contour=height>.5f?Mathf.Lerp(.82f,1f,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.15f,.85f,contourDistance))):1f;
                 mapPixels[index] = Color.Lerp(color * .72f, color * 1.35f, Mathf.Clamp01(height / 22f)) * contour;
@@ -735,10 +745,25 @@ namespace Aetherfall.Campaign
             ground.SetPixels(colors);
             ground.Apply(true, true);
             assets.GroundTextures[0] = ground;
-            var material = new Material(Resources.Load<Shader>("GroundSurface"));
+            var groundShader = Resources.Load<Shader>("GroundSurface");
+            if (!groundShader || !groundShader.isSupported)
+                throw new System.InvalidOperationException("The Aetherfall PBR ground shader is missing or unsupported.");
+            var material = new Material(groundShader) { name = "Aetherfall terrain PBR", enableInstancing = true };
             material.mainTexture = ground;
-            material.SetTexture("_DetailTex", Resources.Load<Texture2D>("GroundDetail"));
-            if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
+            SetGroundTexture(material, "_SoilAlbedo", "soil_albedo");
+            SetGroundTexture(material, "_SoilMaps", "soil_maps");
+            SetGroundTexture(material, "_SandAlbedo", "sand_albedo");
+            SetGroundTexture(material, "_SandMaps", "sand_maps");
+            SetGroundTexture(material, "_GrassAlbedo", "grass_albedo");
+            SetGroundTexture(material, "_GrassMaps", "grass_maps");
+            SetGroundTexture(material, "_ForestAlbedo", "forest_albedo");
+            SetGroundTexture(material, "_ForestMaps", "forest_maps");
+            SetGroundTexture(material, "_MudAlbedo", "mud_albedo");
+            SetGroundTexture(material, "_MudMaps", "mud_maps");
+            SetGroundTexture(material, "_GravelAlbedo", "gravel_albedo");
+            SetGroundTexture(material, "_GravelMaps", "gravel_maps");
+            SetGroundTexture(material, "_RockAlbedo", "rock_albedo");
+            SetGroundTexture(material, "_RockMaps", "rock_maps");
             assets.Materials[0] = material;
 
             for (int z = 0; z < rows; z += tileSize)
@@ -765,7 +790,7 @@ namespace Aetherfall.Campaign
                 Vector3 vertex = vertices[index] = baseVertices[source];
                 normals[index] = baseNormals[source];
                 colors[index] = baseColors[source];
-                uv[index] = new Vector2(vertex.x / 3.5f, vertex.z / 3.5f);
+                uv[index] = new Vector2(vertex.x / 18f, vertex.z / 18f);
                 if (x == size || z == size) continue;
                 var region = triangles;
                 int a = index, b = a + 1, c = a + side, d = c + 1;

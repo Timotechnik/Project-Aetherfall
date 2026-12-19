@@ -49,6 +49,55 @@ Shader "Aetherfall/GroundSurface"
             return normalize(half3(xy, z));
         }
 
+        float2 GroundHash22(float2 p)
+        {
+            return frac(float2(
+                sin(dot(p, float2(127.1, 311.7))) * 43758.5453,
+                sin(dot(p, float2(269.5, 183.3))) * 24634.6345));
+        }
+
+        struct GroundTextureCoords
+        {
+            float2 uv00;
+            float2 uv10;
+            float2 uv01;
+            float2 uv11;
+            float2 gradientX;
+            float2 gradientY;
+            half4 weights;
+        };
+
+        GroundTextureCoords MakeGroundTextureCoords(float2 worldUV, float2 gradientX, float2 gradientY)
+        {
+            float2 gridUV = worldUV * 2.0;
+            float2 cell = floor(gridUV);
+            float2 local = frac(gridUV);
+            local = local * local * (3.0 - 2.0 * local);
+            float2 cell00 = cell;
+            float2 cell10 = cell + float2(1.0, 0.0);
+            float2 cell01 = cell + float2(0.0, 1.0);
+            float2 cell11 = cell + float2(1.0, 1.0);
+            GroundTextureCoords coords;
+            coords.uv00 = frac(worldUV - cell00 * 0.5 + GroundHash22(cell00));
+            coords.uv10 = frac(worldUV - cell10 * 0.5 + GroundHash22(cell10));
+            coords.uv01 = frac(worldUV - cell01 * 0.5 + GroundHash22(cell01));
+            coords.uv11 = frac(worldUV - cell11 * 0.5 + GroundHash22(cell11));
+            coords.gradientX = gradientX;
+            coords.gradientY = gradientY;
+            coords.weights = half4(
+                (1.0 - local.x) * (1.0 - local.y),
+                local.x * (1.0 - local.y),
+                (1.0 - local.x) * local.y,
+                local.x * local.y);
+            return coords;
+        }
+
+        #define SAMPLE_GROUND(tex, coords) \
+            (tex2Dgrad(tex, coords.uv00, coords.gradientX, coords.gradientY) * coords.weights.x \
+            + tex2Dgrad(tex, coords.uv10, coords.gradientX, coords.gradientY) * coords.weights.y \
+            + tex2Dgrad(tex, coords.uv01, coords.gradientX, coords.gradientY) * coords.weights.z \
+            + tex2Dgrad(tex, coords.uv11, coords.gradientX, coords.gradientY) * coords.weights.w)
+
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half4 region = tex2D(_MainTex, IN.uv_MainTex);
@@ -67,25 +116,26 @@ Shader "Aetherfall/GroundSurface"
             rockWeight -= gravelWeight;
             gravelWeight += soilWeight * (1.0h - smoothstep(.31h, .68h, wetness)) * .08h;
 
-            // Low-frequency regional colour variation warps the detail lookup so adjacent
-            // ground repeats do not line up as a visible grid.
-            float2 uv = IN.uv2_SoilAlbedo
-                + (region.rg - .5h) * .37h
-                + (region.gb - .5h) * .23h;
-            half4 soil = tex2D(_SoilAlbedo, uv);
-            half4 sand = tex2D(_SandAlbedo, uv);
-            half4 grass = tex2D(_GrassAlbedo, uv);
-            half4 forest = tex2D(_ForestAlbedo, uv);
-            half4 mud = tex2D(_MudAlbedo, uv);
-            half4 gravel = tex2D(_GravelAlbedo, uv);
-            half4 rock = tex2D(_RockAlbedo, uv);
-            half4 soilMaps = tex2D(_SoilMaps, uv);
-            half4 sandMaps = tex2D(_SandMaps, uv);
-            half4 grassMaps = tex2D(_GrassMaps, uv);
-            half4 forestMaps = tex2D(_ForestMaps, uv);
-            half4 mudMaps = tex2D(_MudMaps, uv);
-            half4 gravelMaps = tex2D(_GravelMaps, uv);
-            half4 rockMaps = tex2D(_RockMaps, uv);
+            // Randomized offsets are smoothly blended from shared world-space lattice
+            // points, removing repeated tiles without UV seams between material layers.
+            float2 materialUV = IN.uv2_SoilAlbedo
+                + (region.rg - .5h) * .14h
+                + (region.gb - .5h) * .10h;
+            GroundTextureCoords coords = MakeGroundTextureCoords(materialUV, ddx(materialUV), ddy(materialUV));
+            half4 soil = SAMPLE_GROUND(_SoilAlbedo, coords);
+            half4 sand = SAMPLE_GROUND(_SandAlbedo, coords);
+            half4 grass = SAMPLE_GROUND(_GrassAlbedo, coords);
+            half4 forest = SAMPLE_GROUND(_ForestAlbedo, coords);
+            half4 mud = SAMPLE_GROUND(_MudAlbedo, coords);
+            half4 gravel = SAMPLE_GROUND(_GravelAlbedo, coords);
+            half4 rock = SAMPLE_GROUND(_RockAlbedo, coords);
+            half4 soilMaps = SAMPLE_GROUND(_SoilMaps, coords);
+            half4 sandMaps = SAMPLE_GROUND(_SandMaps, coords);
+            half4 grassMaps = SAMPLE_GROUND(_GrassMaps, coords);
+            half4 forestMaps = SAMPLE_GROUND(_ForestMaps, coords);
+            half4 mudMaps = SAMPLE_GROUND(_MudMaps, coords);
+            half4 gravelMaps = SAMPLE_GROUND(_GravelMaps, coords);
+            half4 rockMaps = SAMPLE_GROUND(_RockMaps, coords);
 
             // Height-biased weight blending keeps transitions irregular without hard borders.
             half soilHeight = soil.a + soilWeight * .19h;

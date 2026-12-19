@@ -238,14 +238,29 @@ Normal-Y, Roughness und Ambient Occlusion. Unity-Metadaten setzen Mipmaps,
 anisotrope Filterung und eine unkomprimierte 4K-Importgröße.
 
 Mit `Tools/install-ground-tools.sh` die gepinnten Python-Werkzeuge einrichten,
-danach `Tools/generate_ground_materials.py` ausführen. Die in dieser Cloud-
-Arbeitskopie gesperrte Unity-Terrain-Integration ist vollständig unter
-`Tools/ground_integration/` gepatcht. Auf dem Unity-Entwicklungsserver mit
+danach `Tools/generate_ground_materials.py` ausführen. Die sieben Materialsets
+sind in `Assets/Resources/GroundPBR/` abgelegt und direkt in
+`Assets/Resources/GroundSurface.shader` und `WorldAtlas` integriert. Der
+Import-Hook setzt Mipmaps, anisotrope Filterung und unkomprimierte 4K-Texturen;
+die Terrain-Farb-Alpha-Karte steuert zusätzlich regionale Feuchtigkeit. Der
+Shader nutzt ein gemeinsames stochastisches UV-Lattice mit geglätteten,
+randomisierten Textur-Offsets für alle Materialkarten. So werden
+Wiederholungen gebrochen, ohne UV-Nähte an Materialgrenzen zu erzeugen.
+`Tools/test_ground_antitiling.py` vergleicht Textursamples über horizontale
+und vertikale Tile-Versätze sowie die Kontinuität an Zellgrenzen;
+`Artifacts/GroundAntiTiling-Comparison.png` zeigt den Softwarevergleich. Diese
+Vorschau ersetzt keinen Unity-Szenenrender. Im reproduzierbaren 96x96-Test
+fällt die maximale Hochfrequenz-Korrelation über alle sieben Materialien und
+beide Versatzrichtungen von über 0,999 (unbehandelt) auf 0,026 (stochastisch).
+Der Installer und seine Shader-/Importer-Payload unter `Tools/ground_integration/`
+bleiben als reproduzierbarer, ankergeschützter Fallback für weitere
+Unity-Projekte verfügbar. Auf dem Zielprojekt zuerst
 `python3 Tools/apply_ground_integration.py /pfad/zum/Unity-Projekt --check`
-zuerst die erwarteten Quelltextanker prüfen und anschließend ohne `--check`
-installieren. Das Installationsskript bindet sieben Materialsets samt
-Höhen-/Normal-/Roughness-/AO-Karten in den Geländeshader ein, erzeugt eine
-regionale Feuchtigkeitsmaske und installiert den Unity-Import-Hook.
+ausführen und anschließend ohne `--check` installieren.
+Die offenen Unity-Import-, Shader- und Nahbereichsprüfungen samt
+Server-Testbefehlen sind in
+[`Artifacts/Ground-PBR-Server-Checklist.md`](Artifacts/Ground-PBR-Server-Checklist.md)
+dokumentiert.
 
 `Tools/verify_ground_materials.py` prüft Auflösung, Kartenkanäle und
 Wiederholungsnähte; `Tools/preview_ground_materials.py` rendert einen

@@ -18,6 +18,7 @@ class GroundIntegrationTests(unittest.TestCase):
             + integration.TEXTURE_HELPER_ANCHOR
             + integration.OLD_HEIGHT_UV
             + "\n"
+            + integration.GROUND_COLOR_ANCHOR
             + integration.OLD_WETNESS
             + integration.SHORE_ANCHOR
             + "\n",
@@ -54,10 +55,34 @@ class GroundIntegrationTests(unittest.TestCase):
             self.assertIn('"_RockMaps", "rock_maps"', atlas)
             self.assertIn("colors[index].a=Mathf.Clamp01", atlas)
             self.assertIn("vertex.x / 18f", atlas)
+            self.assertLess(
+                atlas.index("colors[index] = Color.Lerp(colors[index],new Color(.30f"),
+                atlas.index("colors[index].a=Mathf.Clamp01"),
+            )
             self.assertIn(integration.MARKER, shader)
+            self.assertIn("MakeGroundTextureCoords", shader)
+            self.assertIn("SAMPLE_GROUND(_SoilAlbedo, coords)", shader)
             self.assertIn("TextureImporterCompression.Uncompressed", hook)
             self.assertTrue((project / integration.IMPORTER_META).is_file())
             integration.install(project, check_only=False)
+
+    def test_repairs_previous_moisture_order_without_reinstalling_shader(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            project = self.project_fixture(Path(temporary))
+            integration.install(project, check_only=False)
+            atlas_path = project / integration.WORLD_ATLAS
+            atlas = atlas_path.read_text(encoding="utf-8")
+            atlas = atlas.replace(integration.NEW_WETNESS, integration.OLD_INSTALLED_COMMENT, 1)
+            atlas = atlas.replace(
+                integration.SHORE_ANCHOR,
+                integration.OLD_INSTALLED_SHORE_WETNESS,
+                1,
+            )
+            atlas_path.write_text(atlas, encoding="utf-8")
+            integration.install(project, check_only=False)
+            atlas = atlas_path.read_text(encoding="utf-8")
+            self.assertNotIn(integration.OLD_INSTALLED_SHORE_WETNESS, atlas)
+            self.assertIn(integration.NEW_WETNESS, atlas)
 
     def test_refuses_unrecognized_source_without_partial_writes(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
