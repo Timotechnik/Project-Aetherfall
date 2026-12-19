@@ -13,7 +13,7 @@ namespace Aetherfall.Campaign
             internal CampaignDialogues Dialogues;
             internal InvestigationCatalog Investigations;
             internal HashSet<string> FieldworkKeys;
-            internal HashSet<string> DefenseKeys;
+            internal Dictionary<string, int> DefenseMaxWaves;
             internal HashSet<string> FreightKeys;
             internal HashSet<string> SettlementIds;
             internal HashSet<string> SettlementVisits;
@@ -70,7 +70,11 @@ namespace Aetherfall.Campaign
             if (save.fieldworkProgress.Any(entry => entry == null || !rules.FieldworkKeys.Contains(entry.id) ||
                 entry.stage < 0 || entry.stage > 4))
                 return false;
-            if (save.defenses.Any(entry => entry == null || !rules.DefenseKeys.Contains(entry.id)))
+            if (save.defenses.Any(entry => entry == null ||
+                !rules.DefenseMaxWaves.TryGetValue(entry.id, out int maxWaves) ||
+                entry.cleared < 0 || entry.cleared > maxWaves ||
+                float.IsNaN(entry.seconds) || float.IsInfinity(entry.seconds) ||
+                entry.seconds < 0f || entry.seconds > 8f))
                 return false;
             if (save.inspectedFreight.Any(id => !rules.FreightKeys.Contains(id)) ||
                 save.settlementVisits.Any(id => !rules.SettlementVisits.Contains(id)) ||
@@ -105,7 +109,7 @@ namespace Aetherfall.Campaign
                 Investigations = investigations,
                 FieldworkKeys = new HashSet<string>(fieldwork.Keys.Select(key =>
                     key.Item1 + "/" + (key.Item2 + 1).ToString(CultureInfo.InvariantCulture))),
-                DefenseKeys = new HashSet<string>(),
+                DefenseMaxWaves = new Dictionary<string, int>(),
                 FreightKeys = new HashSet<string>(),
                 SettlementIds = new HashSet<string>(settlements.Select(site => site.Id)),
                 SettlementVisits = new HashSet<string>(settlements.SelectMany(site => site.Visits)
@@ -124,7 +128,7 @@ namespace Aetherfall.Campaign
                     if (mission.Objectives[step].Kind == ObjectiveKind.Kinetic)
                         result.FreightKeys.Add(key);
                     if (mission.Objectives[step].Kind == ObjectiveKind.Defense)
-                        result.DefenseKeys.Add(key);
+                        result.DefenseMaxWaves.Add(key, mission.IsMain ? 2 + (mission.Chapter >= 3 ? 1 : 0) : 1);
                 }
             return result;
         }

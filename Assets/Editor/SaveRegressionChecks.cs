@@ -43,6 +43,18 @@ namespace Aetherfall.Editor
                 var excessiveFieldwork = new SaveData();
                 excessiveFieldwork.fieldworkProgress.Add(new FieldworkProgress { id = "H01/2", stage = 5 });
                 Require(!CampaignSaveValidator.IsValid(excessiveFieldwork), "Unerreichbare Missionsvertiefung wird abgewiesen");
+                var validDefense = new SaveData();
+                validDefense.defenses.Add(new DefenseProgress { id = "H01/2", cleared = 2, seconds = 8f });
+                Require(CampaignSaveValidator.IsValid(validDefense), "Erreichte Verteidigungswellen bleiben gültig");
+                var excessiveDefense = new SaveData();
+                excessiveDefense.defenses.Add(new DefenseProgress { id = "H01/2", cleared = 3 });
+                Require(!CampaignSaveValidator.IsValid(excessiveDefense), "Zusätzliche Verteidigungswelle wird abgewiesen");
+                var optionalDefense = new SaveData();
+                optionalDefense.defenses.Add(new DefenseProgress { id = "N11/0", cleared = 2 });
+                Require(!CampaignSaveValidator.IsValid(optionalDefense), "Optionale Mission überschreitet nicht eine Verteidigungswelle");
+                var invalidDefenseTime = new SaveData();
+                invalidDefenseTime.defenses.Add(new DefenseProgress { id = "H01/2", seconds = float.NaN });
+                Require(!CampaignSaveValidator.IsValid(invalidDefenseTime), "Nicht-endliche Verteidigungszeit wird abgewiesen");
                 var invalidDecision = new SaveData();
                 invalidDecision.storyDecisions.Add(new StoryDecision { id = "unbekannt", value = "unbekannt" });
                 Require(!CampaignSaveValidator.IsValid(invalidDecision), "Unbekannte Story-Entscheidung quarantänisiert");
