@@ -108,6 +108,7 @@ Shader "Aetherfall/GroundSurface"
             half grassWeight = terrain.b;
             half rockWeight = terrain.a;
 
+            if (dot(terrain, half4(1,1,1,1)) < .0001h) soilWeight = 1.0h;
             half forestWeight = grassWeight * smoothstep(.57h, .88h, wetness) * .68h;
             grassWeight -= forestWeight;
             half mudWeight = soilWeight * smoothstep(.56h, .86h, wetness) * .72h;
@@ -138,13 +139,13 @@ Shader "Aetherfall/GroundSurface"
             half4 rockMaps = SAMPLE_GROUND(_RockMaps, coords);
 
             // Height-biased weight blending keeps transitions irregular without hard borders.
-            half soilHeight = soil.a + soilWeight * .19h;
-            half sandHeight = sand.a + sandWeight * .19h;
-            half grassHeight = grass.a + grassWeight * .19h;
-            half forestHeight = forest.a + forestWeight * .19h;
-            half mudHeight = mud.a + mudWeight * .19h;
-            half gravelHeight = gravel.a + gravelWeight * .19h;
-            half rockHeight = rock.a + rockWeight * .19h;
+            half soilHeight = soilWeight > 0.0h ? soil.a + soilWeight * .19h : -2.0h;
+            half sandHeight = sandWeight > 0.0h ? sand.a + sandWeight * .19h : -2.0h;
+            half grassHeight = grassWeight > 0.0h ? grass.a + grassWeight * .19h : -2.0h;
+            half forestHeight = forestWeight > 0.0h ? forest.a + forestWeight * .19h : -2.0h;
+            half mudHeight = mudWeight > 0.0h ? mud.a + mudWeight * .19h : -2.0h;
+            half gravelHeight = gravelWeight > 0.0h ? gravel.a + gravelWeight * .19h : -2.0h;
+            half rockHeight = rockWeight > 0.0h ? rock.a + rockWeight * .19h : -2.0h;
             half maximumHeight = max(max(max(soilHeight, sandHeight), max(grassHeight, forestHeight)),
                 max(max(mudHeight, gravelHeight), rockHeight));
             const half blendRange = .29h;
@@ -158,7 +159,13 @@ Shader "Aetherfall/GroundSurface"
 
             half totalWeight = soilWeight + sandWeight + grassWeight + forestWeight
                 + mudWeight + gravelWeight + rockWeight;
-            half inverseWeight = rcp(max(totalWeight, .0001h));
+            if (totalWeight < .0001h)
+            {
+                soilWeight = 1.0h;
+                sandWeight = grassWeight = forestWeight = mudWeight = gravelWeight = rockWeight = 0.0h;
+                totalWeight = 1.0h;
+            }
+            half inverseWeight = rcp(totalWeight);
             half4 weights = half4(soilWeight, sandWeight, grassWeight, forestWeight) * inverseWeight;
             half3 extraWeights = half3(mudWeight, gravelWeight, rockWeight) * inverseWeight;
             half3 albedo = soil.rgb * weights.r + sand.rgb * weights.g
