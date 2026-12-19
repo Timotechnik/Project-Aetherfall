@@ -38,9 +38,9 @@ namespace Aetherfall.UI
         private void Update()
         {
             var input = GameInput.Current;
-            var pad = Gamepad.current;
+            var pad = GameInput.ActiveGamepad;
             menuInput = menuNavigation.Read(pad);
-            if(IsMenuOpen&&Gamepad.current!=null&&Gamepad.current.buttonEast.wasPressedThisFrame)
+            if(IsMenuOpen&&pad!=null&&pad.buttonEast.wasPressedThisFrame)
             {
                 if(confirmNew){confirmNew=false;selected=0;}
                 else if(showPrivacy){showPrivacy=false;confirmDelete=false;selected=0;}
@@ -59,7 +59,7 @@ namespace Aetherfall.UI
 
         public void OpenMenu(bool open)
         {
-            menuNavigation.Reset(Gamepad.current);
+            menuNavigation.Reset(GameInput.ActiveGamepad);
             IsMenuOpen = open;
             confirmNew = false;
             showPrivacy = false;
@@ -92,7 +92,7 @@ namespace Aetherfall.UI
             var game = GameManager.Instance;
             if(!game)return;
             controlIndex=0;
-            var pad=Gamepad.current;
+            var pad=GameInput.ActiveGamepad;
             if(pad!=null&&handledFrame!=Time.frameCount&&Event.current.type==EventType.Repaint)
             {
                 if(menuInput.Up)selected=(selected+previousCount-1)%previousCount;
@@ -183,7 +183,7 @@ namespace Aetherfall.UI
 
             DrawPreference(new Rect(left, y + 433, 160, 30), InterfaceSurface.CompactHudKey, "Kompaktes HUD");
             DrawPreference(new Rect(left + 170f, y + 433, 178, 30), InterfaceSurface.LargeSubtitlesKey, "Große Untertitel");
-            string controls = Gamepad.current!=null ? "Steuerkreuz · X Bestätigen · Options Pause" : Application.isMobilePlatform ? "Touch: Aktion · Datapad · Pause" : "E  Aktion      Tab  Datapad      Esc  Pause";
+            string controls = GameInput.ActiveGamepad!=null ? "Steuerkreuz · X Bestätigen · Options Pause" : Application.isMobilePlatform ? "Touch: Aktion · Datapad · Pause" : "E  Aktion      Tab  Datapad      Esc  Pause";
             GUI.Label(new Rect(left, y + 470, inner, 24), controls, InterfaceSurface.Text());
             if (game.SaveFailed)
                 DrawSaveError(new Rect(left, y + 489, inner, 28));
@@ -279,7 +279,7 @@ namespace Aetherfall.UI
 
         private bool Focus(Rect area)
         {
-            bool focused=Gamepad.current!=null&&controlIndex==selected;
+            bool focused=GameInput.ActiveGamepad!=null&&controlIndex==selected;
             controlIndex++;
             if(focused)InterfaceSurface.Fill(new Rect(area.x-7,area.y,4,area.height),InterfaceSurface.Accent);
             return focused;
@@ -287,7 +287,8 @@ namespace Aetherfall.UI
 
         private bool Confirm(bool focused)
         {
-            return focused&&Event.current.type==EventType.Repaint&&handledFrame!=Time.frameCount&&Gamepad.current.buttonSouth.wasPressedThisFrame;
+            var pad=GameInput.ActiveGamepad;
+            return focused&&pad!=null&&Event.current.type==EventType.Repaint&&handledFrame!=Time.frameCount&&pad.buttonSouth.wasPressedThisFrame;
         }
 
         private bool MenuButton(Rect area,string label)
@@ -313,7 +314,6 @@ namespace Aetherfall.UI
             float next=GUI.HorizontalSlider(area,value,min,max);
             if(focused&&Event.current.type==EventType.Repaint&&handledFrame!=Time.frameCount)
             {
-                var pad=Gamepad.current;
                 float step=(max-min)/20f;
                 if(menuInput.Left)next-=step;
                 if(menuInput.Right)next+=step;

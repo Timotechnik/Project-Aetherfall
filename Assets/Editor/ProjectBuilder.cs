@@ -227,6 +227,7 @@ namespace Aetherfall.Editor
         public static void BuildFromCI()
         {
             VerifyAndroidJdkSecurity();
+            TouchInputRegressionChecks.Run();
             DialogueVoice.ValidatePackagedVoices();
             foreach (string shaderName in new[] { "GroundSurface", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
             {

@@ -6,6 +6,114 @@ using Aetherfall.Core;
 
 namespace Aetherfall.Player
 {
+    public readonly struct TouchControlLayout
+    {
+        public readonly Rect SafeArea;
+        public readonly Rect MovementArea;
+        public readonly Rect[] Buttons;
+
+        public TouchControlLayout(Rect safeArea, Rect movementArea, Rect[] buttons)
+        {
+            SafeArea = safeArea;
+            MovementArea = movementArea;
+            Buttons = buttons;
+        }
+    }
+
+    public static class TouchControlRouting
+    {
+        public static bool SelectController(bool mobile, bool touchActive, bool controllerConnected,
+            bool controllerActive, bool controllerWasSelected)
+        {
+            if (!controllerConnected) return false;
+            if (mobile && touchActive) return false;
+            return controllerActive || controllerWasSelected;
+        }
+
+        public static TouchControlLayout CalculateLayout(Rect safeArea, int screenWidth, int screenHeight, int buttonCount)
+        {
+            if (safeArea.width < 1f || safeArea.height < 1f)
+                safeArea = new Rect(0f, 0f, Mathf.Max(screenWidth, 1), Mathf.Max(screenHeight, 1));
+            float size = Mathf.Min(safeArea.width / 9f, safeArea.height * 0.13f);
+            float margin = size * 0.15f;
+            float bottom = screenHeight - safeArea.yMin;
+            var movementArea = new Rect(safeArea.xMin + margin, bottom - 2.45f * size, size * 2.2f, size * 2.2f);
+            var buttons = new Rect[Mathf.Max(0, buttonCount)];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                buttons[i] = new Rect(safeArea.xMax - margin - (4 - i % 4) * (size + margin),
+                    bottom - margin - (3 - i / 4) * (size + margin), size, size);
+            }
+            return new TouchControlLayout(safeArea, movementArea, buttons);
+        }
+
+        public static int ResolveRole(Vector2 point, Rect movementArea, Rect[] buttons)
+        {
+            if (movementArea.Contains(point)) return -2;
+            for (int i = 0; i < buttons.Length; i++)
+                if (buttons[i].Contains(point)) return i;
+            return -1;
+        }
+
+        public static void ApplyButton(ref TouchActionState actions,int role,bool held,bool justPressed)
+        {
+            switch(role)
+            {
+                case 0: actions.Fire|=held; actions.FirePressed|=justPressed; break;
+                case 1: actions.Glove|=justPressed; break;
+                case 2: actions.Interact|=justPressed; break;
+                case 3: actions.SwitchWeapon|=justPressed; break;
+                case 4: actions.Reload|=justPressed; break;
+                case 5: actions.Boost|=held; break;
+                case 6: actions.Jump|=justPressed; actions.Handbrake|=held; break;
+                case 7: actions.Datapad|=justPressed; break;
+                case 8: actions.Pause|=justPressed; break;
+                case 9: actions.Aim|=held; break;
+                case 10: actions.Crouch|=justPressed; break;
+                case 11: actions.Melee|=justPressed; break;
+            }
+        }
+
+        public static void ProcessTouch(TouchRoleMap roles,ref TouchFrameInput frame,int fingerId,
+            Vector2 point,Vector2 delta,bool began,bool finished,Rect movementArea,Rect[] buttons)
+        {
+            if(finished){roles.Remove(fingerId);return;}
+            if(began||!roles.TryGetRole(fingerId,out _))
+                roles.Set(fingerId,ResolveRole(point,movementArea,buttons));
+            if(!roles.TryGetRole(fingerId,out int role))return;
+            if(role==-2)
+            {
+                Vector2 offset=(point-movementArea.center)/(movementArea.width*.35f);
+                frame.Move=Vector2.ClampMagnitude(new Vector2(offset.x,-offset.y),1f);
+            }
+            else if(role<0)frame.Look+=delta*.12f;
+            else ApplyButton(ref frame.Actions,role,true,began);
+        }
+    }
+
+    public struct TouchActionState
+    {
+        public bool Fire,FirePressed,Glove,Reload,Interact,Boost,Jump,SwitchWeapon,Pause,Datapad,Aim,Crouch,Melee,Handbrake;
+    }
+
+    public struct TouchFrameInput
+    {
+        public Vector2 Move,Look;
+        public TouchActionState Actions;
+    }
+
+    public sealed class TouchRoleMap
+    {
+        private readonly System.Collections.Generic.Dictionary<int, int> roles =
+            new System.Collections.Generic.Dictionary<int, int>();
+
+        public int Count => roles.Count;
+        public void Set(int fingerId, int role) => roles[fingerId] = role;
+        public bool TryGetRole(int fingerId, out int role) => roles.TryGetValue(fingerId, out role);
+        public bool Remove(int fingerId) => roles.Remove(fingerId);
+        public void Clear() => roles.Clear();
+    }
+
     [DefaultExecutionOrder(-200)]
     public class GameInput : MonoBehaviour
     {
@@ -31,6 +139,8 @@ namespace Aetherfall.Player
         public bool Melee { get; private set; }
         public bool Crouch { get; private set; }
         public bool ControllerConnected => Gamepad.current != null && Gamepad.current.enabled;
+        public bool UsingController => usePad && ControllerConnected;
+        public static Gamepad ActiveGamepad => Current && Current.UsingController ? Gamepad.current : null;
         private bool usePad;
         private bool waitForTriggers;
         private bool suspended, unfocused;
@@ -38,6 +148,7 @@ namespace Aetherfall.Player
         private Gamepad activePad;
         private bool driving;
         private Rect lastSafe;
+        private int lastWidth;
         private int lastHeight;
 
         internal void ResetControls()
@@ -95,7 +206,7 @@ namespace Aetherfall.Player
                 menu.OpenMenu(true);
         }
 
-        private readonly System.Collections.Generic.Dictionary<int,int> touchRoles=new System.Collections.Generic.Dictionary<int,int>();
+        private readonly TouchRoleMap touchRoles=new TouchRoleMap();
         private Rect movementArea;
         private Rect[] buttons;
         private static readonly string[] Labels = { "Feuer", "Handschuh", "Aktion", "Waffe", "Laden", "Sprint", "Sprung", "Datapad", "Pause", "Zielen", "Ducken", "Nahkampf" };
@@ -126,7 +237,7 @@ namespace Aetherfall.Player
         private void Update()
         {
             ClearFrame();
-            if (suspended || unfocused || resetFrame == Time.frameCount || WorldLifeServices.ConsumesInput) return;
+            if (suspended || unfocused || resetFrame == Time.frameCount) return;
             var pad = Gamepad.current;
             bool padConnected = pad != null && pad.enabled;
             bool mobile = Application.isMobilePlatform;
@@ -137,28 +248,22 @@ namespace Aetherfall.Player
                 ResetControls();
                 return;
             }
-            if (mobile && Input.touchCount > 0 && !padConnected)
+            bool controllerActive = padConnected && HasControllerActivity(pad);
+            bool selectPad = TouchControlRouting.SelectController(mobile, mobile && Input.touchCount > 0,
+                padConnected, controllerActive, usePad);
+            if (selectPad != usePad)
             {
-                if (usePad)
-                {
-                    // Reveal touch controls without activating an invisible button.
-                    usePad = false;
-                    ResetControls();
-                    LayoutTouchControls();
-                    return;
-                }
+                usePad = selectPad;
+                touchRoles.Clear();
+                waitForTriggers = selectPad;
             }
-            else if (padConnected)
-            {
-                activePad = pad;
-                usePad = true;
-            }
-            else usePad = false;
+            activePad = padConnected ? pad : null;
+            if (WorldLifeServices.ConsumesInput) return;
             if (waitForTriggers && (mobile || !Input.GetMouseButton(0)) && (pad == null || !pad.enabled ||
                 (pad.leftTrigger.ReadValue() < .1f && pad.rightTrigger.ReadValue() < .1f)))
                 waitForTriggers = false;
             Pause = Input.GetKeyDown(KeyCode.Escape);
-            if (ControllerConnected)
+            if (UsingController)
             {
                 touchRoles.Clear();
                 ReadController(pad);
@@ -189,39 +294,32 @@ namespace Aetherfall.Player
             LayoutTouchControls();
             if (Time.timeScale == 0f) {touchRoles.Clear();return;}
             if(Input.touchCount==0)touchRoles.Clear();
+            var touchFrame=new TouchFrameInput();
             for (int i = 0; i < Input.touchCount; i++)
             {
                 UnityEngine.Touch touch = Input.GetTouch(i);
-                if (touch.phase == UnityEngine.TouchPhase.Ended || touch.phase == UnityEngine.TouchPhase.Canceled) {touchRoles.Remove(touch.fingerId);continue;}
                 bool pressed = touch.phase == UnityEngine.TouchPhase.Began;
+                bool finished=touch.phase==UnityEngine.TouchPhase.Ended||touch.phase==UnityEngine.TouchPhase.Canceled;
                 var point = new Vector2(touch.position.x, Screen.height - touch.position.y);
-                if(pressed)touchRoles[touch.fingerId]=movementArea.Contains(point)?-2:System.Array.FindIndex(buttons,area=>area.Contains(point));
-                if(!touchRoles.TryGetValue(touch.fingerId,out int role))continue;
-                if (role==-2)
-                {
-                    Vector2 offset = (point - movementArea.center) / (movementArea.width * 0.35f);
-                    Move = Vector2.ClampMagnitude(new Vector2(offset.x, -offset.y), 1f);
-                    continue;
-                }
-
-                int button = role;
-                switch (button)
-                {
-                    case 0: Fire = true; FirePressed |= pressed; break;
-                    case 1: Glove |= pressed; break;
-                    case 2: Interact |= pressed; break;
-                    case 3: SwitchWeapon |= pressed; break;
-                    case 4: Reload |= pressed; break;
-                    case 5: Boost = true; break;
-                    case 6: Jump |= pressed; Handbrake=true; break;
-                    case 7: Datapad |= pressed; break;
-                    case 8: Pause |= pressed; break;
-                    case 9: Aim = true; break;
-                    case 10: Crouch |= pressed; break;
-                    case 11: Melee |= pressed; break;
-                    default: Look += touch.deltaPosition * 0.12f; break;
-                }
+                TouchControlRouting.ProcessTouch(touchRoles,ref touchFrame,touch.fingerId,point,
+                    touch.deltaPosition,pressed,finished,movementArea,buttons);
             }
+            Move=touchFrame.Move;
+            Look=touchFrame.Look;
+            Fire=touchFrame.Actions.Fire;
+            FirePressed=touchFrame.Actions.FirePressed;
+            Glove=touchFrame.Actions.Glove;
+            Reload=touchFrame.Actions.Reload;
+            Interact=touchFrame.Actions.Interact;
+            Boost=touchFrame.Actions.Boost;
+            Jump=touchFrame.Actions.Jump;
+            SwitchWeapon=touchFrame.Actions.SwitchWeapon;
+            Pause|=touchFrame.Actions.Pause;
+            Datapad=touchFrame.Actions.Datapad;
+            Aim=touchFrame.Actions.Aim;
+            Crouch=touchFrame.Actions.Crouch;
+            Melee=touchFrame.Actions.Melee;
+            Handbrake=touchFrame.Actions.Handbrake;
         }
 
         private void ReadController(Gamepad pad)
@@ -256,31 +354,36 @@ namespace Aetherfall.Player
                 - (Input.GetKey(negative) || Input.GetKey(negativeArrow) ? 1f : 0f);
         }
 
+        private static bool HasControllerActivity(Gamepad pad)
+        {
+            if (pad == null || !pad.enabled) return false;
+            if (pad.leftStick.ReadValue().sqrMagnitude > .04f || pad.rightStick.ReadValue().sqrMagnitude > .04f ||
+                pad.dpad.ReadValue().sqrMagnitude > .04f || pad.leftTrigger.ReadValue() > .1f ||
+                pad.rightTrigger.ReadValue() > .1f) return true;
+            return pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.buttonWest.isPressed ||
+                pad.buttonNorth.isPressed || pad.leftShoulder.isPressed || pad.rightShoulder.isPressed ||
+                pad.leftStickButton.isPressed || pad.rightStickButton.isPressed || pad.startButton.isPressed ||
+                pad.selectButton.isPressed;
+        }
+
         private void LayoutTouchControls()
         {
             Rect safe = Screen.safeArea;
-            if (safe.width < 1f || safe.height < 1f) safe = new Rect(0,0,Screen.width,Screen.height);
-            if (lastSafe != safe || lastHeight != Screen.height)
+            if (lastSafe != safe || lastWidth != Screen.width || lastHeight != Screen.height)
             {
                 touchRoles.Clear();
                 lastSafe = safe;
+                lastWidth = Screen.width;
                 lastHeight = Screen.height;
-            }
-            float size = Mathf.Min(safe.width / 9f, safe.height * 0.13f);
-            float margin = size * 0.15f;
-            float bottom = Screen.height - safe.yMin;
-            movementArea = new Rect(safe.xMin + margin, bottom - 2.45f * size, size * 2.2f, size * 2.2f);
-            buttons ??= new Rect[Labels.Length];
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                buttons[i] = new Rect(safe.xMax - margin - (4 - i % 4) * (size + margin),
-                    bottom - margin - (3 - i / 4) * (size + margin), size, size);
+                var layout = TouchControlRouting.CalculateLayout(safe,Screen.width,Screen.height,Labels.Length);
+                movementArea = layout.MovementArea;
+                buttons = layout.Buttons;
             }
         }
 
         private void OnGUI()
         {
-            if (ControllerConnected || !Application.isMobilePlatform || buttons == null || Time.timeScale == 0f) return;
+            if (UsingController || !Application.isMobilePlatform || buttons == null || Time.timeScale == 0f) return;
             var style = new GUIStyle(GUI.skin.box) { fontSize = Mathf.Clamp(Mathf.RoundToInt(buttons[0].width * 0.17f), 10, 32) };
             GUI.Box(movementArea, "Bewegen", style);
             for (int i = 0; i < buttons.Length; i++) GUI.Box(buttons[i], Labels[i], style);

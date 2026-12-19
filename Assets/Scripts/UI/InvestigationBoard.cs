@@ -1,5 +1,6 @@
 using System;
 using Aetherfall.Campaign;
+using Aetherfall.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -29,19 +30,19 @@ namespace Aetherfall.UI
             openedFrame = Time.frameCount;
             choice=0;
             MainMenuAndPauseUI.SetOverlayState(true);
-            menuNavigation.Reset(Gamepad.current);
+            menuNavigation.Reset(GameInput.ActiveGamepad);
         }
 
         private void Update()
         {
             if (file == null || openedFrame == Time.frameCount) return;
-            if (Input.GetKeyDown(KeyCode.Escape) || (Gamepad.current != null &&
-                (Gamepad.current.buttonEast.wasPressedThisFrame || Gamepad.current.startButton.wasPressedThisFrame)))
+            var pad=GameInput.ActiveGamepad;
+            if (Input.GetKeyDown(KeyCode.Escape) || (pad != null &&
+                (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)))
             {
                 Close(false);
                 return;
             }
-            var pad=Gamepad.current;
             var menuInput=menuNavigation.Read(pad);
             if(pad!=null)
             {
@@ -121,7 +122,7 @@ namespace Aetherfall.UI
             {
                 for (int i = 0; i < file.Conclusions.Count; i++)
                     if (GUI.Button(new Rect(x + 400f, y + 106f + i * 70f, 395f, 60f),
-                        $"{(Gamepad.current!=null&&i==choice?"> ":"")}{i + 1}. {file.Conclusions[i].Text}", button)) Select(i);
+                        $"{(GameInput.ActiveGamepad!=null&&i==choice?"> ":"")}{i + 1}. {file.Conclusions[i].Text}", button)) Select(i);
             }
             else
             {

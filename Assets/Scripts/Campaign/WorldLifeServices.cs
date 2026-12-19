@@ -189,12 +189,12 @@ namespace Aetherfall.Campaign
         {
             NearbyPrompt=null;
             var player=PlayerController.Instance;var game=GameManager.Instance;var input=GameInput.Current;
+            var pad=GameInput.ActiveGamepad;
             if(openTrader!=null)
             {
                 if(!player||!game||!game.HasStarted||player.currentHealth<=0||Input.GetKeyDown(KeyCode.Escape))CloseTrader();
-                if(openTrader!=null&&Gamepad.current!=null)
+                if(openTrader!=null&&pad!=null)
                 {
-                    var pad=Gamepad.current;
                     if(pad.buttonEast.wasPressedThisFrame||pad.startButton.wasPressedThisFrame){CloseTrader();return;}
                     if(pad.dpad.up.wasPressedThisFrame)traderChoice=(traderChoice+2)%3;
                     if(pad.dpad.down.wasPressedThisFrame)traderChoice=(traderChoice+1)%3;
@@ -280,7 +280,7 @@ namespace Aetherfall.Campaign
             GUI.Label(new Rect(x+24,y+39,492,30),"Marken: "+tokens+" · Kerne: "+
                 InventoryRules.Quantity(Save,InventoryRules.UpgradeCoreId)+" · Hilfe: "+CompletedCount+"/10");
             GUI.Label(new Rect(x+24,y+83,492,26),"Leben: "+Mathf.RoundToInt(player.currentHealth)+"/"+Mathf.RoundToInt(player.maxHealth));
-            if(Gamepad.current!=null)
+            if(GameInput.ActiveGamepad!=null)
             {
                 float focusY=traderChoice==0?118:traderChoice==1?178:302;
                 InterfaceSurface.Fill(new Rect(x+14,y+focusY,4,38),InterfaceSurface.Accent);

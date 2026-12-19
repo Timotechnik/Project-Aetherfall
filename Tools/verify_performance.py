@@ -827,8 +827,11 @@ def check_procedural_gameplay_models():
     assert "WorldVisuals.Surface.Rubber" in world
     assert "WorldVisuals.Surface.Fabric" in world
     assert "Gamepad.current != null && Gamepad.current.enabled" in input_source
-    assert "Input.touchCount > 0 && !padConnected" in input_source
-    assert "if (ControllerConnected || !Application.isMobilePlatform" in input_source
+    assert "TouchControlRouting.SelectController(mobile, mobile && Input.touchCount > 0," in input_source
+    assert "TouchControlRouting.ProcessTouch(touchRoles,ref touchFrame" in input_source
+    assert "else ApplyButton(ref frame.Actions,role,true,began);" in input_source
+    assert "if (UsingController || !Application.isMobilePlatform || buttons == null" in input_source
+    assert "lastWidth != Screen.width || lastHeight != Screen.height" in input_source
     assert "new InterfaceSurface(1120f, 630f)" in hud
     assert "CaptureGameplayViews" in builder and "CaptureView(camera" in builder
     assert "CaptureWeaponStyleViews" in builder and '"weapon-viewmodel-{selected}.png"' in builder
