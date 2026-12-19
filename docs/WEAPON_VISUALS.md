@@ -1,4 +1,4 @@
-# Waffenvisuals — technischer Stand V2
+# Waffenvisuals — technischer Stand V3
 
 **Status:** V3-Detail-/Integrations-Zwischenstand vorhanden; die historischen V2-Nachweise sind in `docs/weapon-photorealism/V3_STATUS.md` eingeordnet. **Fotorealistische 100-%-Abnahme, visuelle Besitzerfreigabe, Android-Zielgerät und vollständige Spielabnahme bleiben offen**.
 
@@ -26,20 +26,25 @@ Die AO-Map ist ein proceduraler Review-Kanal, keine Behauptung eines gebackenen 
 ## Nachgewiesene Prüfungen
 
 - `PYTHONDONTWRITEBYTECODE=1 python3 Tools/generate_weapon_textures.py --verify`: 20 Dateien deterministisch bei 4096×4096 (Partikel 256×256) verifiziert.
-- Blender 4.3.2: fünf finale Master und FBX-Exporte mit Rendererzahlen `75/88/64/91/37`; UV-Prüfung ohne fehlende UV-Layer oder Koordinaten außerhalb 0–1.
-- Finale Blender-Reviews: 55 Bilder mit exakt 3840×2160 (sieben Ansichten und vier Lichtmodi je Waffe), fünf Settings-JSONs und 55 unterschiedliche Hashes unter `docs/weapon-photorealism/renders/`.
-- Unity `6000.3.31f1`, `Aetherfall.Editor.WeaponVisualRegressionChecks.Run`: Exitcode 0. Fünf Blender-Modelle mit Rendererzahlen `75/88/64/91/37`, normalisiertem Root, UVs, korrekten 4K-Importtypen, kollissionsfreien Visuals, Animations-Ankern sowie Fire-/Hülsenpartikeln geprüft (`Logs/weapon-v2-unity-regression-v10.log`).
-- `Aetherfall.Editor.ProjectBuilder.CaptureDetailedWeaponPreviews`: Exitcode 0; 15 echte Captures mit 3840×2160 in `build/visual-verification-v10/weapon-previews/`. Idle-, Reload- und Fire-Bilder besitzen je Waffe unterschiedliche SHA-256-Hashes (`Logs/weapon-v2-unity-capture-v10.log`).
-- `Tools/compose_weapon_review.py --unity build/visual-verification-v10/weapon-previews`: 70 Bildnachweise (55 Blender + 15 Unity) und fünf Vergleiche in `docs/weapon-photorealism/review-manifest.json`; Dimensionen, Hashes und Nicht-Leer-Prüfungen verifiziert.
+- Blender 4.3.2: fünf finale V3-Master und FBX-Exporte mit Rendererzahlen `87/104/76/108/55`; die finale UV-Prüfung aller fünf Master fand keine fehlenden UV-Layer, Koordinaten außerhalb 0–1 oder überlappenden Objekt-Bounds (`Logs/weapon-v3-uv-final-all.log`).
+- Unity `6000.3.31f1`, `Aetherfall.Editor.WeaponVisualRegressionChecks.Run`: Exitcode 0 nach dem finalen Rifle-Export. Fünf Blender-Modelle mit Rendererzahlen `87/104/76/108/55`, normalisiertem Root, UVs, korrekten 4K-Importtypen, kollissionsfreien Visuals, Animations-Ankern, initialer Slot-Auswahl sowie Fire-/Hülsenpartikeln geprüft (`Logs/weapon-v3-unity-regression-final-clean.log`).
+- Unity `AmmoRegressionChecks.Run`: Exitcode 0; 6.340 Munitionskombinationen (`Logs/weapon-v3-ammo-regression-final.log`).
+- Unity `InventoryRegressionChecks.RunRelevantRegressions`: Exitcode 0, einschließlich Save-, Collision-, Dialogue-, Story- und Inventory-Regressionen (`Logs/weapon-v3-inventory-regression-final.log`).
+- Finale V3-Kamera-Matches: 15 Blender- und 15 Unity-Original-PNGs mit exakt 3840×2160 sowie 15 Side-by-side-Vergleiche mit nativen 4K-Panels unter `docs/weapon-photorealism/v3/comparisons-4k/`; Kamera-, Pfad- und Hash-Nachweise sind dort enthalten (`Logs/weapon-v3-camera-match-4k-blender.log`, `Logs/weapon-v3-camera-match-4k-unity.log`, finale Rifle-Korrekturläufe).
+- Historische V2-Blender-Reviews (unverändert erhalten): 55 Bilder mit exakt 3840×2160, fünf Settings-JSONs und 55 unterschiedliche Hashes unter `docs/weapon-photorealism/renders/`.
+- Historische V2-Captures (unverändert erhalten): `Aetherfall.Editor.ProjectBuilder.CaptureDetailedWeaponPreviews`, 15 echte Captures mit 3840×2160 in `build/visual-verification-v10/weapon-previews/`.
+- Historische V2-Komposition (unverändert erhalten): `Tools/compose_weapon_review.py --unity build/visual-verification-v10/weapon-previews`; 70 Bildnachweise und fünf Vergleiche in `docs/weapon-photorealism/review-manifest.json`.
 - Die ursprüngliche Vibe-BildBaseline ist unverändert unter `docs/weapon-photorealism/baseline/` gesichert.
 
 Die Captures verwenden denselben produktiven Viewmodel-Builder, Materials und Effekt-Runtime in einer isolierten Preview-Layer. Sie sind keine Android-Geräte- oder vollständige Spielwelten-Abnahme.
 
 ## Sichtprüfung und Korrekturen
 
-Die finalen Blender-Bilder, Lichtmodi, Unity-Captures und Side-by-side-Vergleiche wurden tatsächlich angezeigt und geprüft. Korrigiert wurden FBX-Achsen-/Skalierungsfehler, gespiegelte asymmetrische Teile, falsch zugewiesenes Optiken-Glas, zu starke Normal-/Rauheitswerte, helle Holz-/Akzentfarben, abgeschnittenes Framing, schwebende Visier-/Optik-/Bolt-Bauteile, zu dominante Lichtstreifen und die tarnfleckartigen Metallic-Flecken. Die Review-Kameras verwenden waffenspezifische Orthographic-Frames; die Unity-Captures verwenden den produktiven Bounding-Box-Frame.
+Die historischen finalen Blender-Bilder, Lichtmodi, Unity-Captures und Side-by-side-Vergleiche wurden tatsächlich angezeigt und geprüft. Korrigiert wurden FBX-Achsen-/Skalierungsfehler, gespiegelte asymmetrische Teile, falsch zugewiesenes Optiken-Glas, zu starke Normal-/Rauheitswerte, helle Holz-/Akzentfarben, abgeschnittenes Framing, schwebende Visier-/Optik-/Bolt-Bauteile, zu dominante Lichtstreifen und die tarnfleckartigen Metallic-Flecken.
 
-Die fünf Silhouetten sind unterscheidbar und die früheren Receiver-Flecken sind nicht mehr sichtbar. Es wurden keine magenta Shader-Flächen, leeren Bilder oder abgeschnittenen Gesamtansichten festgestellt. Unity bleibt in der isolierten Preview dunkler und teilweise weiter geframet als Blender; diese Unterschiede sind in `docs/weapon-photorealism/QUALITY_REPORT.md` dokumentiert. Zusätzlich liegen fünf kleinauflösende Vergleiche mit identischer relativer Kamera in `docs/weapon-photorealism/comparisons-identical-camera/`; sie wurden ohne neue vollständige 4K-Renderserie erzeugt. Die Modelle bleiben prozedurale, stilisierte Hard-Surface-Assets.
+Der finale V3-Sturmgewehr-Build entfernt zusätzlich doppelte bzw. zu weit außen liegende Laufrippen und schwebende Kühlschlitze; Master und FBX haben jetzt 104 Mesh-Objects. Die 15 finalen V3-4K-Paare wurden technisch validiert und als Kontaktbogen sowie Einzel-Stichproben gesichtet. Es wurden keine leeren Bilder, magenta Shader-Flächen oder leeren Vergleichspanels festgestellt. Engine-spezifische Beleuchtungs-, Color-Management- und Material-Unterschiede bleiben bestehen; die Modelle sind weiterhin prozedurale, stilisierte Hard-Surface-Assets.
+
+Zusätzlich liegen fünf kleinauflösende historische Vergleiche mit identischer relativer Kamera in `docs/weapon-photorealism/comparisons-identical-camera/`; das separate finale V3-Verzeichnis ist `docs/weapon-photorealism/v3/comparisons-4k/`.
 
 ## Offene Abnahme
 

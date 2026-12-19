@@ -83,5 +83,7 @@ PNG data maps, exterior bores, named fine details and a weapon-wide UV atlas.
 The atlas is preserved through FBX export and checked for out-of-range
 coordinates and overlapping object bounds. See
 `docs/weapon-photorealism/V3_STATUS.md` for completed checks and the still-open
-photorealism, HDR/target-device, gameplay and owner-approval gates. Historical
-V2 images are not final V3 visual acceptance.
+photorealism, HDR/target-device, gameplay and owner-approval gates. The final
+15 camera-match comparisons and their 30 full 4K source PNGs are in
+`docs/weapon-photorealism/v3/comparisons-4k/`; each comparison contains two
+native 3840×2160 panels. Historical V2 images are not final V3 visual acceptance.

@@ -1,6 +1,8 @@
 # Weapon V2 — Quality Report
 
 > **V3-Hinweis:** Der aktuelle V3-Zwischenstand und seine offenen Gates sind in `V3_STATUS.md` dokumentiert. Die folgenden V2-Bilder und Bewertungen sind historische Nachweise, keine finale fotorealistische 100-%-Abnahme.
+>
+> **V3-Ergänzung:** Die finalen 15 Kamera-Match-Vergleiche mit 30 Original-PNGs liegen separat unter `v3/comparisons-4k/`. Sie sind technische 4K-Nachweise, keine visuelle 100-%- oder Besitzerabnahme.
 
 Stand: finale technische Bild- und Integrationsprüfung nach dem Metallic-Korrektur-Build. Diese Datei dokumentiert konkrete Korrekturen, die durchgeführte Sichtprüfung und provisorische Bewertungen. Sie ist **keine visuelle Besitzerfreigabe**, keine Referenzqualitätsbehauptung und kein Android-/Spielabnahmetest.
 
@@ -58,8 +60,9 @@ Begründung: Die Formen und Materialidentitäten sind lesbar und die kritischen 
 - `uv/`: UV-Checker und messbare Mesh-/UV-Statistiken.
 - `material-lab/`: Material- und Lichtmatrix sowie Kanalübersichten.
 - `comparisons/`: finale Blender-/Unity-Vergleiche.
-- `comparisons-identical-camera/`: fünf zusätzliche Vergleiche mit identischer relativer Kamera (FOV 50°, 960×540 Quellbilder), inklusive aller zehn Quellbilder und Hash-Manifest.
-- `review-manifest.json`: technische Bild-Hashes, Dimensionen und Vergleichspfade für 70 Bilder.
+- `comparisons-identical-camera/`: fünf zusätzliche historische Vergleiche mit identischer relativer Kamera (FOV 50°, 960×540 Quellbilder), inklusive aller zehn Quellbilder und Hash-Manifest.
+- `v3/comparisons-4k/`: finale V3-Nachweise mit 15 Side-by-side-Vergleichen (jeweils zwei native 3840×2160-Panels), 30 Original-PNGs, `camera.csv` und Hash-Manifest; technische Prüfung, keine visuelle 100-%-Abnahme.
+- `review-manifest.json`: historische V2-Bild-Hashes, Dimensionen und Vergleichspfade für 70 Bilder.
 - `build/visual-verification-v10/weapon-previews/`: finale Unity-Idle-/Reload-/Fire-Captures.
 
 ## Offene Abnahmegates

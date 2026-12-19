@@ -1056,7 +1056,7 @@
   {
     "index": 1,
     "slug": "storm-rifle",
-    "mesh_objects": 110,
+    "mesh_objects": 104,
     "meshes": [
       {
         "name": "Receiver",
@@ -1316,8 +1316,8 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.912273,
-          "max_u": 0.996818,
+          "min_u": 0.366818,
+          "max_u": 0.451364,
           "min_v": 0.916762,
           "max_v": 0.983238
         }
@@ -2144,10 +2144,10 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.189326,
-          "max_u": 0.265219,
-          "min_v": 0.903182,
-          "max_v": 0.996818
+          "min_u": 0.643872,
+          "max_u": 0.719765,
+          "min_v": 0.803182,
+          "max_v": 0.896818
         }
       },
       {
@@ -2156,10 +2156,10 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.280235,
-          "max_u": 0.356128,
-          "min_v": 0.903182,
-          "max_v": 0.996818
+          "min_u": 0.734781,
+          "max_u": 0.810674,
+          "min_v": 0.803182,
+          "max_v": 0.896818
         }
       },
       {
@@ -2168,10 +2168,10 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.371144,
-          "max_u": 0.447038,
-          "min_v": 0.903182,
-          "max_v": 0.996818
+          "min_u": 0.82569,
+          "max_u": 0.901583,
+          "min_v": 0.803182,
+          "max_v": 0.896818
         }
       },
       {
@@ -2180,10 +2180,10 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.462053,
-          "max_u": 0.537947,
-          "min_v": 0.903182,
-          "max_v": 0.996818
+          "min_u": 0.916599,
+          "max_u": 0.992492,
+          "min_v": 0.803182,
+          "max_v": 0.896818
         }
       },
       {
@@ -2264,8 +2264,8 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.548636,
-          "max_u": 0.633182,
+          "min_u": 0.003182,
+          "max_u": 0.087727,
           "min_v": 0.917863,
           "max_v": 0.982137
         }
@@ -2276,82 +2276,10 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.639545,
-          "max_u": 0.724091,
+          "min_u": 0.094091,
+          "max_u": 0.178636,
           "min_v": 0.917863,
           "max_v": 0.982137
-        }
-      },
-      {
-        "name": "V3 barrel flute.006",
-        "vertices": 128,
-        "polygons": 114,
-        "uv_layers": 1,
-        "uv_bounds": {
-          "min_u": 0.680642,
-          "max_u": 0.682994,
-          "min_v": 0.803238,
-          "max_v": 0.896818
-        }
-      },
-      {
-        "name": "V3 barrel flute.007",
-        "vertices": 128,
-        "polygons": 114,
-        "uv_layers": 1,
-        "uv_bounds": {
-          "min_u": 0.771551,
-          "max_u": 0.773903,
-          "min_v": 0.803238,
-          "max_v": 0.896818
-        }
-      },
-      {
-        "name": "V3 barrel flute.008",
-        "vertices": 128,
-        "polygons": 114,
-        "uv_layers": 1,
-        "uv_bounds": {
-          "min_u": 0.86246,
-          "max_u": 0.864812,
-          "min_v": 0.803238,
-          "max_v": 0.896818
-        }
-      },
-      {
-        "name": "V3 barrel flute.009",
-        "vertices": 128,
-        "polygons": 114,
-        "uv_layers": 1,
-        "uv_bounds": {
-          "min_u": 0.953369,
-          "max_u": 0.955721,
-          "min_v": 0.803238,
-          "max_v": 0.896818
-        }
-      },
-      {
-        "name": "V3 barrel flute.010",
-        "vertices": 128,
-        "polygons": 114,
-        "uv_layers": 1,
-        "uv_bounds": {
-          "min_u": 0.044279,
-          "max_u": 0.046631,
-          "min_v": 0.903238,
-          "max_v": 0.996818
-        }
-      },
-      {
-        "name": "V3 barrel flute.011",
-        "vertices": 128,
-        "polygons": 114,
-        "uv_layers": 1,
-        "uv_bounds": {
-          "min_u": 0.135188,
-          "max_u": 0.13754,
-          "min_v": 0.903238,
-          "max_v": 0.996818
         }
       },
       {
@@ -2360,8 +2288,8 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.730455,
-          "max_u": 0.815,
+          "min_u": 0.185,
+          "max_u": 0.269545,
           "min_v": 0.917863,
           "max_v": 0.982137
         }
@@ -2372,8 +2300,8 @@
         "polygons": 98,
         "uv_layers": 1,
         "uv_bounds": {
-          "min_u": 0.821364,
-          "max_u": 0.905909,
+          "min_u": 0.275909,
+          "max_u": 0.360455,
           "min_v": 0.917863,
           "max_v": 0.982137
         }

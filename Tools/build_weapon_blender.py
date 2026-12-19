@@ -699,17 +699,17 @@ def v3_surface_details(root, weapon_index, mats):
                 (0.090, 0.0015, 0.0015), mats["metal"], root, bevel=0.0002,
             )
     elif weapon_index == 1:
+        for i in range(6):
+            angle = math.tau * i / 6.0
+            cylinder(
+                "V3 barrel flute",
+                (math.cos(angle) * 0.016, 0.018 + math.sin(angle) * 0.016, 0.34),
+                0.0015, 0.25, mats["metal"], root, axis="z", bevel=0.0003, vertices=16,
+            )
         for side in (-1, 1):
-            for i in range(6):
-                angle = math.tau * i / 6.0
-                cylinder(
-                    "V3 barrel flute",
-                    (math.cos(angle) * 0.032, 0.018 + math.sin(angle) * 0.032, 0.34),
-                    0.0015, 0.25, mats["metal"], root, axis="z", bevel=0.0003, vertices=16,
-                )
             for i in range(2):
                 cube(
-                    "V3 handguard cooling slot", (side * 0.061, 0.012, 0.31 + i * 0.025),
+                    "V3 handguard cooling slot", (side * 0.056, 0.012, 0.14 + i * 0.06),
                     (0.002, 0.018, 0.010), mats["rubber"], root, bevel=0.0005,
                 )
     elif weapon_index == 2:

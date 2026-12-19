@@ -25,11 +25,14 @@ namespace Aetherfall.Editor
                 cameraObject.transform.SetParent(root.transform, false);
                 cameraObject.AddComponent<Camera>();
                 var weapons = root.AddComponent<WeaponSystem>();
+                weapons.currentWeapon = WeaponSystem.WeaponType.Bolzenwerfer;
                 var viewmodel = ProceduralAssetFactory.BuildViewmodelWeapon(cameraObject.transform);
                 var rifle = viewmodel.transform.Find("ModularRifleMesh");
                 Require(rifle != null, "Production rifle anchor is missing");
                 var runtime = rifle.gameObject.AddComponent<WeaponVisualRuntime>();
                 runtime.Initialize(weapons);
+                Require(rifle.Find("WeaponStyle3").gameObject.activeSelf && !rifle.Find("WeaponStyle0").gameObject.activeSelf,
+                    "Initial visual weapon does not match the equipped slot");
 
                 string[] requiredMaps = { "albedo", "normal", "roughness", "metallic", "ao", "metallicgloss" };
                 foreach (string material in new[] { "metal", "wood", "polymer" })
@@ -106,6 +109,7 @@ namespace Aetherfall.Editor
                     var shells=(ParticleSystem)shellField.GetValue(runtime);
                     Require(flash.particleCount>0,$"Fire {i} emitted no visible flash particles");
                     if(i==1||i==2||i==3)Require(shells.particleCount>0,$"Fire {i} emitted no shell particles");
+                    if(i==0||i==4)Require(shells.particleCount==0,$"Fire {i} emitted shells for a weapon that must not eject them");
                     runtime.ResetPreview();
                 }
                 Debug.Log($"Weapon visual regression passed: five detailed models, renderer counts {string.Join("/", rendererCounts)}, original 4K PBR maps, reload motion and fire/shell effects present.");
