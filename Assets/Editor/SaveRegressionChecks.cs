@@ -35,10 +35,18 @@ namespace Aetherfall.Editor
                 var nullMissionId = new SaveData();
                 nullMissionId.missionProgress.Add(new MissionProgress { id = null });
                 Require(!CampaignSaveValidator.IsValid(nullMissionId), "Null-Missions-ID wird abgewiesen");
-                var duplicateMissionProgress = new SaveData();
-                duplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 0 });
-                duplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 5 });
-                Require(!CampaignSaveValidator.IsValid(duplicateMissionProgress), "Doppelte Missionsstände werden abgewiesen");
+                var mergedDuplicateMissionProgress = new SaveData();
+                mergedDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 0 });
+                mergedDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 5 });
+                mergedDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H02", completedSteps = 1 });
+                Require(CampaignSaveValidator.IsValid(mergedDuplicateMissionProgress),
+                    "Doppelte Missionsstände folgen der Runtime-Max-Zusammenführung");
+                var incompleteDuplicateMissionProgress = new SaveData();
+                incompleteDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 0 });
+                incompleteDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 1 });
+                incompleteDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H02", completedSteps = 1 });
+                Require(!CampaignSaveValidator.IsValid(incompleteDuplicateMissionProgress),
+                    "Zusammengeführter Fortschritt ohne Vorgängerabschluss bleibt ungültig");
                 var nullInvestigationId = new SaveData();
                 nullInvestigationId.investigationProgress.Add(new InvestigationProgress { id = null, mask = 1 });
                 Require(!CampaignSaveValidator.IsValid(nullInvestigationId), "Null-Ermittlungs-ID wird abgewiesen");

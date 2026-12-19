@@ -94,7 +94,7 @@ require("InvestigationRules" in save_validator and "FieldworkRules" in save_vali
         "DefenseRules" in save_validator and "FreightRules" in save_validator and
         "SettlementVisitRules" in save_validator and
         "WorldLifeEventUnlocks" in save_validator and "WorldLifeCoreUnlocks" in save_validator and
-        "missionIds.Add(entry.id)" in save_validator and "entry.stage < 1" in save_validator and
+        "recordedSteps" in save_validator and "entry.stage < 1" in save_validator and
         "rule.Step > 0" in save_validator and "completedSteps < rule.Step" in save_validator,
         "saved campaign/world progress must obey runtime unlock and reachability rules")
 require("InventoryRules.StoreAmmo" in game and "InventoryRules.GrantOnce" in game,
