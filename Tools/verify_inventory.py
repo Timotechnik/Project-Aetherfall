@@ -131,7 +131,9 @@ for required in ("Schema-1-Migration", "Belohnung kann nicht doppelt beansprucht
                 "Upgrade-Kosten über sechs Stufen", "Inventar-Schema-Rundlauf"):
     require(required in regressions, f"missing C# regression case: {required}")
 require("CompleteEveryCampaignMission(completedCampaign)" in save_regressions and
-        "Vollständiger Kampagnenabschluss bleibt gültig" in save_regressions,
+        "Vollständiger Kampagnenabschluss bleibt gültig" in save_regressions and
+        "CompleteEveryCampaignMission(completedMainCampaign, false)" in save_regressions and
+        "Hauptkampagne kann ohne optionale Aufträge abgeschlossen sein" in save_regressions,
         "save regression does not validate the full campaign completion state")
 
 require(not re.search(r"Save\.upgradeCores\s*\+\+|Save\.supplyTokens\s*[+\-]=", campaign + world_life),

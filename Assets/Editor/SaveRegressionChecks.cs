@@ -106,6 +106,10 @@ namespace Aetherfall.Editor
                 var completedCampaign = new SaveData { campaignCompleted = true };
                 CompleteEveryCampaignMission(completedCampaign);
                 Require(CampaignSaveValidator.IsValid(completedCampaign), "Vollständiger Kampagnenabschluss bleibt gültig");
+                var completedMainCampaign = new SaveData { campaignCompleted = true };
+                CompleteEveryCampaignMission(completedMainCampaign, false);
+                Require(CampaignSaveValidator.IsValid(completedMainCampaign),
+                    "Hauptkampagne kann ohne optionale Aufträge abgeschlossen sein");
                 var validFieldwork = new SaveData();
                 validFieldwork.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 1 });
                 validFieldwork.fieldworkProgress.Add(new FieldworkProgress { id = "H01/2", stage = 4 });
@@ -548,7 +552,7 @@ namespace Aetherfall.Editor
                 save.missionProgress.Add(new MissionProgress { id = missionId, completedSteps = 5 });
         }
 
-        private static void CompleteEveryCampaignMission(SaveData save)
+        private static void CompleteEveryCampaignMission(SaveData save, bool includeSideMissions = true)
         {
             var objectiveKinds = new HashSet<string> { "T", "S", "R", "K", "D", "E", "B", "X" };
             var objectives = new Dictionary<string, int>();
@@ -558,10 +562,14 @@ namespace Aetherfall.Editor
                 {
                     if (string.IsNullOrWhiteSpace(raw)) continue;
                     string[] fields = raw.Trim().Split('|');
-                    if (fields[0] == "M" || fields[0] == "N")
+                    if (fields[0] == "M" || fields[0] == "N" && includeSideMissions)
                     {
                         currentMission = fields[1];
                         objectives.Add(currentMission, 0);
+                    }
+                    else if (fields[0] == "N")
+                    {
+                        currentMission = null;
                     }
                     else if (currentMission != null && objectiveKinds.Contains(fields[0]))
                     {
@@ -569,7 +577,8 @@ namespace Aetherfall.Editor
                     }
                 }
 
-            Require(objectives.Count == 86, "Kampagnenendstand nutzt alle Ressourcemissionen");
+            Require(objectives.Count == (includeSideMissions ? 86 : 30),
+                "Kampagnenendstand nutzt die erwartete Missionsteilmenge");
             foreach (var mission in objectives)
                 save.missionProgress.Add(new MissionProgress { id = mission.Key, completedSteps = mission.Value });
         }
