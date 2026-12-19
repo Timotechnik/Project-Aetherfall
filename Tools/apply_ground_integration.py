@@ -104,6 +104,8 @@ def install(project: Path, check_only: bool) -> None:
                 raise RuntimeError("The shader and terrain bindings are installed, but the texture import hook is missing.")
             if not importer_meta_path.is_file() or "6b9e8d0f66c647d6b602bc4dc7b8f017" not in importer_meta_path.read_text(encoding="utf-8"):
                 raise RuntimeError("The Unity texture import hook metadata is missing or has changed.")
+            if importer_path.read_bytes() != (PAYLOAD / "GroundPbrTexturePostprocessor.cs").read_bytes():
+                raise RuntimeError("Installed ground texture import hook differs from the payload.")
             if OLD_INSTALLED_SHORE_WETNESS in atlas and OLD_INSTALLED_COMMENT in atlas:
                 atlas = replace_once(
                     atlas, OLD_INSTALLED_SHORE_WETNESS, SHORE_ANCHOR, "previous moisture insertion"
@@ -112,13 +114,14 @@ def install(project: Path, check_only: bool) -> None:
                     atlas, OLD_INSTALLED_COMMENT, NEW_WETNESS, "previous terrain alpha assignment"
                 )
                 if check_only:
-                    print(f"Ground PBR integration needs a moisture-order correction in {project}.")
-                    return
+                    raise RuntimeError(f"Ground PBR integration needs a moisture-order correction in {project}.")
                 write_atomic(world_path, atlas)
                 print(f"Corrected terrain moisture ordering in {project}.")
                 return
             if NEW_WETNESS not in atlas:
                 raise RuntimeError("The PBR shader is installed but the regional moisture mask is missing.")
+            if atlas.index(NEW_WETNESS) < atlas.index(GROUND_COLOR_ANCHOR):
+                raise RuntimeError("Regional moisture is overwritten by subsequent terrain colour assignment.")
             print(f"Ground PBR integration is already installed in {project}.")
             return
         raise RuntimeError("The shader is installed but the terrain material bindings are incomplete.")
