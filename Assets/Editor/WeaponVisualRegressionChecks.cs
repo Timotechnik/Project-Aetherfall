@@ -33,6 +33,13 @@ namespace Aetherfall.Editor
                 runtime.Initialize(weapons);
                 Require(rifle.Find("WeaponStyle3").gameObject.activeSelf && !rifle.Find("WeaponStyle0").gameObject.activeSelf,
                     "Initial visual weapon does not match the equipped slot");
+                // Enhance must be repair-safe and must not disable an already
+                // imported model or its effects on a second invocation.
+                WeaponVisualFactory.Enhance(rifle.parent);
+                Require(rifle.Find("WeaponStyle3/DetailedWeapon") != null && rifle.Find("WeaponStyle3").gameObject.activeSelf,
+                    "Repeated Enhance lost the selected detailed model");
+                foreach (var renderer in rifle.Find("WeaponStyle3/DetailedWeapon").GetComponentsInChildren<Renderer>(true))
+                    Require(renderer.enabled, $"Repeated Enhance disabled renderer {renderer.name}");
 
                 string[] requiredMaps = { "albedo", "normal", "roughness", "metallic", "ao", "metallicgloss" };
                 foreach (string material in new[] { "metal", "wood", "polymer" })
@@ -51,6 +58,26 @@ namespace Aetherfall.Editor
                     }
                 }
 
+                string[] atlasSlugs = { "impulse-pistol", "storm-rifle", "scatter-shotgun", "bolt-launcher", "rocket-launcher" };
+                string[] atlasMaps = { "albedo", "albedo_ao", "normal", "metallicgloss", "ao", "roughness", "metallic" };
+                for (int i = 0; i < 5; i++)
+                {
+                    foreach (string map in atlasMaps)
+                    {
+                        var texture = Resources.Load<Texture2D>($"Weapons/Atlases/Weapon{i}_{atlasSlugs[i]}/{map}");
+                        Require(texture != null, $"Missing baked atlas map Weapon{i}_{map}");
+                        Require(texture.width == 4096 && texture.height == 4096,
+                            $"Wrong baked atlas dimensions for Weapon{i}_{map}: {texture.width}x{texture.height}");
+                        var importer = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(texture)) as TextureImporter;
+                        Require(importer != null, $"Missing baked atlas importer for Weapon{i}_{map}");
+                        if (map == "normal") Require(importer.textureType == TextureImporterType.NormalMap,
+                            $"Baked normal map has wrong importer type for Weapon{i}");
+                        if (map == "albedo" || map == "albedo_ao")
+                            Require(importer.sRGBTexture, $"Baked color map is not sRGB for Weapon{i}_{map}");
+                        else Require(!importer.sRGBTexture, $"Baked data map is sRGB for Weapon{i}_{map}");
+                    }
+                }
+
                 var rendererCounts = new List<int>();
                 for (int i = 0; i < 5; i++)
                 {
@@ -64,10 +91,21 @@ namespace Aetherfall.Editor
                     if (i == 0 || i == 1 || i == 3) Require(WeaponVisualFactory.FindDeep(model, "MagazineAnchor") != null, $"Magazine anchor {i} is missing");
                     if (i == 2) Require(WeaponVisualFactory.FindDeep(model, "PumpAnchor") != null, "Pump anchor is missing");
                     if (i == 3) Require(WeaponVisualFactory.FindDeep(model, "BoltAnchor") != null, "Bolt anchor is missing");
-                    if (i == 4) Require(WeaponVisualFactory.FindDeep(model, "Side loading hatch") != null, "Loading hatch anchor is missing");
+                    if (i == 4)
+                    {
+                        var hatch = WeaponVisualFactory.FindDeep(model, "Side loading hatch");
+                        var hatchMesh = WeaponVisualFactory.FindDeep(model, "SideLoadingHatch");
+                        Require(hatch && hatchMesh && hatchMesh.transform.IsChildOf(hatch),
+                            "Loading hatch mesh was detached from its animated anchor");
+                    }
                     var renderers = model.GetComponentsInChildren<Renderer>(true);
                     rendererCounts.Add(renderers.Length);
                     Require(renderers.Length >= 20, $"Weapon {i} lacks visible detail");
+                    bool usesBakedAtlas = false;
+                    foreach (var renderer in renderers)
+                        usesBakedAtlas |= System.Array.Exists(renderer.sharedMaterials,
+                            material => material && material.name.Contains("baked PBR atlas"));
+                    Require(usesBakedAtlas, $"Weapon {i} does not use its weapon-specific baked atlas");
                     foreach (var renderer in renderers)
                     {
                         var collider = renderer.GetComponent<Collider>();
@@ -91,8 +129,10 @@ namespace Aetherfall.Editor
                 }
                 var rifleModel=rifle.Find("WeaponStyle1/DetailedWeapon");
                 var opticTube=WeaponVisualFactory.FindDeep(rifleModel,"Optic tube");
-                Require(opticTube && opticTube.GetComponent<Renderer>().sharedMaterial.name.Contains("dark gunmetal"),
-                    "Optic housing was incorrectly assigned the glass material");
+                var opticMaterial=opticTube ? opticTube.GetComponent<Renderer>().sharedMaterial : null;
+                Require(opticMaterial && opticMaterial.name.Contains("baked PBR atlas") &&
+                    !opticMaterial.name.Contains("glass"),
+                    "Optic housing was incorrectly assigned the glass material instead of the baked atlas");
                 var magazine=WeaponVisualFactory.FindDeep(rifleModel,"MagazineAnchor");
                 Vector3 magazineRest=magazine.localPosition;
                 runtime.PreviewReload(1,.7f);

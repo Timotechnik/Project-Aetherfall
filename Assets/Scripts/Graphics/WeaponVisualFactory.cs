@@ -21,6 +21,8 @@ namespace Aetherfall.Graphics
         private static Material composite;
         private static Material cyan;
         private static Material warning;
+        private static readonly string[] AtlasSlugs = { "impulse-pistol", "storm-rifle", "scatter-shotgun", "bolt-launcher", "rocket-launcher" };
+        private static readonly Material[] AtlasMaterials = new Material[5];
 
         private static Texture2D Texture(string name)
         {
@@ -49,6 +51,43 @@ namespace Aetherfall.Graphics
             material.SetFloat("_Metallic", 1f);
             material.EnableKeyword("_NORMALMAP");
             material.EnableKeyword("_METALLICGLOSSMAP");
+            return material;
+        }
+
+        private static Texture2D AtlasTexture(int index, string channel)
+        {
+            string path = $"Weapons/Atlases/Weapon{index}_{AtlasSlugs[index]}/{channel}";
+            var texture = Resources.Load<Texture2D>(path);
+            if (!texture) throw new System.InvalidOperationException("Missing weapon-specific baked atlas map: " + path);
+            return texture;
+        }
+
+        private static Material AtlasMaterial(int index)
+        {
+            if (AtlasMaterials[index]) return AtlasMaterials[index];
+            var shader = Shader.Find("Standard");
+            if (!shader) throw new System.InvalidOperationException("Unity Standard shader is unavailable for the baked weapon atlas");
+            var material = new Material(shader) { name = $"Weapon {index} | baked PBR atlas" };
+            // Standard can apply occlusion natively.  Use the plain albedo in
+            // that case so AO is not multiplied twice; retain the pre-multiplied
+            // fallback for Standard variants without an occlusion slot.
+            bool nativeOcclusion = material.HasProperty("_OcclusionMap");
+            material.SetTexture("_MainTex", AtlasTexture(index, nativeOcclusion ? "albedo" : "albedo_ao"));
+            material.SetTexture("_BumpMap", AtlasTexture(index, "normal"));
+            material.SetTexture("_MetallicGlossMap", AtlasTexture(index, "metallicgloss"));
+            material.SetColor("_Color", Color.white);
+            material.SetFloat("_BumpScale", 1f);
+            material.SetFloat("_Glossiness", 1f);
+            material.SetFloat("_Metallic", 1f);
+            material.EnableKeyword("_NORMALMAP");
+            material.EnableKeyword("_METALLICGLOSSMAP");
+            if (nativeOcclusion)
+            {
+                material.SetTexture("_OcclusionMap", AtlasTexture(index, "ao"));
+                material.SetFloat("_OcclusionStrength", 1f);
+                material.EnableKeyword("_OCCLUSIONMAP");
+            }
+            AtlasMaterials[index] = material;
             return material;
         }
 
@@ -378,8 +417,9 @@ namespace Aetherfall.Graphics
             return metal;
         }
 
-        private static void ConfigureImported(Transform root)
+        private static void ConfigureImported(Transform root, int index)
         {
+            var atlas = AtlasMaterial(index);
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
                 var collider = renderer.GetComponent<Collider>();
@@ -387,7 +427,17 @@ namespace Aetherfall.Graphics
                 var source = renderer.sharedMaterials;
                 var mapped = new Material[source.Length];
                 for (int i = 0; i < source.Length; i++)
-                    mapped[i] = ImportedMaterial(source[i], renderer.name);
+                {
+                    string key = (source[i] ? source[i].name : renderer.name).ToLowerInvariant();
+                    bool energy = key.Contains("cyan") || key.Contains("energy") ||
+                        renderer.name.IndexOf("charge", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        renderer.name.IndexOf("core status", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool glass = key.Contains("glass") ||
+                        (!energy && renderer.name.IndexOf("lens", System.StringComparison.OrdinalIgnoreCase) >= 0);
+                    // Baked weapon atlases already contain the source tint and
+                    // wear.  Only transparent/emissive parts keep a special shader.
+                    mapped[i] = energy || glass ? ImportedMaterial(source[i], renderer.name) : atlas;
+                }
                 if (mapped.Length == 1) renderer.sharedMaterial = mapped[0];
                 else if (mapped.Length > 1) renderer.sharedMaterials = mapped;
                 renderer.shadowCastingMode = ShadowCastingMode.On;
@@ -410,7 +460,7 @@ namespace Aetherfall.Graphics
             target.localScale = new Vector3(sx, sy, sz);
         }
 
-        private static void NormalizeImported(Transform imported, Transform style)
+        private static void NormalizeImported(Transform imported, Transform style, int index)
         {
             // Blender's FBX exporter stores centimetres and an axis conversion on
             // the root.  Re-parent without changing world transforms, then give
@@ -429,10 +479,29 @@ namespace Aetherfall.Graphics
 
             var anchors = new System.Collections.Generic.List<Transform>();
             foreach (Transform candidate in normalized.GetComponentsInChildren<Transform>(true))
-                if (candidate != normalized.transform && candidate.parent == normalized.transform && IsAnchorName(candidate.name))
-                    anchors.Add(candidate);
+            {
+                if (candidate == normalized.transform || !IsAnchorName(candidate.name)) continue;
+                // The launcher has an empty "Side loading hatch" anchor and a
+                // mesh child named "SideLoadingHatch".  Animate only the empty
+                // anchor; treating both as anchors would detach the visual mesh.
+                // Check all ancestors so FBX wrapper nodes cannot defeat this.
+                bool hasAnchorAncestor = false;
+                for (var ancestor = candidate.parent; ancestor && ancestor != normalized.transform; ancestor = ancestor.parent)
+                    if (IsAnchorName(ancestor.name)) { hasAnchorAncestor = true; break; }
+                if (hasAnchorAncestor && candidate.name.StartsWith("SideLoadingHatch", System.StringComparison.Ordinal)) continue;
+                anchors.Add(candidate);
+            }
             foreach (var anchor in anchors)
             {
+                // FBX wrappers can place an anchor below a scaled/rotated node.
+                // Flatten only that anchor to the normalized root, preserving its
+                // world matrix, so runtime local-space offsets use metres/axes.
+                if (anchor.parent != normalized.transform)
+                {
+                    var anchorWorld = anchor.localToWorldMatrix;
+                    anchor.SetParent(normalized.transform, true);
+                    SetWorldMatrix(anchor, anchorWorld);
+                }
                 int count = anchor.childCount;
                 var children = new Transform[count];
                 var worlds = new Matrix4x4[count];
@@ -452,7 +521,7 @@ namespace Aetherfall.Graphics
                     SetWorldMatrix(children[i], worlds[i]);
                 }
             }
-            ConfigureImported(normalized.transform);
+            ConfigureImported(normalized.transform, index);
         }
 
         private static bool TryBuildImported(Transform style, int index)
@@ -462,7 +531,7 @@ namespace Aetherfall.Graphics
             var instance = Object.Instantiate(template);
             instance.name = "ImportedWeapon" + index;
             instance.transform.SetParent(style, false);
-            NormalizeImported(instance.transform, style);
+            NormalizeImported(instance.transform, style, index);
             var model = style.Find("DetailedWeapon");
             return model && model.GetComponentsInChildren<Renderer>(true).Length > 0;
         }
@@ -486,19 +555,37 @@ namespace Aetherfall.Graphics
         {
             Materials();
             var rifle = root ? root.Find("ModularRifleMesh") : null;
-            if (!rifle || rifle.Find("WeaponStyle0/DetailedWeapon")) return;
+            if (!rifle) return;
+            // Validate every atlas before disabling the existing renderers.  A
+            // missing map therefore leaves the previous viewmodel intact.
+            for (int i = 0; i < 5; i++) AtlasMaterial(i);
+            var activeStates = new bool[5];
+            for (int i = 0; i < 5; i++)
+            {
+                var style = rifle.Find("WeaponStyle" + i);
+                if (style) activeStates[i] = style.gameObject.activeSelf;
+            }
             var arm = rifle.Find("RightArmViewmodel");
+            var effects = rifle.Find("DetailedWeaponEffects");
             foreach (var renderer in rifle.GetComponentsInChildren<Renderer>(true))
             {
-                if (arm && renderer.transform.IsChildOf(arm)) continue;
-                renderer.enabled = false;
+                bool keep = (arm && renderer.transform.IsChildOf(arm)) ||
+                    (effects && renderer.transform.IsChildOf(effects));
+                for (int styleIndex = 0; !keep && styleIndex < 5; styleIndex++)
+                {
+                    var detailed = rifle.Find("WeaponStyle" + styleIndex + "/DetailedWeapon");
+                    keep = detailed && renderer.transform.IsChildOf(detailed);
+                }
+                if (!keep) renderer.enabled = false;
             }
             for (int i = 0; i < 5; i++)
             {
                 var style = rifle.Find("WeaponStyle" + i);
                 if (!style) continue;
-                BuildWeapon(style, i);
-                style.gameObject.SetActive(i == 0);
+                // Do not return early because style 0 exists: a previous partial
+                // import must be able to repair styles 1-4 on the next call.
+                if (!style.Find("DetailedWeapon")) BuildWeapon(style, i);
+                style.gameObject.SetActive(activeStates[i]);
             }
         }
     }

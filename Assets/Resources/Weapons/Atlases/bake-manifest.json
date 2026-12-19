@@ -1,0 +1,257 @@
+[
+  {
+    "index": 0,
+    "slug": "impulse-pistol",
+    "resolution": [
+      4096,
+      4096
+    ],
+    "ao_samples": 32,
+    "bake_margin_px": 4,
+    "normal": {
+      "space": "TANGENT",
+      "cage_extrusion_m": 0.02,
+      "max_ray_distance_m": 0.05,
+      "high_to_low": true
+    },
+    "meshes": {
+      "source_mesh_objects": 87,
+      "low_vertices": 17104,
+      "low_polygons": 16718,
+      "high_vertices": 67488,
+      "high_polygons": 67312,
+      "subdivision_levels": 1
+    },
+    "maps": {
+      "albedo": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon0_impulse-pistol/albedo.png",
+        "sha256": "49379bf63e90acd93dada9fd38734932ca11cb6c771c42c4e7c21be97f58aad2",
+        "colorspace": "sRGB"
+      },
+      "ao": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon0_impulse-pistol/ao.png",
+        "sha256": "9ab2983fcc175708c9c9baad0461f26182eac1f827b294ba9c84c722641b240b",
+        "colorspace": "Non-Color"
+      },
+      "normal": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon0_impulse-pistol/normal.png",
+        "sha256": "2370788c02b00496eb8dbfad6c777f866278ab778771d907495594b8e20dad5b",
+        "colorspace": "Non-Color"
+      },
+      "roughness": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon0_impulse-pistol/roughness.png",
+        "sha256": "e907cafe7f9f091553724255ba9f054a597f7b3c4bc0b6bad414144b262755af",
+        "colorspace": "Non-Color"
+      },
+      "metallic": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon0_impulse-pistol/metallic.png",
+        "sha256": "f03ee15100dbc8ae5e30ddbf669dfb52cee8fc433cb210d9947e8542db902664",
+        "colorspace": "Non-Color"
+      }
+    }
+  },
+  {
+    "index": 1,
+    "slug": "storm-rifle",
+    "resolution": [
+      4096,
+      4096
+    ],
+    "ao_samples": 32,
+    "bake_margin_px": 4,
+    "normal": {
+      "space": "TANGENT",
+      "cage_extrusion_m": 0.02,
+      "max_ray_distance_m": 0.05,
+      "high_to_low": true
+    },
+    "meshes": {
+      "source_mesh_objects": 104,
+      "low_vertices": 24584,
+      "low_polygons": 23619,
+      "high_vertices": 96230,
+      "high_polygons": 96054,
+      "subdivision_levels": 1
+    },
+    "maps": {
+      "albedo": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon1_storm-rifle/albedo.png",
+        "sha256": "b2cf9deff491a338cbff772b2e36fd337f6a542b76a4e28749767051fb4a1ea9",
+        "colorspace": "sRGB"
+      },
+      "ao": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon1_storm-rifle/ao.png",
+        "sha256": "ddbad265bd62849f9f49bc3d40762bc2c79dd716e007dfe513a9066913b42f86",
+        "colorspace": "Non-Color"
+      },
+      "normal": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon1_storm-rifle/normal.png",
+        "sha256": "973741ef53221c2513399032057392f885f04f3998023338e77c6ede50ce6ee9",
+        "colorspace": "Non-Color"
+      },
+      "roughness": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon1_storm-rifle/roughness.png",
+        "sha256": "2ad624ce3c6cb3fb4d6a39f93377a3e29a05b4d1ce012642e16d0879b1815be4",
+        "colorspace": "Non-Color"
+      },
+      "metallic": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon1_storm-rifle/metallic.png",
+        "sha256": "05ef648cd481a58044ac4794c70d466d2353cf285aa232257632f2fac9c90539",
+        "colorspace": "Non-Color"
+      }
+    }
+  },
+  {
+    "index": 2,
+    "slug": "scatter-shotgun",
+    "resolution": [
+      4096,
+      4096
+    ],
+    "ao_samples": 32,
+    "bake_margin_px": 4,
+    "normal": {
+      "space": "TANGENT",
+      "cage_extrusion_m": 0.02,
+      "max_ray_distance_m": 0.05,
+      "high_to_low": true
+    },
+    "meshes": {
+      "source_mesh_objects": 76,
+      "low_vertices": 20776,
+      "low_polygons": 19983,
+      "high_vertices": 81398,
+      "high_polygons": 81278,
+      "subdivision_levels": 1
+    },
+    "maps": {
+      "albedo": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon2_scatter-shotgun/albedo.png",
+        "sha256": "bde564121df780a1036dd13f0cfb178044c33c83dbbe089b3a85451f81b1eb40",
+        "colorspace": "sRGB"
+      },
+      "ao": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon2_scatter-shotgun/ao.png",
+        "sha256": "7045573fc61b4688f9985779aa239b57fe15fa440e07e5be3d39569b04045259",
+        "colorspace": "Non-Color"
+      },
+      "normal": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon2_scatter-shotgun/normal.png",
+        "sha256": "731048b7a4c1debbd529329faea83e5e944d3728a9c2524deff77b8b262cd92e",
+        "colorspace": "Non-Color"
+      },
+      "roughness": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon2_scatter-shotgun/roughness.png",
+        "sha256": "6663b67c18d7f5620d1852dc72627368d6d4cfcddcc33865abcaa1df5226b153",
+        "colorspace": "Non-Color"
+      },
+      "metallic": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon2_scatter-shotgun/metallic.png",
+        "sha256": "dbc7f8e5f52ca230417c1f333027a209e680b9be62428108071a15c7fe962577",
+        "colorspace": "Non-Color"
+      }
+    }
+  },
+  {
+    "index": 3,
+    "slug": "bolt-launcher",
+    "resolution": [
+      4096,
+      4096
+    ],
+    "ao_samples": 32,
+    "bake_margin_px": 4,
+    "normal": {
+      "space": "TANGENT",
+      "cage_extrusion_m": 0.02,
+      "max_ray_distance_m": 0.05,
+      "high_to_low": true
+    },
+    "meshes": {
+      "source_mesh_objects": 108,
+      "low_vertices": 23306,
+      "low_polygons": 22163,
+      "high_vertices": 90744,
+      "high_polygons": 90550,
+      "subdivision_levels": 1
+    },
+    "maps": {
+      "albedo": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon3_bolt-launcher/albedo.png",
+        "sha256": "1a957880d3389c0bc43f2ce705d54ac42a9025ab5407ff594cad954da8415907",
+        "colorspace": "sRGB"
+      },
+      "ao": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon3_bolt-launcher/ao.png",
+        "sha256": "64c8c1ee069ca1b8191ed469acfa1c887bf29c3a22d68392ffd20ae95b57d6c3",
+        "colorspace": "Non-Color"
+      },
+      "normal": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon3_bolt-launcher/normal.png",
+        "sha256": "4cfc98ea50a81b7afaac8e06bce73ed121b6216eceaa067fc79bf9140ed3dfbf",
+        "colorspace": "Non-Color"
+      },
+      "roughness": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon3_bolt-launcher/roughness.png",
+        "sha256": "d4bc455815da6f9f9d3180a4381a006fb66602259ca9d5ba4407947c3b537098",
+        "colorspace": "Non-Color"
+      },
+      "metallic": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon3_bolt-launcher/metallic.png",
+        "sha256": "5fc3eb6d9741bcdf3ab1f4ea82c1aca908ec117d404635f6b71a498f0edd9473",
+        "colorspace": "Non-Color"
+      }
+    }
+  },
+  {
+    "index": 4,
+    "slug": "rocket-launcher",
+    "resolution": [
+      4096,
+      4096
+    ],
+    "ao_samples": 32,
+    "bake_margin_px": 4,
+    "normal": {
+      "space": "TANGENT",
+      "cage_extrusion_m": 0.02,
+      "max_ray_distance_m": 0.05,
+      "high_to_low": true
+    },
+    "meshes": {
+      "source_mesh_objects": 55,
+      "low_vertices": 17814,
+      "low_polygons": 16728,
+      "high_vertices": 68998,
+      "high_polygons": 68892,
+      "subdivision_levels": 1
+    },
+    "maps": {
+      "albedo": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon4_rocket-launcher/albedo.png",
+        "sha256": "4eaf6e63cf185615e6916f6df3a3038cdbc46611fa9ff44cd9451c1994bdedef",
+        "colorspace": "sRGB"
+      },
+      "ao": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon4_rocket-launcher/ao.png",
+        "sha256": "3fd447d83c61080a4401b38006b4207c0c06198c4c005684612e939c16193718",
+        "colorspace": "Non-Color"
+      },
+      "normal": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon4_rocket-launcher/normal.png",
+        "sha256": "d02241e4f6f159c7d6da9acfe3f2e4c76b5a22c1e02c514707e57fbb83f1a2e9",
+        "colorspace": "Non-Color"
+      },
+      "roughness": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon4_rocket-launcher/roughness.png",
+        "sha256": "068c7c54b7fe3d40a230e6c5286d9d2de874fde38fed3b414343c43496b19077",
+        "colorspace": "Non-Color"
+      },
+      "metallic": {
+        "path": "/tmp/weapon-v4-bakes-4k-final/Weapon4_rocket-launcher/metallic.png",
+        "sha256": "8275451666194d4ba1812a47bab5d63fdc97d53d55a7df19b31328b6791209b4",
+        "colorspace": "Non-Color"
+      }
+    }
+  }
+]

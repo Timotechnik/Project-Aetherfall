@@ -1,0 +1,284 @@
+{
+  "schema": 1,
+  "generator": "aetherfall-weapon-baked-atlas-v1",
+  "size": 4096,
+  "packing": "Unity Standard consumes R=metallic and A=1-roughness/smoothness; G=roughness is retained as an interchange channel, B=0; albedo_ao multiplies AO in linear light",
+  "provenance": "Original project geometry and deterministic procedural materials; Cycles CPU HIGH/LOW bakes; no external images or scans",
+  "weapons": [
+    {
+      "index": 0,
+      "slug": "impulse-pistol",
+      "maps": {
+        "albedo": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon0_impulse-pistol/albedo.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "49379bf63e90acd93dada9fd38734932ca11cb6c771c42c4e7c21be97f58aad2",
+          "colorspace": "sRGB"
+        },
+        "ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon0_impulse-pistol/ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "9ab2983fcc175708c9c9baad0461f26182eac1f827b294ba9c84c722641b240b",
+          "colorspace": "Non-Color"
+        },
+        "normal": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon0_impulse-pistol/normal.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "2370788c02b00496eb8dbfad6c777f866278ab778771d907495594b8e20dad5b",
+          "colorspace": "Non-Color"
+        },
+        "roughness": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon0_impulse-pistol/roughness.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "e907cafe7f9f091553724255ba9f054a597f7b3c4bc0b6bad414144b262755af",
+          "colorspace": "Non-Color"
+        },
+        "metallic": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon0_impulse-pistol/metallic.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "f03ee15100dbc8ae5e30ddbf669dfb52cee8fc433cb210d9947e8542db902664",
+          "colorspace": "Non-Color"
+        },
+        "albedo_ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon0_impulse-pistol/albedo_ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "8d7f348a9044d374622b94bfb4a58d081ba8743bc01df681b22ddda2a19c2dae",
+          "colorspace": "sRGB"
+        },
+        "metallicgloss": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon0_impulse-pistol/metallicgloss.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "7c0bb168018fb6d14291c96842bf37233daadcfc00855b330de483d7146d7286",
+          "colorspace": "Non-Color"
+        }
+      }
+    },
+    {
+      "index": 1,
+      "slug": "storm-rifle",
+      "maps": {
+        "albedo": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon1_storm-rifle/albedo.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "b2cf9deff491a338cbff772b2e36fd337f6a542b76a4e28749767051fb4a1ea9",
+          "colorspace": "sRGB"
+        },
+        "ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon1_storm-rifle/ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "ddbad265bd62849f9f49bc3d40762bc2c79dd716e007dfe513a9066913b42f86",
+          "colorspace": "Non-Color"
+        },
+        "normal": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon1_storm-rifle/normal.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "973741ef53221c2513399032057392f885f04f3998023338e77c6ede50ce6ee9",
+          "colorspace": "Non-Color"
+        },
+        "roughness": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon1_storm-rifle/roughness.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "2ad624ce3c6cb3fb4d6a39f93377a3e29a05b4d1ce012642e16d0879b1815be4",
+          "colorspace": "Non-Color"
+        },
+        "metallic": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon1_storm-rifle/metallic.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "05ef648cd481a58044ac4794c70d466d2353cf285aa232257632f2fac9c90539",
+          "colorspace": "Non-Color"
+        },
+        "albedo_ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon1_storm-rifle/albedo_ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "8fbb29ba736d0005b867d3a013e2c25fc11349dd83c7fa95fe68afa73ec901ec",
+          "colorspace": "sRGB"
+        },
+        "metallicgloss": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon1_storm-rifle/metallicgloss.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "868f6090db5f3fef4350b8afaacdef8696de8efa8211127b37abc9d399e9f2dc",
+          "colorspace": "Non-Color"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "slug": "scatter-shotgun",
+      "maps": {
+        "albedo": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon2_scatter-shotgun/albedo.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "bde564121df780a1036dd13f0cfb178044c33c83dbbe089b3a85451f81b1eb40",
+          "colorspace": "sRGB"
+        },
+        "ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon2_scatter-shotgun/ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "7045573fc61b4688f9985779aa239b57fe15fa440e07e5be3d39569b04045259",
+          "colorspace": "Non-Color"
+        },
+        "normal": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon2_scatter-shotgun/normal.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "731048b7a4c1debbd529329faea83e5e944d3728a9c2524deff77b8b262cd92e",
+          "colorspace": "Non-Color"
+        },
+        "roughness": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon2_scatter-shotgun/roughness.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "6663b67c18d7f5620d1852dc72627368d6d4cfcddcc33865abcaa1df5226b153",
+          "colorspace": "Non-Color"
+        },
+        "metallic": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon2_scatter-shotgun/metallic.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "dbc7f8e5f52ca230417c1f333027a209e680b9be62428108071a15c7fe962577",
+          "colorspace": "Non-Color"
+        },
+        "albedo_ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon2_scatter-shotgun/albedo_ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "3e520bfe9afc8a9e9b22dc13a35145eae765551a218288596086eeb1fd4721a1",
+          "colorspace": "sRGB"
+        },
+        "metallicgloss": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon2_scatter-shotgun/metallicgloss.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "9b09db0d448ba1ed76b5e7a5a3d05d844da6aa7e7d8b5f0d95fae732f13168da",
+          "colorspace": "Non-Color"
+        }
+      }
+    },
+    {
+      "index": 3,
+      "slug": "bolt-launcher",
+      "maps": {
+        "albedo": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon3_bolt-launcher/albedo.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "1a957880d3389c0bc43f2ce705d54ac42a9025ab5407ff594cad954da8415907",
+          "colorspace": "sRGB"
+        },
+        "ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon3_bolt-launcher/ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "64c8c1ee069ca1b8191ed469acfa1c887bf29c3a22d68392ffd20ae95b57d6c3",
+          "colorspace": "Non-Color"
+        },
+        "normal": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon3_bolt-launcher/normal.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "4cfc98ea50a81b7afaac8e06bce73ed121b6216eceaa067fc79bf9140ed3dfbf",
+          "colorspace": "Non-Color"
+        },
+        "roughness": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon3_bolt-launcher/roughness.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "d4bc455815da6f9f9d3180a4381a006fb66602259ca9d5ba4407947c3b537098",
+          "colorspace": "Non-Color"
+        },
+        "metallic": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon3_bolt-launcher/metallic.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "5fc3eb6d9741bcdf3ab1f4ea82c1aca908ec117d404635f6b71a498f0edd9473",
+          "colorspace": "Non-Color"
+        },
+        "albedo_ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon3_bolt-launcher/albedo_ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "0e2a9c5b911aaab4234003450c6d28ad4ec904d9f58245cc2f96b418517b06a9",
+          "colorspace": "sRGB"
+        },
+        "metallicgloss": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon3_bolt-launcher/metallicgloss.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "7b55a17529062a4858903794ff5038a7645a59f9d3f85b5c7ef87840ab1e8c55",
+          "colorspace": "Non-Color"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "slug": "rocket-launcher",
+      "maps": {
+        "albedo": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon4_rocket-launcher/albedo.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "4eaf6e63cf185615e6916f6df3a3038cdbc46611fa9ff44cd9451c1994bdedef",
+          "colorspace": "sRGB"
+        },
+        "ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon4_rocket-launcher/ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "3fd447d83c61080a4401b38006b4207c0c06198c4c005684612e939c16193718",
+          "colorspace": "Non-Color"
+        },
+        "normal": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon4_rocket-launcher/normal.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "d02241e4f6f159c7d6da9acfe3f2e4c76b5a22c1e02c514707e57fbb83f1a2e9",
+          "colorspace": "Non-Color"
+        },
+        "roughness": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon4_rocket-launcher/roughness.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "068c7c54b7fe3d40a230e6c5286d9d2de874fde38fed3b414343c43496b19077",
+          "colorspace": "Non-Color"
+        },
+        "metallic": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon4_rocket-launcher/metallic.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "8275451666194d4ba1812a47bab5d63fdc97d53d55a7df19b31328b6791209b4",
+          "colorspace": "Non-Color"
+        },
+        "albedo_ao": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon4_rocket-launcher/albedo_ao.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "a38cd1cb380217fa10247d706264ca0c49618111f5dec19ebe1076ab224b2969",
+          "colorspace": "sRGB"
+        },
+        "metallicgloss": {
+          "path": "Assets/Resources/Weapons/Atlases/Weapon4_rocket-launcher/metallicgloss.png",
+          "width": 4096,
+          "height": 4096,
+          "sha256": "8df5ecd687f6988ebea1514cd3a9b429a0e7a8d6b6d4f88fdf1da048dbdb9ae2",
+          "colorspace": "Non-Color"
+        }
+      }
+    }
+  ]
+}
