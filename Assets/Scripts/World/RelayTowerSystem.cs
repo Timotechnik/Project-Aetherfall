@@ -1,6 +1,7 @@
 using Aetherfall.Audio;
 using Aetherfall.Core;
 using Aetherfall.Player;
+using Aetherfall.UI;
 using UnityEngine;
 
 namespace Aetherfall.World
@@ -21,6 +22,7 @@ namespace Aetherfall.World
             var player = PlayerController.Instance;
             var input = GameInput.Current;
             if (!player || player.IsInVehicle || !input || !input.Interact || Time.timeScale == 0f ||
+                CampaignConversation.ConsumesInput ||
                 Vector3.Distance(activationPoint, player.transform.position) > 2.2f) return;
 
             var game = GameManager.Instance;

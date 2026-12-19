@@ -460,6 +460,8 @@ def interaction_routing():
     relay = interaction_method("Assets/Scripts/World/RelayTowerSystem.cs", "private void Update()")
     require(re.search(r"if\s*\(save\.activeRelayIds\.Contains\(relayId\)\)\s*return;\s*input\.ConsumeInteraction\(\);\s*save\.activeRelayIds\.Add\(relayId\)", relay),
             "Relaisaktivierung muss ihre Interaktion konsumieren")
+    require("CampaignConversation.ConsumesInput" in relay,
+            "Dialog- und Ermittlungsaktionen dürfen kein nahegelegenes Relais aktivieren")
 
 
 def main():
