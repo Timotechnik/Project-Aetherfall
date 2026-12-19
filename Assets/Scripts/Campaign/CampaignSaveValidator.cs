@@ -67,7 +67,8 @@ namespace Aetherfall.Campaign
                 !rules.Investigations.TryGetByKey(entry.id, out InvestigationCase file) ||
                 (entry.mask & ~file.FullMask) != 0))
                 return false;
-            if (save.fieldworkProgress.Any(entry => entry == null || !rules.FieldworkKeys.Contains(entry.id)))
+            if (save.fieldworkProgress.Any(entry => entry == null || !rules.FieldworkKeys.Contains(entry.id) ||
+                entry.stage < 0 || entry.stage > 4))
                 return false;
             if (save.defenses.Any(entry => entry == null || !rules.DefenseKeys.Contains(entry.id)))
                 return false;

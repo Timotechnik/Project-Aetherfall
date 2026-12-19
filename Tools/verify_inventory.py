@@ -104,6 +104,9 @@ require("GamepadMenuNavigation" in settlements and "navigation.Read(pad)" in set
 require("GamepadMenuNavigation" in journal and "navigation.Read(pad)" in journal and
         "menuInput.Left" in journal and "menuInput.Down" in journal,
         "campaign journal does not support analog-stick chapter and mission navigation")
+require("GamepadMenuNavigation" in world_life and "traderNavigation.Read(pad)" in world_life and
+        "menuInput.Up" in world_life and "menuInput.Down" in world_life,
+        "civilian trader does not support analog-stick menu navigation")
 require("characterLevel" in hud and "InventoryRules.Quantity" in hud,
         "HUD does not show saved progression/resources")
 for required in ("Schema-1-Migration", "Belohnung kann nicht doppelt beansprucht werden",

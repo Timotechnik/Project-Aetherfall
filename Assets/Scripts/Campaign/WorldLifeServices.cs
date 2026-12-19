@@ -43,6 +43,7 @@ namespace Aetherfall.Campaign
         private Catalog content;
         private Trader openTrader;
         private int traderChoice;
+        private readonly GamepadMenuNavigation traderNavigation = new GamepadMenuNavigation();
         private int closedFrame=-1;
         private float refreshAt;
         private SaveData Save => GameManager.Instance.CurrentSave;
@@ -196,8 +197,9 @@ namespace Aetherfall.Campaign
                 if(openTrader!=null&&pad!=null)
                 {
                     if(pad.buttonEast.wasPressedThisFrame||pad.startButton.wasPressedThisFrame){CloseTrader();return;}
-                    if(pad.dpad.up.wasPressedThisFrame)traderChoice=(traderChoice+2)%3;
-                    if(pad.dpad.down.wasPressedThisFrame)traderChoice=(traderChoice+1)%3;
+                    GamepadMenuInput menuInput=traderNavigation.Read(pad);
+                    if(menuInput.Up)traderChoice=(traderChoice+2)%3;
+                    if(menuInput.Down)traderChoice=(traderChoice+1)%3;
                     if(pad.buttonSouth.wasPressedThisFrame)
                     {
                         if(traderChoice==0)BuyMedical(player);
@@ -239,7 +241,11 @@ namespace Aetherfall.Campaign
             if(bestTrader!=null)
             {
                 NearbyPrompt="Aktion · "+bestTrader.Title+" · "+InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)+" Marken";
-                if(input.Interact){input.ConsumeInteraction();openTrader=bestTrader;traderChoice=0;MainMenuAndPauseUI.SetOverlayState(true);}
+                if(input.Interact)
+                {
+                    input.ConsumeInteraction();openTrader=bestTrader;traderChoice=0;
+                    traderNavigation.Reset(GameInput.ActiveGamepad);MainMenuAndPauseUI.SetOverlayState(true);
+                }
             }
             else if(bestIncident!=null)
             {
@@ -249,7 +255,8 @@ namespace Aetherfall.Campaign
         }
         private void CloseTrader()
         {
-            openTrader=null;closedFrame=Time.frameCount;MainMenuAndPauseUI.SetOverlayState(false);
+            openTrader=null;traderNavigation.Reset(GameInput.ActiveGamepad);
+            closedFrame=Time.frameCount;MainMenuAndPauseUI.SetOverlayState(false);
         }
         private bool CoreAvailable(Trader t)=>!Save.worldLifeCorePurchases.Contains(t.Resident.Id);
         private bool CoreSpaceAvailable=>InventoryRules.Quantity(Save,InventoryRules.UpgradeCoreId)<

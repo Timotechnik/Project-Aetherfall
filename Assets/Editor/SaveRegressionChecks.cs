@@ -34,6 +34,15 @@ namespace Aetherfall.Editor
                 var impossibleUnlock = new SaveData();
                 impossibleUnlock.missionProgress.Add(new MissionProgress { id = "N01", completedSteps = 1 });
                 Require(!CampaignSaveValidator.IsValid(impossibleUnlock), "Fortschritt ohne erfüllte Voraussetzung quarantänisiert");
+                var validFieldwork = new SaveData();
+                validFieldwork.fieldworkProgress.Add(new FieldworkProgress { id = "H01/2", stage = 4 });
+                Require(CampaignSaveValidator.IsValid(validFieldwork), "Bestätigte Missionsvertiefung bleibt gültig");
+                var negativeFieldwork = new SaveData();
+                negativeFieldwork.fieldworkProgress.Add(new FieldworkProgress { id = "H01/2", stage = -1 });
+                Require(!CampaignSaveValidator.IsValid(negativeFieldwork), "Negative Missionsvertiefung wird abgewiesen");
+                var excessiveFieldwork = new SaveData();
+                excessiveFieldwork.fieldworkProgress.Add(new FieldworkProgress { id = "H01/2", stage = 5 });
+                Require(!CampaignSaveValidator.IsValid(excessiveFieldwork), "Unerreichbare Missionsvertiefung wird abgewiesen");
                 var invalidDecision = new SaveData();
                 invalidDecision.storyDecisions.Add(new StoryDecision { id = "unbekannt", value = "unbekannt" });
                 Require(!CampaignSaveValidator.IsValid(invalidDecision), "Unbekannte Story-Entscheidung quarantänisiert");
