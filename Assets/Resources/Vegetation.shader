@@ -64,19 +64,22 @@ Shader "Aetherfall/Vegetation"
             fixed3 leaf=tex2D(_LeafTex,IN.uv_LeafTex).rgb;
             half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
             fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a);
-            fixed3 leafAlbedo=lerp(tint,leaf,.45h*referenceLeaf);
+            fixed3 leafAlbedo=tint*lerp(half3(.72h,.72h,.72h),leaf*1.35h,.65h);
+            half vein=1.0h-smoothstep(.018h,.065h,abs(frac(IN.uv_LeafTex.x)-.5h));
+            leafAlbedo*=1.0h+vein*.12h;
             fixed3 barkAlbedo=tint*bark;
             fixed3 albedo=lerp(leafAlbedo,barkAlbedo,stem);
             o.Albedo = albedo * lerp(1.0h, .72h, wetness);
-            half3 barkNormal=UnpackNormal(tex2D(_BarkNormal,IN.uv_BarkNormal));
-            half3 leafNormal=lerp(half3(0,0,1),UnpackNormal(tex2D(_LeafNormal,IN.uv_LeafNormal)),referenceLeaf);
+            half3 barkNormal=UnpackNormal(tex2D(_BarkNormal,IN.uv_BarkNormal*float2(2,1)));
+            half3 leafNormal=lerp(half3(0,0,1),UnpackNormal(tex2D(_LeafNormal,IN.uv_LeafNormal)),.65h+.35h*referenceLeaf);
             half faceSign=IN.facing>=0?1.0h:-1.0h;
             barkNormal.z*=faceSign;
             leafNormal.z*=faceSign;
             o.Normal=normalize(lerp(leafNormal,barkNormal,stem*.65h));
             o.Metallic = 0;
             o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h;
-            o.Occlusion = 1;
+            o.Occlusion = lerp(.82h+.18h*saturate(IN.color.r),.88h+.12h*bark.r,stem);
+            o.Emission = leafAlbedo*(1.0h-stem)*.035h*(1.0h-wetness);
             o.Alpha = 1;
         }
         ENDCG

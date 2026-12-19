@@ -460,7 +460,7 @@ namespace Aetherfall.World
         internal void Fern(Vector3 p, float scale, float angle)
         {
             Color green = new Color(.22f,.40f,.17f);
-            const int pairs=14,fronds=7;
+            const int pairs=19,fronds=9;
             for(int frond=0;frond<fronds;frond++)
             {
                 Vector3 outward = Direction(angle+frond*2.39996f);
@@ -485,7 +485,7 @@ namespace Aetherfall.World
                         Vector3 ray=(sign*side+outward*.52f).normalized;
                         Vector3 axis=ray*leafletLength+Vector3.up*leafletLength*.12f;
                         Leaf(joint,axis,Vector3.Cross(Vector3.up,axis).normalized*leafletLength*.16f,
-                            green*(.84f+t*.3f),4,LeafForm.Needle,.025f);
+                            green*(.84f+t*.3f),8,LeafForm.BirchSerrated,.12f);
                     }
                 }
             }
@@ -518,22 +518,22 @@ namespace Aetherfall.World
         {
             Color foliage = upright ? new Color(.26f,.39f,.21f) : new Color(.39f,.47f,.23f);
             Color wood = new Color(.34f,.25f,.17f);
-            for (int stem=0;stem<6;stem++)
+            for (int stem=0;stem<9;stem++)
             {
                 Vector3 dir = Direction(angle+stem*2.39996f);
                 Vector3 tip = p+(dir*(upright?.28f:.53f)+Vector3.up*(upright?.83f:.37f))*scale;
                 Stem(p,tip,.035f*scale,.012f*scale,5,wood,true,.52f);
-                for (int j=0;j<4;j++)
+                for (int j=0;j<6;j++)
                 {
                     Vector3 side = Quaternion.Euler(0,(j%2==0?1:-1)*56f,0)*dir;
-                    Vector3 joint = Vector3.Lerp(p,tip,.34f+j*.19f);
+                    Vector3 joint = Vector3.Lerp(p,tip,.24f+j*.13f);
                     Vector3 twig = joint+(side*.23f+Vector3.up*.14f)*scale;
                     Stem(joint,twig,.014f*scale,.004f*scale,4,wood,true,.30f);
-                    for (int n=0;n<5;n++)
+                    for (int n=0;n<8;n++)
                     {
                         Vector3 ray = Quaternion.Euler(0,(n%2==0?1:-1)*52f,0)*side;
-                        Leaf(Vector3.Lerp(joint,twig,.2f+n*.2f),(ray*.14f+Vector3.up*.045f)*scale,
-                            Vector3.Cross(Vector3.up,ray)*(upright?.031f:.056f)*scale,foliage*(.85f+.06f*n),6,
+                        Leaf(Vector3.Lerp(joint,twig,.12f+n*.12f),(ray*.14f+Vector3.up*.045f)*scale,
+                            Vector3.Cross(Vector3.up,ray)*(upright?.031f:.056f)*scale,foliage*(.80f+.035f*n),10,
                             upright?LeafForm.BirchSerrated:LeafForm.OakLobed,.08f);
                     }
                 }
