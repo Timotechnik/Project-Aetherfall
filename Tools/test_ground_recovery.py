@@ -27,6 +27,18 @@ class GroundRecoveryTests(unittest.TestCase):
                 generator.main()
             save.assert_not_called()
 
+    def test_invalid_recovery_record_never_overwrites_material(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            marker = root / ".ground-publish-mud"
+            for record in ("", "{}", '{"material":"soil","size":512,"seed":123}', '{"material":"mud","size":300,"seed":123}', '{"material":"mud","size":512,"seed":-1}'):
+                marker.write_text(record)
+                with patch("sys.argv", ["generator", "--output-dir", tmp, "--recover"]), patch.object(generator, "save_material") as save:
+                    with self.assertRaises(SystemExit):
+                        generator.main()
+                    save.assert_not_called()
+                self.assertEqual(marker.read_text(), record)
+
     def test_verifier_rejects_interrupted_publication(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
