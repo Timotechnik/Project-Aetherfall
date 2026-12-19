@@ -4,6 +4,7 @@
 from collections import Counter
 import math
 from pathlib import Path
+import re
 import random
 
 from verify_campaign import campaign_content
@@ -76,30 +77,44 @@ def check_disturbance(routes):
 def check_rock_topology():
     root = Path(__file__).resolve().parents[1]
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
-    assert 'const int sides=8,rings=4;' in atlas
-    sides, rings = 8, 4
-    def welded(j,i):
-        return (j, 0 if j in (0,rings) else i%sides)
+    resolution = re.search(r"const int sides=(\d+),rings=(\d+);", atlas)
+    assert resolution, "Landscape rock generator must declare its radial resolution."
+    sides, rings = map(int, resolution.groups())
+    assert sides==48 and rings==24,(sides,rings)
+    assert "for(int ring=1;ring<rings;ring++)" in atlas
+    assert "if(ring>1)" in atlas
+    assert "indices.Add(a);indices.Add(c);indices.Add(b);" in atlas
+    assert "indices.Add(bottom);indices.Add(side);indices.Add(next);" in atlas
+    assert "indices.Add(top);indices.Add(lastRing+next);indices.Add(lastRing+side);" in atlas
+    def welded(ring,side):
+        return (ring,0 if ring in (0,rings) else side%sides)
     edges=Counter()
     directed=Counter()
     faces=0
-    for j in range(rings):
-        for i in range(sides):
-            a,b,c,d=welded(j,i),welded(j,i+1),welded(j+1,i),welded(j+1,i+1)
-            triangles=[]
-            if j>0: triangles.append((a,b,c))
-            if j<rings-1: triangles.append((b,d,c))
-            for triangle in triangles:
-                assert len(set(triangle))==3
-                faces+=1
-                for u,v in zip(triangle,triangle[1:]+triangle[:1]):
-                    edges[tuple(sorted((u,v)))]+=1
-                    directed[u,v]+=1
-    assert faces==48 and all(n==2 for n in edges.values())
+    triangles=[]
+    for side in range(sides):
+        next=(side+1)%sides
+        triangles.append((welded(0,0),welded(1,side),welded(1,next)))
+    for ring in range(1,rings-1):
+        for side in range(sides):
+            next=(side+1)%sides
+            a,b,c,d=welded(ring,side),welded(ring,next),welded(ring+1,side),welded(ring+1,next)
+            triangles.extend(((a,c,b),(b,c,d)))
+    for side in range(sides):
+        next=(side+1)%sides
+        triangles.append((welded(rings,0),welded(rings-1,next),welded(rings-1,side)))
+    for triangle in triangles:
+        assert len(set(triangle))==3
+        faces+=1
+        for u,v in zip(triangle,triangle[1:]+triangle[:1]):
+            edges[tuple(sorted((u,v)))]+=1
+            directed[u,v]+=1
+    assert faces==2*sides*(rings-1) and all(n==2 for n in edges.values())
     assert all(n==1 and directed[v,u]==1 for (u,v),n in directed.items())
     vertices={v for edge in edges for v in edge}
+    assert len(vertices)==sides*(rings-1)+2
     assert len(vertices)-len(edges)+faces==2
-    print("Felsmodell: 48 Dreiecke, geschlossene verschweißte Topologie im Modelltest.")
+    print(f"Felsmodell: {sides}×{rings} Profile, {faces} Dreiecke, geschlossene orientierte Topologie.")
 
 
 def check_regional_rock_outcrops():
@@ -107,7 +122,7 @@ def check_regional_rock_outcrops():
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert "private static Mesh LandscapeRock(int variant)" in atlas
-    assert "int tangentIndex=j*(sides+1)+i;" in atlas
+    assert "int tangentIndex=ring*sides+side;" in atlas
     assert "for(int i=0;i<landscapeRocks.Length;i++)" in atlas
     assert "landscapeRocks[i]=null;" in atlas
     assert "if(landscapeRock)" not in atlas
@@ -141,7 +156,10 @@ def check_regional_undergrowth():
     assert "private static readonly float[] UndergrowthDensity={.90f,.42f,.28f,.82f,.92f};" in atlas
     assert "BuildWildUndergrowth(root,cellX,cellZ,px,pz);" in atlas
     assert "bool centerClear=!Places.Any" in atlas and "if(!centerClear)" in atlas
-    assert "const int candidates=64;" in atlas
+    assert "const int candidates=192;" in atlas
+    assert "const int MaxVerticesPerMesh=60000;" in atlas
+    assert "if(geometry.VertexCount>=MaxVerticesPerMesh)" in atlas
+    assert "foreach(VegetationGeometry batch in geometryBatches)" in atlas
     assert "float scale=.82f+(float)random.NextDouble()*.60f;" in atlas
     assert "unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791)" in atlas
     assert "WaterLandscape.Shore(sx,sz)<10f||hit.normal.y<.72f" in atlas
@@ -153,10 +171,11 @@ def check_regional_undergrowth():
     assert "internal void Fern(Vector3 p, float scale, float angle)" in geometry
     assert "internal void Flowers(Vector3 p, float scale, float angle, bool golden)" in geometry
     assert "internal void Shrub(Vector3 p, float scale, float angle, bool upright)" in geometry
+    assert "internal int VertexCount => vertices.Count;" in geometry
     assert "CaptureWildUndergrowth(camera,output)" in builder
     assert '"undergrowth-region-{region}.png"' in builder
     assert '"wildland-undergrowth.png"' in builder
-    assert "filter.sharedMesh.vertexCount<100||filter.sharedMesh.vertexCount>=65000||filter.GetComponent<Collider>()" in builder
+    assert "vertexCount<3||vertexCount>=65000||collider" in builder
     assert "if(!representatives[region]||filter.sharedMesh.vertexCount>representatives[region].sharedMesh.vertexCount)" in builder
     assert "Regionaler Unterwuchs Region " in builder
     densities = (.90, .42, .28, .82, .92)
@@ -271,8 +290,11 @@ def check_weather_driven_foliage():
     weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
     foliage = (root / "Assets/Resources/Vegetation.shader").read_text()
     assert 'Shader.PropertyToID("_AetherfallWind")' in weather
-    assert 'new Vector2(Wind[currentZone], .7f).normalized' in weather
-    assert 'new Vector4(wind.x, wind.y, foliageStrength, storm)' in weather
+    assert 'float angle=Mathf.Lerp(-65f,65f,' in weather
+    assert 'Vector2 targetWind=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));' in weather
+    assert 'smoothedWind=Vector2.Lerp(smoothedWind,targetWind' in weather
+    assert 'smoothedWindStrength=Mathf.Lerp(smoothedWindStrength,foliageStrength' in weather
+    assert 'new Vector4(wind.x, wind.y, smoothedWindStrength, storm)' in weather
     assert 'float4 _AetherfallWind;' in foliage
     assert 'dot(world.xz,direction)' in foliage and 'foliage*gust' in foliage
 
@@ -280,6 +302,13 @@ def check_weather_driven_foliage():
 def check_weather_driven_ground():
     root = Path(__file__).resolve().parents[1]
     weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    sampler = (root / "Assets/Scripts/World/WorldSurfaceSampler.cs").read_text()
+    player = (root / "Assets/Scripts/Player/PlayerController.cs").read_text()
+    wildlife = (root / "Assets/Scripts/Campaign/WildlifeReference.cs").read_text()
+    road_mesh = (root / "Assets/Scripts/Campaign/RoadSplineMesh.cs").read_text()
+    regression = (root / "Assets/Editor/WorldSurfaceRegressionChecks.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
     assert 'Shader.PropertyToID("_AetherfallWeatherWetness")' in weather
     assert 'groundWetness=storm*GroundMoisture[currentZone]' in weather
@@ -290,11 +319,90 @@ def check_weather_driven_ground():
     assert '_AetherfallWeatherWetness (' not in ground.split("SubShader", 1)[0]
     assert 'saturate(_AetherfallWeatherWetness)*moistureResponse' in ground
     assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
-    assert 'float3 worldPos;' in ground
+    assert 'float2 uv2_SurfaceData;' in ground
     assert 'half strataPhase=sin(IN.worldPos.y*(.88h+macro.g*.52h)+macro.b*3.0h)' in ground
     assert 'half strataNoise=saturate(.5h+.5h*strataPhase+(macro.r-.5h)*.7h)' in ground
     assert 'half rockStrata=lerp(1.0h,.88h+.14h*strataNoise,smoothstep(.12h,.64h,weights.a))' in ground
     assert 'tone.a*(.87h+.26h*macro.a)*rockStrata' in ground
+    assert 'public static bool Height(float x,float z,out float height)' in atlas
+    assert 'public static bool SampleSurface(float x,float z,out WorldSurfaceSample sample)' in atlas
+    assert 'WorldSurfaceSampler.TrySample(land.Vertices,land.GroundWeights' in atlas
+    assert 'new SurfaceMaterialWeights(groundWeights,new Vector4(mud,gravel,moss,roadSurface[i]),forestFloor)' in atlas
+    assert 'RoadSplineMesh.Resample(a,b,lateralOffset,RoadTerrainHeight,1f,.035f)' in atlas
+    assert 'RoadSplineMesh.BuildSurface(centerline,half,.065f,RoadTerrainHeight)' in atlas
+    assert 'RoadSplineMesh.BuildShoulders(centerline,half,1.3f,RoadTerrainHeight)' in atlas
+    assert 'RoadSplineMesh.Resample(a,b,0f,RoadTerrainHeight,1f,.035f)' in atlas
+    assert 'roadCollider.sharedMesh=roadMesh;' in atlas
+    assert 'WorldGenerator.Primitive(PrimitiveType.Cube, "Trasse "' not in atlas
+    assert 'public static RoadCenterline Resample' in road_mesh
+    assert 'arcLengths[i]=distance;' in road_mesh
+    assert 'uv[index]=new Vector2(u,centerline.ArcLengths[i]/6f);' in road_mesh
+    assert 'RoadSplineMesh.Sample(centerline,distance,out Vector3 tangent)' in atlas
+    assert 'public const float ReferenceSectorMinX=50f,ReferenceSectorMinZ=590f,ReferenceSectorSize=240f;' in sampler
+    assert 'Mathf.SmoothStep(0f,1f,edge/ReferenceSectorFade)' in sampler
+    assert 'WorldSurfaceSampler.ReferenceBlend(p.x,p.z)' in atlas
+    assert 'Color.Lerp(legacyWeights,advancedWeights,referenceBlend)' in atlas
+    assert 'secondaryWeights[i]=new Color(normalized.Secondary.x,normalized.Secondary.y,' in atlas
+    assert 'erosionProtection[index]=roadSurface[index]>.02f||developed[index]>.12f||shore[index]<8f?1f:0f' in atlas
+    assert 'WorldSurfaceSampler.ApplyConservativeErosion(erosionHeights,erosionProtection,erosionBlend,' in atlas
+    assert 'transportDelta[first]-=signed;' in sampler and 'transportDelta[second]+=signed;' in sampler
+    assert 'Mathf.Max(0f,transportedSediment)*.08f' in atlas
+    assert 'WildlifeReference.SpawnReferenceDeer(parent,0x0D33)' in atlas
+    assert 'CaptureWildlifeReference(camera,output);' in builder
+    assert 'deer-reference-{label}-4k.png' in builder and 'CaptureDeerPose' in builder
+    assert 'deer-reference-walk-seq-{frame:00}.png' in builder and 'gaitChange=CountChangedPixels' in builder
+    assert 'new SkinnedMeshRenderer' not in wildlife and 'AddComponent<SkinnedMeshRenderer>()' in wildlife
+    assert 'mesh.boneWeights=weights.ToArray()' in wildlife and 'mesh.bindposes=bindposes' in wildlife
+    assert 'public void SetReferenceState(DeerMotionState state)' in wildlife
+    assert 'public void SetPreviewPose(DeerMotionState state,float time)' in wildlife
+    assert 'anchors[i]=lastTargets[i]' in wildlife and 'SolveLeg(i,target)' in wildlife
+    assert 'state==DeerMotionState.Flee' in wildlife and 'state==DeerMotionState.Drink' in wildlife
+    assert 'CaptureTerrainReferenceSector(camera,output);' in builder
+    assert 'CaptureReferenceFensterhaus(camera,output);' in builder
+    assert 'WriteWorldAssetManifestSector(VisualCaptureDirectory);' in builder
+    assert 'BuildSectorEvidence(manifest);' in builder
+    assert 'overallStatus="REVIEW_PENDING"' in builder
+    assert 'g5="REVIEW_PENDING",g6="NOT_RUN"' in builder
+    assert 'fileSha256=FileSha256(path)' in builder
+    assert 'Physics.OverlapBox(probe,new Vector3(.025f,.025f,.025f)' in builder
+    assert 'fensterhaus-pitched-facade-10m-4k.png' in builder
+    assert 'GameObject referenceMeadow=BuildReferenceMeadowPatch(sector);' in builder
+    assert 'center+new Vector3(60f,320f,-100f)' in builder
+    assert 'const float sectorSize=240f,sampleStep=12f;' in builder
+    assert 'best.RoadPoint=FindReferenceRoadPoint(best);' in builder
+    assert 'HasClearRoadView(point,roadObstacles)' in builder
+    assert 'List<ReferenceTreeCandidate> treeCandidates=FindReferenceTreeCandidates();' in builder
+    assert 'FindObjectsByType<LODGroup>(FindObjectsSortMode.None)' in builder
+    assert 'renderer.enabled&&renderer.gameObject.activeInHierarchy' in builder
+    assert 'candidate.TreeSamples++' in builder
+    assert 'best.ForestPoint=FindReferenceTreePoint(best,treeCandidates,out best.ForestTarget)' in builder
+    assert 'surface.Normal.y<.90f' in builder and 'sector.ForestTarget' in builder
+    assert 'Vector3 side=Vector3.Cross(Vector3.up,FindRoadTangent(point)).normalized*.9f;' in builder
+    assert 'float[] localDistances={.5f,2f,10f};' in builder
+    assert 'Vector3 back=sample.Key=="forest"?Vector3.right:' in builder
+    assert 'sample.Key=="road"?-FindRoadTangent(sample.Value):Vector3.back;' in builder
+    assert 'reference-sector-240m-overview.png' in builder and 'CountChangedPixels(dry,wet)' in builder
+    assert 'reference-sector-240m-overview-4k.png' in builder and 'width:3840,height:2160' in builder
+    assert 'int width=1280,int height=720' in builder and 'RenderTexture(width,height,24' in builder
+    assert 'CaptureView(camera,position,target,path,includeCulledWorld:true)' in builder
+    assert 'Reference-sector wetness comparison is visually unchanged' in builder
+    assert 'sample.Key!="forest"&&changed<256' in builder
+    assert 'foliage is intentionally ground-moisture neutral' in builder
+    assert 'float wx = MinX + x * grid;' in atlas and 'float wz = MinZ + z * grid;' in atlas
+    assert 'mesh.SetUVs(1,surfaceData)' in atlas and 'mesh.SetUVs(2,secondaryFirstData)' in atlas
+    assert 'mesh.SetUVs(3,secondarySecondData)' in atlas
+    assert 'public readonly Vector4 Ground;' in sampler and 'public readonly Vector4 Secondary;' in sampler
+    assert 'public readonly float ForestFloor;' in sampler and 'ground/total,secondary/total,forestFloor/total' in sampler
+    assert 'float total=ground.x+ground.y+ground.z+ground.w+' in sampler
+    assert 'height(x-step,z)' in sampler and 'height(x,z-step)' in sampler
+    assert 'half4 secondaryWeights=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights))' in ground
+    assert 'half referenceBlend=saturate(IN.uv2_SurfaceData.y)' in ground
+    assert 'half forestFloorWeight=saturate(1.0h-dot(weights,half4(1,1,1,1))-' in ground
+    assert 'half legacyMudMask=weights.r*smoothstep' in ground
+    assert 'surface=lerp(legacySurface,advancedSurface,referenceBlend)' in ground
+    assert 'half asphaltWeight=secondaryWeights.a;' in ground
+    assert 'dot(secondaryWeights,half4(1,1,1,1))+forestFloorWeight' in ground
+    assert 'Aetherfall.Campaign.WorldAtlas.SampleSurface(groundHit.point.x,groundHit.point.z' in player
 
 
 def check_weathered_rock_pbr():
@@ -316,6 +424,8 @@ def check_weathered_asphalt():
     weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
     ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
+    road_mesh = (root / "Assets/Scripts/Campaign/RoadSplineMesh.cs").read_text()
+    regression = (root / "Assets/Editor/WorldSurfaceRegressionChecks.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'Surface { Concrete, Facade, Asphalt,' in visuals
     assert 'SetAsphaltWetness(groundWetness)' in weather and 'SetAsphaltWetness(0f)' in weather
@@ -324,11 +434,23 @@ def check_weathered_asphalt():
     assert 'AsphaltBaseColors[renderer]=color' in visuals
     assert 'SetAsphaltTextureScale(Renderer renderer,float routeLength)' in visuals
     assert 'roadCenter=Mathf.Abs(u-.5f)<.012f&&Mathf.Sin(tau*v)>.25f' in visuals
-    assert 'SetAsphaltTextureScale(roadRenderer,d.magnitude)' in atlas
+    assert 'RoadSplineMesh.BuildSurface(centerline,half,.065f,RoadTerrainHeight)' in atlas
+    assert 'RoadSplineMesh.BuildShoulders(centerline,half,1.3f,RoadTerrainHeight)' in atlas
+    assert 'roadCollider.sharedMesh=roadMesh;' in atlas
+    assert 'RoadSplineMesh.BuildJunction(center,directions,widths,RoadTerrainHeight,.075f)' in atlas
+    assert 'junction.AddComponent<MeshCollider>().sharedMesh=junctionMesh;' in atlas
+    assert 'WorldVisuals.SplineSurfaceBase' in atlas
+    assert 'WorldGenerator.Primitive(PrimitiveType.Cube, "Trasse "' not in atlas
+    assert 'uv[index]=new Vector2(u,centerline.ArcLengths[i]/6f)' in road_mesh
+    assert 'new[]{0,1,1,2},"Spline asphalt"' in road_mesh
+    assert 'public static Vector3 Sample(RoadCenterline centerline,float distance,out Vector3 tangent)' in road_mesh
+    assert 'CheckRoadSpline();' in regression
+    assert 'triangulated four-way road junction' in regression
+    assert 'RoadSplineMesh.Resample(Vector3.zero,new Vector3(30f,0f,0f),5f,slope,1f,0f)' in regression
     assert 'WorldVisuals.Surface.Asphalt' in atlas
-    assert 'new Vector2(roadSurface[source],0f)' in atlas and 'mesh.SetUVs(2,surfaceData)' in atlas
-    assert 'float2 uv3_SurfaceData;' in ground and 'roadMask=saturate(IN.uv3_SurfaceData.x)' in ground
-    assert 'half aggregate=saturate(detail.r*.70h+macro.a*.30h)' in ground
+    assert 'new Vector2(roadSurface[source],WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z))' in atlas
+    assert 'float2 uv2_SurfaceData;' in ground and 'roadMask=saturate(IN.uv2_SurfaceData.x)' in ground
+    assert 'half aggregate=saturate(roadForest.g*.70h+macro.a*.30h)' in ground
     assert 'tex2D(_DetailTex,uv*2.7' not in ground
     assert 'CaptureRoadWeatherComparison' in builder
     assert 'road-weather-dry.png' in builder and 'road-weather-wet.png' in builder
@@ -343,7 +465,17 @@ def check_procedural_facades():
     architecture = (root / "Assets/Scripts/Campaign/SettlementArchitecture.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'Surface.Facade' in architecture
-    assert 'name.EndsWith("Seitenwand")||name.EndsWith("Rückwand")' in architecture
+    assert 'name.Contains("Seitenwand")||name.Contains("Rückwand")' in architecture
+    assert 'if(name=="Fensterhaus")WindowedRearWall(name,x,z,wall);' in architecture
+    assert 'if(name=="Fensterhaus")PitchedReferenceRoof(name,x,z,roof);' in architecture
+    assert 'for(int bay=-2;bay<=2;bay++)' in architecture
+    assert 'sign.transform.rotation=Quaternion.LookRotation(Vector3.back,Vector3.up)' in architecture
+    assert 'windowGlassMaterial.SetFloat("_Mode",3f)' in visuals
+    assert 'windowGlassMaterial.EnableKeyword("_ALPHABLEND_ON")' in visuals
+    assert 'AddQuad(vertices,triangles,lf,lb,cf,cb,false)' in architecture
+    assert 'CaptureReferenceFensterhaus(camera,output);' in builder
+    assert 'Physics.OverlapBox(probe,new Vector3(.025f,.025f,.025f)' in builder
+    assert 'fensterhaus-window-opening-2m-4k.png' in builder
     assert 'case Surface.Facade:' in visuals
     assert 'tileU>.18f&&tileU<.82f&&tileV>.22f&&tileV<.78f' in visuals
     assert 'Mathf.Abs(tileU-.5f)<.022f' in visuals
@@ -366,40 +498,59 @@ def check_weather_driven_water():
     weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
     water_shader = (root / "Assets/Resources/SurfaceWater.shader").read_text()
     atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    player = (root / "Assets/Scripts/Player/PlayerController.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
-    assert 'new Vector4(wind.x, wind.y, foliageStrength, storm)' in weather
+    regression = (root / "Assets/Editor/WorldSurfaceRegressionChecks.cs").read_text()
+    geometry = (root / "Assets/Scripts/Campaign/WaterLandscape.cs").read_text()
+    assert 'new Vector4(wind.x, wind.y, smoothedWindStrength, storm)' in weather
     assert 'float4 _AetherfallWind;' in water_shader
     assert 'float2 wind=_AetherfallWind.xy' in water_shader
     assert 'storm=saturate(_AetherfallWind.w)' in water_shader
     assert 'float waterNoise(float2 p)' in water_shader
     assert 'waterNoise(p*.17+wind*(_Time.y*.035))' in water_shader
     assert 'half detailNoise=waterNoise(p*.86-acrossWind*(_Time.y*.06))' in water_shader
-    assert 'shoreFade*waveScale' in water_shader
+    assert 'float longK=6.28318530718/15.0,shortK=6.28318530718/5.5;' in water_shader
+    assert 'sqrt(9.81*longK),shortOmega=sqrt(9.81*shortK)' in water_shader
+    assert 'longPhase=longK*dot(p,longDirection)-longOmega*time;' in water_shader
+    assert 'p.y+=saturate(o.depth)*height;' in water_shader
+    assert 'float2 totalGradient=depthFade*waveGradient+waveHeight*depthGradient;' in water_shader
+    assert 'depthGradient.x=(depthDx*worldDy.y-depthDy*worldDx.y)/determinant;' in water_shader
     assert 'half shoreDistance : TEXCOORD2;' in water_shader and 'o.shoreDistance=v.texcoord.y;' in water_shader
-    assert 'edge=1-smoothstep(.05h,10.0h,i.shoreDistance)' in water_shader
+    assert 'edge=1-smoothstep(.05h,2.8h,i.shoreDistance)' in water_shader
     assert 'foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h)' in water_shader
     assert 'foamPattern=broadNoise*.28h+detailNoise*.72h' in water_shader
     assert 'foamBreakup=smoothstep(.31h,.73h,foamPattern+foamCrest*.12h)' in water_shader
     assert 'foamCoverage=foamBreakup*lerp(.45h,1.0h,foamCrest)' in water_shader
-    assert 'foam=edge*foamCoverage*storm' in water_shader
+    assert 'edge*foamCoverage*storm' in water_shader
+    assert 'wash*(.18h+.25h*windStrength)' in water_shader
     assert 'half3 foamColor=lerp(half3(.90h,.96h,.99h),lighting,.08h)' in water_shader
     assert 'color=lerp(color,foamColor,saturate(foam*1.4h))' in water_shader
-    assert 'waterAlpha=saturate(lerp(.985h,.999h,waterDepth)+foam*.005h)' in water_shader
-    assert 'float waveRate=.65+windStrength*1.35+storm*.55' in water_shader
-    assert 'half waveScale=.45h+windStrength*.25h+storm*.35h' in water_shader
+    assert 'waterAlpha=saturate(lerp(.12h,.98h,waterDepth)*(1-fresnel)+fresnel+foam*.55h)' in water_shader
     assert '))),12)*(.03h+.06h*storm)*shoreFade' in water_shader
     assert ')*(1-fresnel)*.025h' in water_shader
     assert 'pow(saturate(.30h+.42h*broadNoise+.28h*detailNoise),1.5h)' in water_shader
     assert 'WaterLandscape.Build(vertices,shore,width,rows)' in atlas
+    assert 'WaterLandscape.WaterLevel(wx,wz)' in atlas
     assert 'Resources.Load<Shader>("SurfaceWater")' in atlas
+    assert 'public static float WaterLevel(float x,float z)' in geometry
+    assert 'public static float SurfaceHeight(float x,float z,float time,float depth,Vector4 wind)' in geometry
+    assert 'Mathf.Sqrt(Gravity*longK)' in geometry and 'Mathf.Sqrt(Gravity*shortK)' in geometry
+    assert 'public static WaterTraversalState AdvanceTraversalState' in geometry
+    assert 'WaterLandscape.SurfaceHeight(footPosition.x,footPosition.z,Time.time,waterBedDepth,waterWind)' in player
+    assert 'WaterLandscape.AdvanceTraversalState(waterState,inWater,immersion)' in player
+    assert 'bool sprinting=!swimming&&!crouched' in player
+    assert 'targetFootHeight=waterSurface-cameraAboveFeet+.18f' in player
+    assert 'buoyancy=Mathf.Clamp(4.5f*(targetFootHeight-footPosition.y)-2.5f*verticalSpeed,-8f,8f)' in player
+    assert 'IsSwimming(false,.69f)' not in regression
+    assert 'swimming entry at 0.70 immersion' in regression and 'swimming exit at 0.55 immersion' in regression
     assert 'water-calm-wind.png' in builder and 'water-storm-wind.png' in builder
-    geometry = (root / "Assets/Scripts/Campaign/WaterLandscape.cs").read_text()
-    assert 'private const int HighQualityCoastSubdivisions=2;' in geometry
+    coast_subdivisions = re.search(r"private const int HighQualityCoastSubdivisions=(\d+);", geometry)
+    assert coast_subdivisions and int(coast_subdivisions.group(1)) >= 3
     assert 'int subdivisions=WorldRenderRange.LegacyMode?1:HighQualityCoastSubdivisions;' in geometry
     assert 'point.y=tx+tz<=1f' in geometry
     assert 'ground[d].y*(tx+tz-1f)+ground[b].y*(1f-tz)+ground[c].y*(1f-tx)' in geometry
     assert 'fineGround[index]=point;' in geometry
-    assert 'fineShore[index]=Mathf.Lerp(nearShore,farShore,tz);' in geometry
+    assert 'fineShore[index]=Mathf.Max(Shore(point.x,point.z),(point.y-WaterLevel(point.x,point.z))/.105f);' in geometry
     assert 'polygonShore[count++]=Mathf.Max(0f,-fineShore[from]);' in geometry
     assert 'depth.Add(new Vector2(Mathf.Max(0,p.w),polygonShore[i]));' in geometry
     assert 'for(int z=0;z<fineRows;z++)' in geometry and 'for(int x=0;x<fineWidth-1;x++)' in geometry
@@ -417,6 +568,7 @@ def check_regional_meadow_variants():
     root = Path(__file__).resolve().parents[1]
     meadow = (root / "Assets/Scripts/World/MeadowRenderer.cs").read_text()
     geometry = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
+    regression = (root / "Assets/Editor/WorldSurfaceRegressionChecks.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'DynamicWeatherAndZones.GetZone' in meadow
     assert 'GrassBase[region]' in meadow and 'GrassSunlit[region]' in meadow and 'GrassHeight[region]' in meadow
@@ -436,9 +588,19 @@ def check_regional_meadow_variants():
     assert 'geometry.GrassBlade(basePoint+direction*.05f,axis,' in meadow
     assert 'float bladeWidth=.018f+Next()*.010f' in meadow
     assert 'internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)' in geometry
-    assert 'ring==0?.26f:ring==1?1f:ring==2?.52f:.045f' in geometry
-    assert 'for(int segment=0;segment<3;segment++)' in geometry
-    assert 'Vector3 curve=horizontalAxis.sqrMagnitude>.001f' in geometry and 'Vertex(tip, color)' in geometry
+    assert 'const int sections=5;' in geometry
+    assert 'float t=ring/(float)sections;' in geometry
+    assert 'float halfWidthAtT=width*Mathf.Pow(1f-t,.8f);' in geometry
+    assert 'Vector3 tangent=(Vector3.up*axis.y+lean*(2f*t)).normalized;' in geometry
+    assert 'int tip=start+sections*2;' in geometry and 'Triangle(tip-2,tip,tip-1);' in geometry
+    assert 'surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);' in geometry
+    assert 'normals[pair.x]=normals[pair.y]=average;' in geometry
+    assert 'seamPairs.Add(new Vector2Int(start+i*ringStride,start+i*ringStride+sides));' in geometry
+    assert 'Triangle(bottomCenter,start+j+1,start+j);' in geometry
+    assert 'Triangle(topCenter,lastRing+j,lastRing+j+1);' in geometry
+    assert 'CheckOrganicVegetation();' in regression
+    assert 'grassVertices.Count==11&&grassIndices.Count==27' in regression
+    assert 'leafVertices.Count==35&&leafIndices.Count==132' in regression
     assert 'meadow-closeup.png' in builder and 'CaptureDenseMeadowPreview' in builder
     assert 'meadow-mid-lod.png' in builder and 'meadow-low-lod.png' in builder
     assert 'buildTiered.Invoke(driver,new object[]{bestKey,1})' in builder
@@ -499,19 +661,39 @@ def check_regional_tree_variants():
     assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
     assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
     assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
-    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?5:4' in trees
-    assert 'int leavesPerSpray=detail==0?9:6' in trees and 'outwards*(detail==0?.46f:.39f)' in trees
-    assert 'float width=detail==0?.11f:.095f' in trees
-    assert 'Vector3.Cross(axis,halfWidth)' in trees and 'leafNormal * halfWidth.magnitude * .28f' in trees
+    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?7:4' in trees
+    assert 'int leavesPerSpray=detail==0?14:6' in trees and 'outwards*(detail==0?.30f:.39f)' in trees
+    assert 'float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):.095f' in trees
+    assert 'internal void Leaf(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color,int segments=12,' in trees
+    assert 'LeafForm form=LeafForm.Oval,float serration=.08f)' in trees
+    assert 'detail==0?12:5' in trees and '2+3*(segments-1)-1' in trees
+    assert 'LeafForm.OakLobed' in trees and 'LeafForm.MaplePalmate' in trees
+    assert 'LeafForm.BirchSerrated' in trees and 'LeafForm.Needle' in trees
+    assert 'float uvWidth=width*2f*6f,uvLength=axis.magnitude*6f;' in trees
+    assert 'SweepPath(points,radii,sides,color,woody,stiffness);' in trees
+    assert 'new Vector2(woody?1f:0f,rigidity)' in trees
+    assert 'frameNormal=Quaternion.FromToRotation(previousTangent,tangent)*frameNormal;' in trees
+    assert 'SetWindWeight(1f-rigidity)' in trees and 'SetWindWeight(t*t)' in trees
     assert '#pragma surface surf Standard addshadow vertex:vert' in vegetation
+    assert '#pragma target 3.0' in vegetation
     assert '#pragma multi_compile_instancing' in vegetation and 'UNITY_SETUP_INSTANCE_ID(v)' in vegetation
     assert 'enableInstancing = true' in trees
     assert 'BuildTreeMesh(region,variant,0),BuildTreeMesh(region,variant,1)' in trees
     assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]})' in trees
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
+    assert 'float foliage=saturate(v.color.r)' in vegetation
+    assert 'fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a)' in vegetation
+    assert 'fixed facing : VFACE;' in vegetation
+    assert 'half faceSign=IN.facing>=0?1.0h:-1.0h;' in vegetation and 'leafNormal.z*=faceSign;' in vegetation
+    assert 'UnpackNormal(tex2D(_LeafNormal,IN.uv_LeafNormal))' in vegetation
+    assert 'material.SetTexture("_LeafTex",WorldVisuals.SurfaceTexture(WorldVisuals.Surface.Leaf))' in trees
+    assert 'material.SetTexture("_LeafNormal",WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Leaf))' in trees
+    visuals = (root / "Assets/Scripts/World/WorldVisuals.cs").read_text()
+    assert 'case Surface.Leaf:' in visuals
+    assert 'new Color(.24f,.38f,.16f)' in visuals and 'new Color(.43f,.57f,.27f)' in visuals
     assert 'saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem)' in vegetation
     assert 'o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h' in vegetation
-    assert 'UnpackNormal(tex2D(_BarkNormal, IN.uv_BarkNormal))' in vegetation
+    assert 'UnpackNormal(tex2D(_BarkNormal,IN.uv_BarkNormal))' in vegetation
     assert 'WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark)' in trees
     assert 'internal static Texture2D SurfaceNormal(Surface surface)' in world_visuals
     assert 'mesh.RecalculateTangents();' in trees

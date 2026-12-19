@@ -4,9 +4,13 @@ using UnityEngine;
 
 namespace Aetherfall.Campaign
 {
-    internal static class WaterLandscape
+    public enum WaterTraversalState { Dry, Wading, Swimming }
+
+    public static class WaterLandscape
     {
         private const int HighQualityCoastSubdivisions=3;
+        private const float Gravity=9.81f;
+        private const float LongWavelength=15f,ShortWavelength=5.5f;
         private static float MainChannel(float x) =>
             -725f + 32f*Mathf.Sin(x*.009f) + 10f*Mathf.Sin(x*.022f);
 
@@ -28,8 +32,66 @@ namespace Aetherfall.Campaign
             return Mathf.Min(Mathf.Min(river,tributary),Mathf.Min(bay,Mathf.Min(uplandLake,reedLake)));
         }
 
-        internal static float Level(float x) => 1.65f + 1.2f*Mathf.InverseLerp(-900f,-410f,x)
+        private static float RiverLevel(float x) => 1.65f + 1.2f*Mathf.InverseLerp(-900f,-410f,x)
             + 1.65f*Mathf.InverseLerp(-190f,305f,x);
+
+        public static float RiverLevelAt(float x) => RiverLevel(x);
+        internal static float Level(float x) => RiverLevel(x);
+
+        public static float WaterLevel(float x,float z)
+        {
+            if(Basin(x,z,-1175f,-725f,260f,168f)<0f)return RiverLevel(-900f);
+            if(Basin(x,z,425f,MainChannel(425f),111f,58f)<0f)return RiverLevel(425f);
+            if(Basin(x,z,-300f,-600f,85f,46f)<0f)return RiverLevel(-300f);
+            return RiverLevel(x);
+        }
+
+        public static WaterTraversalState AdvanceTraversalState(WaterTraversalState current,bool inWater,float immersion)
+        {
+            if(!inWater)return WaterTraversalState.Dry;
+            if(current==WaterTraversalState.Swimming&&immersion>.55f)return WaterTraversalState.Swimming;
+            if(immersion>=.70f)return WaterTraversalState.Swimming;
+            return WaterTraversalState.Wading;
+        }
+
+        public static float SurfaceHeight(float x,float z,float time,float depth,Vector4 wind) =>
+            WaterLevel(x,z)+WaveHeight(x,z,time,depth,wind);
+
+        public static float WaveHeight(float x,float z,float time,float depth,Vector4 wind)
+        {
+            WaveProfile(x,z,time,depth,wind,out float height,out _);
+            return height;
+        }
+
+        public static Vector3 WaveNormal(float x,float z,float time,float depth,Vector4 wind)
+        {
+            WaveProfile(x,z,time,depth,wind,out _,out Vector3 normal);
+            return normal;
+        }
+
+        private static void WaveProfile(float x,float z,float time,float depth,Vector4 wind,
+            out float height,out Vector3 normal)
+        {
+            Vector2 direction=new Vector2(wind.x,wind.y);
+            if(direction.sqrMagnitude<1e-6f)direction=new Vector2(.6f,.8f);
+            direction.Normalize();
+            Vector2 across=new Vector2(-direction.y,direction.x);
+            Vector2 longDirection=(direction*.9f+across*.4358899f).normalized;
+            Vector2 shortDirection=(-direction*.5f+across*.8660254f).normalized;
+            float longK=2f*Mathf.PI/LongWavelength,shortK=2f*Mathf.PI/ShortWavelength;
+            float longOmega=Mathf.Sqrt(Gravity*longK),shortOmega=Mathf.Sqrt(Gravity*shortK);
+            float windStrength=Mathf.Clamp01(wind.z),storm=Mathf.Clamp01(wind.w),depthFade=Mathf.Clamp01(depth);
+            float longAmplitude=(.035f+.045f*windStrength+.11f*storm)*depthFade;
+            float shortAmplitude=(.012f+.018f*windStrength+.045f*storm)*depthFade;
+            float longPhase=longK*Vector2.Dot(new Vector2(x,z),longDirection)-longOmega*time;
+            float shortPhase=shortK*Vector2.Dot(new Vector2(x,z),shortDirection)-shortOmega*time;
+            float longSine=Mathf.Sin(longPhase),shortSine=Mathf.Sin(shortPhase);
+            float longSlope=longAmplitude*longK*Mathf.Cos(longPhase);
+            float shortSlope=shortAmplitude*shortK*Mathf.Cos(shortPhase);
+            height=longAmplitude*longSine+shortAmplitude*shortSine;
+            normal=new Vector3(-(longSlope*longDirection.x+shortSlope*shortDirection.x),1f,
+                -(longSlope*longDirection.y+shortSlope*shortDirection.y)).normalized;
+        }
 
         internal static float Bed(float original,float level,float shore)
         {
@@ -62,7 +124,7 @@ namespace Aetherfall.Campaign
                 fineGround[index]=point;
                 // Evaluate the actual curved shoreline at each refined vertex.
                 // Clip against the triangulated terrain as well to avoid water over dry banks.
-                fineShore[index]=Mathf.Max(Shore(point.x,point.z),(point.y-Level(point.x))/.105f);
+                fineShore[index]=Mathf.Max(Shore(point.x,point.z),(point.y-WaterLevel(point.x,point.z))/.105f);
             }
             var vertices = new List<Vector3>();
             var depth = new List<Vector2>();
@@ -86,7 +148,7 @@ namespace Aetherfall.Campaign
             Vector4 Sample(int i)
             {
                 Vector3 p=fineGround[i];
-                float level=Level(p.x);
+                float level=WaterLevel(p.x,p.z);
                 return new Vector4(p.x,level,p.z,level-p.y);
             }
 

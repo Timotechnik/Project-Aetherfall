@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,11 +6,13 @@ namespace Aetherfall.World
 {
     internal sealed class VegetationGeometry
     {
+        internal enum LeafForm { Oval, OakLobed, MaplePalmate, BirchSerrated, Needle, Petal }
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Color32> colors = new List<Color32>();
         private readonly List<int> indices = new List<int>();
         private readonly List<Vector2> uv = new List<Vector2>();
         private readonly List<Vector2> surfaceMask = new List<Vector2>();
+        private readonly List<Vector2Int> seamPairs = new List<Vector2Int>();
         private static readonly Dictionary<int, Mesh[]> models = new Dictionary<int, Mesh[]>();
         private static readonly Color[] RegionalBark =
         {
@@ -26,6 +29,7 @@ namespace Aetherfall.World
         private static readonly float[] RegionalStature = { 0f, .10f, -.04f, .18f, .04f };
         private static readonly int[] RegionalBranches = { 7, 6, 6, 5, 7 };
         private static Material material;
+        internal int VertexCount => vertices.Count;
         internal static Material Material
         {
             get
@@ -34,6 +38,8 @@ namespace Aetherfall.World
                 material = new Material(Resources.Load<Shader>("Vegetation")) { enableInstancing = true };
                 material.SetTexture("_BarkTex", WorldVisuals.SurfaceTexture(WorldVisuals.Surface.Bark));
                 material.SetTexture("_BarkNormal", WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark));
+                material.SetTexture("_LeafTex",WorldVisuals.SurfaceTexture(WorldVisuals.Surface.Leaf));
+                material.SetTexture("_LeafNormal",WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Leaf));
                 return material;
             }
         }
@@ -42,9 +48,9 @@ namespace Aetherfall.World
         private static void Reset()
         {
             foreach (var meshes in models.Values)
-                foreach(var mesh in meshes)if(mesh)Object.Destroy(mesh);
+                foreach(var mesh in meshes)if(mesh)UnityEngine.Object.Destroy(mesh);
             models.Clear();
-            if (material) Object.Destroy(material);
+            if (material) UnityEngine.Object.Destroy(material);
             material = null;
         }
 
@@ -57,11 +63,28 @@ namespace Aetherfall.World
             mesh.SetUVs(1, surfaceMask);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
+            Vector3[] normals=mesh.normals;
+            foreach(Vector2Int pair in seamPairs)
+            {
+                Vector3 average=normals[pair.x]+normals[pair.y];
+                if(average.sqrMagnitude>1e-8f)average.Normalize();
+                else average=Vector3.up;
+                normals[pair.x]=normals[pair.y]=average;
+            }
+            mesh.normals=normals;
             mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
             return mesh;
         }
 
         private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); uv.Add(new Vector2(p.x,p.y)); surfaceMask.Add(Vector2.zero); }
+
+        private void SetWindWeight(float weight)
+        {
+            Color32 tint=colors[colors.Count-1];
+            colors[colors.Count-1]=new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(weight)*255f),
+                tint.r,tint.g,tint.b);
+        }
 
         private void Triangle(int a, int b, int c)
         {
@@ -70,79 +93,202 @@ namespace Aetherfall.World
             indices.Add(c);
         }
 
-        internal void Leaf(Vector3 basePoint, Vector3 axis, Vector3 halfWidth, Color color)
+        internal void Leaf(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color,int segments=12,
+            LeafForm form=LeafForm.Oval,float serration=.08f)
         {
-            int k = vertices.Count;
-            Vector3 horizontalAxis=new Vector3(axis.x,0f,axis.z);
-            Vector3 curve=horizontalAxis.sqrMagnitude>.001f?horizontalAxis.normalized*axis.magnitude*.10f:Vector3.zero;
-            Vector3 mid = basePoint + axis * .48f + curve*.55f;
-            Vector3 tip = basePoint + axis + curve;
-            Vector3 leafNormal=Vector3.Cross(axis,halfWidth);
-            leafNormal=leafNormal.sqrMagnitude>.001f?leafNormal.normalized:Vector3.up;
+            if(segments<3||segments>128||axis.sqrMagnitude<1e-8f||halfWidth.sqrMagnitude<1e-8f||
+               !WorldSurfaceSampler.Finite(serration)||serration<0f||serration>.2f)
+                throw new ArgumentOutOfRangeException(nameof(segments));
+            int start=vertices.Count;
+            Vector3 tangent=axis.normalized;
+            Vector3 side=Vector3.ProjectOnPlane(halfWidth,tangent).normalized;
+            if(side.sqrMagnitude<1e-6f)side=Vector3.Cross(tangent,Vector3.up).normalized;
+            if(side.sqrMagnitude<1e-6f)side=Vector3.right;
+            Vector3 leafNormal=Vector3.Cross(tangent,side).normalized;
             if(Vector3.Dot(leafNormal,Vector3.up)<0f)leafNormal=-leafNormal;
-            Vertex(basePoint, color * .74f);
-            Vertex(mid + halfWidth, color);
-            Vertex(mid + leafNormal * halfWidth.magnitude * .28f, color * 1.12f);
-            Vertex(mid - halfWidth, color * .91f);
-            Vertex(tip, color);
-            // The broad face follows the light when the blade points outward.
-            Triangle(k,k+2,k+1);
-            Triangle(k,k+3,k+2);
-            Triangle(k+1,k+2,k+4);
-            Triangle(k+2,k+3,k+4);
+            float width=halfWidth.magnitude;
+            float uvWidth=width*2f*6f,uvLength=axis.magnitude*6f;
+            Vertex(basePoint,color*.74f);
+            uv[uv.Count-1]=new Vector2(uvWidth*.5f,0f);
+            surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f);
+            SetWindWeight(0f);
+            for(int i=1;i<segments;i++)
+            {
+                float t=i/(float)segments;
+                float contour=Mathf.Pow(Mathf.Sin(Mathf.PI*t),.8f);
+                switch(form)
+                {
+                    case LeafForm.OakLobed:contour*=.72f+.28f*Mathf.Abs(Mathf.Sin(t*Mathf.PI*5f));break;
+                    case LeafForm.MaplePalmate:contour*=.62f+.38f*Mathf.Abs(Mathf.Sin(t*Mathf.PI*3f));break;
+                    case LeafForm.BirchSerrated:contour*=1f+serration*(i%2==0?1f:-1f);break;
+                    case LeafForm.Needle:contour=Mathf.Lerp(.18f,.035f,t);break;
+                    case LeafForm.Petal:contour=Mathf.Pow(Mathf.Sin(Mathf.PI*t),.62f);break;
+                }
+                float halfWidthAtT=width*contour;
+                Vector3 center=basePoint+axis*t+leafNormal*(width*.28f*Mathf.Sin(Mathf.PI*t));
+                Vector3 edge=center-leafNormal*(halfWidthAtT*.15f);
+                Vertex(edge-side*halfWidthAtT,color*(.86f+.14f*t));
+                uv[uv.Count-1]=new Vector2(0f,t*uvLength);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                SetWindWeight(t*t);
+                Vertex(center,color*1.12f);
+                uv[uv.Count-1]=new Vector2(uvWidth*.5f,t*uvLength);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                SetWindWeight(t*t);
+                Vertex(edge+side*halfWidthAtT,color*(.91f+.09f*t));
+                uv[uv.Count-1]=new Vector2(uvWidth,t*uvLength);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                SetWindWeight(t*t);
+            }
+            Vertex(basePoint+axis,color);
+            uv[uv.Count-1]=new Vector2(uvWidth*.5f,uvLength);
+            surfaceMask[surfaceMask.Count-1]=Vector2.zero;
+            SetWindWeight(1f);
+            int tip=start+2+3*(segments-1)-1;
+            Triangle(start,start+1,start+2);
+            Triangle(start+2,start+3,start);
+            for(int ring=1;ring<segments-1;ring++)
+            {
+                int previous=start+1+(ring-1)*3,current=start+1+ring*3;
+                Triangle(previous,current,previous+1);
+                Triangle(previous+1,current,current+1);
+                Triangle(previous+1,current+1,previous+2);
+                Triangle(previous+2,current+1,current+2);
+            }
+            int last=start+1+(segments-2)*3;
+            Triangle(last,tip,last+1);
+            Triangle(last+1,tip,last+2);
         }
 
         internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)
         {
-            int k=vertices.Count;
-            Vector3 horizontalAxis=new Vector3(axis.x,0f,axis.z);
-            Vector3 bend=horizontalAxis.sqrMagnitude>.001f?horizontalAxis.normalized*axis.magnitude*.12f:Vector3.zero;
-            Vector3 normal=Vector3.Cross(axis,halfWidth);
-            normal=normal.sqrMagnitude>.001f?normal.normalized:Vector3.up;
-            if(normal.y<0f)normal=-normal;
-            for(int ring=0;ring<4;ring++)
+            const int sections=5;
+            if(axis.y<=0f||halfWidth.sqrMagnitude<1e-8f)return;
+            int start=vertices.Count;
+            Vector3 lean=new Vector3(axis.x,0f,axis.z);
+            float width=halfWidth.magnitude*.5f;
+            for(int ring=0;ring<sections;ring++)
             {
-                float t=ring==0?0f:ring==1?.36f:ring==2?.74f:1f;
-                float taper=ring==0?.26f:ring==1?1f:ring==2?.52f:.045f;
-                Vector3 center=basePoint+axis*t+bend*t*t+
-                    normal*(halfWidth.magnitude*.08f*Mathf.Sin(t*Mathf.PI));
-                Vector3 width=halfWidth*taper;
+                float t=ring/(float)sections;
+                float halfWidthAtT=width*Mathf.Pow(1f-t,.8f);
+                Vector3 center=basePoint+Vector3.up*(axis.y*t)+lean*t*t;
+                Vector3 tangent=(Vector3.up*axis.y+lean*(2f*t)).normalized;
+                Vector3 side=Vector3.ProjectOnPlane(halfWidth,tangent).normalized;
+                if(side.sqrMagnitude<1e-6f)side=Vector3.Cross(Vector3.up,tangent).normalized;
+                if(side.sqrMagnitude<1e-6f)side=Vector3.right;
                 Color shade=color*Mathf.Lerp(.76f,1.08f,t);
-                Vertex(center-width,shade*.88f);
-                Vertex(center+width,shade);
+                Vertex(center-side*halfWidthAtT,shade*.88f);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                SetWindWeight(t*t);
+                Vertex(center+side*halfWidthAtT,shade);
+                surfaceMask[surfaceMask.Count-1]=new Vector2(0f,1f-t*t);
+                SetWindWeight(t*t);
             }
-            for(int segment=0;segment<3;segment++)
+            int tip=start+sections*2;
+            Vertex(basePoint+Vector3.up*axis.y+lean,color);
+            surfaceMask[surfaceMask.Count-1]=Vector2.zero;
+            SetWindWeight(1f);
+            for(int segment=0;segment<sections-1;segment++)
             {
-                int a=k+segment*2;
+                int a=start+segment*2;
                 Triangle(a,a+2,a+1);
                 Triangle(a+1,a+2,a+3);
             }
+            Triangle(tip-2,tip,tip-1);
         }
 
-        private void Stem(Vector3 a, Vector3 b, float bottom, float top, int sides, Color color, bool woody = true)
+        private void Stem(Vector3 a,Vector3 b,float bottom,float top,int sides,Color color,
+            bool woody=true,float stiffness=1f)
         {
-            int k = vertices.Count;
-            Vector3 axis = (b-a).normalized;
-            Vector3 s = Vector3.Cross(axis, Mathf.Abs(axis.y) > .85f ? Vector3.forward : Vector3.up).normalized;
-            Vector3 t = Vector3.Cross(axis, s);
-            float length=Vector3.Distance(a,b);
-            for (int i=0; i<=sides; i++)
+            Vector3 delta=b-a;
+            float length=delta.magnitude;
+            if(length<1e-5f||bottom<=0f||top<=0f||sides<3||sides>128)
+                throw new ArgumentException("Invalid organic stem profile.");
+            Vector3 axis=delta/length;
+            Vector3 bendAxis=Vector3.Cross(axis,Mathf.Abs(axis.y)>.9f?Vector3.right:Vector3.up).normalized;
+            float bend=length*(1f-Mathf.Clamp01(stiffness))*.035f;
+            Vector3[] points={a,Vector3.Lerp(a,b,.5f)+bendAxis*bend,b};
+            float middleRadius=Mathf.Max(top,bottom*Mathf.Pow(.5f,.8f));
+            float[] radii={bottom,middleRadius,top};
+            SweepPath(points,radii,sides,color,woody,stiffness);
+        }
+
+        internal void SweepPath(IReadOnlyList<Vector3> points,IReadOnlyList<float> radii,int sides,
+            Color color,bool woody=true,float stiffness=1f)
+        {
+            if(points==null||radii==null||points.Count<2||points.Count!=radii.Count||sides<3||sides>128)
+                throw new ArgumentException("Invalid organic sweep profile.");
+            float length=0f;
+            for(int i=0;i<points.Count;i++)
             {
-                int ring=i%sides;
-                float angle = 2f*Mathf.PI*ring/sides;
-                Vector3 radial = s*Mathf.Cos(angle) + t*Mathf.Sin(angle);
-                float ridge = .94f + .06f*Mathf.Cos(ring*2.4f);
-                Color bark = color * (.78f + .22f*Mathf.Cos(ring*2.4f));
-                Vertex(a+radial*bottom*ridge, bark);
-                uv[uv.Count-1]=new Vector2((float)i/sides,0f);
-                surfaceMask[surfaceMask.Count-1]=woody?Vector2.right:Vector2.zero;
-                Vertex(b+radial*top*ridge, bark);
-                uv[uv.Count-1]=new Vector2((float)i/sides,length);
-                surfaceMask[surfaceMask.Count-1]=woody?Vector2.right:Vector2.zero;
-                if(i==sides)continue;
-                int j = k+i*2, next = j+2;
-                Triangle(j,next,j+1);
-                Triangle(next,next+1,j+1);
+                if(radii[i]<=0f||float.IsNaN(radii[i])||float.IsInfinity(radii[i]))
+                    throw new ArgumentException("Organic sweep radius must be positive and finite.");
+                if(i>0)
+                {
+                    float segmentLength=Vector3.Distance(points[i],points[i-1]);
+                    if(segmentLength<1e-5f)throw new ArgumentException("Organic sweep contains duplicate points.");
+                    length+=segmentLength;
+                }
+            }
+            int start=vertices.Count,ringStride=sides+1;
+            Vector3 previousTangent=Vector3.zero,frameNormal=Vector3.zero;
+            float distance=0f,rigidity=Mathf.Clamp01(stiffness);
+            for(int i=0;i<points.Count;i++)
+            {
+                if(i>0)distance+=Vector3.Distance(points[i],points[i-1]);
+                int before=Mathf.Max(0,i-1),after=Mathf.Min(points.Count-1,i+1);
+                Vector3 tangent=(points[after]-points[before]).normalized;
+                if(tangent.sqrMagnitude<.99f)throw new ArgumentException("Organic sweep tangent is degenerate.");
+                if(i==0)
+                {
+                    frameNormal=Vector3.ProjectOnPlane(Mathf.Abs(tangent.y)<.9f?Vector3.up:Vector3.right,tangent).normalized;
+                    if(frameNormal.sqrMagnitude<1e-6f)frameNormal=Vector3.Cross(tangent,Vector3.forward).normalized;
+                }
+                else
+                {
+                    frameNormal=Quaternion.FromToRotation(previousTangent,tangent)*frameNormal;
+                    frameNormal=Vector3.ProjectOnPlane(frameNormal,tangent).normalized;
+                    if(frameNormal.sqrMagnitude<1e-6f)frameNormal=Vector3.Cross(tangent,Vector3.right).normalized;
+                }
+                Vector3 frameBinormal=Vector3.Cross(tangent,frameNormal).normalized;
+                for(int j=0;j<=sides;j++)
+                {
+                    int ring=j%sides;
+                    float angle=2f*Mathf.PI*ring/sides;
+                    float ridge=.94f+.06f*Mathf.Cos(ring*2.4f);
+                    Vector3 radial=frameNormal*Mathf.Cos(angle)+frameBinormal*Mathf.Sin(angle);
+                    Color bark=color*(.78f+.22f*Mathf.Cos(ring*2.4f));
+                    Vertex(points[i]+radial*radii[i]*ridge,bark);
+                    uv[uv.Count-1]=new Vector2((float)j/sides,distance);
+                    surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,rigidity);
+                    SetWindWeight(1f-rigidity);
+                    if(j==sides)seamPairs.Add(new Vector2Int(start+i*ringStride,start+i*ringStride+sides));
+                }
+                if(i>0)
+                {
+                    int previous=start+(i-1)*ringStride,current=start+i*ringStride;
+                    for(int j=0;j<sides;j++)
+                    {
+                        int a=previous+j,b=a+1,c=current+j,d=c+1;
+                        Triangle(a,b,c);
+                        Triangle(b,d,c);
+                    }
+                }
+                previousTangent=tangent;
+            }
+            int bottomCenter=vertices.Count;
+            Vertex(points[0],color*.76f);
+            surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,rigidity);
+            SetWindWeight(1f-rigidity);
+            int topCenter=vertices.Count;
+            Vertex(points[points.Count-1],color);
+            surfaceMask[surfaceMask.Count-1]=new Vector2(woody?1f:0f,rigidity);
+            SetWindWeight(1f-rigidity);
+            int lastRing=start+(points.Count-1)*ringStride;
+            for(int j=0;j<sides;j++)
+            {
+                Triangle(bottomCenter,start+j+1,start+j);
+                Triangle(topCenter,lastRing+j,lastRing+j+1);
             }
         }
 
@@ -167,6 +313,8 @@ namespace Aetherfall.World
             var g = new VegetationGeometry();
             Color wood = RegionalBark[region];
             Color green = RegionalFoliage[region];
+            LeafForm leafForm=region==0?LeafForm.OakLobed:region==1?LeafForm.MaplePalmate:
+                region==2?LeafForm.Needle:region==3?LeafForm.BirchSerrated:LeafForm.Oval;
             Vector3 lean = Direction(variant) * RegionalLean[region];
             float stature = .88f + RegionalStature[region] + (variant%4)*.085f;
             Vector3 crown = Vector3.up*(3.45f*stature) + lean;
@@ -190,32 +338,33 @@ namespace Aetherfall.World
             {
                 Vector3 dir = Direction(i*2.39996f + variant*.57f);
                 Vector3 knee = dir*.23f + Vector3.up*.085f;
-                g.Stem(Vector3.up*.18f,knee,.12f,.07f,detail==0?6:4,wood);
-                g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,detail==0?5:3,wood);
+                g.Stem(Vector3.up*.18f,knee,.12f,.07f,detail==0?6:4,wood,true,.72f);
+                g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,detail==0?5:3,wood,true,.52f);
                 float level = i/(float)branchCount;
                 Vector3 basePoint = Vector3.Lerp(fork,crown,level);
                 float spread = (RegionalSpread[region] + (variant%3)*.08f)*1.2f;
                 Vector3 elbow = basePoint + dir*((.31f-.14f*level)*spread) + Vector3.up*.18f;
-                g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,detail==0?6:4,wood);
+                g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,detail==0?6:4,wood,true,.65f);
                 for (int j=0; j<lateralCount; j++)
                 {
                     float sideAngle=(j-(lateralCount-1)*.5f)*38f;
                     Vector3 side = Quaternion.Euler(0,sideAngle,0)*dir;
                     Vector3 tip = elbow + side*((.52f-.22f*level)*spread) + Vector3.up*(.31f+.08f*j);
-                    g.Stem(elbow,tip,.042f,.013f,detail==0?5:3,wood);
+                    g.Stem(elbow,tip,.042f,.013f,detail==0?5:3,wood,true,.45f);
                     for (int n=0; n<spraysPerBranch; n++)
                     {
                         Vector3 spray = Quaternion.Euler(0,(n%2==0?1:-1)*56f,0)*side;
                         Vector3 start = Vector3.Lerp(elbow,tip,.27f+.70f*n/Mathf.Max(1f,spraysPerBranch-1f));
                         Vector3 end = start + spray*.25f + Vector3.up*.11f;
-                        g.Stem(start,end,.014f,.004f,detail==0?4:3,wood);
+                        g.Stem(start,end,.014f,.004f,detail==0?4:3,wood,true,.28f);
                         for(int l=0;l<leavesPerSpray;l++)
                         {
                             Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
                             float position=(l+1f)/leavesPerSpray;
                             float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):.095f;
                             g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.30f:.39f)+Vector3.up*(.10f-.028f*l),
-                                Vector3.Cross(Vector3.up,outwards)*width,green*(.79f+.065f*((l+i)%6)));
+                                Vector3.Cross(Vector3.up,outwards)*width,green*(.79f+.065f*((l+i)%6)),
+                                detail==0?12:5,leafForm,.08f);
                         }
                     }
                 }
@@ -226,23 +375,33 @@ namespace Aetherfall.World
         internal void Fern(Vector3 p, float scale, float angle)
         {
             Color green = new Color(.22f,.40f,.17f);
-            for (int frond=0;frond<7;frond++)
+            const int pairs=14,fronds=7;
+            for(int frond=0;frond<fronds;frond++)
             {
                 Vector3 outward = Direction(angle+frond*2.39996f);
                 Vector3 side = Vector3.Cross(Vector3.up,outward);
-                Vector3 prev = p;
-                for (int pair=1;pair<=6;pair++)
+                var spine=new Vector3[pairs+1];
+                var radii=new float[pairs+1];
+                float length=1.35f*scale,spread=.82f*scale;
+                for(int pair=0;pair<=pairs;pair++)
                 {
-                    float t = pair/6f;
-                    Vector3 joint = p + scale*(outward*t*.59f + Vector3.up*(t*.96f-t*t*.61f));
-                    Stem(prev,joint,.009f*scale,.006f*scale,3,green,false);
-                    float length = (.045f+.14f*Mathf.Sin(t*Mathf.PI))*scale;
-                    for (int sign=-1;sign<=1;sign+=2)
+                    float t=pair/(float)pairs;
+                    spine[pair]=p+outward*(spread*.65f*t*t)+Vector3.up*(length*(.8f*t-.32f*t*t));
+                    radii[pair]=scale*Mathf.Lerp(.012f,.004f,t);
+                }
+                SweepPath(spine,radii,4,green,false,.55f);
+                for(int pair=1;pair<pairs;pair++)
+                {
+                    float t=pair/(float)pairs;
+                    Vector3 joint=spine[pair];
+                    float leafletLength=(.045f+.14f*Mathf.Sin(t*Mathf.PI))*scale;
+                    for(int sign=-1;sign<=1;sign+=2)
                     {
-                        Vector3 ray = sign*side+outward*.52f;
-                        Leaf(joint,ray*length,Vector3.Cross(Vector3.up,ray).normalized*length*.19f,green*(.84f+t*.3f));
+                        Vector3 ray=(sign*side+outward*.52f).normalized;
+                        Vector3 axis=ray*leafletLength+Vector3.up*leafletLength*.12f;
+                        Leaf(joint,axis,Vector3.Cross(Vector3.up,axis).normalized*leafletLength*.16f,
+                            green*(.84f+t*.3f),4,LeafForm.Needle,.025f);
                     }
-                    prev = joint;
                 }
             }
         }
@@ -254,14 +413,19 @@ namespace Aetherfall.World
             {
                 Vector3 dir = Direction(angle+bloom*2.4f);
                 Vector3 tip = p+(dir*.13f+Vector3.up*(.31f+.065f*bloom))*scale;
-                Stem(p,tip,.012f*scale,.008f*scale,4,new Color(.25f,.40f,.15f),false);
-                Leaf(Vector3.Lerp(p,tip,.4f),dir*.16f*scale,Vector3.Cross(Vector3.up,dir)*.033f*scale,new Color(.29f,.44f,.18f));
-                for (int i=0;i<5;i++)
+                Stem(p,tip,.012f*scale,.008f*scale,4,new Color(.25f,.40f,.15f),false,.55f);
+                Leaf(Vector3.Lerp(p,tip,.4f),dir*.16f*scale,Vector3.Cross(Vector3.up,dir)*.033f*scale,
+                    new Color(.29f,.44f,.18f),6,LeafForm.Oval,.05f);
+                for (int i=0;i<8;i++)
                 {
-                    Vector3 ray = Direction(angle+i*Mathf.PI*.4f);
-                    Leaf(tip,(ray*.082f+Vector3.up*.034f)*scale,Vector3.Cross(Vector3.up,ray)*.032f*scale,petals);
+                    Vector3 ray=Direction(angle+i*Mathf.PI*.25f);
+                    Vector3 petalAxis=(ray*.082f+Vector3.up*.034f)*scale;
+                    Leaf(tip,petalAxis,Vector3.Cross(Vector3.up,ray)*.032f*scale,
+                        petals,6,LeafForm.Petal,.02f);
                 }
-                Stem(tip,tip+Vector3.up*.027f*scale,.022f*scale,.008f*scale,5,new Color(.87f,.52f,.10f),false);
+                Stem(tip,tip+Vector3.up*.012f*scale,.026f*scale,.023f*scale,8,
+                    new Color(.96f,.75f,.24f),false,.6f);
+                Stem(tip,tip+Vector3.up*.027f*scale,.022f*scale,.008f*scale,5,new Color(.87f,.52f,.10f),false,.35f);
             }
         }
 
@@ -273,18 +437,19 @@ namespace Aetherfall.World
             {
                 Vector3 dir = Direction(angle+stem*2.39996f);
                 Vector3 tip = p+(dir*(upright?.28f:.53f)+Vector3.up*(upright?.83f:.37f))*scale;
-                Stem(p,tip,.035f*scale,.012f*scale,5,wood);
+                Stem(p,tip,.035f*scale,.012f*scale,5,wood,true,.52f);
                 for (int j=0;j<4;j++)
                 {
                     Vector3 side = Quaternion.Euler(0,(j%2==0?1:-1)*56f,0)*dir;
                     Vector3 joint = Vector3.Lerp(p,tip,.34f+j*.19f);
                     Vector3 twig = joint+(side*.23f+Vector3.up*.14f)*scale;
-                    Stem(joint,twig,.014f*scale,.004f*scale,4,wood);
+                    Stem(joint,twig,.014f*scale,.004f*scale,4,wood,true,.30f);
                     for (int n=0;n<5;n++)
                     {
                         Vector3 ray = Quaternion.Euler(0,(n%2==0?1:-1)*52f,0)*side;
                         Leaf(Vector3.Lerp(joint,twig,.2f+n*.2f),(ray*.14f+Vector3.up*.045f)*scale,
-                            Vector3.Cross(Vector3.up,ray)*(upright?.031f:.056f)*scale,foliage*(.85f+.06f*n));
+                            Vector3.Cross(Vector3.up,ray)*(upright?.031f:.056f)*scale,foliage*(.85f+.06f*n),6,
+                            upright?LeafForm.BirchSerrated:LeafForm.OakLobed,.08f);
                     }
                 }
             }

@@ -17,6 +17,22 @@ Shader "Aetherfall/SurfaceWater"
             #include "Lighting.cginc"
             float4 _AetherfallWind;
             float4 _AetherfallWaterMotion;
+            void EvaluateWaves(float2 p,float time,float2 wind,float windStrength,float storm,
+                out float height,out float2 gradient,out float longPhase,out float shortPhase)
+            {
+                float2 acrossWind=float2(-wind.y,wind.x);
+                float2 longDirection=normalize(wind*.9+acrossWind*.4358899);
+                float2 shortDirection=normalize(-wind*.5+acrossWind*.8660254);
+                float longK=6.28318530718/15.0,shortK=6.28318530718/5.5;
+                float longOmega=sqrt(9.81*longK),shortOmega=sqrt(9.81*shortK);
+                float longAmplitude=.035+.045*windStrength+.11*storm;
+                float shortAmplitude=.012+.018*windStrength+.045*storm;
+                longPhase=longK*dot(p,longDirection)-longOmega*time;
+                shortPhase=shortK*dot(p,shortDirection)-shortOmega*time;
+                height=longAmplitude*sin(longPhase)+shortAmplitude*sin(shortPhase);
+                gradient=longAmplitude*longK*longDirection*cos(longPhase)+
+                    shortAmplitude*shortK*shortDirection*cos(shortPhase);
+            }
             struct Varyings
             {
                 float4 pos : SV_POSITION;
@@ -47,14 +63,13 @@ Shader "Aetherfall/SurfaceWater"
                 float2 wind=_AetherfallWind.xy;
                 float windLength=length(wind);
                 wind=windLength>.001?wind/windLength:float2(.6,.8);
-                float2 acrossWind=float2(-wind.y,wind.x);
                 float windStrength=saturate(_AetherfallWind.z);
                 float storm=saturate(_AetherfallWind.w);
-                float waveRate=.65+windStrength*1.35+storm*.55;
-                float gust=.82+windStrength*.3+storm*.55;
-                float phase=_Time.y*waveRate;
-                p.y+=saturate(o.depth)*gust*(.045*sin(dot(p.xz,wind*.31+acrossWind*.13)+phase)
-                    +.022*sin(dot(p.xz,-wind*.09+acrossWind*.43)-phase*.62));
+                float height;
+                float2 gradient;
+                float longPhase,shortPhase;
+                EvaluateWaves(p.xz,_Time.y,wind,windStrength,storm,height,gradient,longPhase,shortPhase);
+                p.y+=saturate(o.depth)*height;
                 o.world=p;
                 o.pos=mul(UNITY_MATRIX_VP,float4(p,1));
                 UNITY_TRANSFER_FOG(o,o.pos);
@@ -69,17 +84,26 @@ Shader "Aetherfall/SurfaceWater"
                 float2 acrossWind=float2(-wind.y,wind.x);
                 half windStrength=saturate(_AetherfallWind.z);
                 half storm=saturate(_AetherfallWind.w);
-                half waveScale=.45h+windStrength*.25h+storm*.35h;
-                half waveRate=.65h+windStrength*1.35h+storm*.55h;
-                half a=cos(dot(p,wind*.91+acrossWind*.42)+_Time.y*waveRate);
-                half b=cos(dot(p,-wind*.52+acrossWind*1.31)-_Time.y*waveRate*.7h);
-                half ripple=cos(dot(p,wind*2.7-acrossWind*1.8)+_Time.y*waveRate*1.15h);
-                half ripple2=cos(dot(p,wind*1.9+acrossWind*3.2)-_Time.y*waveRate*.9h);
+                float waveHeight;
+                float2 waveGradient;
+                float longPhase,shortPhase;
+                EvaluateWaves(p,_Time.y,wind,windStrength,storm,waveHeight,waveGradient,longPhase,shortPhase);
+                half a=sin(longPhase),b=sin(shortPhase);
+                float depthFade=saturate(i.depth);
+                float2 worldDx=ddx(p),worldDy=ddy(p);
+                float determinant=worldDx.x*worldDy.y-worldDx.y*worldDy.x;
+                float2 depthGradient=0;
+                if(i.depth>0&&i.depth<1&&abs(determinant)>1e-8)
+                {
+                    float depthDx=ddx(i.depth),depthDy=ddy(i.depth);
+                    depthGradient.x=(depthDx*worldDy.y-depthDy*worldDx.y)/determinant;
+                    depthGradient.y=(worldDx.x*depthDy-worldDy.x*depthDx)/determinant;
+                }
+                float2 totalGradient=depthFade*waveGradient+waveHeight*depthGradient;
                 half broadNoise=waterNoise(p*.17+wind*(_Time.y*.035));
                 half detailNoise=waterNoise(p*.86-acrossWind*(_Time.y*.06));
                 half shoreFade=smoothstep(.02,.35,i.depth);
-                half3 n=normalize(half3(-.12*a+.055*b+.026*ripple+(broadNoise-.5h)*.08h,1,
-                    -.059*a-.13*b+.022*ripple2+(detailNoise-.5h)*.08h)*half3(shoreFade*waveScale,1,shoreFade*waveScale));
+                half3 n=normalize(half3(-totalGradient.x,1,-totalGradient.y)*half3(shoreFade,1,shoreFade));
                 // Local wake only when the moving player's feet intersect the water surface.
                 float2 wakeDelta=p-_AetherfallWaterMotion.xz;
                 float wakeDistance=length(wakeDelta);
@@ -100,7 +124,7 @@ Shader "Aetherfall/SurfaceWater"
                 half caustic=pow(saturate(.30h+.42h*broadNoise+.28h*detailNoise),1.5h);
                 color+=body*lighting*caustic*(1-smoothstep(.08,.65,i.depth))*(1-fresnel)*.025h;
                 color+=_LightColor0.rgb*pow(saturate(dot(reflection,normalize(_WorldSpaceLightPos0.xyz))),12)*(.03h+.06h*storm)*shoreFade;
-                half edge=1-smoothstep(.05h,10.0h,i.shoreDistance);
+                half edge=1-smoothstep(.05h,2.8h,i.shoreDistance);
                 half crestShape=saturate(.5h+.32h*a+.18h*b);
                 half foamCrest=smoothstep(.64h,.86h,crestShape+storm*.08h);
                 half foamPattern=broadNoise*.28h+detailNoise*.72h;

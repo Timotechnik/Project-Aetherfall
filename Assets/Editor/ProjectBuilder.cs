@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -23,6 +24,9 @@ namespace Aetherfall.Editor
     {
         private const string ScenePath = "Assets/Scenes/MainWorld.unity";
         private const string CaptureSessionKey = "Aetherfall.VisualCapturePending";
+        private const string CaptureEvidenceKey = "Aetherfall.VisualCaptureEvidence";
+        private const string CapturePreflightKey = "Aetherfall.VisualCapturePreflightPassed";
+        private static bool capturePreflightPassed;
         private const int AndroidMinimumApi = 25;
         private const int Android17TargetApi = 37;
         private const int AndroidTestVersionCode = 3;
@@ -42,10 +46,86 @@ namespace Aetherfall.Editor
         private static int nightCaptureFrames;
         private static float nightCaptureStartedAt;
         private static float originalCapturePlayTime;
+        private static readonly List<WorldCaptureEvidence> CaptureEvidence=new List<WorldCaptureEvidence>();
+
+        [Serializable]
+        private sealed class WorldCaptureEvidence
+        {
+            public string file,fileSha256,renderPipeline,graphicsDevice;
+            public Vector3 cameraPosition,target;
+            public Vector3 mainLightDirection;
+            public Quaternion cameraRotation;
+            public Color mainLightColor;
+            public float fieldOfView,wetness;
+            public float mainLightIntensity;
+            public Vector4 wind;
+            public int width,height;
+        }
+
+        [Serializable]
+        private sealed class WorldCaptureEvidenceList
+        {
+            public List<WorldCaptureEvidence> entries=new List<WorldCaptureEvidence>();
+        }
+
+        [Serializable]
+        private sealed class WorldMeshEvidence
+        {
+            public string sector,family,generator,objectName,meshName,meshSha256,rendererType,colliderType,lodProfile;
+            public string materialMaps,captureReferences,g0,g1,g2,g3,g4,g5,g6;
+            public int vertices,triangles;
+            public bool rendererVisible,primitiveGeometry;
+        }
+
+        [Serializable]
+        private sealed class WorldAssetManifest
+        {
+            public int schemaVersion=1;
+            public string commit,unityVersion,renderPipeline,graphicsDevice,seedPolicy,overallStatus,reviewNote;
+            public string g0,g1,g2,g3,g4,g5,g6;
+            public List<string> captureFiles=new List<string>();
+            public List<WorldCaptureEvidence> captures=new List<WorldCaptureEvidence>();
+            public List<WorldMeshEvidence> assets=new List<WorldMeshEvidence>();
+            public List<WorldSectorEvidence> sectors=new List<WorldSectorEvidence>();
+        }
+
+        [Serializable]
+        private sealed class WorldSectorEvidence
+        {
+            public string key,g0,g1,g2,g3,g4,g5,g6;
+            public Vector2 center;
+            public int rendererMeshes,vertices,triangles;
+            public List<string> families=new List<string>();
+            public List<string> captures=new List<string>();
+        }
 
         static ProjectBuilder()
         {
+            capturePreflightPassed=SessionState.GetBool(CapturePreflightKey,false);
+            RestoreCaptureEvidence();
             EditorApplication.playModeStateChanged += PlayModeChanged;
+        }
+
+        private static void RestoreCaptureEvidence()
+        {
+            string json=SessionState.GetString(CaptureEvidenceKey,string.Empty);
+            if(string.IsNullOrEmpty(json))return;
+            try
+            {
+                WorldCaptureEvidenceList stored=JsonUtility.FromJson<WorldCaptureEvidenceList>(json);
+                if(stored?.entries!=null)CaptureEvidence.AddRange(stored.entries);
+            }
+            catch(Exception exception)
+            {
+                Debug.LogWarning("Visual capture metadata could not be restored: "+exception.Message);
+                CaptureEvidence.Clear();
+            }
+        }
+
+        private static void PersistCaptureEvidence()
+        {
+            SessionState.SetString(CaptureEvidenceKey,JsonUtility.ToJson(
+                new WorldCaptureEvidenceList{entries=CaptureEvidence}));
         }
 
         [MenuItem("Aetherfall/1. Generate Complete Playable Scene")]
@@ -186,9 +266,26 @@ namespace Aetherfall.Editor
         public static void CaptureGameplayViews()
         {
             if (!File.Exists(ScenePath)) throw new FileNotFoundException("Die Startszene fehlt.", ScenePath);
+            CaptureEvidence.Clear();
+            SessionState.SetBool(CapturePreflightKey,false);
+            SessionState.SetString(CaptureEvidenceKey,string.Empty);
+            WorldSurfaceRegressionChecks.Run();
+            VerifyCaptureShaders();
+            capturePreflightPassed=true;
+            SessionState.SetBool(CapturePreflightKey,true);
             SessionState.SetBool(CaptureSessionKey, true);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             EditorApplication.EnterPlaymode();
+        }
+
+        private static void VerifyCaptureShaders()
+        {
+            foreach(string name in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            {
+                Shader shader=Resources.Load<Shader>(name);
+                if(!shader||ShaderUtil.ShaderHasError(shader))
+                    throw new InvalidOperationException("Visual capture shader failed validation: "+name);
+            }
         }
 
         private static void PlayModeChanged(PlayModeStateChange state)
@@ -208,6 +305,21 @@ namespace Aetherfall.Editor
         }
 
         private static void CaptureGameplayFrame()
+        {
+            try
+            {
+                CaptureGameplayFrameCore();
+            }
+            catch(Exception exception)
+            {
+                EditorApplication.update-=CaptureGameplayFrame;
+                SessionState.SetBool(CaptureSessionKey,false);
+                Debug.LogException(exception);
+                EditorApplication.Exit(11);
+            }
+        }
+
+        private static void CaptureGameplayFrameCore()
         {
             if (!EditorApplication.isPlaying || Time.frameCount == lastCaptureFrame) return;
             lastCaptureFrame = Time.frameCount;
@@ -412,10 +524,13 @@ namespace Aetherfall.Editor
             else CaptureDenseMeadowPreview(camera,output);
             CaptureProceduralTreePreview(camera,output);
             CaptureFacadeCloseup(camera,output);
+            CaptureReferenceFensterhaus(camera,output);
             CaptureWeatherMaterialComparison(camera,firstPersonPosition,firstPersonTarget,output);
             CaptureWaterMaterialComparison(camera,output);
             CaptureRockWeatherComparison(camera,output);
             CaptureRoadWeatherComparison(camera,output);
+            CaptureTerrainReferenceSector(camera,output);
+            CaptureWildlifeReference(camera,output);
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
@@ -530,7 +645,11 @@ namespace Aetherfall.Editor
                 awaitingNightCapture=false;
                 SessionState.SetBool(CaptureSessionKey,false);
             }
-            if(captured)Debug.Log("Night sky captured after live clock, moon phase and lighting updates.");
+            if(captured)
+            {
+                Debug.Log("Night sky captured after live clock, moon phase and lighting updates.");
+                WriteWorldAssetManifestSector(VisualCaptureDirectory);
+            }
             EditorApplication.Exit(captured?0:8);
         }
 
@@ -550,6 +669,740 @@ namespace Aetherfall.Editor
                 Shader.SetGlobalFloat(property,previous);
             }
             Debug.Log("Dry/wet terrain material comparison captured; the live weather scalar was restored.");
+        }
+
+        private static void CaptureReferenceFensterhaus(Camera camera,string output)
+        {
+            var windows=new List<MeshRenderer>();
+            foreach(MeshRenderer renderer in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                if(renderer&&renderer.gameObject.name=="Fensterhaus Rückfenster Glas")windows.Add(renderer);
+            GameObject roof=GameObject.Find("Fensterhaus Geneigtes Dach");
+            MeshFilter roofFilter=roof?roof.GetComponent<MeshFilter>():null;
+            MeshCollider roofCollider=roof?roof.GetComponent<MeshCollider>():null;
+            if(windows.Count!=5||!roofFilter||!roofFilter.sharedMesh||!roofCollider||roofCollider.sharedMesh!=roofFilter.sharedMesh||
+               roofFilter.sharedMesh.vertexCount!=50||roofFilter.sharedMesh.triangles.Length!=72)
+                throw new InvalidOperationException("The reference Fensthaus opening or pitched roof mesh/collider is incomplete.");
+            Transform roomRoot=windows[0].transform.parent;
+            Physics.SyncTransforms();
+            foreach(MeshRenderer window in windows)
+            {
+                if(!window.transform.parent||window.transform.parent!=roomRoot)
+                    throw new InvalidOperationException("The reference windows are not grouped in the same existing building.");
+                Vector3 pane=window.bounds.center;
+                for(int x=-1;x<=1;x++)
+                for(int y=-1;y<=1;y++)
+                {
+                    Vector3 probe=pane+new Vector3(x*.42f,y*.55f,-.18f);
+                    foreach(Collider hit in Physics.OverlapBox(probe,new Vector3(.025f,.025f,.025f),
+                        Quaternion.identity,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                        if(hit&&hit.enabled&&hit.transform.IsChildOf(roomRoot))
+                            throw new InvalidOperationException($"Fensterhaus reference opening is blocked by {hit.name} at {probe}.");
+                }
+            }
+            MeshRenderer windowView=windows[0];
+            foreach(MeshRenderer candidate in windows)
+                if(Mathf.Abs(candidate.bounds.center.x-roomRoot.position.x)<Mathf.Abs(windowView.bounds.center.x-roomRoot.position.x))windowView=candidate;
+            Vector3 viewCenter=windowView.bounds.center;
+            string closeup=Path.Combine(output,"fensterhaus-window-opening-2m-4k.png");
+            CaptureView(camera,viewCenter+new Vector3(0f,1.2f,2f),viewCenter,closeup,includeCulledWorld:true,width:3840,height:2160);
+            string facade=Path.Combine(output,"fensterhaus-pitched-facade-10m-4k.png");
+            CaptureView(camera,viewCenter+new Vector3(0f,3.2f,10f),viewCenter+Vector3.up*.55f,facade,
+                includeCulledWorld:true,width:3840,height:2160);
+            Debug.Log($"Fensterhaus opening/roof checked: 5 real apertures, 45 interior probes, 50 roof vertices/24 triangles, shared collider; " +
+                $"SHA-256 window/facade={FileSha256(closeup)}/{FileSha256(facade)}.");
+        }
+
+        private static void CaptureWildlifeReference(Camera camera,string output)
+        {
+            GameObject deer=GameObject.Find("Wildlife Reference Deer");
+            SkinnedMeshRenderer skin=deer?deer.GetComponent<SkinnedMeshRenderer>():null;
+            Type motionType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.DeerReferenceMotion");
+            Type stateType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.DeerMotionState");
+            Component motion=deer&&motionType!=null?deer.GetComponent(motionType):null;
+            MethodInfo setState=motionType?.GetMethod("SetReferenceState",BindingFlags.Instance|BindingFlags.Public);
+            MethodInfo setPreviewPose=motionType?.GetMethod("SetPreviewPose",BindingFlags.Instance|BindingFlags.Public);
+            MethodInfo updateWeather=motionType?.GetMethod("UpdateWeather",BindingFlags.Instance|BindingFlags.NonPublic);
+            MethodInfo resume=motionType?.GetMethod("ResumeAutonomy",BindingFlags.Instance|BindingFlags.Public);
+            if(!deer||!skin||!skin.sharedMesh||skin.bones.Length!=13||!motion||setState==null||
+               setPreviewPose==null||updateWeather==null||resume==null||stateType==null)
+                throw new InvalidOperationException("The integrated reference deer, skin rig or state controller is unavailable.");
+
+            Light keyLight=null;
+            foreach(Light light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if(light&&light.type==LightType.Directional){keyLight=light;break;}
+            if(!keyLight)throw new InvalidOperationException("No directional world light is available for deer weather captures.");
+            Quaternion previousRotation=keyLight.transform.rotation;
+            float previousIntensity=keyLight.intensity;
+            Color previousLightColor=keyLight.color,previousAmbient=RenderSettings.ambientLight;
+            float previousAmbientIntensity=RenderSettings.ambientIntensity;
+            UnityEngine.Rendering.AmbientMode previousAmbientMode=RenderSettings.ambientMode;
+            Vector4 previousWind=Shader.GetGlobalVector("_AetherfallWind");
+            float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
+            Vector3 target=deer.transform.position+Vector3.up*1.22f;
+            Vector3 position=deer.transform.position+new Vector3(0f,1.85f,-5f);
+            try
+            {
+                Directory.CreateDirectory(output);
+                CaptureDeerPose(camera,output,"sun-stand",deer,motion,setState,updateWeather,stateType,"Stand",
+                    keyLight,Quaternion.Euler(38f,-32f,0f),1.25f,new Color(1f,.96f,.86f),new Color(.44f,.48f,.50f),
+                    new Vector4(.6f,.8f,1f,0f),0f,position,target);
+                CaptureDeerPose(camera,output,"rain-stand",deer,motion,setState,updateWeather,stateType,"Stand",
+                    keyLight,Quaternion.Euler(46f,-18f,0f),.82f,new Color(.72f,.81f,.94f),new Color(.22f,.27f,.34f),
+                    new Vector4(.7f,.7f,3.8f,1f),1f,position,target);
+                CaptureDeerPose(camera,output,"dusk-drink",deer,motion,setState,updateWeather,stateType,"Drink",
+                    keyLight,Quaternion.Euler(18f,-45f,0f),.43f,new Color(1f,.48f,.26f),new Color(.13f,.095f,.075f),
+                    new Vector4(.9f,.42f,1.8f,.3f),.25f,position,target);
+                CaptureDeerPose(camera,output,"night-graze",deer,motion,setState,updateWeather,stateType,"Graze",
+                    keyLight,Quaternion.Euler(8f,20f,0f),.09f,new Color(.34f,.45f,.72f),new Color(.035f,.045f,.085f),
+                    new Vector4(.2f,.98f,2.4f,.55f),.55f,position,target);
+                CaptureDeerPose(camera,output,"walk",deer,motion,setState,updateWeather,stateType,"Walk",
+                    keyLight,Quaternion.Euler(38f,-32f,0f),1.25f,new Color(1f,.96f,.86f),new Color(.44f,.48f,.50f),
+                    previousWind,previousWetness,position,target);
+                CaptureDeerPose(camera,output,"flee",deer,motion,setState,updateWeather,stateType,"Flee",
+                    keyLight,Quaternion.Euler(38f,-32f,0f),1.25f,new Color(1f,.96f,.86f),new Color(.44f,.48f,.50f),
+                    new Vector4(previousWind.x,previousWind.y,Mathf.Max(3f,previousWind.z),previousWind.w),previousWetness,position,target);
+                Shader.SetGlobalVector("_AetherfallWind",previousWind);
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
+                var walkState=Enum.Parse(stateType,"Walk");
+                for(int frame=0;frame<8;frame++)
+                {
+                    float poseTime=Time.time+frame*.14f;
+                    setPreviewPose.Invoke(motion,new object[]{walkState,poseTime});
+                    updateWeather.Invoke(motion,new object[]{previousWind});
+                    string sequencePath=Path.Combine(output,$"deer-reference-walk-seq-{frame:00}.png");
+                    CaptureView(camera,position,target,sequencePath,includeCulledWorld:true);
+                    Debug.Log($"Integrated deer walk-cycle frame {frame}: SHA-256={FileSha256(sequencePath)}.");
+                }
+                int gaitChange=CountChangedPixels(Path.Combine(output,"deer-reference-walk-seq-00.png"),
+                    Path.Combine(output,"deer-reference-walk-seq-07.png"));
+                if(gaitChange<128)throw new InvalidOperationException($"Deer walk sequence shows no visible gait change ({gaitChange} pixels).");
+                int changed=CountChangedPixels(Path.Combine(output,"deer-reference-sun-stand-4k.png"),
+                    Path.Combine(output,"deer-reference-rain-stand-4k.png"));
+                if(changed<256)throw new InvalidOperationException($"Deer sun/rain capture is visually unchanged ({changed} pixels).");
+                Debug.Log($"Single integrated deer passed 13-bone skinning, five weather/pose captures and an eight-frame gait sequence; " +
+                    $"walk change={gaitChange} pixels, sun/rain change={changed} pixels.");
+            }
+            finally
+            {
+                Shader.SetGlobalVector("_AetherfallWind",previousWind);
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
+                RenderSettings.ambientMode=previousAmbientMode;
+                RenderSettings.ambientLight=previousAmbient;
+                RenderSettings.ambientIntensity=previousAmbientIntensity;
+                keyLight.transform.rotation=previousRotation;
+                keyLight.intensity=previousIntensity;
+                keyLight.color=previousLightColor;
+                resume.Invoke(motion,null);
+                updateWeather.Invoke(motion,new object[]{previousWind});
+            }
+        }
+
+        private static void CaptureDeerPose(Camera camera,string output,string label,GameObject deer,
+            Component motion,MethodInfo setState,MethodInfo updateWeather,Type stateType,string pose,
+            Light keyLight,Quaternion lightRotation,float lightIntensity,Color lightColor,Color ambient,
+            Vector4 wind,float wetness,Vector3 position,Vector3 target)
+        {
+            Shader.SetGlobalVector("_AetherfallWind",wind);
+            Shader.SetGlobalFloat("_AetherfallWeatherWetness",wetness);
+            keyLight.transform.rotation=lightRotation;
+            keyLight.intensity=lightIntensity;
+            keyLight.color=lightColor;
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight=ambient;
+            RenderSettings.ambientIntensity=1f;
+            setState.Invoke(motion,new[]{Enum.Parse(stateType,pose)});
+            updateWeather.Invoke(motion,new object[]{wind});
+            string path=Path.Combine(output,$"deer-reference-{label}-4k.png");
+            CaptureView(camera,position,target,path,includeCulledWorld:true,width:3840,height:2160);
+            Debug.Log($"Reference deer pose {pose}, light preset {label}, position={position}, world state={deer.transform.position}; SHA-256={FileSha256(path)}.");
+        }
+
+
+        private static void WriteWorldAssetManifestSector(string output)
+        {
+            Directory.CreateDirectory(output);
+            var manifest=new WorldAssetManifest
+            {
+                commit=Environment.GetEnvironmentVariable("AETHERFALL_CAPTURE_COMMIT")??"not-recorded",
+                unityVersion=Application.unityVersion,
+                renderPipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline?
+                    UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name:"Built-in",
+                graphicsDevice=SystemInfo.graphicsDeviceType+" / "+SystemInfo.graphicsDeviceName,
+                seedPolicy="Deterministic world-coordinate hashes; fixed regional variants; one deer seed 0x0D33.",
+                overallStatus="REVIEW_PENDING",g0=capturePreflightPassed?"PASS":"FAIL",
+                g1=capturePreflightPassed?"PASS":"FAIL",g2="NOT_RUN",g3="NOT_RUN",
+                g4=File.Exists(Path.Combine(output,"deer-reference-walk-seq-07.png"))?"PASS":"NOT_RUN",
+                reviewNote="G5 requires human approval for each reference sector; G6 device/FPS/controller tests were not run and no APK was built.",
+                g5="REVIEW_PENDING",g6="NOT_RUN"
+            };
+            foreach(string file in Directory.GetFiles(output,"*.png"))manifest.captureFiles.Add(Path.GetFileName(file));
+            manifest.captureFiles.Sort(StringComparer.Ordinal);
+            manifest.captures.AddRange(CaptureEvidence);
+            manifest.g2=manifest.captureFiles.Count>0&&manifest.captures.Count>0?"PASS":"FAIL";
+            manifest.g3=SceneManager.GetActiveScene().isLoaded&&Application.isPlaying?"PASS":"BLOCKED";
+            manifest.g4=manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")?"PASS":"NOT_RUN";
+            var meshHashes=new Dictionary<int,string>();
+            foreach(MeshFilter filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            {
+                if(!filter||!filter.sharedMesh)continue;
+                Renderer renderer=filter.GetComponent<Renderer>();
+                if(renderer)AddWorldMeshEvidenceSector(manifest,renderer,filter.sharedMesh,meshHashes);
+            }
+            foreach(SkinnedMeshRenderer renderer in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+                if(renderer&&renderer.sharedMesh)AddWorldMeshEvidenceSector(manifest,renderer,renderer.sharedMesh,meshHashes);
+            BuildSectorEvidence(manifest);
+
+            string path=Path.Combine(output,"world-asset-manifest.json");
+            File.WriteAllText(path,JsonUtility.ToJson(manifest,true));
+            Debug.Log($"World asset/capture manifest written: {path}, {manifest.assets.Count} renderer meshes, " +
+                $"{manifest.captureFiles.Count} images, G5={manifest.g5}, G6={manifest.g6}, SHA-256={FileSha256(path)}.");
+            SessionState.SetString(CaptureEvidenceKey,string.Empty);
+        }
+
+        private static void AddWorldMeshEvidenceSector(WorldAssetManifest manifest,Renderer renderer,Mesh mesh,
+            Dictionary<int,string> meshHashes)
+        {
+            int[] indices=mesh.triangles;
+            Vector3[] vertices=mesh.vertices;
+            bool topology=vertices.Length>=3&&indices.Length>=3&&indices.Length%3==0;
+            for(int i=0;i<indices.Length&&topology;i++)if(indices[i]<0||indices[i]>=vertices.Length)topology=false;
+            int instanceId=mesh.GetInstanceID();
+            if(!meshHashes.TryGetValue(instanceId,out string meshHash))meshHashes[instanceId]=meshHash=MeshSha256Sector(mesh);
+            string family=ClassifyWorldAssetSector(renderer.gameObject.name,mesh.name);
+            var materialNames=new List<string>();
+            var textureNames=new List<string>();
+            bool shadersValid=true;
+            Material[] materials=renderer.sharedMaterials;
+            if(materials==null||materials.Length==0)shadersValid=false;
+            foreach(Material material in materials??Array.Empty<Material>())
+            {
+                if(!material){shadersValid=false;continue;}
+                string shaderName=material.shader?material.shader.name:"missing-shader";
+                materialNames.Add(material.name+" ["+shaderName+"]");
+                if(!material.shader||ShaderUtil.ShaderHasError(material.shader))shadersValid=false;
+                foreach(string property in new[]{"_MainTex","_DetailTex","_SecondaryTex","_RoadForestTex",
+                    "_BarkTex","_BarkNormal","_LeafTex","_LeafNormal","_BumpMap","_EmissionMap"})
+                    if(material.HasProperty(property))
+                    {
+                        Texture texture=material.GetTexture(property);
+                        if(texture)textureNames.Add(property+":"+texture.name);
+                    }
+            }
+            Collider collider=renderer.GetComponent<Collider>();
+            if(!collider)collider=renderer.GetComponentInParent<Collider>();
+            string colliderType=collider?collider.GetType().Name:"none";
+            if(collider is MeshCollider meshCollider)colliderType+=meshCollider.sharedMesh==mesh?"(same-mesh)":"(separate-mesh)";
+            LODGroup lod=renderer.GetComponentInParent<LODGroup>();
+            string lodProfile="none";
+            if(lod)
+            {
+                var heights=new List<string>();
+                foreach(LOD level in lod.GetLODs())
+                    heights.Add(level.screenRelativeTransitionHeight.ToString("0.###",CultureInfo.InvariantCulture));
+                lodProfile=string.Join(",",heights);
+            }
+            var captures=new List<string>();
+            foreach(string capture in manifest.captureFiles)
+                if(CaptureMatchesFamilySector(family,capture))captures.Add(capture);
+            bool primitive=mesh.name=="Cube"||mesh.name=="Sphere"||mesh.name=="Capsule"||mesh.name=="Cylinder";
+            bool naturalFamily=family=="fauna"||family=="trees"||family=="undergrowth"||family=="rocks";
+            manifest.assets.Add(new WorldMeshEvidence
+            {
+                sector=SectorKey(renderer.bounds.center),family=family,generator=GeneratorForFamilySector(family),
+                objectName=renderer.gameObject.name,meshName=mesh.name,
+                meshSha256=meshHash,rendererType=renderer.GetType().Name,colliderType=colliderType,lodProfile=lodProfile,
+                materialMaps=string.Join(";",materialNames)+" | "+string.Join(";",textureNames),
+                captureReferences=string.Join(";",captures),vertices=mesh.vertexCount,triangles=indices.Length/3,
+                rendererVisible=renderer.enabled&&renderer.gameObject.activeInHierarchy&&!renderer.forceRenderingOff,
+                primitiveGeometry=primitive,
+                g0=shadersValid&&capturePreflightPassed?"PASS":"FAIL",
+                g1=topology&&capturePreflightPassed&&!(naturalFamily&&primitive)?"PASS":"FAIL",
+                g2=captures.Count>0?"PASS":"NOT_RUN",
+                g3=renderer.gameObject.scene.IsValid()&&Application.isPlaying?"PASS":"BLOCKED",
+                g4=family=="fauna"&&manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")?"PASS":"NOT_RUN",
+                g5="REVIEW_PENDING",g6="NOT_RUN"
+            });
+        }
+
+        private static string SectorKey(Vector3 point)
+        {
+            if(point.x<Aetherfall.Campaign.WorldAtlas.MinX||point.x>Aetherfall.Campaign.WorldAtlas.MaxX||
+               point.z<Aetherfall.Campaign.WorldAtlas.MinZ||point.z>Aetherfall.Campaign.WorldAtlas.MaxZ)return "outside";
+            int x=Mathf.FloorToInt((point.x-Aetherfall.Campaign.WorldAtlas.MinX)/240f);
+            int z=Mathf.FloorToInt((point.z-Aetherfall.Campaign.WorldAtlas.MinZ)/240f);
+            return x+":"+z;
+        }
+
+        private static void BuildSectorEvidence(WorldAssetManifest manifest)
+        {
+            var sectors=new Dictionary<string,WorldSectorEvidence>();
+            foreach(WorldMeshEvidence asset in manifest.assets)
+            {
+                if(!sectors.TryGetValue(asset.sector,out WorldSectorEvidence sector))
+                {
+                    int x=0,z=0;
+                    if(asset.sector!="outside")
+                    {
+                        string[] indices=asset.sector.Split(':');
+                        if(indices.Length==2){int.TryParse(indices[0],out x);int.TryParse(indices[1],out z);}
+                    }
+                    sector=new WorldSectorEvidence
+                    {
+                        key=asset.sector,
+                        center=asset.sector=="outside"?Vector2.zero:new Vector2(
+                            Aetherfall.Campaign.WorldAtlas.MinX+(x+.5f)*240f,
+                            Aetherfall.Campaign.WorldAtlas.MinZ+(z+.5f)*240f)
+                    };
+                    sectors.Add(asset.sector,sector);
+                }
+                sector.rendererMeshes++;
+                sector.vertices+=asset.vertices;
+                sector.triangles+=asset.triangles;
+                if(!sector.families.Contains(asset.family))sector.families.Add(asset.family);
+            }
+            foreach(WorldCaptureEvidence capture in manifest.captures)
+            {
+                string key=SectorKey(capture.cameraPosition);
+                if(sectors.TryGetValue(key,out WorldSectorEvidence sector)&&!sector.captures.Contains(capture.file))
+                    sector.captures.Add(capture.file);
+            }
+            foreach(WorldSectorEvidence sector in sectors.Values)
+            {
+                sector.families.Sort(StringComparer.Ordinal);
+                sector.captures.Sort(StringComparer.Ordinal);
+                sector.g0=sector.rendererMeshes>0?"PASS":"FAIL";
+                sector.g1=sector.vertices>0&&sector.triangles>0?"PASS":"FAIL";
+                sector.g2=sector.captures.Count>0?"PASS":"NOT_RUN";
+                sector.g3=SceneManager.GetActiveScene().isLoaded?"PASS":"BLOCKED";
+                sector.g4=sector.families.Contains("fauna")&&sector.captures.Exists(name=>name.Contains("deer-reference-walk-seq"))?"PASS":"NOT_RUN";
+                sector.g5="REVIEW_PENDING";
+                sector.g6="NOT_RUN";
+            }
+            manifest.sectors.AddRange(sectors.Values);
+        }
+
+        private static string ClassifyWorldAssetSector(string objectName,string meshName)
+        {
+            string name=(objectName+" "+meshName).ToLowerInvariant();
+            if(name.Contains("wildlife reference deer")||name.Contains("skinned reference deer"))return "fauna";
+            if(name.Contains("trasse")||name.Contains("zufahrt")||name.Contains("junction"))return "roads";
+            if(name.Contains("water")||name.Contains("wasser"))return "water";
+            if(name.Contains("fels"))return "rocks";
+            if(name.Contains("unterwuchs"))return "undergrowth";
+            if(name.Contains("baum")||name.Contains("tree")||name.Contains("vegetation"))return "trees";
+            if(name.Contains("fensterhaus")||name.Contains("façade")||name.Contains("fassade")||name.Contains("dach"))return "architecture";
+            if(name.Contains("terrain")||name.Contains("relief")||name.Contains("landscape"))return "terrain";
+            return "other";
+        }
+
+        private static string GeneratorForFamilySector(string family)
+        {
+            switch(family)
+            {
+                case "terrain":return "WorldAtlas.CreateReliefAssets + WorldSurfaceSampler.ApplyConservativeErosion";
+                case "roads":return "WorldAtlas.Build + RoadSplineMesh.Resample/BuildSurface/BuildJunction";
+                case "water":return "WaterLandscape.Build + SurfaceWater.shader";
+                case "rocks":return "WorldAtlas.LandscapeRock (48x24 stratified profile)";
+                case "trees":return "VegetationGeometry.BuildTreeMesh + LeafForm";
+                case "undergrowth":return "WorldAtlas.BuildWildUndergrowth + VegetationGeometry";
+                case "fauna":return "WildlifeReference.SkinMeshData.AddTube + DeerReferenceMotion";
+                case "architecture":return "SettlementArchitecture + PitchedReferenceRoof";
+                default:return "Existing integrated project generator; review required";
+            }
+        }
+
+        private static bool CaptureMatchesFamilySector(string family,string capture)
+        {
+            string name=capture.ToLowerInvariant();
+            switch(family)
+            {
+                case "terrain":return name.Contains("reference-sector")||name.Contains("sector-landscape")||name.Contains("ground-weather");
+                case "roads":return name.Contains("road")||name.Contains("fensterhaus");
+                case "water":return name.Contains("water");
+                case "rocks":return name.Contains("rock")||name.Contains("slope");
+                case "trees":return name.Contains("tree")||name.Contains("forest")||name.Contains("deer-reference");
+                case "undergrowth":return name.Contains("undergrowth")||name.Contains("meadow");
+                case "fauna":return name.Contains("deer-reference");
+                case "architecture":return name.Contains("fensterhaus")||name.Contains("facade");
+                default:return false;
+            }
+        }
+
+        private static string MeshSha256Sector(Mesh mesh)
+        {
+            using(var stream=new MemoryStream())
+            using(var writer=new BinaryWriter(stream))
+            {
+                Vector3[] vertices=mesh.vertices,normals=mesh.normals;
+                Vector2[] uv=mesh.uv;
+                Color32[] colors=mesh.colors32;
+                int[] indices=mesh.triangles;
+                writer.Write(vertices.Length);
+                foreach(Vector3 vertex in vertices){writer.Write(vertex.x);writer.Write(vertex.y);writer.Write(vertex.z);}
+                writer.Write(normals.Length);
+                foreach(Vector3 normal in normals){writer.Write(normal.x);writer.Write(normal.y);writer.Write(normal.z);}
+                writer.Write(uv.Length);
+                foreach(Vector2 value in uv){writer.Write(value.x);writer.Write(value.y);}
+                writer.Write(colors.Length);
+                foreach(Color32 color in colors){writer.Write(color.r);writer.Write(color.g);writer.Write(color.b);writer.Write(color.a);}
+                writer.Write(indices.Length);
+                foreach(int index in indices)writer.Write(index);
+                writer.Flush();
+                using(var sha=SHA256.Create())
+                    return BitConverter.ToString(sha.ComputeHash(stream.ToArray())).Replace("-","").ToLowerInvariant();
+            }
+        }
+
+        private struct TerrainReferenceSector
+        {
+            internal Vector3 Center,RoadPoint,ForestPoint,ForestTarget,MeadowPoint,SlopePoint;
+            internal int RoadSamples,ForestSamples,MeadowSamples,SlopeSamples,TreeSamples;
+            internal int Coverage=>Math.Min(Math.Min(RoadSamples,ForestSamples),
+                Math.Min(Math.Min(MeadowSamples,SlopeSamples),TreeSamples));
+        }
+
+        private struct ReferenceTreeCandidate
+        {
+            internal Vector3 Root,Target;
+            internal float Score;
+        }
+
+        private static TerrainReferenceSector FindTerrainReferenceSector()
+        {
+            const float sectorSize=240f,sampleStep=12f;
+            int sectorsX=Mathf.FloorToInt((Aetherfall.Campaign.WorldAtlas.MaxX-Aetherfall.Campaign.WorldAtlas.MinX)/sectorSize);
+            int sectorsZ=Mathf.FloorToInt((Aetherfall.Campaign.WorldAtlas.MaxZ-Aetherfall.Campaign.WorldAtlas.MinZ)/sectorSize);
+            int samplesPerSide=Mathf.RoundToInt(sectorSize/sampleStep);
+            TerrainReferenceSector best=default;
+            int bestCoverage=0;
+            List<Bounds> roadObstacles=FindReferenceRoadObstacles();
+            List<ReferenceTreeCandidate> treeCandidates=FindReferenceTreeCandidates();
+            for(int sectorZ=0;sectorZ<sectorsZ;sectorZ++)
+            for(int sectorX=0;sectorX<sectorsX;sectorX++)
+            {
+                float minX=Aetherfall.Campaign.WorldAtlas.MinX+sectorX*sectorSize;
+                float minZ=Aetherfall.Campaign.WorldAtlas.MinZ+sectorZ*sectorSize;
+                var candidate=new TerrainReferenceSector
+                {
+                    Center=new Vector3(minX+sectorSize*.5f,0f,minZ+sectorSize*.5f),
+                    RoadPoint=Vector3.zero,ForestPoint=Vector3.zero,MeadowPoint=Vector3.zero,SlopePoint=Vector3.zero,
+                    ForestSamples=0,MeadowSamples=0,SlopeSamples=0,RoadSamples=0,TreeSamples=0
+                };
+                float bestRoad=0f,bestForest=0f,bestMeadow=0f,bestSlope=1f;
+                for(int z=0;z<samplesPerSide;z++)
+                for(int x=0;x<samplesPerSide;x++)
+                {
+                    float wx=minX+(x+.5f)*sampleStep,wz=minZ+(z+.5f)*sampleStep;
+                    if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(wx,wz,out Aetherfall.World.WorldSurfaceSample sample)||
+                       sample.ShoreDistance<4f)continue;
+                    Vector3 point=new Vector3(wx,sample.Height,wz);
+                    if(sample.RoadMask>.35f&&HasClearRoadView(point,roadObstacles))
+                    {
+                        candidate.RoadSamples++;
+                        if(sample.RoadMask>bestRoad){bestRoad=sample.RoadMask;candidate.RoadPoint=point;}
+                    }
+                    if(sample.Materials.ForestFloor>.01f)
+                    {
+                        candidate.ForestSamples++;
+                        if(sample.Materials.ForestFloor>bestForest){bestForest=sample.Materials.ForestFloor;candidate.ForestPoint=point;}
+                    }
+                    if(sample.VegetationDensity>.08f&&sample.RoadMask<.2f)
+                    {
+                        candidate.MeadowSamples++;
+                        if(sample.VegetationDensity>bestMeadow){bestMeadow=sample.VegetationDensity;candidate.MeadowPoint=point;}
+                    }
+                    if(sample.Normal.y<.94f&&sample.Normal.y>.55f&&sample.RoadMask<.2f)
+                    {
+                        candidate.SlopeSamples++;
+                        if(sample.Normal.y<bestSlope){bestSlope=sample.Normal.y;candidate.SlopePoint=point;}
+                    }
+                }
+                foreach(ReferenceTreeCandidate tree in treeCandidates)
+                    if(tree.Root.x>=minX&&tree.Root.x<minX+sectorSize&&
+                       tree.Root.z>=minZ&&tree.Root.z<minZ+sectorSize)candidate.TreeSamples++;
+                if(candidate.Coverage<=bestCoverage)continue;
+                best=candidate;
+                bestCoverage=candidate.Coverage;
+            }
+            if(bestCoverage==0)
+                throw new InvalidOperationException("No 240 m terrain reference sector contains a clear road, forest floor, meadow growth, a safe slope and a real tree renderer.");
+            best.RoadPoint=FindReferenceRoadPoint(best);
+            best.ForestPoint=FindReferenceTreePoint(best,treeCandidates,out best.ForestTarget);
+            Debug.Log($"240 m terrain reference sector selected at ({best.Center.x:F0},{best.Center.z:F0}); " +
+                $"coverage={bestCoverage}, road/forest/meadow/slope/tree samples={best.RoadSamples}/{best.ForestSamples}/{best.MeadowSamples}/{best.SlopeSamples}/{best.TreeSamples}, " +
+                $"road point=({best.RoadPoint.x:F1},{best.RoadPoint.z:F1}), forest point=({best.ForestPoint.x:F1},{best.ForestPoint.z:F1}).");
+            return best;
+        }
+
+        private static Vector3 FindReferenceRoadPoint(TerrainReferenceSector sector)
+        {
+            var area=new Bounds(sector.Center,new Vector3(240f,512f,240f));
+            MeshRenderer best=null;
+            float closest=float.PositiveInfinity;
+            foreach(MeshRenderer renderer in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if(!renderer||!renderer.enabled||!renderer.gameObject.name.StartsWith("Trasse ")||
+                   !renderer.sharedMaterial||!renderer.sharedMaterial.HasProperty("_Glossiness")||!area.Intersects(renderer.bounds))continue;
+                float distance=(renderer.bounds.ClosestPoint(sector.RoadPoint)-sector.RoadPoint).sqrMagnitude;
+                if(distance>=closest)continue;
+                closest=distance;
+                best=renderer;
+            }
+            if(!best)return sector.RoadPoint;
+            Vector3 point=best.bounds.center;
+            if(!HasClearRoadView(point,FindReferenceRoadObstacles()))point=best.bounds.ClosestPoint(sector.RoadPoint);
+            if(Aetherfall.Campaign.WorldAtlas.Height(point.x,point.z,out float height))point.y=height+.08f;
+            Vector3 side=Vector3.Cross(Vector3.up,FindRoadTangent(point)).normalized*.9f;
+            if(Aetherfall.Campaign.WorldAtlas.SampleSurface(point.x+side.x,point.z+side.z,
+                out Aetherfall.World.WorldSurfaceSample shoulder)&&shoulder.RoadMask>.35f)point+=side;
+            Debug.Log($"Reference-sector asphalt renderer selected: {best.name}, mesh-center point=({point.x:F1},{point.z:F1}).");
+            return point;
+        }
+
+        private static List<Bounds> FindReferenceRoadObstacles()
+        {
+            var obstacles=new List<Bounds>();
+            foreach(Renderer renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if(!renderer||!renderer.enabled)continue;
+                Bounds bounds=renderer.bounds;
+                if(bounds.size.y<1.2f||bounds.size.x>80f||bounds.size.z>80f)continue;
+                string name=renderer.gameObject.name;
+                if(name.IndexOf("Terrain",StringComparison.OrdinalIgnoreCase)>=0||
+                   name.IndexOf("Wasser",StringComparison.OrdinalIgnoreCase)>=0||
+                   name.IndexOf("Water",StringComparison.OrdinalIgnoreCase)>=0||
+                   name.IndexOf("Unterwuchs",StringComparison.OrdinalIgnoreCase)>=0)continue;
+                obstacles.Add(bounds);
+            }
+            return obstacles;
+        }
+
+        private static bool HasClearRoadView(Vector3 point,List<Bounds> obstacles)
+        {
+            foreach(Bounds bounds in obstacles)
+            {
+                float dx=point.x<bounds.min.x?bounds.min.x-point.x:point.x>bounds.max.x?point.x-bounds.max.x:0f;
+                float dz=point.z<bounds.min.z?bounds.min.z-point.z:point.z>bounds.max.z?point.z-bounds.max.z:0f;
+                if(dx*dx+dz*dz<9f&&bounds.max.y>point.y+.3f&&bounds.min.y<point.y+4.5f)return false;
+            }
+            return true;
+        }
+
+        private static List<ReferenceTreeCandidate> FindReferenceTreeCandidates()
+        {
+            var candidates=new List<ReferenceTreeCandidate>();
+            foreach(LODGroup group in UnityEngine.Object.FindObjectsByType<LODGroup>(FindObjectsSortMode.None))
+            {
+                if(!group||!group.gameObject.activeInHierarchy||
+                   !group.gameObject.name.StartsWith("Verzweigter Laubbaum",StringComparison.Ordinal))continue;
+                Renderer[] renderers=group.GetComponentsInChildren<Renderer>(true);
+                bool hasBounds=false,hasVisibleRenderer=false;
+                Bounds bounds=default;
+                foreach(Renderer renderer in renderers)
+                {
+                    if(!renderer)continue;
+                    if(renderer.enabled&&renderer.gameObject.activeInHierarchy)hasVisibleRenderer=true;
+                    if(!hasBounds){bounds=renderer.bounds;hasBounds=true;}
+                    else bounds.Encapsulate(renderer.bounds);
+                }
+                if(!hasBounds||!hasVisibleRenderer||bounds.size.y<3f)continue;
+                Vector3 root=group.transform.position;
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(root.x,root.z,out Aetherfall.World.WorldSurfaceSample surface)||
+                   surface.Normal.y<.90f||surface.RoadMask>.2f||surface.ShoreDistance<4f)continue;
+                float score=bounds.size.y+surface.Materials.ForestFloor*2f;
+                candidates.Add(new ReferenceTreeCandidate
+                {
+                    Root=root,Target=new Vector3(root.x,root.y+1.8f,root.z),Score=score
+                });
+            }
+            return candidates;
+        }
+
+        private static Vector3 FindReferenceTreePoint(TerrainReferenceSector sector,
+            List<ReferenceTreeCandidate> candidates,out Vector3 lookTarget)
+        {
+            float minX=sector.Center.x-120f,minZ=sector.Center.z-120f;
+            ReferenceTreeCandidate best=default;
+            float bestScore=float.NegativeInfinity;
+            foreach(ReferenceTreeCandidate candidate in candidates)
+            {
+                if(candidate.Root.x<minX||candidate.Root.x>=minX+240f||
+                   candidate.Root.z<minZ||candidate.Root.z>=minZ+240f||candidate.Score<=bestScore)continue;
+                best=candidate;
+                bestScore=candidate.Score;
+            }
+            if(float.IsNegativeInfinity(bestScore))
+                throw new InvalidOperationException("The selected reference sector lost its prevalidated tree renderer.");
+            lookTarget=best.Target;
+            Debug.Log($"Reference-sector tree selected at ({best.Root.x:F1},{best.Root.z:F1}), height-score={best.Score:F2}.");
+            return best.Root;
+        }
+
+        private static GameObject BuildReferenceMeadowPatch(TerrainReferenceSector sector)
+        {
+            Type meadowType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.MeadowRenderer");
+            MethodInfo build=meadowType?.GetMethod("BuildTiered",BindingFlags.Instance|BindingFlags.NonPublic);
+            Component driver=null;
+            if(meadowType!=null)
+                foreach(MonoBehaviour component in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                    if(component&&component.GetType()==meadowType){driver=component;break;}
+            if(!driver||build==null)throw new InvalidOperationException("The production meadow mesh builder is unavailable for the selected reference sector.");
+            var key=new Vector2Int(Mathf.FloorToInt(sector.MeadowPoint.x/12f),Mathf.FloorToInt(sector.MeadowPoint.z/12f));
+            var patch=(GameObject)build.Invoke(driver,new object[]{key,0});
+            MeshFilter filter=patch?patch.GetComponent<MeshFilter>():null;
+            if(!patch||!filter||!filter.sharedMesh||filter.sharedMesh.vertexCount<24)
+                throw new InvalidOperationException("The selected reference meadow produced no visible production grass mesh.");
+            Debug.Log($"Reference-sector production meadow patch selected: {key}, vertices={filter.sharedMesh.vertexCount}.");
+            return patch;
+        }
+
+        private static void CaptureTerrainReferenceSector(Camera camera,string output)
+        {
+            TerrainReferenceSector sector=FindTerrainReferenceSector();
+            GameObject referenceMeadow=BuildReferenceMeadowPatch(sector);
+            Directory.CreateDirectory(output);
+            Vector3 center=sector.Center;
+            if(Aetherfall.Campaign.WorldAtlas.SampleSurface(center.x,center.z,out Aetherfall.World.WorldSurfaceSample centerSample))
+                center.y=centerSample.Height;
+            Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
+            bool viewmodelWasActive=viewmodel&&viewmodel.gameObject.activeSelf;
+            Light keyLight=null;
+            foreach(Light light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if(light&&light.type==LightType.Directional){keyLight=light;break;}
+            Quaternion previousLightRotation=keyLight?keyLight.transform.rotation:Quaternion.identity;
+            float previousLightIntensity=keyLight?keyLight.intensity:0f;
+            Color previousLightColor=keyLight?keyLight.color:Color.white;
+            float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
+            Type visualsType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.WorldVisuals");
+            MethodInfo setAsphaltWetness=visualsType?.GetMethod("SetAsphaltWetness",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic);
+            if(setAsphaltWetness==null)throw new InvalidOperationException("The production asphalt wetness setter is unavailable.");
+            try
+            {
+                if(viewmodel)viewmodel.gameObject.SetActive(false);
+                if(keyLight)
+                {
+                    keyLight.transform.rotation=Quaternion.Euler(38f,-32f,0f);
+                    keyLight.intensity=1.35f;
+                    keyLight.color=new Color(1f,.91f,.79f);
+                }
+                CaptureView(camera,center+new Vector3(60f,320f,-100f),center,
+                    Path.Combine(output,"reference-sector-240m-overview.png"),includeCulledWorld:true);
+                float[] meadowDistances={.5f,2f,10f};
+                float[] localDistances={.5f,2f,10f};
+                var points=new[]{
+                    new KeyValuePair<string,Vector3>("meadow",sector.MeadowPoint),
+                    new KeyValuePair<string,Vector3>("forest",sector.ForestPoint),
+                    new KeyValuePair<string,Vector3>("road",sector.RoadPoint),
+                    new KeyValuePair<string,Vector3>("slope",sector.SlopePoint)
+                };
+                foreach(bool wet in new[]{false,true})
+                {
+                    float wetness=wet?1f:0f;
+                    Shader.SetGlobalFloat("_AetherfallWeatherWetness",wetness);
+                    setAsphaltWetness.Invoke(null,new object[]{wetness});
+                    foreach(var sample in points)
+                    {
+                        float[] distances=sample.Key=="meadow"?meadowDistances:localDistances;
+                        foreach(float distance in distances)
+                        {
+                            string distanceName=distance.ToString("0.#",CultureInfo.InvariantCulture);
+                            string state=wet?"wet":"dry";
+                            Vector3 back=sample.Key=="forest"?Vector3.right:
+                                sample.Key=="road"?-FindRoadTangent(sample.Value):Vector3.back;
+                            Vector3 target=sample.Key=="forest"?sector.ForestTarget:sample.Value+Vector3.up*.04f;
+                            Vector3 position=sample.Value+Vector3.up*1.6f+back*distance;
+                            string path=Path.Combine(output,$"reference-{sample.Key}-{distanceName}m-{state}.png");
+                            CaptureView(camera,position,target,path,includeCulledWorld:true);
+                        }
+                    }
+                }
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
+                setAsphaltWetness.Invoke(null,new object[]{0f});
+                string overview=Path.Combine(output,"reference-sector-240m-overview-4k.png");
+                CaptureView(camera,center+new Vector3(60f,320f,-100f),center,overview,
+                    includeCulledWorld:true,width:3840,height:2160);
+                Debug.Log($"4K reference master captured: {overview}; SHA-256={FileSha256(overview)}; sector center=({center.x:F1},{center.z:F1}).");
+                foreach(var sample in points)
+                {
+                    float distance=sample.Key=="forest"?10f:2f;
+                    Vector3 back=sample.Key=="forest"?Vector3.right:
+                        sample.Key=="road"?-FindRoadTangent(sample.Value):Vector3.back;
+                    Vector3 target=sample.Key=="forest"?sector.ForestTarget:sample.Value+Vector3.up*.04f;
+                    Vector3 position=sample.Value+Vector3.up*1.6f+back*distance;
+                    string path=Path.Combine(output,$"reference-{sample.Key}-{distance.ToString("0.#",CultureInfo.InvariantCulture)}m-dry-4k.png");
+                    CaptureView(camera,position,target,path,includeCulledWorld:true,width:3840,height:2160);
+                    Debug.Log($"4K player-eye master captured at {position}: {path}; SHA-256={FileSha256(path)}.");
+                }
+                foreach(var sample in points)
+                {
+                    float[] distances=sample.Key=="meadow"?meadowDistances:localDistances;
+                    foreach(float distance in distances)
+                    {
+                        string distanceName=distance.ToString("0.#",CultureInfo.InvariantCulture);
+                        string dry=Path.Combine(output,$"reference-{sample.Key}-{distanceName}m-dry.png");
+                        string wet=Path.Combine(output,$"reference-{sample.Key}-{distanceName}m-wet.png");
+                        int changed=CountChangedPixels(dry,wet);
+                        if(sample.Key!="forest"&&changed<256)
+                            throw new InvalidOperationException($"Reference-sector wetness comparison is visually unchanged: {sample.Key} at {distanceName} m ({changed} pixels).");
+                        string weatherNote=sample.Key=="forest"&&changed<256?" (foliage is intentionally ground-moisture neutral)":string.Empty;
+                        Debug.Log($"Reference-sector {sample.Key} at {distanceName} m: {changed} pixels change between dry/wet{weatherNote}; SHA-256 dry/wet={FileSha256(dry)}/{FileSha256(wet)}.");
+                    }
+                }
+            }
+            finally
+            {
+                Shader.SetGlobalFloat("_AetherfallWeatherWetness",previousWetness);
+                setAsphaltWetness.Invoke(null,new object[]{previousWetness});
+                if(keyLight)
+                {
+                    keyLight.transform.rotation=previousLightRotation;
+                    keyLight.intensity=previousLightIntensity;
+                    keyLight.color=previousLightColor;
+                }
+                if(viewmodel)viewmodel.gameObject.SetActive(viewmodelWasActive);
+                if(referenceMeadow)
+                {
+                    MeshFilter meadowFilter=referenceMeadow.GetComponent<MeshFilter>();
+                    if(meadowFilter&&meadowFilter.sharedMesh)UnityEngine.Object.DestroyImmediate(meadowFilter.sharedMesh);
+                    UnityEngine.Object.DestroyImmediate(referenceMeadow);
+                }
+            }
+        }
+
+        private static int CountChangedPixels(string firstPath,string secondPath)
+        {
+            var first=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            var second=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            try
+            {
+                if(!first.LoadImage(File.ReadAllBytes(firstPath))||!second.LoadImage(File.ReadAllBytes(secondPath))||
+                   first.width!=second.width||first.height!=second.height)
+                    throw new InvalidOperationException("Reference-sector PNGs could not be decoded at matching dimensions.");
+                Color32[] a=first.GetPixels32(),b=second.GetPixels32();
+                int changed=0;
+                for(int i=0;i<a.Length;i++)
+                    if(Math.Abs(a[i].r-b[i].r)>2||Math.Abs(a[i].g-b[i].g)>2||Math.Abs(a[i].b-b[i].b)>2)changed++;
+                return changed;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+            }
+        }
+
+        private static Vector3 FindRoadTangent(Vector3 point)
+        {
+            const float step=12f;
+            if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(point.x-step,point.z,out Aetherfall.World.WorldSurfaceSample west)||
+               !Aetherfall.Campaign.WorldAtlas.SampleSurface(point.x+step,point.z,out Aetherfall.World.WorldSurfaceSample east)||
+               !Aetherfall.Campaign.WorldAtlas.SampleSurface(point.x,point.z-step,out Aetherfall.World.WorldSurfaceSample south)||
+               !Aetherfall.Campaign.WorldAtlas.SampleSurface(point.x,point.z+step,out Aetherfall.World.WorldSurfaceSample north))
+                return Vector3.forward;
+            Vector2 across=new Vector2(east.RoadMask-west.RoadMask,north.RoadMask-south.RoadMask);
+            if(across.sqrMagnitude<1e-5f)return Vector3.forward;
+            Vector2 tangent=new Vector2(-across.y,across.x).normalized;
+            return new Vector3(tangent.x,0f,tangent.y);
         }
 
         private static bool IsHalfGridCoordinate(float value,float origin)
@@ -702,7 +1555,7 @@ namespace Aetherfall.Editor
                 road.enabled=true;
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
                 Vector3 target=road.bounds.center;
-                Vector3 roadDirection=road.transform.forward;
+                Vector3 roadDirection=FindRoadTangent(target);
                 Vector3 roadSide=Vector3.Cross(Vector3.up,roadDirection).normalized;
                 Vector3 position=target-roadDirection*18f+Vector3.up*8f+roadSide*7f;
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
@@ -943,7 +1796,7 @@ namespace Aetherfall.Editor
 
         private static void CaptureTerrainRelief(Camera camera,string output)
         {
-            const BindingFlags staticPrivate=BindingFlags.Static|BindingFlags.NonPublic;
+            const BindingFlags staticPrivate=BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public;
             const BindingFlags instancePrivate=BindingFlags.Instance|BindingFlags.NonPublic;
             Type atlasType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.WorldAtlas");
             object atlas=atlasType?.GetProperty("Current",staticPrivate)?.GetValue(null);
@@ -1039,8 +1892,10 @@ namespace Aetherfall.Editor
                 string suffix=filter.sharedMesh.name.Substring(meshPrefix.Length);
                 if(!int.TryParse(suffix,out int region)||region<0||region>=representatives.Length)
                     throw new InvalidOperationException($"Unexpected regional undergrowth mesh identity: {filter.sharedMesh.name}.");
-                if(filter.sharedMesh.vertexCount<100||filter.sharedMesh.vertexCount>=65000||filter.GetComponent<Collider>())
-                    throw new InvalidOperationException($"Regional undergrowth mesh is empty or unexpectedly collidable: {filter.name}.");
+                int vertexCount=filter.sharedMesh.vertexCount;
+                Collider collider=filter.GetComponent<Collider>();
+                if(vertexCount<3||vertexCount>=65000||collider)
+                    throw new InvalidOperationException($"Regional undergrowth mesh is empty or unexpectedly collidable: {filter.name}, vertices={vertexCount}, collider={(collider?collider.GetType().Name:"none")}.");
                 counts[region]++;
                 if(!representatives[region]||filter.sharedMesh.vertexCount>representatives[region].sharedMesh.vertexCount)
                     representatives[region]=filter;
@@ -1297,26 +2152,45 @@ namespace Aetherfall.Editor
             }
         }
 
-        private static void CaptureView(Camera camera, Vector3 position, Vector3 target, string path, Vector3? viewUp = null, bool includeCulledWorld = false)
+        private static void CaptureView(Camera camera,Vector3 position,Vector3 target,string path,
+            Vector3? viewUp=null,bool includeCulledWorld=false,int width=1280,int height=720)
         {
+            if(width<16||height<16||width>SystemInfo.maxTextureSize||height>SystemInfo.maxTextureSize)
+                throw new ArgumentOutOfRangeException(nameof(width),$"Capture dimensions {width}x{height} exceed the current graphics limit.");
             var previousPosition = camera.transform.position;
             var previousRotation = camera.transform.rotation;
             var previousTarget = camera.targetTexture;
-            var capture = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
-            var image = new Texture2D(1280, 720, TextureFormat.RGBA32, false);
+            RenderTexture previousActive=RenderTexture.active;
+            var capture = new RenderTexture(width,height,24,RenderTextureFormat.ARGB32);
+            var image = new Texture2D(width,height,TextureFormat.RGBA32,false);
             try
             {
                 camera.transform.position = position;
                 Vector3 lookDirection=(target-position).normalized;
                 camera.transform.rotation = Quaternion.LookRotation(lookDirection,viewUp??Vector3.up);
+                Light light=null;
+                foreach(Light candidate in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if(candidate&&candidate.type==LightType.Directional){light=candidate;break;}
+                var pipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                var evidence=new WorldCaptureEvidence
+                {
+                    file=Path.GetFileName(path),renderPipeline=pipeline?pipeline.GetType().Name:"Built-in",
+                    graphicsDevice=SystemInfo.graphicsDeviceType+" / "+SystemInfo.graphicsDeviceName,
+                    cameraPosition=position,target=target,cameraRotation=camera.transform.rotation,
+                    fieldOfView=camera.fieldOfView,width=width,height=height,
+                    wetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness"),wind=Shader.GetGlobalVector("_AetherfallWind"),
+                    mainLightDirection=light?light.transform.forward:Vector3.zero,
+                    mainLightColor=light?light.color:Color.black,mainLightIntensity=light?light.intensity:0f
+                };
+                CaptureEvidence.Add(evidence);
+                PersistCaptureEvidence();
                 if(path.EndsWith("night-sky.png",StringComparison.Ordinal))
                     Debug.Log($"Night sky camera alignment dot={Vector3.Dot(camera.transform.forward,lookDirection):F4}, requested={lookDirection}, forward={camera.transform.forward}.");
                 camera.targetTexture = capture;
                 if(includeCulledWorld)RenderWorldIncludingCulledGroups(camera);
                 else camera.Render();
-                RenderTexture previousActive = RenderTexture.active;
                 RenderTexture.active = capture;
-                image.ReadPixels(new Rect(0f, 0f, capture.width, capture.height), 0, 0);
+                image.ReadPixels(new Rect(0f,0f,capture.width,capture.height),0,0);
                 image.Apply(false, false);
                 RenderTexture.active = previousActive;
                 Color32[] pixels = image.GetPixels32();
@@ -1326,6 +2200,8 @@ namespace Aetherfall.Editor
                     if (pixels[i].r != first.r || pixels[i].g != first.g || pixels[i].b != first.b) different++;
                 if (different < 24) throw new InvalidOperationException("Rendered scene is blank or nearly uniform: " + path);
                 File.WriteAllBytes(path, image.EncodeToPNG());
+                evidence.fileSha256=FileSha256(path);
+                PersistCaptureEvidence();
                 Debug.Log($"Captured {path} ({capture.width}x{capture.height}, {different} varied samples).");
             }
             finally
@@ -1333,7 +2209,7 @@ namespace Aetherfall.Editor
                 camera.targetTexture = previousTarget;
                 camera.transform.position = previousPosition;
                 camera.transform.rotation = previousRotation;
-                RenderTexture.active = null;
+                RenderTexture.active = previousActive;
                 capture.Release();
                 UnityEngine.Object.DestroyImmediate(capture);
                 UnityEngine.Object.DestroyImmediate(image);

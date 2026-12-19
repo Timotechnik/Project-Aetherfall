@@ -28,7 +28,7 @@ namespace Aetherfall.Campaign
         private static readonly Color Clay = new Color(0.37f, 0.29f, 0.21f);
         private static readonly Color Violet = new Color(0.46f, 0.35f, 0.58f);
         private static readonly Color Pale = new Color(0.54f, 0.67f, 0.73f);
-        private static readonly Color Glass = new Color(.035f,.09f,.12f);
+        private static readonly Color Glass = new Color(.30f,.55f,.72f,.24f);
         private readonly Transform root;
         private readonly Vector3 center;
         private readonly List<Action<CampaignDirector>> changes = new List<Action<CampaignDirector>>();
@@ -380,13 +380,15 @@ namespace Aetherfall.Campaign
         private void Room(string name, float x, float z, Color wall, Color roof, string opensAfter = null)
         {
             Box(name + " Boden", x, 0.64f, z, 10, 0.15f, 10, wall);
-            Box(name + " Rückwand", x, 2.24f, z + 4.9f, 10, 3.2f, 0.35f, wall);
+            if(name=="Fensterhaus")WindowedRearWall(name,x,z,wall);
+            else Box(name+" Rückwand",x,2.24f,z+4.9f,10f,3.2f,.35f,wall);
             for (int i = -1; i <= 1; i += 2)
             {
                 Box(name + " Seitenwand", x + i * 4.88f, 2.24f, z, 0.32f, 3.2f, 10, wall);
                 Box(name + " Eingangspfeiler", x + i * 3.38f, 2.25f, z - 4.9f, 3.22f, 3.2f, 0.35f, wall);
             }
-            Box(name + " Dach", x, 4.1f, z, 10.45f, 0.53f, 10.6f, roof);
+            if(name=="Fensterhaus")PitchedReferenceRoof(name,x,z,roof);
+            else Box(name+" Dach",x,4.1f,z,10.45f,.53f,10.6f,roof);
             Box(name + " Türsturz", x, 3.74f, z - 5f, 3.4f, 0.45f, 0.54f, roof);
             // Wall-mounted fittings leave the entrance and central walking lane clear.
             for (int side = -1; side <= 1; side += 2)
@@ -425,7 +427,11 @@ namespace Aetherfall.Campaign
                 float windowX=bay*1.9f;
                 GameObject pane=Trim("Rückfenster Glas",windowX,2.30f,5.115f,1.52f,2.14f,.035f,Glass);
                 Renderer paneRenderer=pane.GetComponent<Renderer>();
-                if(WorldVisuals.WindowGlassMaterial)paneRenderer.sharedMaterial=WorldVisuals.WindowGlassMaterial;
+                if(WorldVisuals.WindowGlassMaterial)
+                {
+                    paneRenderer.sharedMaterial=WorldVisuals.WindowGlassMaterial;
+                    paneRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
                 WorldVisuals.SetColor(paneRenderer,Glass);
                 Color frame=Color.Lerp(roof,Pale,.28f);
                 Trim("Rückfensterrahmen links",windowX-.82f,2.30f,5.16f,.12f,2.30f,.14f,frame);
@@ -467,10 +473,20 @@ namespace Aetherfall.Campaign
             light.enabled=false;
             lamp.AddComponent<SettlementRoomLight>();
             // Room identity and low-cost baked-looking fixtures; no new collision.
+            bool previousDetails=nonBlockingDetails;
+            nonBlockingDetails=true;
+            try
+            {
+                GameObject plaque=Box(name+" Beschriftungsplatte",x+3.15f,3.25f,z-5.02f,2.5f,.46f,.08f,
+                    new Color(.12f,.18f,.20f));
+                WorldVisuals.ApplySurface(plaque.GetComponent<Renderer>(),WorldVisuals.Surface.Facade);
+                WorldVisuals.SetColor(plaque.GetComponent<Renderer>(),new Color(.12f,.18f,.20f));
+            }
+            finally{nonBlockingDetails=previousDetails;}
             var sign=new GameObject(name+" Beschriftung");
             sign.transform.SetParent(root,false);
-            sign.transform.position=center+new Vector3(x,3.55f,z-5.39f);
-            sign.transform.rotation=Quaternion.identity;
+            sign.transform.position=center+new Vector3(x+3.15f,3.25f,z-5.09f);
+            sign.transform.rotation=Quaternion.LookRotation(Vector3.back,Vector3.up);
             var lettering=sign.AddComponent<TextMesh>();
             lettering.text=name;lettering.anchor=TextAnchor.MiddleCenter;lettering.alignment=TextAlignment.Center;
             lettering.characterSize=.095f;lettering.fontSize=48;lettering.color=Pale;
@@ -496,11 +512,130 @@ namespace Aetherfall.Campaign
             // Baseboard on back wall
             Box(name + " Rückwand Sockel", x, 0.72f, z + 4.9f, 10, 0.12f, 0.35f, wall);
             // Chair rail on back wall
-            Box(name + " Rückwand Stuhlleiste", x, 1.45f, z + 4.9f, 10, 0.08f, 0.35f, wall);
+            if(name!="Fensterhaus")Box(name+" Rückwand Stuhlleiste",x,1.45f,z+4.9f,10f,.08f,.35f,wall);
             // Crown molding under ceiling (interior)
             for (int i = -1; i <= 1; i += 2)
                 Box(name + " Kranzleiste", x + i * 4.88f, 3.85f, z, 0.32f, 0.15f, 10.3f, roof);
             Box(name + " Rückwand Kranzleiste", x, 3.85f, z + 4.9f, 10.3f, 0.15f, 0.35f, roof);
+        }
+
+        private void WindowedRearWall(string name,float x,float z,Color wall)
+        {
+            const float leftBound=-5f,rightBound=5f,bottom=.64f,top=3.84f;
+            const float halfWindow=.76f,windowBottom=1.23f,windowTop=3.37f;
+            float cursor=leftBound;
+            for(int bay=-2;bay<=2;bay++)
+            {
+                float windowX=bay*1.9f,left=windowX-halfWindow,right=windowX+halfWindow;
+                if(left>cursor)
+                    Box(name+" Rückwand Pfeiler",x+(cursor+left)*.5f,2.24f,z+4.9f,left-cursor,3.2f,.35f,wall);
+                Box(name+" Rückwand Brüstung",x+windowX,(bottom+windowBottom)*.5f,z+4.9f,
+                    halfWindow*2f,windowBottom-bottom,.35f,wall);
+                Box(name+" Rückwand Sturz",x+windowX,(windowTop+top)*.5f,z+4.9f,
+                    halfWindow*2f,top-windowTop,.35f,wall);
+                cursor=right;
+            }
+            if(cursor<rightBound)
+                Box(name+" Rückwand Pfeiler",x+(cursor+rightBound)*.5f,2.24f,z+4.9f,
+                    rightBound-cursor,3.2f,.35f,wall);
+
+            bool previousDetails=nonBlockingDetails;
+            nonBlockingDetails=true;
+            try
+            {
+                for(int bay=-2;bay<=2;bay++)
+                {
+                    float windowX=bay*1.9f;
+                    Color reveal=Color.Lerp(wall,Pale,.22f);
+                    Box(name+" Fensterlaibung links",x+windowX-halfWindow+.045f,
+                        (windowBottom+windowTop)*.5f,z+4.9f,.09f,windowTop-windowBottom,.35f,reveal);
+                    Box(name+" Fensterlaibung rechts",x+windowX+halfWindow-.045f,
+                        (windowBottom+windowTop)*.5f,z+4.9f,.09f,windowTop-windowBottom,.35f,reveal);
+                    Box(name+" Fensterlaibung oben",x+windowX,windowTop-.04f,z+4.9f,
+                        halfWindow*2f-.12f,.08f,.35f,reveal);
+                    Box(name+" Fensterlaibung unten",x+windowX,windowBottom+.04f,z+4.9f,
+                        halfWindow*2f-.12f,.08f,.35f,reveal);
+                }
+            }
+            finally{nonBlockingDetails=previousDetails;}
+        }
+
+        private void PitchedReferenceRoof(string name,float x,float z,Color color)
+        {
+            const float halfWidth=5.4f,halfLength=5.5f,eave=4.02f,ridge=5.08f,thickness=.24f;
+            Vector3 lf=new Vector3(-halfWidth,eave,-halfLength),rf=new Vector3(halfWidth,eave,-halfLength);
+            Vector3 lb=new Vector3(-halfWidth,eave,halfLength),rb=new Vector3(halfWidth,eave,halfLength);
+            Vector3 cf=new Vector3(0f,ridge,-halfLength),cb=new Vector3(0f,ridge,halfLength);
+            Vector3 lfb=lf+Vector3.down*thickness,rfb=rf+Vector3.down*thickness;
+            Vector3 lbb=lb+Vector3.down*thickness,rbb=rb+Vector3.down*thickness;
+            Vector3 cfb=cf+Vector3.down*thickness,cbb=cb+Vector3.down*thickness;
+            var vertices=new List<Vector3>(48);
+            var triangles=new List<int>(72);
+            AddQuad(vertices,triangles,lf,lb,cf,cb,false);
+            AddQuad(vertices,triangles,cf,cb,rf,rb,false);
+            AddQuad(vertices,triangles,lfb,cfb,lbb,cbb,false);
+            AddQuad(vertices,triangles,cfb,cbb,rfb,rbb,true);
+            AddQuad(vertices,triangles,lf,lb,lfb,lbb,true);
+            AddQuad(vertices,triangles,rf,rb,rfb,rbb,false);
+            AddQuad(vertices,triangles,cf,cb,cfb,cbb,true);
+            AddQuad(vertices,triangles,lf,cf,lfb,cfb,false);
+            AddQuad(vertices,triangles,cf,rf,cfb,rfb,false);
+            AddQuad(vertices,triangles,lb,lbb,cb,cbb,false);
+            AddQuad(vertices,triangles,cb,cbb,rb,rbb,false);
+            AddTriangle(vertices,triangles,lf,cf,rf);
+            AddTriangle(vertices,triangles,lb,rb,cb);
+            var uv=new Vector2[vertices.Count];
+            for(int i=0;i<vertices.Count;i++)uv[i]=new Vector2(vertices[i].x/3f,vertices[i].z/3f);
+            var mesh=new Mesh{name="Pitched reference roof: "+name};
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0,uv);
+            mesh.SetTriangles(triangles,0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            var roofObject=new GameObject(name+" Geneigtes Dach");
+            roofObject.transform.SetParent(root,false);
+            roofObject.transform.localPosition=center+new Vector3(x,0f,z);
+            roofObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=roofObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=WorldVisuals.SplineSurfaceBase;
+            WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Metal);
+            WorldVisuals.SetColor(renderer,color);
+            roofObject.AddComponent<MeshCollider>().sharedMesh=mesh;
+
+            bool previousDetails=nonBlockingDetails;
+            nonBlockingDetails=true;
+            try
+            {
+                Box(name+" Dachrinne links",x-halfWidth-.08f,eave-.02f,z,.16f,.12f,halfLength*2f+.25f,Steel);
+                Box(name+" Dachrinne rechts",x+halfWidth+.08f,eave-.02f,z,.16f,.12f,halfLength*2f+.25f,Steel);
+                Box(name+" Firstabdeckung",x,ridge+.03f,z,.20f,.12f,halfLength*2f+.2f,Steel);
+            }
+            finally{nonBlockingDetails=previousDetails;}
+        }
+
+        private static void AddQuad(List<Vector3> vertices,List<int> triangles,
+            Vector3 a,Vector3 b,Vector3 c,Vector3 d,bool reverse)
+        {
+            int start=vertices.Count;
+            vertices.Add(a);vertices.Add(b);vertices.Add(c);vertices.Add(d);
+            if(reverse)
+            {
+                triangles.Add(start);triangles.Add(start+2);triangles.Add(start+1);
+                triangles.Add(start+2);triangles.Add(start+3);triangles.Add(start+1);
+            }
+            else
+            {
+                triangles.Add(start);triangles.Add(start+1);triangles.Add(start+2);
+                triangles.Add(start+2);triangles.Add(start+1);triangles.Add(start+3);
+            }
+        }
+
+        private static void AddTriangle(List<Vector3> vertices,List<int> triangles,Vector3 a,Vector3 b,Vector3 c)
+        {
+            int start=vertices.Count;
+            vertices.Add(a);vertices.Add(b);vertices.Add(c);
+            triangles.Add(start);triangles.Add(start+1);triangles.Add(start+2);
         }
 
         // Shallow decorative racks at the rear wall; no new collision or mission gates.
@@ -551,7 +686,8 @@ namespace Aetherfall.Campaign
             var item = WorldGenerator.Primitive(type, name, center + new Vector3(x, y, z), new Vector3(w, h, l), color);
             if(!name.Contains("Setzling")&&!name.Contains("Anzeige")&&!name.Contains("Leuchte"))
             {
-                bool facade=name.EndsWith("Seitenwand")||name.EndsWith("Rückwand")||name.EndsWith("Eingangspfeiler");
+                bool facade=name.Contains("Seitenwand")||name.Contains("Rückwand")||
+                    name.Contains("Eingangspfeiler")||name.Contains("Fensterlaibung");
                 var surface=facade?WorldVisuals.Surface.Facade:name.EndsWith("Boden")||name.Contains("Hof")?
                     WorldVisuals.Surface.Concrete:name.Contains("Bank")||name.Contains("Tisch")?
                     WorldVisuals.Surface.Wood:name.Contains("Beet")?WorldVisuals.Surface.Soil:WorldVisuals.Surface.Metal;

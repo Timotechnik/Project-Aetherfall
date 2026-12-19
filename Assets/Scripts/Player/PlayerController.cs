@@ -34,6 +34,9 @@ namespace Aetherfall.Player
         private static readonly int WaterMotion=Shader.PropertyToID("_AetherfallWaterMotion");
         private float pitch;
         private bool crouched;
+        private WaterTraversalState waterState;
+        private Vector3 lastWaterStatePosition;
+        private bool hasWaterStatePosition;
         private float standingHeight;
         private Vector3 standingCenter;
         private float normalFov;
@@ -244,6 +247,12 @@ namespace Aetherfall.Player
             var input = GameInput.Current;
             if (!input || Time.timeScale == 0f || currentHealth <= 0f)
             {
+                if(currentHealth<=0f)
+                {
+                    waterState=WaterTraversalState.Dry;
+                    hasWaterStatePosition=false;
+                    waterStepDistance=0f;
+                }
                 Shader.SetGlobalVector(FoliageMotion,Vector4.zero);
                 Shader.SetGlobalVector(WaterMotion,Vector4.zero);
                 groundStepDistance=waterStepDistance=0f;
@@ -256,7 +265,10 @@ namespace Aetherfall.Player
             transform.Rotate(0f, input.Look.x * sensitivity, 0f);
             if (IsInVehicle)
             {
+                waterState=WaterTraversalState.Dry;
+                hasWaterStatePosition=false;
                 Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero);
+                waterStepDistance=0f;
                 verticalSpeed=0f;
                 playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest,1f-Mathf.Exp(-12f*Time.deltaTime));
                 return;
@@ -275,19 +287,41 @@ namespace Aetherfall.Player
             Controller.height=height;
             Controller.center=standingCenter-Vector3.up*((standingHeight-height)*.5f);
             playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest-Vector3.up*(standingHeight-height),1f-Mathf.Exp(-12f*Time.deltaTime));
-            bool sprinting = !crouched&&!input.Aim&&input.Boost && input.Move.sqrMagnitude > 0.01f && suitEnergy > 5f;
-            suitEnergy = Mathf.Clamp(suitEnergy + (sprinting ? -18f : 12f) * Time.deltaTime, 0f, 100f);
             Vector3 movement = Vector3.ClampMagnitude(transform.right * input.Move.x + transform.forward * input.Move.y,1f);
-            float activeGravity = DynamicWeatherAndZones.GetZone(transform.position) == 1 ? gravity * 0.45f : gravity;
             Vector3 footPosition=transform.TransformPoint(Controller.center-Vector3.up*(Controller.height*.5f));
-            float waterDepth=WaterLandscape.Shore(footPosition.x,footPosition.z)<0f
-                ? Mathf.Max(0f,WaterLandscape.Level(footPosition.x)-footPosition.y):0f;
+            if(hasWaterStatePosition&&(transform.position-lastWaterStatePosition).sqrMagnitude>100f)
+            {
+                waterState=WaterTraversalState.Dry;
+                waterStepDistance=0f;
+            }
+            lastWaterStatePosition=transform.position;
+            hasWaterStatePosition=true;
+            Vector4 waterWind=Shader.GetGlobalVector("_AetherfallWind");
+            float waterDepth=0f,waterSurface=0f,waterBedDepth=0f;
+            bool waterArea=WaterLandscape.Shore(footPosition.x,footPosition.z)<0f;
+            if(waterArea)
+            {
+                float level=WaterLandscape.WaterLevel(footPosition.x,footPosition.z);
+                waterBedDepth=Aetherfall.Campaign.WorldAtlas.Height(footPosition.x,footPosition.z,out float bedHeight)
+                    ?Mathf.Max(0f,level-bedHeight):1f;
+                waterSurface=WaterLandscape.SurfaceHeight(footPosition.x,footPosition.z,Time.time,waterBedDepth,waterWind);
+                waterDepth=Mathf.Max(0f,waterSurface-footPosition.y);
+            }
             float immersion=Mathf.Clamp01(waterDepth/Mathf.Max(.1f,Controller.height));
-            bool swimming=immersion>.65f;
+            bool inWater=waterArea&&footPosition.y<waterSurface+.08f;
+            waterState=WaterLandscape.AdvanceTraversalState(waterState,inWater,immersion);
+            bool swimming=waterState==WaterTraversalState.Swimming;
+            bool sprinting=!swimming&&!crouched&&!input.Aim&&input.Boost&&
+                input.Move.sqrMagnitude>.01f&&suitEnergy>5f;
+            suitEnergy=Mathf.Clamp(suitEnergy+(sprinting?-18f:12f)*Time.deltaTime,0f,100f);
+            float activeGravity=DynamicWeatherAndZones.GetZone(transform.position)==1?gravity*.45f:gravity;
             if(swimming)
             {
-                float targetVertical=input.Jump?2.5f:Mathf.Clamp((waterDepth-Controller.height*.72f)*3f,-2f,2f);
-                verticalSpeed=Mathf.MoveTowards(verticalSpeed,targetVertical,8f*Time.deltaTime);
+                float cameraAboveFeet=Mathf.Max(.1f,playerCamera.transform.position.y-footPosition.y);
+                float targetFootHeight=waterSurface-cameraAboveFeet+.18f;
+                float buoyancy=Mathf.Clamp(4.5f*(targetFootHeight-footPosition.y)-2.5f*verticalSpeed,-8f,8f);
+                verticalSpeed=Mathf.Clamp(verticalSpeed+buoyancy*Time.deltaTime,-2.5f,2.5f);
+                if(input.Jump&&!crouched)verticalSpeed=Mathf.Max(verticalSpeed,1.3f);
             }
             else if (Controller.isGrounded)
             {
@@ -300,7 +334,14 @@ namespace Aetherfall.Player
             Vector3 velocity=Controller.velocity;
             float contactSpeed=(Controller.isGrounded||swimming)?Mathf.Clamp01(new Vector2(velocity.x,velocity.z).magnitude/4f):0f;
             Shader.SetGlobalVector(FoliageMotion,new Vector4(feet.x,feet.y,feet.z,contactSpeed));
-            float surface=WaterLandscape.Level(feet.x);
+            float surface=WaterLandscape.WaterLevel(feet.x,feet.z);
+            if(WaterLandscape.Shore(feet.x,feet.z)<0f)
+            {
+                float level=WaterLandscape.WaterLevel(feet.x,feet.z);
+                float depth=Aetherfall.Campaign.WorldAtlas.Height(feet.x,feet.z,out float bedHeight)
+                    ?Mathf.Max(0f,level-bedHeight):1f;
+                surface=WaterLandscape.SurfaceHeight(feet.x,feet.z,Time.time,depth,waterWind);
+            }
             bool wet=WaterLandscape.Shore(feet.x,feet.z)<0f&&feet.y<surface+.08f;
             float wakeSpeed=wet?Mathf.Clamp01(velocity.magnitude/4f):0f;
             Shader.SetGlobalVector(WaterMotion,new Vector4(feet.x,surface,feet.z,wakeSpeed));
@@ -336,9 +377,19 @@ namespace Aetherfall.Player
                     if(Physics.Raycast(feet+Vector3.up*.25f,Vector3.down,out var groundHit,.8f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                     {
                         int kind=groundHit.normal.y<.82f?2:0;
-                        var surfaceName=groundHit.collider.gameObject.name.ToLowerInvariant();
-                        if(surfaceName.Contains("road")||surfaceName.Contains("asphalt")||surfaceName.Contains("straße"))kind=2;
-                        else if(surfaceName.Contains("grass")||surfaceName.Contains("wiese"))kind=1;
+                        if(Aetherfall.Campaign.WorldAtlas.SampleSurface(groundHit.point.x,groundHit.point.z,out var worldSurfaceSample))
+                        {
+                            if(worldSurfaceSample.RoadMask>.45f||worldSurfaceSample.Materials.Ground.w>.5f||
+                               worldSurfaceSample.Materials.Secondary.x>.35f||worldSurfaceSample.Materials.Secondary.z>.35f)kind=2;
+                            else if(worldSurfaceSample.Materials.Ground.z>worldSurfaceSample.Materials.Ground.x&&
+                                    worldSurfaceSample.Materials.Ground.z>worldSurfaceSample.Materials.Ground.y)kind=1;
+                        }
+                        else
+                        {
+                            var surfaceName=groundHit.collider.gameObject.name.ToLowerInvariant();
+                            if(surfaceName.Contains("road")||surfaceName.Contains("asphalt")||surfaceName.Contains("straße"))kind=2;
+                            else if(surfaceName.Contains("grass")||surfaceName.Contains("wiese"))kind=1;
+                        }
                         if(waterAudio&&groundSteps!=null)waterAudio.PlayOneShot(groundSteps[kind],crouched?.12f:sprinting?.48f:.28f);
                     }
                 }

@@ -4,7 +4,7 @@ Shader "Aetherfall/GroundSurface"
     {
         _MainTex ("Regional ground tint", 2D) = "white" {}
         _DetailTex ("Soil / sand / grass / rock heights", 2D) = "gray" {}
-        _SecondaryTex ("Snow / mud / gravel / moss", 2D) = "gray" {}
+        _SecondaryTex ("Mud / gravel / moss / asphalt detail", 2D) = "gray" {}
         _RoadForestTex ("Forest / asphalt", 2D) = "gray" {}
         _HasSecondary ("Secondary available", Float) = 0
         _HasRoadForest ("Road forest available", Float) = 0
@@ -18,13 +18,13 @@ Shader "Aetherfall/GroundSurface"
         #pragma multi_compile_local __ GROUND_BUMP
         sampler2D _MainTex, _DetailTex, _SecondaryTex, _RoadForestTex;
         half _HasSecondary, _HasRoadForest;
-        float4 _DetailTex_TexelSize;
+        float4 _MainTex_TexelSize, _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
         struct Input
         {
-            float2 uv_MainTex;
-            float2 uv2_DetailTex;
-            float2 uv3_SurfaceData;
+            float2 uv2_SurfaceData;
+            float2 uv3_MaterialWeights;
+            float2 uv4_MaterialWeights;
             float3 worldPos;
             fixed4 color : COLOR;
         };
@@ -94,17 +94,25 @@ Shader "Aetherfall/GroundSurface"
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half4 weights = saturate(IN.color);
-            float2 uv = IN.uv2_DetailTex;
+            half4 secondaryWeights=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights));
+            half referenceBlend=saturate(IN.uv2_SurfaceData.y);
+            half forestFloorWeight=saturate(1.0h-dot(weights,half4(1,1,1,1))-
+                dot(secondaryWeights,half4(1,1,1,1)));
+            float2 uv = IN.worldPos.xz/3.5h;
+            float2 worldUV=saturate((IN.worldPos.xz-float2(-1150.0h,-850.0h))/float2(2400.0h,1800.0h));
+            float2 mainUV=lerp(_MainTex_TexelSize.xy*.5,1.0h-_MainTex_TexelSize.xy*.5,worldUV);
+            half roadMask=saturate(IN.uv2_SurfaceData.x);
             half4 detail = tex2D(_DetailTex, uv);
             half4 macro = tex2D(_DetailTex, uv * .137 + float2(.31,.67));
-            half total=dot(weights,half4(1,1,1,1));
-            weights=total>.001h?weights/total:half4(1,0,0,0);
+            half total=dot(weights,half4(1,1,1,1))+dot(secondaryWeights,half4(1,1,1,1))+forestFloorWeight;
+            if(total>.001h){weights/=total;secondaryWeights/=total;forestFloorWeight/=total;}
+            else{weights=half4(1,0,0,0);secondaryWeights=0;forestFloorWeight=0;}
             half3 soil = half3(.34,.235,.155);
             half3 sand = half3(.70,.61,.43);
             half3 grass = half3(.28,.39,.19);
             half3 rock = half3(.43,.42,.40);
             // Soil-only relief must not alter paved surfaces or other material channels.
-            half soilCoverage = weights.r * (1.0h-saturate(IN.uv3_SurfaceData.x));
+            half soilCoverage = weights.r * (1.0h-saturate(IN.uv2_SurfaceData.x));
             detail = MaterialRelief(uv, soilCoverage);
             half soilHeight = detail.r;
             half4 tone = weights * (.45h + detail * 1.15h);
@@ -123,33 +131,51 @@ Shader "Aetherfall/GroundSurface"
                 + sand*tone.g*ripple*duneColor
                 + grass*tone.b*(.78h+.44h*macro.b)
                 + rock*tone.a*(.87h+.26h*macro.a)*rockStrata;
-            half roadMask=saturate(IN.uv3_SurfaceData.x);
-            half moistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
+            half legacyMoistureResponse=max(dot(weights,half4(.85h,.42h,.18h,.62h)),roadMask*.74h);
+            half advancedMoistureResponse=dot(weights,half4(.85h,.42h,.18h,.62h))+
+                dot(secondaryWeights,half4(.90h,.42h,.78h,.12h))+forestFloorWeight*.58h;
+            advancedMoistureResponse=max(advancedMoistureResponse,roadMask*.74h);
+            half moistureResponse=lerp(legacyMoistureResponse,advancedMoistureResponse,referenceBlend);
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
-            // Continuous secondary surface profiles; roads remain independent.
-            half mudMask=weights.r*smoothstep(.35h,.85h,saturate(_AetherfallWeatherWetness))*smoothstep(.35h,.75h,macro.r);
-            half gravelMask=weights.a*smoothstep(.42h,.78h,macro.g)*.55h;
-            half mossMask=weights.a*smoothstep(.30h,.75h,macro.b)*saturate(_AetherfallWeatherWetness)*.65h;
-            half forestMask=weights.b*smoothstep(.55h,.85h,macro.r)*.45h;
+            // New nine-channel materials stay inside the unapproved reference sector.
+            half legacyMudMask=weights.r*smoothstep(.35h,.85h,saturate(_AetherfallWeatherWetness))*smoothstep(.35h,.75h,macro.r);
+            half legacyGravelMask=weights.a*smoothstep(.42h,.78h,macro.g)*.55h;
+            half legacyMossMask=weights.a*smoothstep(.30h,.75h,macro.b)*saturate(_AetherfallWeatherWetness)*.65h;
+            half legacyForestMask=weights.b*smoothstep(.55h,.85h,macro.r)*.45h;
+            half mudMask=lerp(legacyMudMask,secondaryWeights.r,referenceBlend);
+            half gravelMask=lerp(legacyGravelMask,secondaryWeights.g,referenceBlend);
+            half mossMask=lerp(legacyMossMask,secondaryWeights.b,referenceBlend);
+            half asphaltWeight=secondaryWeights.a;
+            half asphaltMask=saturate(max(roadMask,asphaltWeight));
+            half forestMask=lerp(legacyForestMask,forestFloorWeight,referenceBlend);
             half4 secondary=lerp(half4(detail.r,detail.r,detail.a,detail.b),tex2D(_SecondaryTex,uv),saturate(_HasSecondary));
             half2 roadForest=lerp(half2(detail.r,tex2D(_DetailTex,uv*2.8).a),tex2D(_RoadForestTex,uv).rg,saturate(_HasRoadForest));
-            surface=lerp(surface,half3(.20h,.13h,.08h)*(.65h+.7h*secondary.g),mudMask);
-            surface=lerp(surface,half3(.48h,.45h,.40h)*(.55h+.9h*secondary.b),gravelMask);
-            surface=lerp(surface,half3(.19h,.32h,.08h)*(.65h+.7h*secondary.a),mossMask);
-            surface=lerp(surface,half3(.24h,.15h,.08h)*(.65h+.7h*roadForest.r),forestMask);
-            half3 terrain=surface*(.58h+tex2D(_MainTex, IN.uv_MainTex).rgb*.72h)*(1.0h-surfaceWetness*.34h);
+            half3 legacySurface=surface;
+            legacySurface=lerp(legacySurface,half3(.20h,.13h,.08h)*(.65h+.7h*secondary.r),legacyMudMask);
+            legacySurface=lerp(legacySurface,half3(.48h,.45h,.40h)*(.55h+.9h*secondary.g),legacyGravelMask);
+            legacySurface=lerp(legacySurface,half3(.19h,.32h,.08h)*(.65h+.7h*secondary.b),legacyMossMask);
+            legacySurface=lerp(legacySurface,half3(.24h,.15h,.08h)*(.65h+.7h*roadForest.r),legacyForestMask);
+            half3 advancedSurface=surface
+                +half3(.20h,.13h,.08h)*secondaryWeights.r*(.65h+.7h*secondary.r)
+                +half3(.48h,.45h,.40h)*secondaryWeights.g*(.55h+.9h*secondary.g)
+                +half3(.19h,.32h,.08h)*secondaryWeights.b*(.65h+.7h*secondary.b)
+                +half3(.24h,.15h,.08h)*forestFloorWeight*(.65h+.7h*roadForest.r);
+            surface=lerp(legacySurface,advancedSurface,referenceBlend);
+            half3 terrain=surface*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
-            o.Albedo=lerp(terrain,asphalt,roadMask);
-            o.Metallic=lerp(weights.a*.035h,.02h,roadMask);
-            half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+.045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
+            o.Albedo=lerp(terrain,asphalt,asphaltMask);
+            o.Metallic=lerp(weights.a*.035h,.02h,asphaltMask);
+            half terrainSmoothness=dot(weights,half4(.09h,.14h,.08h,.18h))+
+                dot(secondaryWeights,half4(.72h,.42h,.18h,.05h))+forestFloorWeight*.07h+
+                .045h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.48h;
             terrainSmoothness=lerp(terrainSmoothness,.58h,mudMask);
             terrainSmoothness=lerp(terrainSmoothness,.05h,mossMask);
             half asphaltSmoothness=.12h+surfaceWetness*.50h;
-            o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,roadMask));
+            o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,asphaltMask));
             half terrainOcclusion=lerp(.82h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
             terrainOcclusion *= lerp(1.0h, .86h + .14h*soilHeight, soilCoverage);
-            o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),roadMask);
+            o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),asphaltMask);
             #ifdef GROUND_BUMP
             float2 stepX = float2(_DetailTex_TexelSize.x,0);
             float2 stepY = float2(0,_DetailTex_TexelSize.y);
@@ -160,21 +186,29 @@ Shader "Aetherfall/GroundSurface"
             float dx=dot((nextX-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.x,1e-6);
             float dy=dot((nextY-detail)*amplitude,weights)/max(3.5*_DetailTex_TexelSize.y,1e-6);
             // Apply the same secondary blend order to physical height gradients.
-            float4 secondaryAmplitude=float4(0,.018,.045,.022);
+            float4 secondaryAmplitude=float4(.018,.045,.022,.003);
             float4 sx=lerp(float4(nextX.r,nextX.r,nextX.a,nextX.b),tex2D(_SecondaryTex,uv+stepX),saturate(_HasSecondary));
             float4 sy=lerp(float4(nextY.r,nextY.r,nextY.a,nextY.b),tex2D(_SecondaryTex,uv+stepY),saturate(_HasSecondary));
             float4 mx=(sx-secondary)*secondaryAmplitude/max(3.5*_DetailTex_TexelSize.x,1e-6);
             float4 my=(sy-secondary)*secondaryAmplitude/max(3.5*_DetailTex_TexelSize.y,1e-6);
-            dx=lerp(lerp(lerp(dx,mx.g,mudMask),mx.b,gravelMask),mx.a,mossMask);
-            dy=lerp(lerp(lerp(dy,my.g,mudMask),my.b,gravelMask),my.a,mossMask);
+            float advancedDx=dx+dot(mx,secondaryWeights);
+            float advancedDy=dy+dot(my,secondaryWeights);
             float fx=lerp(nextX.r,tex2D(_RoadForestTex,uv+stepX).r,saturate(_HasRoadForest));
             float fy=lerp(nextY.r,tex2D(_RoadForestTex,uv+stepY).r,saturate(_HasRoadForest));
-            dx=lerp(dx,(fx-roadForest.r)*.04/max(3.5*_DetailTex_TexelSize.x,1e-6),forestMask);
-            dy=lerp(dy,(fy-roadForest.r)*.04/max(3.5*_DetailTex_TexelSize.y,1e-6),forestMask);
+            float forestDx=(fx-roadForest.r)*.04/max(3.5*_DetailTex_TexelSize.x,1e-6);
+            float forestDy=(fy-roadForest.r)*.04/max(3.5*_DetailTex_TexelSize.y,1e-6);
+            float legacyDx=lerp(lerp(lerp(dx,mx.g,legacyMudMask),mx.b,legacyGravelMask),mx.a,legacyMossMask);
+            float legacyDy=lerp(lerp(lerp(dy,my.g,legacyMudMask),my.b,legacyGravelMask),my.a,legacyMossMask);
+            legacyDx=lerp(legacyDx,forestDx,legacyForestMask);
+            legacyDy=lerp(legacyDy,forestDy,legacyForestMask);
+            advancedDx+=forestDx*forestFloorWeight;
+            advancedDy+=forestDy*forestFloorWeight;
+            dx=lerp(legacyDx,advancedDx,referenceBlend);
+            dy=lerp(legacyDy,advancedDy,referenceBlend);
             float roadHeight=roadForest.g;
             float roadDx=(lerp(tex2D(_DetailTex,(uv+stepX)*2.8).a,tex2D(_RoadForestTex,uv+stepX).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.x,1e-6);
             float roadDy=(lerp(tex2D(_DetailTex,(uv+stepY)*2.8).a,tex2D(_RoadForestTex,uv+stepY).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.y,1e-6);
-            float2 slope=lerp(float2(dx,dy),float2(roadDx,roadDy),roadMask);
+            float2 slope=lerp(float2(dx,dy),float2(roadDx,roadDy),asphaltMask);
             o.Normal = normalize(float3(-slope,1));
             #endif
             o.Alpha = 1;

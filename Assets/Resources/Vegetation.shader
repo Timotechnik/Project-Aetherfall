@@ -4,6 +4,8 @@ Shader "Aetherfall/Vegetation"
     {
         _BarkTex ("Bark detail", 2D) = "white" {}
         _BarkNormal ("Bark normal", 2D) = "bump" {}
+        _LeafTex ("Leaf veins and surface", 2D) = "white" {}
+        _LeafNormal ("Leaf vein normal", 2D) = "bump" {}
     }
     SubShader
     {
@@ -12,17 +14,29 @@ Shader "Aetherfall/Vegetation"
         CGPROGRAM
         #pragma surface surf Standard addshadow vertex:vert
         #pragma multi_compile_instancing
+        #pragma target 3.0
         sampler2D _BarkTex;
         sampler2D _BarkNormal;
+        sampler2D _LeafTex;
+        sampler2D _LeafNormal;
         float4 _AetherfallWind;
         float4 _AetherfallPlayerMotion;
         half _AetherfallWeatherWetness;
-        struct Input { fixed4 color : COLOR; float2 uv_BarkTex; float2 uv_BarkNormal; float2 uv2_BarkTex; };
+        struct Input
+        {
+            fixed4 color : COLOR;
+            float2 uv_BarkTex;
+            float2 uv_BarkNormal;
+            float2 uv_LeafTex;
+            float2 uv_LeafNormal;
+            float2 uv2_BarkTex;
+            fixed facing : VFACE;
+        };
         void vert(inout appdata_full v)
         {
             UNITY_SETUP_INSTANCE_ID(v);
-            // Woody geometry stays rigid; foliage moves gently in world-space wind.
-            float foliage=1-saturate(v.texcoord1.x);
+            // UV2.x stores bark; COLOR.r stores the base-anchored wind weight.
+            float foliage=saturate(v.color.r);
             float3 world=mul(unity_ObjectToWorld,v.vertex).xyz;
             float2 direction=_AetherfallWind.xy;
             direction*=rsqrt(max(dot(direction,direction),.0001));
@@ -45,11 +59,20 @@ Shader "Aetherfall/Vegetation"
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             half stem = saturate(IN.uv2_BarkTex.x);
-            fixed3 bark = tex2D(_BarkTex, IN.uv_BarkTex * float2(2, 1)).rgb;
+            fixed3 bark=tex2D(_BarkTex,IN.uv_BarkTex*float2(2,1)).rgb;
+            fixed3 leaf=tex2D(_LeafTex,IN.uv_LeafTex).rgb;
             half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
-            fixed3 albedo = IN.color.rgb * lerp(fixed3(1,1,1), bark, stem);
+            fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a);
+            fixed3 leafAlbedo=lerp(tint,leaf,.45h);
+            fixed3 barkAlbedo=tint*bark;
+            fixed3 albedo=lerp(leafAlbedo,barkAlbedo,stem);
             o.Albedo = albedo * lerp(1.0h, .72h, wetness);
-            o.Normal = normalize(lerp(half3(0,0,1), UnpackNormal(tex2D(_BarkNormal, IN.uv_BarkNormal)), stem * .65h));
+            half3 barkNormal=UnpackNormal(tex2D(_BarkNormal,IN.uv_BarkNormal));
+            half3 leafNormal=UnpackNormal(tex2D(_LeafNormal,IN.uv_LeafNormal));
+            half faceSign=IN.facing>=0?1.0h:-1.0h;
+            barkNormal.z*=faceSign;
+            leafNormal.z*=faceSign;
+            o.Normal=normalize(lerp(leafNormal,barkNormal,stem*.65h));
             o.Metallic = 0;
             o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h;
             o.Occlusion = 1;

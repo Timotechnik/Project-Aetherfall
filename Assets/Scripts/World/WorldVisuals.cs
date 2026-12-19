@@ -11,6 +11,7 @@ namespace Aetherfall.World
         private static readonly System.Collections.Generic.Dictionary<Material,Material> Instances = new System.Collections.Generic.Dictionary<Material,Material>();
         private static readonly System.Collections.Generic.List<Renderer> FacadeRenderers = new System.Collections.Generic.List<Renderer>();
         private static Material windowGlassMaterial;
+        private static Material splineSurfaceBase;
         private static Texture2D facadeEmission;
         private static float facadeEmissionIntensity=-1f;
 
@@ -32,16 +33,38 @@ namespace Aetherfall.World
                 Shader shader=Shader.Find("Standard");
                 if(!shader)return null;
                 windowGlassMaterial=new Material(shader){name="World Window Glass",enableInstancing=true};
+                windowGlassMaterial.SetOverrideTag("RenderType","Transparent");
+                windowGlassMaterial.SetFloat("_Mode",3f);
+                windowGlassMaterial.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                windowGlassMaterial.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                windowGlassMaterial.SetInt("_ZWrite",0);
+                windowGlassMaterial.DisableKeyword("_ALPHATEST_ON");
+                windowGlassMaterial.EnableKeyword("_ALPHABLEND_ON");
+                windowGlassMaterial.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                windowGlassMaterial.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
                 windowGlassMaterial.SetFloat("_Glossiness",.92f);
                 windowGlassMaterial.SetFloat("_Metallic",.08f);
                 return windowGlassMaterial;
             }
         }
 
+        internal static Material SplineSurfaceBase
+        {
+            get
+            {
+                if(splineSurfaceBase)return splineSurfaceBase;
+                Shader shader=Shader.Find("Standard");
+                if(!shader)return null;
+                splineSurfaceBase=new Material(shader){name="World spline surface base",enableInstancing=true};
+                splineSurfaceBase.color=Color.white;
+                return splineSurfaceBase;
+            }
+        }
+
         public static bool IsWindowGlassMaterial(Material material) =>
             windowGlassMaterial&&material==windowGlassMaterial;
 
-        internal enum Surface { Concrete, Facade, Asphalt, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark, Rubber, Fabric }
+        internal enum Surface { Concrete, Facade, Asphalt, Metal, Soil, Crystal, Wood, Rock, Sand, Grass, Bark, Leaf, DeerHide, Rubber, Fabric }
         private static readonly System.Collections.Generic.Dictionary<Surface,Texture2D> Textures =
             new System.Collections.Generic.Dictionary<Surface,Texture2D>();
         private static readonly System.Collections.Generic.Dictionary<(Material,Surface),Material> Surfaces =
@@ -237,6 +260,17 @@ namespace Aetherfall.World
                     return .32f+broad*.18f+fine*.35f;
                 case Surface.Bark:
                     return .38f+broad*.15f+fine*.12f+.22f*Mathf.Pow(Mathf.Abs(Mathf.Sin(tau*(u*11f+TileNoise(u,v,4f,seed+23f)*.35f))),3f);
+                case Surface.Leaf:
+                {
+                    float centerVein=1f-Mathf.SmoothStep(0f,.035f,Mathf.Abs(u-.5f));
+                    float lateral=1f-Mathf.SmoothStep(0f,.018f,Mathf.Abs(Mathf.Sin((u-.5f)*18f+v*3.2f)));
+                    return .34f+broad*.12f+fine*.07f+centerVein*.24f+lateral*.075f;
+                }
+                case Surface.DeerHide:
+                {
+                    float spots=TileNoise(u,v,17f,seed+29f);
+                    return .32f+broad*.12f+fine*.08f+Mathf.SmoothStep(.70f,.84f,spots)*.22f;
+                }
                 case Surface.Rubber:
                     return .20f+broad*.08f+fine*.12f;
                 case Surface.Fabric:
@@ -259,6 +293,7 @@ namespace Aetherfall.World
                 float h=SurfaceHeight(surface,(float)x/size,(float)y/size);
                 byte value=(byte)Mathf.RoundToInt(Mathf.Clamp01(.48f+h*.62f)*255f);
                 float u=(float)x/size,v=(float)y/size;
+                float seed=19f+(int)surface*37f;
                 float variation=TileNoise(u,v,11f,71f+(int)surface*19f);
                 Color tint=Color.white;
                 bool roadCenter=false,roadEdge=false;
@@ -287,6 +322,20 @@ namespace Aetherfall.World
                     case Surface.Sand:tint=Color.Lerp(new Color(.85f,.74f,.56f),Color.white,variation);break;
                     case Surface.Grass:tint=Color.Lerp(new Color(.55f,.70f,.38f),new Color(.92f,.98f,.77f),variation);break;
                     case Surface.Bark:tint=Color.Lerp(new Color(.49f,.39f,.29f),new Color(.88f,.79f,.65f),variation);break;
+                    case Surface.Leaf:
+                    {
+                        float centerVein=1f-Mathf.SmoothStep(0f,.035f,Mathf.Abs(u-.5f));
+                        float lateral=1f-Mathf.SmoothStep(0f,.018f,Mathf.Abs(Mathf.Sin((u-.5f)*18f+v*3.2f)));
+                        tint=Color.Lerp(new Color(.24f,.38f,.16f),new Color(.43f,.57f,.27f),variation*.45f+centerVein*.32f+lateral*.12f);
+                        break;
+                    }
+                    case Surface.DeerHide:
+                    {
+                        float spots=TileNoise(u,v,17f,seed+29f);
+                        tint=Color.Lerp(new Color(.42f,.28f,.14f),new Color(.68f,.51f,.30f),variation*.55f);
+                        tint=Color.Lerp(tint,new Color(.82f,.73f,.58f),Mathf.SmoothStep(.72f,.86f,spots)*.32f);
+                        break;
+                    }
                     case Surface.Wood:tint=Color.Lerp(new Color(.86f,.72f,.57f),Color.white,variation);break;
                     case Surface.Rubber:tint=Color.Lerp(new Color(.12f,.13f,.14f),new Color(.25f,.26f,.27f),variation*.35f);break;
                     case Surface.Fabric:tint=Color.Lerp(new Color(.62f,.64f,.65f),new Color(.88f,.89f,.88f),variation*.4f);break;
@@ -350,6 +399,8 @@ namespace Aetherfall.World
             foreach(var material in Surfaces.Values)if(material)Object.Destroy(material);
             foreach(var texture in Textures.Values)if(texture)Object.Destroy(texture);
             foreach(var texture in Normals.Values)if(texture)Object.Destroy(texture);
+            if(splineSurfaceBase)Object.Destroy(splineSurfaceBase);
+            splineSurfaceBase=null;
             if(facadeEmission)Object.Destroy(facadeEmission);
             facadeEmission=null;FacadeRenderers.Clear();facadeEmissionIntensity=-1f;
             Normals.Clear();BaseMaterials.Clear();Surfaces.Clear();Textures.Clear();
