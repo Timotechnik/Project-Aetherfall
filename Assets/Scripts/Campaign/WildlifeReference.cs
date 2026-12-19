@@ -42,7 +42,67 @@ namespace Aetherfall.Campaign
                 if(WorldAtlas.SampleSurface(p.x,p.z,out WorldSurfaceSample sample)&&sample.ShoreDistance>3f&&sample.Normal.y>.82f&&sample.RoadMask<.12f)
                 {p.y=sample.Height;CreateForestMammal(parent,p,seed+i+31,i==1);}
             }
+            int fishCount=0;
+            for(int i=0;i<80&&fishCount<8;i++)
+            {
+                float angle=i*2.39996f,radius=3f+Mathf.Sqrt(i)*5f;
+                Vector3 p=position+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
+                if(WaterLandscape.Shore(p.x,p.z)>-2f||!WorldAtlas.Height(p.x,p.z,out float bed))continue;
+                float level=WaterLandscape.WaterLevel(p.x,p.z);
+                if(level-bed<.8f)continue;
+                p.y=level-.45f;CreateSmallWildlife(parent,p,seed+i+71,true);fishCount++;
+            }
+            for(int i=0;i<12;i++)
+            {
+                float angle=i*2.39996f;
+                Vector3 p=position+new Vector3(Mathf.Cos(angle)*10f,0,Mathf.Sin(angle)*10f);
+                if(!WorldAtlas.SampleSurface(p.x,p.z,out WorldSurfaceSample sample)||sample.ShoreDistance<1f||sample.VegetationDensity<.06f)continue;
+                p.y=sample.Height+1f;CreateSmallWildlife(parent,p,seed+i+151,false);
+            }
             return deer;
+        }
+
+        private static void CreateSmallWildlife(Transform parent,Vector3 position,int seed,bool fish)
+        {
+            var animal=new GameObject(fish?"Wildlife Freshwater Fish":"Wildlife Butterfly");
+            animal.transform.SetParent(parent,false);animal.transform.position=position;
+            var body=CreateBone(animal.transform,"Body",Vector3.zero);
+            var left=CreateBone(body,"LeftAppendage",Vector3.zero);
+            var right=CreateBone(body,"RightAppendage",Vector3.zero);
+            var mesh=new SkinMeshData();
+            Color color=fish?new Color(.38f,.49f,.43f):new Color(.21f,.15f,.09f);
+            float length=fish?.22f:.025f,width=fish?.035f:.004f;
+            mesh.AddTube(new[]{new Vector3(0,0,-length),Vector3.zero,new Vector3(0,0,length)},
+                new[]{new Vector2(width*.25f,width*.35f),new Vector2(width,width*1.6f),new Vector2(width*.3f,width*.4f)},
+                UniformWeights(0,3),20,color);
+            for(int side=-1;side<=1;side+=2)
+            {
+                int bone=side<0?1:2;
+                if(fish)
+                {
+                    mesh.AddTube(new[]{new Vector3(0,0,-length*.85f),new Vector3(0,side*.075f,-length*1.35f)},
+                        new[]{new Vector2(.008f,.025f),new Vector2(.002f,.015f)},UniformWeights(bone,2),10,color);
+                    mesh.AddTube(new[]{new Vector3(0,0,.03f),new Vector3(side*.065f,-.015f,-.045f)},
+                        new[]{new Vector2(.008f,.018f),new Vector2(.002f,.008f)},UniformWeights(0,2),10,color);
+                }
+                else
+                {
+                    Color wing=(seed&1)==0?new Color(.85f,.44f,.10f):new Color(.35f,.57f,.83f);
+                    for(int lobe=0;lobe<2;lobe++)
+                    {
+                        float z=lobe==0?.014f:-.012f;
+                        mesh.AddTube(new[]{new Vector3(0,0,z),new Vector3(side*.035f,0,z+.009f),new Vector3(side*.058f,0,z)},
+                            new[]{new Vector2(.009f,.001f),new Vector2(.023f,.0015f),new Vector2(.002f,.0008f)},UniformWeights(bone,3),12,wing);
+                    }
+                }
+            }
+            var bones=new[]{body,left,right};
+            var renderer=animal.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh=mesh.Build(animal.transform,bones,animal.name);
+            renderer.sharedMaterial=SkinMaterial;renderer.bones=bones;renderer.rootBone=body;
+            renderer.localBounds=new Bounds(Vector3.zero,Vector3.one);
+            animal.AddComponent<SmallWildlifeMotion>().Initialize(left,right,seed,fish);
+            WorldRenderRange.Instance?.Register(animal.transform,fish?90f:45f);
         }
 
         private static GameObject CreateForestMammal(Transform parent,Vector3 position,int seed,bool boar)
@@ -470,6 +530,44 @@ namespace Aetherfall.Campaign
                 hideMaterial.SetFloat("_Metallic",0f);
                 return hideMaterial;
             }
+        }
+    }
+
+    internal sealed class SmallWildlifeMotion:MonoBehaviour
+    {
+        private Transform left,right;
+        private Vector3 home;
+        private int seed;
+        private bool fish;
+        internal void Initialize(Transform l,Transform r,int value,bool aquatic)
+        {left=l;right=r;seed=value;fish=aquatic;home=transform.position;}
+        private void Update()
+        {
+            if(!left||!right)return;
+            float t=Time.time*(fish?.48f:1.1f)+seed*.73f;
+            float radius=fish?2.5f:1.8f;
+            Vector3 next=home+new Vector3(Mathf.Cos(t)*radius,0,Mathf.Sin(t)*radius);
+            if(!WorldAtlas.Height(next.x,next.z,out float bed))return;
+            if(fish)
+            {
+                float level=WaterLandscape.WaterLevel(next.x,next.z);
+                if(WaterLandscape.Shore(next.x,next.z)>-1f||level-bed<.65f)next=home;
+                else next.y=Mathf.Clamp(level-.42f+Mathf.Sin(t*2f)*.12f,bed+.18f,level-.18f);
+            }
+            else
+            {
+                if(WaterLandscape.Shore(next.x,next.z)<0f)next=home;
+                else next.y=bed+.8f+Mathf.Sin(t*2.3f)*.35f;
+            }
+            Vector3 delta=next-transform.position;
+            if(delta.sqrMagnitude>.00001f)
+            {
+                transform.position=Vector3.MoveTowards(transform.position,next,(fish?1.5f:2.5f)*Time.deltaTime);
+                transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(delta),240f*Time.deltaTime);
+            }
+            float flap=Mathf.Sin(Time.time*(fish?12f:42f)+seed)*(fish?24f:65f);
+            left.localRotation=fish?Quaternion.Euler(0,flap,0):Quaternion.Euler(0,0,flap);
+            right.localRotation=fish?Quaternion.Euler(0,flap,0):Quaternion.Euler(0,0,-flap);
         }
     }
 
