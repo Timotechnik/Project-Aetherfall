@@ -1421,19 +1421,37 @@ namespace Aetherfall.Editor
                 Vector3 referenceMaterialPoint=sector.MaterialPoint;
                 Vector3 comparisonTarget=referenceMaterialPoint+Vector3.up*.04f;
                 Vector3 comparisonPosition=referenceMaterialPoint+Vector3.up*1.6f+Vector3.back*2f;
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(referenceMaterialPoint.x,referenceMaterialPoint.z,
+                    out Aetherfall.World.WorldSurfaceSample materialSample))
+                    throw new InvalidOperationException("The selected material A/B point is outside the shared terrain sampler.");
+                float advancedMass=materialSample.Materials.Secondary.x+materialSample.Materials.Secondary.y+
+                    materialSample.Materials.Secondary.z+materialSample.Materials.Secondary.w+materialSample.Materials.ForestFloor;
+                Debug.Log($"Same-camera material A/B point=({referenceMaterialPoint.x:F1},{referenceMaterialPoint.z:F1}), " +
+                    $"legacy/advanced blend={WorldSurfaceSampler.ReferenceBlend(referenceMaterialPoint.x,referenceMaterialPoint.z):F2}, " +
+                    $"advanced material mass={advancedMass:F3}, vegetation={materialSample.VegetationDensity:F3}.");
                 string legacyMaterial=Path.Combine(output,"reference-material-2m-legacy-4k.png");
                 string advancedMaterial=Path.Combine(output,"reference-material-2m-advanced-4k.png");
-                Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
-                CaptureView(camera,comparisonPosition,comparisonTarget,legacyMaterial,
-                    includeCulledWorld:true,width:3840,height:2160);
-                Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
-                CaptureView(camera,comparisonPosition,comparisonTarget,advancedMaterial,
-                    includeCulledWorld:true,width:3840,height:2160);
-                int materialChanged=CountChangedPixels(legacyMaterial,advancedMaterial);
-                if(materialChanged<256)
-                    throw new InvalidOperationException($"Same-camera reference material A/B capture is visually unchanged ({materialChanged} pixels).");
-                Debug.Log($"Same-camera legacy/advanced 4K terrain comparison: {materialChanged} changed pixels; " +
-                    $"legacy/advanced SHA-256={FileSha256(legacyMaterial)}/{FileSha256(advancedMaterial)}.");
+                bool meadowWasActive=referenceMeadow&&referenceMeadow.activeSelf;
+                try
+                {
+                    if(referenceMeadow)referenceMeadow.SetActive(false);
+                    Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
+                    CaptureView(camera,comparisonPosition,comparisonTarget,legacyMaterial,
+                        includeCulledWorld:true,width:3840,height:2160);
+                    Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
+                    CaptureView(camera,comparisonPosition,comparisonTarget,advancedMaterial,
+                        includeCulledWorld:true,width:3840,height:2160);
+                    int materialChanged=CountChangedPixels(legacyMaterial,advancedMaterial);
+                    if(materialChanged<256)
+                        throw new InvalidOperationException($"Same-camera reference material A/B capture is visually unchanged ({materialChanged} pixels).");
+                    Debug.Log($"Same-camera legacy/advanced 4K terrain comparison: {materialChanged} changed pixels; " +
+                        $"legacy/advanced SHA-256={FileSha256(legacyMaterial)}/{FileSha256(advancedMaterial)}.");
+                }
+                finally
+                {
+                    Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",1f);
+                    if(referenceMeadow)referenceMeadow.SetActive(meadowWasActive);
+                }
                 string overview=Path.Combine(output,"reference-sector-240m-overview-4k.png");
                 CaptureView(camera,center+new Vector3(60f,320f,-100f),center,overview,
                     includeCulledWorld:true,width:3840,height:2160);
