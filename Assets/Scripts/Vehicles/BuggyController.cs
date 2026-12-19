@@ -55,9 +55,8 @@ namespace Aetherfall.Vehicles
         internal void ParkForBoundaryReturn(Vector3 position)
         {
             var occupant=driver;
-            ReleaseWinch();
-            driver=null;
             ReturnToWorld(position);
+            driver=null;
             if(occupant)
             {
                 occupant.IsInVehicle=false;

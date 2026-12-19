@@ -54,6 +54,8 @@ ALLOWED_FILES = {
     "Assets/Scripts/UI/CampaignJournal.cs",
     "Assets/Scripts/UI/SettlementDirectory.cs",
     "Assets/Scripts/Vehicles/BuggyController.cs",
+    "Assets/Editor/BuggyRegressionChecks.cs",
+    "Assets/Editor/BuggyRegressionChecks.cs.meta",
 }
 FORBIDDEN = {
     "Assets/Scripts/AI/EnemyAI.cs",
