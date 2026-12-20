@@ -185,13 +185,13 @@ internal static class Program
                 bool day=ResidentRoutineRules.OnShift(hour,shift);
                 CivilDuty duty=ResidentRoutineRules.Duty(chapter,slot,!day);
                 CivilRoutine calm=ResidentRoutineRules.Routine(hour,shift,slot,duty,false);
-                CivilRoutine storm=ResidentRoutineRules.Routine(hour,shift,slot,duty,true);
+                CivilRoutine weatherRoutine=ResidentRoutineRules.Routine(hour,shift,slot,duty,true);
                 phases.Add(calm);
                 Require(calm==ResidentRoutineRules.Routine(hour+24f,shift,slot,duty,false),"daily repeat");
                 Require(calm!=CivilRoutine.DayWork||day,"day task on shift");
                 Require(calm!=CivilRoutine.NightWork||!day,"night task off day shift");
-                Require(storm==CivilRoutine.WeatherPause?
-                    duty==CivilDuty.Carry||duty==CivilDuty.Patrol||duty==CivilDuty.Garden:storm==calm,"weather changes outdoor work only");
+                Require(weatherRoutine==CivilRoutine.WeatherPause?
+                    duty==CivilDuty.Carry||duty==CivilDuty.Patrol||duty==CivilDuty.Garden:weatherRoutine==calm,"weather changes outdoor work only");
                 CivilRoutine other=ResidentRoutineRules.Routine(hour,ResidentRoutineRules.Partner(slot)*3,
                     ResidentRoutineRules.Partner(slot),CivilDuty.Log,false);
                 Require((calm==CivilRoutine.Social)==(other==CivilRoutine.Social),"shared meeting window");
