@@ -1,0 +1,99 @@
+{
+  "views": [
+    {
+      "name": "full_front",
+      "camera_location": [
+        0.0,
+        -3.3931875228881836,
+        1.4126975536346436
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.088697910308838
+      ],
+      "file": "Artifacts/Lyra/renders_preview/lyra_full_front.png"
+    },
+    {
+      "name": "full_side",
+      "camera_location": [
+        3.2399964332580566,
+        -0.15319108963012695,
+        1.4126975536346436
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.088697910308838
+      ],
+      "file": "Artifacts/Lyra/renders_preview/lyra_full_side.png"
+    },
+    {
+      "name": "full_back",
+      "camera_location": [
+        0.0,
+        3.0868053436279297,
+        1.4126975536346436
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.088697910308838
+      ],
+      "file": "Artifacts/Lyra/renders_preview/lyra_full_back.png"
+    },
+    {
+      "name": "full_45",
+      "camera_location": [
+        2.276465654373169,
+        -2.429656744003296,
+        1.5765119791030884
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.088697910308838
+      ],
+      "file": "Artifacts/Lyra/renders_preview/lyra_full_45.png"
+    },
+    {
+      "name": "face",
+      "camera_location": [
+        0.4205603003501892,
+        -1.5550587177276611,
+        1.8849685192108154
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.8148751258850098
+      ],
+      "file": "Artifacts/Lyra/renders_preview/lyra_face.png"
+    },
+    {
+      "name": "hands",
+      "camera_location": [
+        0.7032226324081421,
+        -1.5596363544464111,
+        0.5347321033477783
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        0.9566656947135925
+      ],
+      "file": "Artifacts/Lyra/renders_preview/lyra_hands.png"
+    }
+  ],
+  "resolution": [
+    960,
+    540
+  ],
+  "samples": 16,
+  "center": [
+    0.0,
+    -0.15319108963012695,
+    1.088697910308838
+  ],
+  "radius": 1.3203222229277924
+}
