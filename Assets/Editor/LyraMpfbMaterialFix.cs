@@ -112,10 +112,22 @@ namespace Aetherfall.Editor
 
             result["Lyra_Skin_MPFB"] = ConfigureMaterial(
                 "Lyra_Skin_MPFB", shader, skinDiffuse, new Color(0.8f, 0.62f, 0.52f),
-                gloss: 0.42f, normal: skinNormal, bumpScale: 1.0f,
+                gloss: 0.35f, normal: skinNormal, bumpScale: 1.0f,
                 metallicGloss: skinMetallicSmooth, glossMapScale: 1.0f,
                 occlusion: skinAO, occlusionStrength: 0.60f,
                 cutout: false, cutoff: 0.5f);
+            var skinShader = Shader.Find("Aetherfall/LyraSkin");
+            if (skinShader)
+            {
+                var skin = result["Lyra_Skin_MPFB"];
+                skin.shader = skinShader;
+                skin.SetColor("_SubsurfaceColor", new Color(0.68f, 0.30f, 0.26f));
+                skin.SetFloat("_SubsurfacePower", 3.5f);
+                skin.SetFloat("_SubsurfaceScale", 0.22f);
+                skin.SetFloat("_Wrap", 0.35f);
+                skin.SetFloat("_SpecularPower", 80f);
+                skin.SetFloat("_OcclusionStrength", 0.6f);
+            }
 
             result["Lyra_Hair_MPFB"] = ConfigureMaterial(
                 "Lyra_Hair_MPFB", shader, hairDiffuse, new Color(0.30f, 0.20f, 0.12f),

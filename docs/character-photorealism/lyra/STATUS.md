@@ -96,3 +96,13 @@ keine behauptete Fotorealismus-Abnahme.
   Schritt wäre eine Retopo/Neubau des Garments statt Subdivision.
 - Weiterhin offen: echte Groom-Haarsträhnen, SSS im Skin-Shader, modellierte
   Augenlider/Wimpern-Geometrie.
+
+## Skin-Shader mit SSS 20.12.2026
+
+- `Assets/Resources/LyraSkin.shader` ("Aetherfall/LyraSkin"): Surface-Shader mit
+  Wrapped Diffuse, warmem Transmission-Term im Terminator (Subsurface-Farbe,
+  Power, Scale), AO auf Albedo und eigenem Spekularmodell. Materialfix schaltet
+  den Skin auf diesen Shader, gleiche Property-Namen wie Standard.
+- Prüfsuite weiterhin 30/30 Checks, 0 Fehler; 4K-Captures neu erzeugt.
+- Offen: echte Haarsträhnen, modellierte Augenlider/Wimpern, Garment-Retopo,
+  Schattenkorrektur bei aktivierten Cast-Shadows.
