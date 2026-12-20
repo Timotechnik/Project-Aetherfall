@@ -9,12 +9,15 @@ namespace Aetherfall.Campaign
         internal static Transform Create(Transform parent, string name, Vector3 position, bool solid = true)
         {
             name=string.IsNullOrWhiteSpace(name)?"Zivilist":name.Trim();
-            // Lyra P5 integration path: prefer an imported skinned prefab when
-            // present.  Missing prefab is a diagnosed fallback, never a silent
-            // success; other roles keep the existing primitive construction.
+            // Lyra P5 integration path: prefer the MPFB2 anatomical prefab when
+            // present (Issue #31), then the blockout prefab; missing both logs a
+            // diagnostic warning (never silent success) and falls back to the
+            // primitive construction. Other roles keep the existing primitives.
             if (name == "Lyra")
             {
-                var lyraPrefab = UnityEngine.Resources.Load<GameObject>("Characters/Lyra/LyraPrefab");
+                GameObject lyraPrefab = UnityEngine.Resources.Load<GameObject>("Characters/Lyra/LyraMpfbPrefab");
+                if (!lyraPrefab)
+                    lyraPrefab = UnityEngine.Resources.Load<GameObject>("Characters/Lyra/LyraPrefab");
                 if (lyraPrefab)
                 {
                     var lyraRoot = UnityEngine.Object.Instantiate(lyraPrefab).transform;
@@ -26,7 +29,7 @@ namespace Aetherfall.Campaign
                     runtime.Initialize();
                     return lyraRoot;
                 }
-                Debug.LogWarning("[StoryActor] Lyra prefab 'Characters/Lyra/LyraPrefab' is missing; using primitive blockout fallback. This is NOT the final photorealistic character (open P1/P2/P5 gates).", parent);
+                Debug.LogWarning("[StoryActor] Lyra prefabs 'Characters/Lyra/LyraMpfbPrefab' and 'Characters/Lyra/LyraPrefab' are missing; using primitive blockout fallback. This is NOT the final anatomical character.", parent);
             }
             StoryActorAppearance appearance=StoryActorDesign.For(name);
             Color clothing=appearance.Clothing;
