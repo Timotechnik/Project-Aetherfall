@@ -888,17 +888,6 @@ namespace Aetherfall.Campaign
             }
         }
 
-        private static void SetGroundTexture(Material material,string property,string asset)
-        {
-            var texture=Resources.Load<Texture2D>("GroundPBR/"+asset);
-            if(!texture)throw new System.InvalidOperationException("Missing terrain PBR texture Assets/Resources/GroundPBR/"+asset+".png");
-            if(!material.HasProperty(property))
-                throw new System.InvalidOperationException("Missing terrain shader property "+property);
-            if(texture.width!=4096 || texture.height!=4096 || texture.mipmapCount<2)
-                throw new System.InvalidOperationException("Invalid 4K terrain texture or missing mipmaps: "+asset);
-            material.SetTexture(property,texture);
-        }
-
         private ReliefAssets CreateReliefAssets()
         {
             int columns = WorldRenderRange.LegacyMode?160:400;
@@ -1088,20 +1077,7 @@ namespace Aetherfall.Campaign
             material.SetFloat("_HasSecondary", secondary != null ? 1f : 0f);
             material.SetFloat("_HasRoadForest", roadForest != null ? 1f : 0f);
             if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
-            SetGroundTexture(material, "_SoilAlbedo", "soil_albedo");
-            SetGroundTexture(material, "_SoilMaps", "soil_maps");
-            SetGroundTexture(material, "_SandAlbedo", "sand_albedo");
-            SetGroundTexture(material, "_SandMaps", "sand_maps");
-            SetGroundTexture(material, "_GrassAlbedo", "grass_albedo");
-            SetGroundTexture(material, "_GrassMaps", "grass_maps");
-            SetGroundTexture(material, "_ForestAlbedo", "forest_albedo");
-            SetGroundTexture(material, "_ForestMaps", "forest_maps");
-            SetGroundTexture(material, "_MudAlbedo", "mud_albedo");
-            SetGroundTexture(material, "_MudMaps", "mud_maps");
-            SetGroundTexture(material, "_GravelAlbedo", "gravel_albedo");
-            SetGroundTexture(material, "_GravelMaps", "gravel_maps");
-            SetGroundTexture(material, "_RockAlbedo", "rock_albedo");
-            SetGroundTexture(material, "_RockMaps", "rock_maps");
+            GroundTextureArrays.BindResources(material);
             assets.Materials[0] = material;
 
             for (int z = 0; z < rows; z += tileSize)

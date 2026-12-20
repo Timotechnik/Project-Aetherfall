@@ -32,12 +32,9 @@ namespace Aetherfall.Editor
                         importer.filterMode != FilterMode.Trilinear || importer.anisoLevel != 8 ||
                         importer.textureCompression != TextureImporterCompression.Uncompressed)
                         throw new InvalidOperationException("Ground PBR import validation failed: " + path);
-                    string property = "_" + char.ToUpperInvariant(name[0]) + name.Substring(1) +
-                        (suffix == "albedo" ? "Albedo" : "Maps");
-                    if (!scope.Value.HasProperty(property))
-                        throw new InvalidOperationException("Missing shader property: " + property);
-                    scope.Value.SetTexture(property, texture);
+
                 }
+                Aetherfall.Campaign.GroundTextureArrays.BindResources(scope.Value);
             }
             Debug.Log("GROUND_PBR_IMPORT_GATE_PASS: 14 textures; target=" +
                 EditorUserBuildSettings.activeBuildTarget + "; graphics=" + SystemInfo.graphicsDeviceType +

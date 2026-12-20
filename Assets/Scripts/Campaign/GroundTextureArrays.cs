@@ -9,6 +9,15 @@ namespace Aetherfall.Campaign
         private static readonly string[] Names={"soil","sand","grass","forest","mud","gravel","rock"};
         public const int Resolution=4096, MipCount=13, LayerCount=7;
 
+        private static Texture2DArray resourceAlbedo,resourceMaps;
+
+        public static void BindResources(Material material)
+        {
+            if(!resourceAlbedo)resourceAlbedo=Create(true,key=>Resources.Load<Texture2D>("GroundPBR/"+key));
+            if(!resourceMaps)resourceMaps=Create(false,key=>Resources.Load<Texture2D>("GroundPBR/"+key));
+            Bind(material,resourceAlbedo,resourceMaps);
+        }
+
         public static void Bind(Material material, Texture2DArray albedo, Texture2DArray maps)
         {
             if(!material)throw new ArgumentNullException(nameof(material));

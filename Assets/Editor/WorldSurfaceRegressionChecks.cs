@@ -627,13 +627,7 @@ namespace Aetherfall.Editor
                 if(secondary)material.SetTexture("_SecondaryTex",secondary);
                 material.SetFloat("_HasSecondary",secondary?1f:0f);
                 material.SetFloat("_HasRoadForest",0f);
-                foreach(string name in new[]{"soil","sand","grass","forest","mud","gravel","rock"})
-                foreach(string suffix in new[]{"albedo","maps"})
-                {
-                    var texture=Resources.Load<Texture2D>("GroundPBR/"+name+"_"+suffix);
-                    Require(texture,"ground raster test uses actual PBR texture "+name+"_"+suffix);
-                    material.SetTexture("_"+char.ToUpperInvariant(name[0])+name.Substring(1)+(suffix=="albedo"?"Albedo":"Maps"),texture);
-                }
+                GroundTextureArrays.BindResources(material);
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 camera=new GameObject("Temporary ground blend camera").AddComponent<Camera>();
                 camera.clearFlags=CameraClearFlags.SolidColor;

@@ -3,20 +3,22 @@ Shader "Aetherfall/GroundSurface"
     Properties
     {
         _MainTex ("Regional ground tint", 2D) = "white" {}
-        _SoilAlbedo ("Soil albedo and height", 2D) = "white" {}
-        _SoilMaps ("Soil normal XY, roughness and AO", 2D) = "bump" {}
-        _SandAlbedo ("Sand albedo and height", 2D) = "white" {}
-        _SandMaps ("Sand normal XY, roughness and AO", 2D) = "bump" {}
-        _GrassAlbedo ("Grass albedo and height", 2D) = "white" {}
-        _GrassMaps ("Grass normal XY, roughness and AO", 2D) = "bump" {}
-        _ForestAlbedo ("Forest floor albedo and height", 2D) = "white" {}
-        _ForestMaps ("Forest normal XY, roughness and AO", 2D) = "bump" {}
-        _MudAlbedo ("Mud albedo and height", 2D) = "white" {}
-        _MudMaps ("Mud normal XY, roughness and AO", 2D) = "bump" {}
-        _GravelAlbedo ("Gravel albedo and height", 2D) = "white" {}
-        _GravelMaps ("Gravel normal XY, roughness and AO", 2D) = "bump" {}
-        _RockAlbedo ("Rock albedo and height", 2D) = "white" {}
-        _RockMaps ("Rock normal XY, roughness and AO", 2D) = "bump" {}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        _GroundAlbedoArray ("Ground albedo and height", 2DArray) = "" {}
+        _GroundMapsArray ("Ground surface maps", 2DArray) = "" {}
         _DetailTex ("Soil / sand / grass / rock heights", 2D) = "gray" {}
         _SecondaryTex ("Mud / gravel / moss / asphalt detail", 2D) = "gray" {}
         _RoadForestTex ("Forest / asphalt", 2D) = "gray" {}
@@ -32,25 +34,10 @@ Shader "Aetherfall/GroundSurface"
         #pragma target 3.5
         #pragma multi_compile_local __ GROUND_BUMP
         sampler2D _MainTex, _DetailTex, _SecondaryTex, _RoadForestTex;
-        // All ground maps use identical repeat/trilinear/aniso import settings.
-        // Separate texture objects from sampler state on supported backends.
-        #if defined(SHADER_API_D3D11) || defined(SHADER_API_METAL) || defined(SHADER_API_VULKAN)
-        Texture2D _SoilAlbedo, _SoilMaps, _SandAlbedo, _SandMaps;
-        Texture2D _GrassAlbedo, _GrassMaps, _ForestAlbedo, _ForestMaps;
-        Texture2D _MudAlbedo, _MudMaps, _GravelAlbedo, _GravelMaps;
-        Texture2D _RockAlbedo, _RockMaps;
-        SamplerState sampler_SoilAlbedo;
-        #define GROUND_GRAD(tex, uv, dx, dy) tex.SampleGrad(sampler_SoilAlbedo, uv, dx, dy)
-        #else
-        sampler2D _SoilAlbedo, _SoilMaps;
-        sampler2D _SandAlbedo, _SandMaps;
-        sampler2D _GrassAlbedo, _GrassMaps;
-        sampler2D _ForestAlbedo, _ForestMaps;
-        sampler2D _MudAlbedo, _MudMaps;
-        sampler2D _GravelAlbedo, _GravelMaps;
-        sampler2D _RockAlbedo, _RockMaps;
-        #define GROUND_GRAD(tex, uv, dx, dy) tex2Dgrad(tex, uv, dx, dy)
-        #endif
+        #pragma require 2darray
+        Texture2DArray _GroundAlbedoArray, _GroundMapsArray;
+        SamplerState sampler_GroundAlbedoArray, sampler_GroundMapsArray;
+        #define GROUND_GRAD(tex, layer, uv, dx, dy) tex.SampleGrad(sampler##tex, float3(uv,layer), dx, dy)
         half _HasSecondary, _HasRoadForest;
         float4 _MainTex_TexelSize, _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
@@ -179,11 +166,11 @@ Shader "Aetherfall/GroundSurface"
             return coords;
         }
 
-        #define SAMPLE_GROUND(tex, coords) \
-            (GROUND_GRAD(tex, coords.uv00, coords.gradientX, coords.gradientY) * coords.weights.x \
-            + GROUND_GRAD(tex, coords.uv10, coords.gradientX, coords.gradientY) * coords.weights.y \
-            + GROUND_GRAD(tex, coords.uv01, coords.gradientX, coords.gradientY) * coords.weights.z \
-            + GROUND_GRAD(tex, coords.uv11, coords.gradientX, coords.gradientY) * coords.weights.w)
+        #define SAMPLE_GROUND(tex, layer, coords) \
+            (GROUND_GRAD(tex, layer, coords.uv00, coords.gradientX, coords.gradientY) * coords.weights.x \
+            + GROUND_GRAD(tex, layer, coords.uv10, coords.gradientX, coords.gradientY) * coords.weights.y \
+            + GROUND_GRAD(tex, layer, coords.uv01, coords.gradientX, coords.gradientY) * coords.weights.z \
+            + GROUND_GRAD(tex, layer, coords.uv11, coords.gradientX, coords.gradientY) * coords.weights.w)
 
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
@@ -346,50 +333,50 @@ Shader "Aetherfall/GroundSurface"
             half4 map_soil=half4(.5h,.5h,1,1);
             if(w_soil>0.0h)
             {
-                pbr_soil=SAMPLE_GROUND(_SoilAlbedo,pbrCoords);
-                map_soil=SAMPLE_GROUND(_SoilMaps,pbrCoords);
+                pbr_soil=SAMPLE_GROUND(_GroundAlbedoArray,0,pbrCoords);
+                map_soil=SAMPLE_GROUND(_GroundMapsArray,0,pbrCoords);
             }
             half4 pbr_sand=half4(0,0,0,0);
             half4 map_sand=half4(.5h,.5h,1,1);
             if(w_sand>0.0h)
             {
-                pbr_sand=SAMPLE_GROUND(_SandAlbedo,pbrCoords);
-                map_sand=SAMPLE_GROUND(_SandMaps,pbrCoords);
+                pbr_sand=SAMPLE_GROUND(_GroundAlbedoArray,1,pbrCoords);
+                map_sand=SAMPLE_GROUND(_GroundMapsArray,1,pbrCoords);
             }
             half4 pbr_grass=half4(0,0,0,0);
             half4 map_grass=half4(.5h,.5h,1,1);
             if(w_grass>0.0h)
             {
-                pbr_grass=SAMPLE_GROUND(_GrassAlbedo,pbrCoords);
-                map_grass=SAMPLE_GROUND(_GrassMaps,pbrCoords);
+                pbr_grass=SAMPLE_GROUND(_GroundAlbedoArray,2,pbrCoords);
+                map_grass=SAMPLE_GROUND(_GroundMapsArray,2,pbrCoords);
             }
             half4 pbr_rock=half4(0,0,0,0);
             half4 map_rock=half4(.5h,.5h,1,1);
             if(w_rock>0.0h)
             {
-                pbr_rock=SAMPLE_GROUND(_RockAlbedo,pbrCoords);
-                map_rock=SAMPLE_GROUND(_RockMaps,pbrCoords);
+                pbr_rock=SAMPLE_GROUND(_GroundAlbedoArray,6,pbrCoords);
+                map_rock=SAMPLE_GROUND(_GroundMapsArray,6,pbrCoords);
             }
             half4 pbr_mud=half4(0,0,0,0);
             half4 map_mud=half4(.5h,.5h,1,1);
             if(w_mud>0.0h)
             {
-                pbr_mud=SAMPLE_GROUND(_MudAlbedo,pbrCoords);
-                map_mud=SAMPLE_GROUND(_MudMaps,pbrCoords);
+                pbr_mud=SAMPLE_GROUND(_GroundAlbedoArray,4,pbrCoords);
+                map_mud=SAMPLE_GROUND(_GroundMapsArray,4,pbrCoords);
             }
             half4 pbr_gravel=half4(0,0,0,0);
             half4 map_gravel=half4(.5h,.5h,1,1);
             if(w_gravel>0.0h)
             {
-                pbr_gravel=SAMPLE_GROUND(_GravelAlbedo,pbrCoords);
-                map_gravel=SAMPLE_GROUND(_GravelMaps,pbrCoords);
+                pbr_gravel=SAMPLE_GROUND(_GroundAlbedoArray,5,pbrCoords);
+                map_gravel=SAMPLE_GROUND(_GroundMapsArray,5,pbrCoords);
             }
             half4 pbr_forest=half4(0,0,0,0);
             half4 map_forest=half4(.5h,.5h,1,1);
             if(w_forest>0.0h)
             {
-                pbr_forest=SAMPLE_GROUND(_ForestAlbedo,pbrCoords);
-                map_forest=SAMPLE_GROUND(_ForestMaps,pbrCoords);
+                pbr_forest=SAMPLE_GROUND(_GroundAlbedoArray,3,pbrCoords);
+                map_forest=SAMPLE_GROUND(_GroundMapsArray,3,pbrCoords);
             }
             half h_soil=w_soil>0.0h?w_soil+pbr_soil.a*.19h:-2.0h;
             half h_sand=w_sand>0.0h?w_sand+pbr_sand.a*.19h:-2.0h;
