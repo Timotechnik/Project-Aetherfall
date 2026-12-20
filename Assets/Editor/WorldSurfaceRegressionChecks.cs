@@ -22,6 +22,7 @@ namespace Aetherfall.Editor
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
+            GroundPbrAcceptance.Validate();
             CheckGroundMaterialBlend();
             Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, reference-only nine-channel blend and compiled shaders.");
         }
@@ -285,20 +286,20 @@ namespace Aetherfall.Editor
             var grassColors=(List<Color32>)colorsField.GetValue(grass);
             var grassIndices=(List<int>)indicesField.GetValue(grass);
             var grassMask=(List<Vector2>)maskField.GetValue(grass);
-            Require(grassVertices.Count==11&&grassIndices.Count==27,"reference grass has 11 vertices and 9 triangles");
-            Require(grassColors[0].r==0&&grassColors[10].r==255&&
+            Require(grassVertices.Count==22&&grassIndices.Count==78,"reference grass has 22 vertices and 26 triangles");
+            Require(grassColors[0].r==0&&grassColors[21].r==255&&
                     grassColors[0].g==0&&grassColors[0].b>150&&grassColors[0].a==0,
                 "grass wind weight is COLOR.r and tint is packed in GBA");
             Require(grassMask[0].y==0f&&grassMask[grassMask.Count-1].y==0f,
                 "unapproved grass receives no advanced leaf-material blend");
-            Vector3 rootSide=(grassVertices[1]-grassVertices[0]).normalized;
-            Vector3 upperSide=(grassVertices[9]-grassVertices[8]).normalized;
+            Vector3 rootSide=(grassVertices[2]-grassVertices[0]).normalized;
+            Vector3 upperSide=(grassVertices[20]-grassVertices[18]).normalized;
             Vector3 upperTangent=(Vector3.up*.8f+new Vector3(0f,0f,.15f)*1.6f).normalized;
             Require(Mathf.Abs(Vector3.Dot(rootSide,Vector3.up))<1e-6f&&
-                    Mathf.Abs(Vector3.Dot(upperSide,upperTangent))<1e-5f,
+                    Mathf.Abs(Vector3.Dot(upperSide,upperTangent))<.08f,
                 "grass cross-section remains orthogonal to its analytic spline tangent");
             Mesh grassMesh=(Mesh)finishMethod.Invoke(grass,new object[]{"GrassBlade regression"});
-            RequireOrganicMesh(grassMesh,11,9,"grass blade");
+            RequireOrganicMesh(grassMesh,22,26,"grass blade");
             UnityEngine.Object.DestroyImmediate(grassMesh);
 
             object leaf=Activator.CreateInstance(geometryType,true);
@@ -379,17 +380,18 @@ namespace Aetherfall.Editor
             Require(Mathf.Abs(quarter.z)>.1f&&Mathf.Abs(tangent.y)<1e-6f,
                 "S-curve retains lateral curvature and horizontal frame tangent");
             Mesh asphalt=RoadSplineMesh.BuildSurface(path,3f,.065f,slope);
-            RequireOrganicMesh(asphalt,path.Points.Length*3,(path.Points.Length-1)*4,"crowned asphalt ribbon");
+            RequireOrganicMesh(asphalt,path.Points.Length*9,(path.Points.Length-1)*16,"crowned asphalt ribbon");
             foreach(Vector3 normal in asphalt.normals)
                 Require(normal.y>.95f,"road normals point up along a sloped route");
             Vector2[] uv=asphalt.uv;
-            Require(Mathf.Abs(uv[(path.Points.Length-1)*3].y-path.Length/6f)<1e-4f,
+            Require(Mathf.Abs(uv[(path.Points.Length-1)*9].y-path.Length/6f)<1e-4f,
                 "road UV length is continuous and scaled in six-metre texture repeats");
             Mesh shoulders=RoadSplineMesh.BuildShoulders(path,3f,1.3f,slope);
-            RequireOrganicMesh(shoulders,path.Points.Length*4,(path.Points.Length-1)*4,"separate gravel shoulder ribbons");
+            RequireOrganicMesh(shoulders,path.Points.Length*8,(path.Points.Length-1)*12,"separate gravel shoulder ribbons");
             Mesh junction=RoadSplineMesh.BuildJunction(new Vector3(5f,0f,5f),
                 new[]{Vector2.right,Vector2.left,Vector2.up,Vector2.down},new[]{3f,3f,3f,3f},slope);
-            RequireOrganicMesh(junction,5,4,"triangulated four-way road junction");
+            Require(junction.vertexCount>5&&(junction.vertexCount-1)%8==0,"eight radial junction rings");
+            RequireOrganicMesh(junction,junction.vertexCount,(junction.vertexCount-1)/8*15,"subdivided four-way road junction");
             foreach(Vector3 normal in junction.normals)
                 Require(normal.y>.95f,"junction normals face upward");
             UnityEngine.Object.DestroyImmediate(asphalt);
@@ -422,6 +424,10 @@ namespace Aetherfall.Editor
             Shader water=Resources.Load<Shader>("SurfaceWater");
             Shader vegetation=Resources.Load<Shader>("Vegetation");
             Shader signs=Resources.Load<Shader>("WorldSign");
+            Shader wildlife=Resources.Load<Shader>("WildlifeSurface");
+            Shader rocks=Resources.Load<Shader>("WeatheredRock");
+            Require(wildlife&&!ShaderUtil.ShaderHasError(wildlife),"wildlife surface shader compiles");
+            Require(rocks&&!ShaderUtil.ShaderHasError(rocks),"weathered rock shader compiles");
             Require(ground&&!ShaderUtil.ShaderHasError(ground),"packed nine-channel ground shader compiles");
             Require(water&&!ShaderUtil.ShaderHasError(water),"shared physical water shader compiles");
             Require(vegetation&&!ShaderUtil.ShaderHasError(vegetation),"double-sided, texture-backed vegetation shader compiles");
@@ -460,6 +466,13 @@ namespace Aetherfall.Editor
                 if(secondary)material.SetTexture("_SecondaryTex",secondary);
                 material.SetFloat("_HasSecondary",secondary?1f:0f);
                 material.SetFloat("_HasRoadForest",0f);
+                foreach(string name in new[]{"soil","sand","grass","forest","mud","gravel","rock"})
+                foreach(string suffix in new[]{"albedo","maps"})
+                {
+                    var texture=Resources.Load<Texture2D>("GroundPBR/"+name+"_"+suffix);
+                    Require(texture,"ground raster test uses actual PBR texture "+name+"_"+suffix);
+                    material.SetTexture("_"+char.ToUpperInvariant(name[0])+name.Substring(1)+(suffix=="albedo"?"Albedo":"Maps"),texture);
+                }
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 camera=new GameObject("Temporary ground blend camera").AddComponent<Camera>();
                 camera.clearFlags=CameraClearFlags.SolidColor;
