@@ -1159,13 +1159,19 @@ namespace Aetherfall.Campaign
             for (int i = 0; i < normals.Length; i++)
             {
                 // Follow increasing world X at constant Z, matching the world-space texture UVs.
-                Vector3 tangent = new Vector3(normals[i].y, -normals[i].x, 0f).normalized;
-                if (tangent.sqrMagnitude < .001f) tangent = Vector3.ProjectOnPlane(Vector3.right, normals[i]).normalized;
-                tangents[i] = new Vector4(tangent.x, tangent.y, tangent.z, -1f);
+                tangents[i] = GroundTangent(normals[i]);
             }
             mesh.tangents = tangents;
             mesh.RecalculateBounds();
             return new ReliefTile { Mesh = mesh, Materials = new[] { groundMaterial } };
+        }
+
+        public static Vector4 GroundTangent(Vector3 normal)
+        {
+            Vector3 tangent=new Vector3(normal.y,-normal.x,0f).normalized;
+            if(tangent.sqrMagnitude<.001f)tangent=Vector3.ProjectOnPlane(Vector3.right,normal).normalized;
+            if(tangent.sqrMagnitude<.001f)tangent=Vector3.forward;
+            return new Vector4(tangent.x,tangent.y,tangent.z,-1f);
         }
 
         private void BuildSilhouette(Transform parent,Place p)

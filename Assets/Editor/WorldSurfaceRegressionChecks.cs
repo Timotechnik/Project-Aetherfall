@@ -113,6 +113,20 @@ namespace Aetherfall.Editor
             try { WorldSurfaceSampler.SurfaceNormal((x,z)=>x+z,0f,0f,0f); }
             catch(ArgumentOutOfRangeException) { rejected=true; }
             Require(rejected,"normal sampling rejects a non-positive step");
+            for(int sx=-8;sx<=8;sx++)
+            for(int sz=-8;sz<=8;sz++)
+            {
+                float dx=sx*.5f,dz=sz*.5f;
+                Vector3 n=new Vector3(-dx,1f,-dz).normalized;
+                Vector4 packed=WorldAtlas.GroundTangent(n);
+                Vector3 tangent=new Vector3(packed.x,packed.y,packed.z);
+                Vector3 bitangent=Vector3.Cross(n,tangent)*packed.w;
+                Require(Vector3.Distance(tangent,new Vector3(1f,dx,0f).normalized)<1e-5f,
+                    "ground tangent follows increasing world X");
+                Require(Mathf.Abs(Vector3.Dot(n,tangent))<1e-5f&&
+                    Mathf.Abs(bitangent.magnitude-1f)<1e-5f&&bitangent.z>0f,
+                    "ground tangent basis is orthonormal with positive world Z handedness");
+            }
         }
 
         private static void CheckGridSampling()
