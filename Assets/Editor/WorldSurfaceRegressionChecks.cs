@@ -316,10 +316,14 @@ namespace Aetherfall.Editor
             {
                 Type type=typeof(WorldAtlas).Assembly.GetType("Aetherfall.Campaign.SettlementArchitecture",true);
                 var constructor=type.GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic)[0];
-                var atlasType=typeof(WorldAtlas);
-                var field=atlasType.GetField("Settlements",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic);
-                var property=atlasType.GetProperty("Settlements",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic);
-                var towns=(field!=null?field.GetValue(null):property?.GetValue(null)) as System.Collections.IEnumerable;
+                var assembly=typeof(WorldAtlas).Assembly;
+                const BindingFlags staticMethods=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+                var catalogType=assembly.GetType("Aetherfall.Campaign.CampaignCatalog",true);
+                var catalog=catalogType.GetMethod("Load",staticMethods, null,Type.EmptyTypes,null).Invoke(null,null);
+                var dialoguesType=assembly.GetType("Aetherfall.Campaign.CampaignDialogues",true);
+                var dialogues=dialoguesType.GetMethod("Load",staticMethods).Invoke(null,new[]{catalog});
+                var towns=assembly.GetType("Aetherfall.Campaign.SettlementCatalog",true)
+                    .GetMethod("Load",staticMethods).Invoke(null,new[]{catalog,dialogues}) as System.Collections.IEnumerable;
                 Require(towns!=null,"settlement definitions available");
                 int count=0;
                 foreach(object town in towns)
