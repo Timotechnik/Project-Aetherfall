@@ -13,6 +13,7 @@ disabled (safe for skinned rigs in Unity).
 Run: blender -b Artifacts/Lyra/base_skinned.blend --python-exit-code 1 --python \
        Tools/LyraPipeline/export_fbx.py -- --fbx Artifacts/Lyra/LyraMpfb.fbx
 """
+import json
 import os
 import sys
 
@@ -21,7 +22,40 @@ import bpy
 from _common import parse_args
 
 
-def _apply_mask_modifiers_preserving_shapekeys(obj):
+def _contract_shape_names():
+    """Blendshape names from the Lyra contract (must survive masking)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "contracts", "lyra-contract.json")
+    try:
+        with open(path) as f:
+            data = json.load(f)
+        return set(data["existing_contracts"]["blendshape_names"])
+    except Exception as exc:  # pragma: no cover - contract is versioned
+        print(f"WARN could not read contract blendshape names: {exc}")
+        return set()
+
+
+def _morph_protected_vertices(obj, names, eps=1e-5):
+    """Vertices moved by a contract blendshape.
+
+    Occlusion masks may remove hidden skin, but never vertices a contract
+    morph depends on - otherwise the exported runtime mesh silently loses
+    shapes (e.g. Muscle_Quad_L/R live on the jeans-covered thigh).
+    """
+    if not names or not obj.data.shape_keys:
+        return set()
+    basis = obj.data.shape_keys.key_blocks[0]
+    protected = set()
+    for kb in obj.data.shape_keys.key_blocks:
+        if kb.name not in names:
+            continue
+        for i in range(len(kb.data)):
+            if (kb.data[i].co - basis.data[i].co).length > eps:
+                protected.add(i)
+    return protected
+
+
+def _apply_mask_modifiers_preserving_shapekeys(obj, protected=frozenset()):
     """Evaluate MASK modifiers into vertex deletions while preserving shape keys.
 
     Blender cannot apply MASK modifiers directly when a mesh has shape keys.
@@ -48,6 +82,8 @@ def _apply_mask_modifiers_preserving_shapekeys(obj):
         vg_idx = vg.index
         thr = mod.threshold
         invert = mod.invert_vertex_group
+        is_occlusion = mod.name.startswith("Delete.")
+        protected_here = 0
         for i, v in enumerate(mesh.vertices):
             w = 0.0
             for g in v.groups:
@@ -56,8 +92,14 @@ def _apply_mask_modifiers_preserving_shapekeys(obj):
                     break
             in_group = w > thr
             mod_keep = (not in_group) if invert else in_group
+            if not mod_keep and is_occlusion and i in protected:
+                mod_keep = True
+                protected_here += 1
             if not mod_keep:
                 keep[i] = False
+        if is_occlusion and protected_here:
+            print(f"PROTECT {obj.name}: kept {protected_here} morph-driven verts "
+                  f"inside '{mod.name}' occlusion")
 
     delete_indices = [i for i, k in enumerate(keep) if not k]
     if not delete_indices:
@@ -151,10 +193,12 @@ def main():
 
     # Clean MASK modifiers (helpers + clothing occlusion) on in-memory objects;
     # we never save over the source .blend file!
+    contract_names = _contract_shape_names()
     for obj in meshes:
         if obj.hide_viewport:
             obj.hide_viewport = False
-        _apply_mask_modifiers_preserving_shapekeys(obj)
+        protected = _morph_protected_vertices(obj, contract_names)
+        _apply_mask_modifiers_preserving_shapekeys(obj, protected)
         _normalize_weights_limit(obj, rig_bone_names, max_influences=4)
 
         # Ensure SUBSURF does not alter runtime export topology.

@@ -80,11 +80,34 @@ namespace Aetherfall.Editor
             }
         }
 
+        // The 15 Lyra contract blendshapes. Everything else on the body mesh is
+        // MPFB macro identity and must never be reset/animated.
+        private static readonly string[] ContractShapes =
+        {
+            "Viseme_AA_JawOpen", "Viseme_EE_Wide", "Viseme_OU_Round", "Viseme_FV_TeethLip",
+            "Viseme_MBP_Closed", "Blink_Left", "Blink_Right", "Smile_Cheek", "Brow_Raise",
+            "Wrinkle_Forehead", "Wrinkle_Glabella", "Muscle_Bicep_L", "Muscle_Bicep_R",
+            "Muscle_Quad_L", "Muscle_Quad_R"
+        };
+
+        // Batch mode renders repeatedly without advancing a frame, so the
+        // skinned mesh keeps its first evaluated blendshape state. Toggling the
+        // renderer forces Unity to re-skin with the current weights/pose.
+        private static void RefreshSkin(SkinnedMeshRenderer body)
+        {
+            if (!body) return;
+            body.enabled = false;
+            body.enabled = true;
+        }
+
         private static void ResetAllShapes(SkinnedMeshRenderer body)
         {
             if (!body || !body.sharedMesh) return;
-            for (int i = 0; i < body.sharedMesh.blendShapeCount; i++)
-                body.SetBlendShapeWeight(i, 0f);
+            foreach (var name in ContractShapes)
+            {
+                int i = body.sharedMesh.GetBlendShapeIndex(name);
+                if (i >= 0) body.SetBlendShapeWeight(i, 0f);
+            }
         }
 
         private static void RestoreBoneRotations(Dictionary<Transform, Quaternion> rest)
@@ -160,14 +183,12 @@ namespace Aetherfall.Editor
                     restRot[t] = t.localRotation;
 
                 // Measure all 15 contract blendshapes individually (non-zero delta check + clean reset).
-                string[] contractShapes =
-                {
-                    "Viseme_AA_JawOpen", "Viseme_EE_Wide", "Viseme_OU_Round", "Viseme_FV_TeethLip",
-                    "Viseme_MBP_Closed", "Blink_Left", "Blink_Right", "Smile_Cheek", "Brow_Raise",
-                    "Wrinkle_Forehead", "Wrinkle_Glabella", "Muscle_Bicep_L", "Muscle_Bicep_R",
-                    "Muscle_Quad_L", "Muscle_Quad_R"
-                };
-                foreach (var s in contractShapes)
+                // Blendshape deltas are stored in mesh-local space; the imported
+                // hierarchy carries a unit-conversion scale, so convert to world
+                // metres before applying anatomical thresholds.
+                float meshToWorld = Mathf.Max(Mathf.Abs(body.transform.lossyScale.x),
+                    Mathf.Max(Mathf.Abs(body.transform.lossyScale.y), Mathf.Abs(body.transform.lossyScale.z)));
+                foreach (var s in ContractShapes)
                 {
                     int idx = body.sharedMesh.GetBlendShapeIndex(s);
                     bool ok = idx >= 0;
@@ -178,9 +199,9 @@ namespace Aetherfall.Editor
                         var dt = new Vector3[body.sharedMesh.vertexCount];
                         body.sharedMesh.GetBlendShapeFrameVertices(idx, 0, dv, dn, dt);
                         float maxD = 0f; int moved = 0;
-                        foreach (var v in dv) { float m = v.magnitude; if (m > 1e-5f) moved++; if (m > maxD) maxD = m; }
+                        foreach (var v in dv) { float m = v.magnitude * meshToWorld; if (m > 1e-5f) moved++; if (m > maxD) maxD = m; }
                         ok = moved > 50 && maxD > 0.001f && maxD < 0.05f;
-                        Check(ok, "MORPH_" + s, $"moved={moved} maxDelta={maxD * 1000f:F2}mm");
+                        Check(ok, "MORPH_" + s, $"moved={moved} maxDelta={maxD * 1000f:F2}mm (world)");
                     }
                     else Check(false, "MORPH_" + s, "Missing blendshape");
                 }
@@ -234,6 +255,7 @@ namespace Aetherfall.Editor
                         int i = body.sharedMesh.GetBlendShapeIndex(sw.shape);
                         if (i >= 0) body.SetBlendShapeWeight(i, sw.w);
                     }
+                    RefreshSkin(body);
                     SaveShot(capture, cam, faceTarget + new Vector3(0.12f, 0.03f, 0.99f).normalized * 0.54f, faceTarget, Path.Combine(suiteOutDir, fname), 1920, 1080);
                 }
                 CaptureExpr("Lyra_expr_aa_jawopen.png", new[] { ("Viseme_AA_JawOpen", 100f) });
@@ -244,9 +266,23 @@ namespace Aetherfall.Editor
                 ResetAllShapes(body);
 
                 float maxResidual = 0f;
+                foreach (var s in ContractShapes)
+                {
+                    int i = body.sharedMesh.GetBlendShapeIndex(s);
+                    if (i >= 0) maxResidual = Mathf.Max(maxResidual, Mathf.Abs(body.GetBlendShapeWeight(i)));
+                }
+                Check(maxResidual < 1e-4f, "MORPH_RESET", $"Max residual contract blendshape weight after reset={maxResidual}");
+
+                // Identity guard: the MPFB macro shape weights must survive the
+                // expression reset, otherwise face/neck/upper arms collapse.
+                int collapsedIdentity = 0;
                 for (int i = 0; i < body.sharedMesh.blendShapeCount; i++)
-                    maxResidual = Mathf.Max(maxResidual, Mathf.Abs(body.GetBlendShapeWeight(i)));
-                Check(maxResidual < 1e-4f, "MORPH_RESET", $"Max residual blendshape weight after reset={maxResidual}");
+                {
+                    string n = body.sharedMesh.GetBlendShapeName(i);
+                    if (Array.IndexOf(ContractShapes, n) >= 0) continue;
+                    if (body.GetBlendShapeWeight(i) <= 0f) collapsedIdentity++;
+                }
+                Check(collapsedIdentity == 0, "IDENTITY_PRESERVED", $"MPFB identity shape weights intact ({body.sharedMesh.blendShapeCount - ContractShapes.Length - collapsedIdentity}/{body.sharedMesh.blendShapeCount - ContractShapes.Length})");
 
                 // Eye look-at & symmetry check (verify Eye.Left is on +X/-X matching UpperArm.Left).
                 var uaL = FindBone(inst, "UpperArm.Left");
@@ -291,6 +327,7 @@ namespace Aetherfall.Editor
                 RotateLocal("UpperArm.Right", new Vector3(-24f, 0f, 0f));
                 RotateLocal("LowerArm.Right", new Vector3(-25f, 0f, 0f));
                 RotateLocal("Spine", new Vector3(4f, 5f, 0f));
+                RefreshSkin(body);
                 SaveShot(capture, cam, center + new Vector3(0.72f, 0.12f, 0.68f).normalized * (fullDist * 1.02f), center, Path.Combine(suiteOutDir, "Lyra_pose_walk.png"), 1920, 1080);
 
                 RestoreBoneRotations(restRot);
@@ -298,6 +335,7 @@ namespace Aetherfall.Editor
                 RotateLocal("LowerArm.Left", new Vector3(0f, 0f, -35f));
                 RotateLocal("UpperArm.Right", new Vector3(0f, 0f, 55f));
                 RotateLocal("LowerArm.Right", new Vector3(0f, 0f, 35f));
+                RefreshSkin(body);
                 SaveShot(capture, cam, collarTarget + new Vector3(0.15f, 0.10f, 0.98f).normalized * 1.35f, collarTarget + new Vector3(0f, -0.05f, 0f), Path.Combine(suiteOutDir, "Lyra_pose_arms_raised.png"), 1920, 1080);
 
                 RestoreBoneRotations(restRot);
@@ -306,6 +344,7 @@ namespace Aetherfall.Editor
                 RotateLocal("LowerArm.Right", new Vector3(-45f, 0f, 0f));
                 body.SetBlendShapeWeight(body.sharedMesh.GetBlendShapeIndex("Smile_Cheek"), 80f);
                 body.SetBlendShapeWeight(body.sharedMesh.GetBlendShapeIndex("Viseme_AA_JawOpen"), 55f);
+                RefreshSkin(body);
                 SaveShot(capture, cam, faceTarget + new Vector3(0.32f, 0.06f, 0.94f).normalized * 1.15f, faceTarget + new Vector3(0f, -0.14f, 0f), Path.Combine(suiteOutDir, "Lyra_pose_dialogue.png"), 1920, 1080);
 
                 ResetAllShapes(body);
@@ -371,6 +410,7 @@ namespace Aetherfall.Editor
                             // Slight dialogue pose for live scene shot.
                             sBody.SetBlendShapeWeight(sBody.sharedMesh.GetBlendShapeIndex("Smile_Cheek"), 65f);
                             sBody.SetBlendShapeWeight(sBody.sharedMesh.GetBlendShapeIndex("Viseme_AA_JawOpen"), 35f);
+                            RefreshSkin(sBody);
                             Vector3 sceneTarget = actor.position + new Vector3(0f, 1.15f, 0f);
                             SaveShot(capture, sceneCam, sceneTarget + new Vector3(0.95f, 0.40f, 2.85f), sceneTarget, Path.Combine(suiteOutDir, "Lyra_scene_mainworld_4k.png"));
                             UnityEngine.Object.DestroyImmediate(sceneCamGo);

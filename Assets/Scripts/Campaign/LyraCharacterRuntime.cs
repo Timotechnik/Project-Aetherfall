@@ -15,6 +15,7 @@ namespace Aetherfall.Campaign
     {
         private SkinnedMeshRenderer skin;
         private Animator animator;
+        private float[] identityWeights; // Import-time shape weights (MPFB macro identity) that must never be reset.
         private int[] visemeShape = new int[5]; // Closed, Open, Wide, Round, Neutral->AA
         private int blinkL = -1, blinkR = -1, smile = -1, brow = -1, jaw = -1;
         private Transform eyeL, eyeR, head, chest;
@@ -54,6 +55,12 @@ namespace Aetherfall.Campaign
             animator = GetComponent<Animator>();
             if (skin && skin.sharedMesh && skin.sharedMesh.blendShapeCount > 0)
             {
+                // The FBX also carries the MPFB macro identity as shape keys with
+                // import-time weights. They define the character's proportions and
+                // must be preserved; only expression shapes may be animated/reset.
+                identityWeights = new float[skin.sharedMesh.blendShapeCount];
+                for (int i = 0; i < identityWeights.Length; i++)
+                    identityWeights[i] = skin.GetBlendShapeWeight(i);
                 for (int i = 0; i < VisemeShapeNames.Length; i++)
                     visemeShape[i] = VisemeShapeNames[i] == null ? -1 : skin.sharedMesh.GetBlendShapeIndex(VisemeShapeNames[i]);
                 blinkL = skin.sharedMesh.GetBlendShapeIndex("Blink_Left");
@@ -123,7 +130,13 @@ namespace Aetherfall.Campaign
         {
             if (!initialized) Initialize();
             if (skin && skin.sharedMesh.blendShapeCount > 0)
-                for (int i = 0; i < skin.sharedMesh.blendShapeCount; i++) skin.SetBlendShapeWeight(i, 0f);
+            {
+                // Restore the identity weights instead of zeroing every shape:
+                // zeroing the MPFB macro shapes collapsed the face, neck and
+                // upper arms into the head/clothing.
+                for (int i = 0; i < skin.sharedMesh.blendShapeCount; i++)
+                    skin.SetBlendShapeWeight(i, identityWeights != null && i < identityWeights.Length ? identityWeights[i] : 0f);
+            }
             if (head) head.localEulerAngles = headRestEuler;
         }
 
