@@ -597,12 +597,15 @@ namespace Aetherfall.Editor
             RenderTexture target=null;
             Texture2D pixels=null;
             Texture2D regional=null;
+            Mesh mesh=null;
+            int previousMipLimit=QualitySettings.globalTextureMipmapLimit;
             float previousBlend=Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend");
             float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
             RenderTexture previousTarget=RenderTexture.active;
             try
             {
-                var mesh=new Mesh{name="Ground material blend regression quad"};
+                QualitySettings.globalTextureMipmapLimit=0;
+                mesh=new Mesh{name="Ground material blend regression quad"};
                 mesh.vertices=new[]{new Vector3(-2f,0f,-2f),new Vector3(2f,0f,-2f),
                     new Vector3(2f,0f,2f),new Vector3(-2f,0f,2f)};
                 mesh.triangles=new[]{0,2,1,0,3,2};
@@ -697,12 +700,18 @@ namespace Aetherfall.Editor
                 if(plane)
                 {
                     MeshFilter filter=plane.GetComponent<MeshFilter>();
-                    if(filter&&filter.sharedMesh)UnityEngine.Object.DestroyImmediate(filter.sharedMesh);
+                    if(filter)filter.sharedMesh=null;
                     UnityEngine.Object.DestroyImmediate(plane);
                 }
+                if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
                 if(camera)UnityEngine.Object.DestroyImmediate(camera.gameObject);
                 if(light)UnityEngine.Object.DestroyImmediate(light.gameObject);
                 if(material)UnityEngine.Object.DestroyImmediate(material);
+                if(!Application.isPlaying)
+                {
+                    GroundTextureArrays.ReleaseCached();
+                    QualitySettings.globalTextureMipmapLimit=previousMipLimit;
+                }
             }
         }
 
