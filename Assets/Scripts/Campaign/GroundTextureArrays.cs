@@ -10,7 +10,7 @@ namespace Aetherfall.Campaign
         public const int Resolution=4096, MipCount=13, LayerCount=7;
 
         // A future archive reader can supply the same exact texture data.
-        public static Texture2DArray Create(bool albedo, Func<string,Texture2D> load)
+        public static Texture2DArray Create(bool albedo, Func<string,Texture2D> load, Action<Texture2D> release=null)
         {
             if(load==null)throw new ArgumentNullException(nameof(load));
             if(!SystemInfo.supports2DArrayTextures ||
@@ -29,11 +29,18 @@ namespace Aetherfall.Campaign
                 {
                     string key=Names[layer]+(albedo?"_albedo":"_maps");
                     Texture2D source=load(key);
-                    if(!source||source.width!=Resolution||source.height!=Resolution||
-                        source.mipmapCount!=MipCount||source.graphicsFormat!=array.graphicsFormat)
-                        throw new InvalidOperationException("Incompatible lossless ground texture: "+key);
-                    for(int mip=0;mip<MipCount;mip++)
-                        Graphics.CopyTexture(source,0,mip,array,layer,mip);
+                    try
+                    {
+                        if(!source||source.width!=Resolution||source.height!=Resolution||
+                            source.mipmapCount!=MipCount||source.graphicsFormat!=array.graphicsFormat)
+                            throw new InvalidOperationException("Incompatible lossless ground texture: "+key);
+                        for(int mip=0;mip<MipCount;mip++)
+                            Graphics.CopyTexture(source,0,mip,array,layer,mip);
+                    }
+                    finally
+                    {
+                        if(source)release?.Invoke(source);
+                    }
                 }
                 return array;
             }
