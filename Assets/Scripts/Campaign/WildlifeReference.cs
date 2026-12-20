@@ -609,7 +609,13 @@ namespace Aetherfall.Campaign
             if(!flee&&Vector3.Distance(home,transform.position)>22f){direction=home-transform.position;direction.y=0;direction.Normalize();}
             if(moving&&direction.sqrMagnitude>.001f)
             {
-                Vector3 next=transform.position+direction*(flee?(boar?3f:4f):.65f)*Time.deltaTime;
+                Vector3 next=transform.position+direction*(flee?(boar?3f:4f):.65f)*Mathf.Min(Time.deltaTime,.05f);
+                Vector3 offset=next-home;offset.y=0f;
+                if(offset.sqrMagnitude>44f*44f)
+                {
+                    Vector3 bounded=home+offset.normalized*44f;
+                    next.x=bounded.x;next.z=bounded.z;
+                }
                 if(WorldAtlas.SampleSurface(next.x,next.z,out WorldSurfaceSample sample)&&sample.ShoreDistance>1f&&sample.Normal.y>.75f&&sample.RoadMask<.2f)
                 {next.y=sample.Height;transform.position=next;transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(direction),120f*Time.deltaTime);}
                 else moving=false;
@@ -638,7 +644,12 @@ namespace Aetherfall.Campaign
             Vector3 delta=next-transform.position;
             if(delta.sqrMagnitude>.0001f)
             {
-                transform.position=Vector3.MoveTowards(transform.position,next,8f*Time.deltaTime);
+                Vector3 candidate=Vector3.MoveTowards(transform.position,next,8f*Mathf.Min(Time.deltaTime,.05f));
+                if(WorldAtlas.Height(candidate.x,candidate.z,out float localGround))
+                {
+                    candidate.y=Mathf.Max(candidate.y,localGround+7f);
+                    transform.position=candidate;
+                }
                 transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(delta),140f*Time.deltaTime);
             }
             float glide=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((Mathf.Sin(t*3f)+.2f)*2f));
@@ -668,7 +679,13 @@ namespace Aetherfall.Campaign
             if(!flee&&Vector3.Distance(home,transform.position)>12f){direction=home-transform.position;direction.y=0;direction.Normalize();}
             if(move&&direction.sqrMagnitude>.001f)
             {
-                Vector3 next=transform.position+direction*(flee?2.8f:.65f)*Time.deltaTime;
+                Vector3 next=transform.position+direction*(flee?2.8f:.65f)*Mathf.Min(Time.deltaTime,.05f);
+                Vector3 offset=next-home;offset.y=0f;
+                if(offset.sqrMagnitude>24f*24f)
+                {
+                    Vector3 bounded=home+offset.normalized*24f;
+                    next.x=bounded.x;next.z=bounded.z;
+                }
                 if(WorldAtlas.SampleSurface(next.x,next.z,out WorldSurfaceSample sample)&&sample.ShoreDistance>1f&&sample.Normal.y>.78f&&sample.RoadMask<.2f)
                 {next.y=sample.Height;transform.position=next;transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(direction),180f*Time.deltaTime);}
                 else move=false;
