@@ -148,6 +148,43 @@ class GroundIntegrationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "texture import hook is missing"):
                 integration.install(project, check_only=False)
 
+    def array_fixture(self, directory: Path) -> Path:
+        project = self.project_fixture(directory)
+        integration.install(project, check_only=False)
+        atlas = project / integration.WORLD_ATLAS
+        atlas.write_text("GroundTextureArrays.BindResources(material);\n" +
+                         "\n".join(f"SetUVs({i}, data);" for i in (1, 2, 3)), encoding="utf-8")
+        shader = project / integration.SHADER
+        shader.write_text("uv4_MaterialWeights\n" + "\n".join(
+            f"SAMPLE_GROUND({prop},{i},pbrCoords)"
+            for prop in ("_GroundAlbedoArray", "_GroundMapsArray")
+            for i in range(7)), encoding="utf-8")
+        provider = project / "Assets/Scripts/Campaign/GroundTextureArrays.cs"
+        provider.write_text('material.SetTexture("_GroundAlbedoArray",albedo);\n'
+                            'material.SetTexture("_GroundMapsArray",maps);', encoding="utf-8")
+        return project
+
+    def test_array_integration_accepts_complete_bindings(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            project = self.array_fixture(Path(temporary))
+            integration.install(project, check_only=True)
+
+    def test_array_integration_rejects_missing_layer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            project = self.array_fixture(Path(temporary))
+            shader = project / integration.SHADER
+            shader.write_text(shader.read_text().replace("SAMPLE_GROUND(_GroundMapsArray,3,pbrCoords)", ""))
+            with self.assertRaisesRegex(RuntimeError, "Missing ground array sample"):
+                integration.install(project, check_only=True)
+
+    def test_array_integration_rejects_disconnected_provider(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            project = self.array_fixture(Path(temporary))
+            atlas = project / integration.WORLD_ATLAS
+            atlas.write_text(atlas.read_text().replace("GroundTextureArrays.BindResources(material);", ""))
+            with self.assertRaisesRegex(RuntimeError, "missing or disconnected"):
+                integration.install(project, check_only=True)
+
 
 if __name__ == "__main__":
     unittest.main()

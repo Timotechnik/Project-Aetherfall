@@ -80,6 +80,8 @@ namespace Aetherfall.Campaign
             if(!SystemInfo.supports2DArrayTextures ||
                 (SystemInfo.copyTextureSupport & (CopyTextureSupport.Basic|CopyTextureSupport.DifferentTypes)) != (CopyTextureSupport.Basic|CopyTextureSupport.DifferentTypes))
                 throw new NotSupportedException("Lossless ground texture array copies are unavailable.");
+            if(QualitySettings.globalTextureMipmapLimit!=0)
+                throw new InvalidOperationException("Ground array creation requires full-resolution mipmaps.");
             if(SystemInfo.maxTextureSize<Resolution)
                 throw new NotSupportedException("Full-resolution ground textures are unavailable.");
             var array=new Texture2DArray(Resolution,Resolution,LayerCount,TextureFormat.RGBA32,true,!albedo)
