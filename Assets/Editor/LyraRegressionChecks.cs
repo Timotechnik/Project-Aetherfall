@@ -70,6 +70,49 @@ namespace Aetherfall.Editor
                 }
             }
 
+            // MPFB anatomical prefab checks (Issue #31).
+            const string mpfbPrefab = "Assets/Resources/Characters/Lyra/LyraMpfbPrefab.prefab";
+            GameObject mpfbAsset = AssetDatabase.LoadAssetAtPath<GameObject>(mpfbPrefab);
+            Check(mpfbAsset != null, "R03", "MPFB prefab loads as GameObject");
+            if (mpfbAsset)
+            {
+                Check(mpfbAsset.GetComponentInChildren<Animator>() != null, "R03", "MPFB prefab has Animator");
+                var mSkinned = mpfbAsset.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                Check(mSkinned.Length > 0, "R04", "MPFB prefab has SkinnedMeshRenderer");
+                if (mSkinned.Length > 0 && mSkinned[0].sharedMesh)
+                {
+                    var mMesh = mSkinned[0].sharedMesh;
+                    Check(mMesh.blendShapeCount >= 15, "F06", $"MPFB blendshapes present (count={mMesh.blendShapeCount})");
+                    string[] mRequired = { "Viseme_AA_JawOpen", "Viseme_EE_Wide", "Viseme_OU_Round",
+                        "Viseme_MBP_Closed", "Viseme_FV_TeethLip", "Blink_Left", "Blink_Right",
+                        "Smile_Cheek", "Brow_Raise" };
+                    foreach (var n in mRequired)
+                        Check(mMesh.GetBlendShapeIndex(n) >= 0, "F06", $"MPFB blendshape '{n}' exists");
+                }
+                string[] mBones = { "Hips", "Spine", "Chest", "Head", "Neck", "Jaw",
+                    "UpperArm.Left", "LowerArm.Left", "Hand.Left", "UpperArm.Right",
+                    "Thigh.Left", "Calf.Left", "Foot.Left", "Eye.Left", "Eye.Right",
+                    "Finger0_1.Left", "Thumb_1.Right", "Toe0.Left" };
+                foreach (var b in mBones)
+                {
+                    bool found = false;
+                    foreach (var t in mpfbAsset.GetComponentsInChildren<Transform>(true))
+                        if (t.name == b || t.name.EndsWith("." + b)) { found = true; break; }
+                    Check(found, "R03", $"MPFB rig bone '{b}' present");
+                }
+                string[] mComponents = { "LyraCharacterRuntime", "LyraLodManager", "LyraHairPhysics",
+                    "LyraFootstepSystem", "LyraLocomotionController", "LyraLipSyncAudio",
+                    "LyraHandIK", "LyraContactShadow", "LyraEyeMaterial", "LyraClothController",
+                    "LyraWrinkleMuscleController" };
+                foreach (var c in mComponents)
+                {
+                    bool found = false;
+                    foreach (var comp in mpfbAsset.GetComponents<MonoBehaviour>())
+                        if (comp.GetType().Name == c) { found = true; break; }
+                    Check(found, "R08", $"MPFB prefab has runtime component {c}");
+                }
+            }
+
             // Determinism: profile JSON parses and has a fixed seed.
             string profileText = File.Exists(profile) ? File.ReadAllText(profile) : "";
             Check(profileText.Contains("\"seed\""), "F01", "Profile carries a fixed seed (deterministic generator input)");

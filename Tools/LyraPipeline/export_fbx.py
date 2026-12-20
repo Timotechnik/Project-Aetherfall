@@ -40,7 +40,7 @@ def main():
         axis_forward="-Z",
         axis_up="Y",
         mesh_smooth_type="FACE",
-        use_mesh_modifiers=True)
+        use_mesh_modifiers=False)  # keep shape keys; applying modifiers removes them
     print("EXPORT_FBX_DONE", os.path.abspath(args.fbx), "objects:", count)
 
 
