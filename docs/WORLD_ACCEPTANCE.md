@@ -13,7 +13,7 @@ This is a continuation of that world, not a separate scenario. Main and the Lyra
 - Spatial wind/foliage and shore-water loops are derived from actual nearby atlas samples, with road exclusions, weather strength, fades and two local emitters. Non-spatial rain follows the existing precipitation zone and roof shelter; fog and dust do not trigger rain. The three original generated clips contain no recorded calls or external samples; audio audition remains open. Editor tests check the source samples, deterministic PCM output, finite bounds and zero endpoints.
 - Other animal species, birds, insects and predator/prey interactions remain unimplemented: original species templates explicitly required by #23 are missing. Additional animation and photorealistic art review remain necessary.
 
-The existing static CI failed before this work because its asset-rights hash inventory was stale. Textual entries were updated from their exact bytes without changing provenance or rights statuses. Binary hashes still require evidence from the runner; the inventory check remains fail-closed and now reports missing/stale paths and current hashes.
+The existing static CI failed before this work because its asset-rights hash inventory was stale. Textual entries were updated from their exact bytes without changing provenance or rights statuses. Binary SHA-256 values for GroundDetail, GroundRoadForest and GroundSecondary were obtained from the real GitHub source-run 50655992989 against commit d1fdd81 and recorded exactly; the inventory check remains fail-closed and reports missing/stale paths and hashes. CI must verify the resulting inventory again.
 
 ## Verification status
 | Gate | Result at this review |
