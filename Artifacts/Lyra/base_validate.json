@@ -18,7 +18,7 @@
     {
       "name": "bones_present",
       "pass": true,
-      "detail": "53 bones"
+      "detail": "56 bones"
     },
     {
       "name": "materials_present",
@@ -41,7 +41,7 @@
     "armatures": 1,
     "total_vertices": 29158,
     "total_faces": 26808,
-    "bones": 53,
+    "bones": 56,
     "materials": 8,
     "shape_keys": 1,
     "nonmanifold_edges_body": 784

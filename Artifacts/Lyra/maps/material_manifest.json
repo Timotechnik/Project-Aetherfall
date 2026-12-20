@@ -1,26 +1,75 @@
 {
+  "schema": "aetherfall.lyra-material-manifest/v1",
   "size": 4096,
   "margin": 16,
+  "source": "MPFB2 young_caucasian_female system skin (CC0-1.0)",
+  "unity_shader": "Standard",
+  "unity_sss_note": "Built-in Standard shader approximates skin without Cycles SSS; documented parity gap.",
   "maps": [
     {
       "type": "DIFFUSE",
-      "file": "Artifacts/Lyra/maps/lyra_skin_diffuse_4k.png",
-      "sha256": "777855bc471d5971db1e6d60c2bcb04f887056879d0bc1d404fd523afd92421c"
+      "file": "lyra_skin_diffuse_4k.png",
+      "colorspace": "sRGB",
+      "description": "BaseColor (sRGB, unlit albedo)",
+      "sha256": "965ab30b5465236b4e8d1f19e507949fbef0aa674e59ed31a99c3576b2175b04",
+      "width": 4096,
+      "height": 4096,
+      "channels": 4,
+      "min": 0.0,
+      "max": 0.949,
+      "mean": 0.4214
     },
     {
       "type": "NORMAL",
-      "file": "Artifacts/Lyra/maps/lyra_skin_normal_4k.png",
-      "sha256": "6376ee76925960dab0a1bb793d05fcbcee13ecfa86a2fc7809de366096693e27"
+      "file": "lyra_skin_normal_4k.png",
+      "colorspace": "Non-Color",
+      "description": "Tangent-space Normal (MikkTSpace, linear)",
+      "sha256": "8a78e5a5a880c3537747f96afc01b3abd4da57c1768eba1fa53f80c88e45bd5d",
+      "width": 4096,
+      "height": 4096,
+      "channels": 4,
+      "min": 0.4353,
+      "max": 1.0,
+      "mean": 0.668
     },
     {
       "type": "ROUGHNESS",
-      "file": "Artifacts/Lyra/maps/lyra_skin_roughness_4k.png",
-      "sha256": "a7f2819e43c3766a2522684805d9943cdb91f410be23a352f3630beb10fdeb71"
+      "file": "lyra_skin_roughness_4k.png",
+      "colorspace": "Non-Color",
+      "description": "Roughness (linear)",
+      "sha256": "5d3841c390b5b77b7e6d16a5a3736bd63e772e0b6f41eece3ef1aafdae551911",
+      "width": 4096,
+      "height": 4096,
+      "channels": 4,
+      "min": 0.0,
+      "max": 0.5804,
+      "mean": 0.3824
     },
     {
       "type": "AO",
-      "file": "Artifacts/Lyra/maps/lyra_skin_ao_4k.png",
-      "sha256": "24ab5f24d1a0fb87e603d6552bbcc72a08b8587f6b6c3c5215d192cf1382bfe2"
+      "file": "lyra_skin_ao_4k.png",
+      "colorspace": "Non-Color",
+      "description": "Ambient Occlusion (linear, helpers excluded)",
+      "sha256": "a6803f6233d1be31a2fe33f925fadb3621b83ea468e82a24512dcb9d2010f81a",
+      "width": 4096,
+      "height": 4096,
+      "channels": 4,
+      "min": 0.0,
+      "max": 1.0,
+      "mean": 0.5726
+    },
+    {
+      "type": "METALLIC_SMOOTHNESS",
+      "file": "lyra_skin_metallic_smoothness_4k.png",
+      "colorspace": "Non-Color",
+      "description": "Unity Standard _MetallicGlossMap (R=Metallic=0, A=Smoothness=1-Roughness)",
+      "sha256": "313d8f5a3ba61002100c6c794526703dd31a9fca433a3c570745837e7b1a7295",
+      "width": 4096,
+      "height": 4096,
+      "channels": 4,
+      "min": 0.0,
+      "max": 0.0,
+      "mean": 0.0
     }
   ]
 }

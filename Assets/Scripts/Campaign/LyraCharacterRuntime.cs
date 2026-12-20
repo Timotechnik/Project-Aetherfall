@@ -40,7 +40,17 @@ namespace Aetherfall.Campaign
         internal void Initialize()
         {
             if (initialized) return;
-            skin = GetComponentInChildren<SkinnedMeshRenderer>();
+            skin = null;
+            var renderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            foreach (var r in renderers)
+            {
+                if (r.sharedMesh && r.sharedMesh.blendShapeCount > 0)
+                {
+                    skin = r;
+                    break;
+                }
+            }
+            if (!skin && renderers.Length > 0) skin = renderers[0];
             animator = GetComponent<Animator>();
             if (skin && skin.sharedMesh && skin.sharedMesh.blendShapeCount > 0)
             {
@@ -83,7 +93,7 @@ namespace Aetherfall.Campaign
                 int idx = visemeShape[i];
                 if (idx < 0) continue;
                 float target = (i == vi && speaking) ? 1f : 0f;
-                if (i == 1) target = Mathf.Max(target, speaking ? audioOpen : 0f); // AA also driven by amplitude
+                if (i == 2) target = Mathf.Max(target, speaking ? audioOpen : 0f); // AA (index 2) also driven by amplitude
                 float w = Mathf.MoveTowards(GetWeight(idx), target * 100f, dt * 600f);
                 skin.SetBlendShapeWeight(idx, w);
             }

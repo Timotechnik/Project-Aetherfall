@@ -25,7 +25,8 @@ namespace Aetherfall.Campaign
                     lyraRoot.position = position;
                     lyraRoot.SetParent(parent, true);
                     lyraRoot.gameObject.AddComponent<TransientCheckpointSurface>();
-                    var runtime = lyraRoot.gameObject.AddComponent<LyraCharacterRuntime>();
+                    var runtime = lyraRoot.GetComponent<LyraCharacterRuntime>();
+                    if (!runtime) runtime = lyraRoot.gameObject.AddComponent<LyraCharacterRuntime>();
                     runtime.Initialize();
                     return lyraRoot;
                 }

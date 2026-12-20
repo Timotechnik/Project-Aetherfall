@@ -12,19 +12,12 @@ RESOLUTION="3840"
 SAMPLES="128"
 SKIP_RENDER=0
 
-for arg in "$@"; do
-  case "$arg" in
-    --skip-render) SKIP_RENDER=1 ;;
-    --resolution) RESOLUTION="$2" ;;
-    --samples) SAMPLES="$2" ;;
-  esac
-done
-# Fix flag value parsing for --resolution/--samples.
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --skip-render) SKIP_RENDER=1; shift ;;
     --resolution) RESOLUTION="$2"; shift 2 ;;
     --samples) SAMPLES="$2"; shift 2 ;;
-    *) shift ;;
+    *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
 
@@ -34,19 +27,35 @@ echo "== Stage 1: create_base (MPFB basemesh + assets + rig) =="
 "$BLENDER" -b --python-exit-code 1 --python "$HERE/create_base.py" -- \
   --preset "$PRESET" --output "$ARTIFACTS/base.blend"
 
-echo "== Stage 2: validate_master =="
-"$BLENDER" -b "$ARTIFACTS/base.blend" --python-exit-code 1 --python "$HERE/validate_master.py"
+echo "== Stage 2: rename_bones (contract bone mapping) =="
+"$BLENDER" -b "$ARTIFACTS/base.blend" --python-exit-code 1 --python "$HERE/rename_bones.py" -- \
+  --output "$ARTIFACTS/base_renamed.blend"
 
-echo "== Stage 3: export_fbx =="
-"$BLENDER" -b "$ARTIFACTS/base.blend" --python-exit-code 1 --python "$HERE/export_fbx.py" -- \
-  --fbx "$ARTIFACTS/Lyra.fbx"
+echo "== Stage 3: add_face_blendshapes (contract facial blendshapes) =="
+"$BLENDER" -b "$ARTIFACTS/base_renamed.blend" --python-exit-code 1 --python "$HERE/add_face_blendshapes.py" -- \
+  --output "$ARTIFACTS/base_face.blend"
+
+echo "== Stage 4: skin_assets (clean anatomical skinning) =="
+"$BLENDER" -b "$ARTIFACTS/base_face.blend" --python-exit-code 1 --python "$HERE/skin_assets.py" -- \
+  --output "$ARTIFACTS/base_skinned.blend"
+
+echo "== Stage 5: validate_master =="
+"$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/validate_master.py"
+
+echo "== Stage 6: bake_maps (4K PBR skin maps) =="
+"$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/bake_maps.py" -- \
+  --output "$ARTIFACTS/maps"
+
+echo "== Stage 7: export_fbx (clean runtime FBX without helpers) =="
+"$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/export_fbx.py" -- \
+  --fbx "$ARTIFACTS/LyraMpfb.fbx"
 
 if [ "$SKIP_RENDER" -eq 0 ]; then
-  echo "== Stage 4: render_compare (preview) =="
-  "$BLENDER" -b "$ARTIFACTS/base.blend" --python-exit-code 1 --python "$HERE/render_compare.py" -- \
+  echo "== Stage 8: render_compare (preview) =="
+  "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/render_compare.py" -- \
     --resolution 960 --samples 16 --output "$ARTIFACTS/renders_preview"
-  echo "== Stage 4b: render_compare (4K) =="
-  "$BLENDER" -b "$ARTIFACTS/base.blend" --python-exit-code 1 --python "$HERE/render_compare.py" -- \
+  echo "== Stage 8b: render_compare (4K) =="
+  "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/render_compare.py" -- \
     --resolution "$RESOLUTION" --samples "$SAMPLES" --output "$ARTIFACTS/renders_4k"
 fi
 
