@@ -1,0 +1,45 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace Aetherfall.Editor
+{
+    /// <summary>
+    /// Builds Assets/Resources/Characters/Lyra/LyraPrefab from the imported
+    /// Lyra FBX (Tools/build_lyra_blender.py output).  Editor-only; the
+    /// runtime never generates geometry.  Fail-closed: reports errors.
+    /// </summary>
+    public static class LyraPrefabBuilder
+    {
+        [MenuItem("Aetherfall/Lyra/Build Lyra prefab from FBX")]
+        public static void Build()
+        {
+            const string fbxPath = "Assets/Resources/Characters/Lyra/Lyra.fbx";
+            const string prefabPath = "Assets/Resources/Characters/Lyra/LyraPrefab.prefab";
+            if (!File.Exists(fbxPath))
+            {
+                Debug.LogError("[LyraPrefabBuilder] Missing FBX: " + fbxPath + " — run Tools/build_lyra_blender.py first.");
+                EditorApplication.Exit(1);
+                return;
+            }
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+            if (!model)
+            {
+                Debug.LogError("[LyraPrefabBuilder] FBX did not import as GameObject: " + fbxPath);
+                EditorApplication.Exit(1);
+                return;
+            }
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            instance.name = "Lyra";
+            // Ensure an Animator exists for the imported rig.
+            if (!instance.GetComponentInChildren<Animator>())
+                instance.AddComponent<Animator>();
+            Directory.CreateDirectory(Path.GetDirectoryName(prefabPath));
+            PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+            Object.DestroyImmediate(instance);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[LyraPrefabBuilder] Wrote " + prefabPath);
+            EditorApplication.Exit(0);
+        }
+    }
+}

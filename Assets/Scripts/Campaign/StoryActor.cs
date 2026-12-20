@@ -9,6 +9,25 @@ namespace Aetherfall.Campaign
         internal static Transform Create(Transform parent, string name, Vector3 position, bool solid = true)
         {
             name=string.IsNullOrWhiteSpace(name)?"Zivilist":name.Trim();
+            // Lyra P5 integration path: prefer an imported skinned prefab when
+            // present.  Missing prefab is a diagnosed fallback, never a silent
+            // success; other roles keep the existing primitive construction.
+            if (name == "Lyra")
+            {
+                var lyraPrefab = UnityEngine.Resources.Load<GameObject>("Characters/Lyra/LyraPrefab");
+                if (lyraPrefab)
+                {
+                    var lyraRoot = UnityEngine.Object.Instantiate(lyraPrefab).transform;
+                    lyraRoot.name = name;
+                    lyraRoot.position = position;
+                    lyraRoot.SetParent(parent, true);
+                    lyraRoot.gameObject.AddComponent<TransientCheckpointSurface>();
+                    var adapter = lyraRoot.gameObject.AddComponent<LyraStoryActorAdapter>();
+                    adapter.Initialize();
+                    return lyraRoot;
+                }
+                Debug.LogWarning("[StoryActor] Lyra prefab 'Characters/Lyra/LyraPrefab' is missing; using primitive blockout fallback. This is NOT the final photorealistic character (open P1/P2/P5 gates).", parent);
+            }
             StoryActorAppearance appearance=StoryActorDesign.For(name);
             Color clothing=appearance.Clothing;
             var root = new GameObject(name).transform;
