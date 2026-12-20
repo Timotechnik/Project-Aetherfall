@@ -321,7 +321,13 @@ namespace Aetherfall.Editor
                     // Spawn/Despawn lifecycle x3 (R06 / V07 / AS22-03).
                     for (int cycle = 0; cycle < 3; cycle++)
                     {
-                        var actor = StoryActor.Create(null, "Lyra", spawnPos, true);
+                        // StoryActor is internal to Assembly-CSharp; the editor suite
+                        // reaches it through reflection like ProjectBuilder.CaptureView.
+                        var storyActorType = Type.GetType("Aetherfall.Campaign.StoryActor, Assembly-CSharp");
+                        var createMethod = storyActorType?.GetMethod("Create",
+                            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                        if (createMethod == null) throw new MissingMethodException("StoryActor.Create unavailable");
+                        var actor = (Transform)createMethod.Invoke(null, new object[] { null, "Lyra", spawnPos, true });
                         bool hasRuntime = actor && actor.GetComponents<LyraCharacterRuntime>().Length == 1;
                         bool hasBody = actor && FindBodyRenderer(actor.gameObject) != null;
                         if (cycle < 2)
