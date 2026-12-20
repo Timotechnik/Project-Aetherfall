@@ -148,28 +148,48 @@ namespace Aetherfall.Campaign
             lower.Reverse();
             if(lower.Count<3)throw new ArgumentException("Road junction hull is degenerate.");
 
-            var vertices=new Vector3[lower.Count+1];
+            // Subdivide the perimeter and radial profile so the junction follows terrain
+            // rather than bridging it with a single large triangle fan.
+            var perimeter=new List<Vector2>();
+            for(int i=0;i<lower.Count;i++)
+            {
+                Vector2 a=lower[i],b=lower[(i+1)%lower.Count];
+                int steps=Mathf.Max(1,Mathf.CeilToInt(Vector2.Distance(a,b)/.5f));
+                for(int j=0;j<steps;j++)perimeter.Add(Vector2.Lerp(a,b,j/(float)steps));
+            }
+            const int rings=8;
+            int n=perimeter.Count;
+            var vertices=new Vector3[1+n*rings];
             var uv=new Vector2[vertices.Length];
             float centerHeight=heightSampler!=null?heightSampler(center.x,center.z):center.y;
             if(!WorldSurfaceSampler.Finite(centerHeight))centerHeight=center.y;
             vertices[0]=new Vector3(center.x,centerHeight+crown,center.z);
             uv[0]=new Vector2(center.x/6f,center.z/6f);
-            for(int i=0;i<lower.Count;i++)
+            Vector2 origin=new Vector2(center.x,center.z);
+            for(int ring=1;ring<=rings;ring++)
+            for(int i=0;i<n;i++)
             {
-                Vector2 point=lower[i];
+                float t=ring/(float)rings;
+                Vector2 point=Vector2.Lerp(origin,perimeter[i],t);
                 float terrain=heightSampler!=null?heightSampler(point.x,point.y):centerHeight;
                 if(!WorldSurfaceSampler.Finite(terrain))terrain=centerHeight;
-                vertices[i+1]=new Vector3(point.x,terrain+.008f,point.y);
-                uv[i+1]=new Vector2(point.x/6f,point.y/6f);
+                int index=1+(ring-1)*n+i;
+                vertices[index]=new Vector3(point.x,terrain+Mathf.Lerp(crown,.008f,t*t),point.y);
+                uv[index]=new Vector2(point.x/6f,point.y/6f);
             }
-            var triangles=new List<int>(lower.Count*3);
-            for(int i=0;i<lower.Count;i++)
+            var triangles=new List<int>(n*(rings*2-1)*3);
+            for(int i=0;i<n;i++)
             {
-                triangles.Add(0);
-                triangles.Add(i+1);
-                triangles.Add((i+1)%lower.Count+1);
+                int next=(i+1)%n;
+                triangles.Add(0);triangles.Add(1+i);triangles.Add(1+next);
+                for(int ring=1;ring<rings;ring++)
+                {
+                    int a=1+(ring-1)*n+i,b=1+(ring-1)*n+next,c=a+n,d=b+n;
+                    triangles.Add(a);triangles.Add(c);triangles.Add(b);
+                    triangles.Add(b);triangles.Add(c);triangles.Add(d);
+                }
             }
-            var mesh=new Mesh{name="Triangulated existing-road junction"};
+            var mesh=new Mesh{name="Triangulated existing-road junction",indexFormat=vertices.Length>65535?IndexFormat.UInt32:IndexFormat.UInt16};
             mesh.vertices=vertices;
             mesh.uv=uv;
             mesh.SetTriangles(triangles,0);
