@@ -49,6 +49,14 @@ class GroundHeightBlendTests(unittest.TestCase):
             self.assertAlmostEqual(sum(result), 1.)
             self.assertGreaterEqual(min(result), 0.)
 
+    def test_array_layer_order_matches_provider(self):
+        shader = (ROOT / "Assets/Resources/GroundSurface.shader").read_text()
+        provider = (ROOT / "Assets/Scripts/Campaign/GroundTextureArrays.cs").read_text()
+        self.assertIn('Names={"' + '","'.join(NAMES) + '"}', provider)
+        for index, name in enumerate(NAMES):
+            self.assertIn(f"pbr_{name}=SAMPLE_GROUND(_GroundAlbedoArray,{index},pbrCoords);", shader)
+            self.assertIn(f"map_{name}=SAMPLE_GROUND(_GroundMapsArray,{index},pbrCoords);", shader)
+
     def test_trace_material_cannot_displace_dominant_ground(self):
         for dominant in range(7):
             for trace in range(7):
