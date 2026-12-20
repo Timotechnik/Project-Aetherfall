@@ -132,6 +132,50 @@ namespace Aetherfall.Editor
                     var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
                     return go && go.GetComponent<Aetherfall.Campaign.LyraHandIK>() != null;
                 }),
+                new Module(10, "Contact shadow (PDF 10)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraContactShadow>() != null;
+                }),
+                new Module(3, "Eye material controller (PDF 4/16)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraEyeMaterial>() != null;
+                }),
+                new Module(2, "Cloth/bone-grid simulation (PDF 3)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraClothController>() != null;
+                }),
+                new Module(7, "Wrinkle/muscle corrective driver (PDF 7)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraWrinkleMuscleController>() != null;
+                }),
+                new Module(17, "Muscle deformation blendshapes (PDF 17)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    if (!go) return false;
+                    foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        if (!sm.sharedMesh) continue;
+                        if (sm.sharedMesh.GetBlendShapeIndex("Muscle_Bicep_L") >= 0 &&
+                            sm.sharedMesh.GetBlendShapeIndex("Muscle_Quad_R") >= 0) return true;
+                    }
+                    return false;
+                }),
+                new Module(20, "Garment/shoes material slots (PDF 20)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    if (!go) return false;
+                    foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        if (!sm.sharedMesh) continue;
+                        foreach (var m in sm.sharedMaterials)
+                            if (m && (m.name.Contains("Clothing") || m.name.Contains("Boots"))) return true;
+                    }
+                    return false;
+                }),
                 new Module(22, "Builder/validation (this tool)", true, () => true),
             };
             // Modules 1-10, 13-14, 17, 19-21 are runtime systems (hair/cloth/

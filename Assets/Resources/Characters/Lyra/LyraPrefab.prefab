@@ -68,6 +68,33 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6913007688480376006}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7582269051461670522}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4022609941814227441}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5718164798953239361}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4644523693786819545}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4985652012137053176}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6857683581578887470}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9137783673768339891}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5866833007513671227}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6645216557853254325}
   m_SourcePrefab: {fileID: 100100000, guid: 82554018efc14f1b1990e7b456a334e1, type: 3}
 --- !u!1 &1517806241547944009 stripped
 GameObject:
@@ -149,3 +176,144 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87e2c21411764de1a70376675b15eb22, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraCharacterRuntime
+--- !u!114 &7582269051461670522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a67dab939ac40a5bba46bb99cfde7cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraHairPhysics
+  damping: 0.14
+  gravity: -9.81
+  windStrength: 1
+  iterations: 3
+--- !u!114 &4022609941814227441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64dbeac392d84336973ceb99ec215466, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraFootstepSystem
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 1
+  stepInterval: 0.24
+  maxStepHeight: 0.12
+--- !u!114 &5718164798953239361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13d705ef3f3843928202e16a5c9d9524, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraLocomotionController
+  walkSpeed: 1.4
+  runSpeed: 3.5
+  turnSpeed: 120
+  accelLeanMax: 6
+--- !u!114 &4644523693786819545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cb74fda24764572abee244a46f2c8a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraLipSyncAudio
+  sensitivity: 0.8
+  attackSpeed: 18
+  releaseSpeed: 12
+--- !u!114 &4985652012137053176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b64212ef70104c298f206e9af1d89477, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraHandIK
+  gripAmount: 0
+  curlSpeed: 8
+  thumbOppose: 40
+--- !u!114 &6857683581578887470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 086e5a0bd348406ca1d0c54137c6132e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraContactShadow
+  maxHeight: 0.85
+  baseSize: 0.34
+  maxOpacity: 0.68
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 1
+--- !u!114 &9137783673768339891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3dc00301d2a64cdcac590f6c990038e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraEyeMaterial
+  pupilMin: 0.65
+  pupilMax: 1.35
+  adaptationSpeed: 2
+--- !u!114 &5866833007513671227
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab66f00276e248beb9c4db1ab2f97418, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraClothController
+  damping: 0.18
+  gravity: -9.81
+  windStrength: 1
+  iterations: 3
+  collisionRadius: 0.22
+--- !u!114 &6645216557853254325
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1517806241547944009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fff6bb5635b642a99a55c281dfa8a67f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraWrinkleMuscleController

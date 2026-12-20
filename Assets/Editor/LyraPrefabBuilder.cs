@@ -51,6 +51,14 @@ namespace Aetherfall.Editor
                 instance.AddComponent<Aetherfall.Campaign.LyraLipSyncAudio>();
             if (!instance.GetComponent<Aetherfall.Campaign.LyraHandIK>())
                 instance.AddComponent<Aetherfall.Campaign.LyraHandIK>();
+            if (!instance.GetComponent<Aetherfall.Campaign.LyraContactShadow>())
+                instance.AddComponent<Aetherfall.Campaign.LyraContactShadow>();
+            if (!instance.GetComponent<Aetherfall.Campaign.LyraEyeMaterial>())
+                instance.AddComponent<Aetherfall.Campaign.LyraEyeMaterial>();
+            if (!instance.GetComponent<Aetherfall.Campaign.LyraClothController>())
+                instance.AddComponent<Aetherfall.Campaign.LyraClothController>();
+            if (!instance.GetComponent<Aetherfall.Campaign.LyraWrinkleMuscleController>())
+                instance.AddComponent<Aetherfall.Campaign.LyraWrinkleMuscleController>();
             Directory.CreateDirectory(Path.GetDirectoryName(prefabPath));
             PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
             Object.DestroyImmediate(instance);

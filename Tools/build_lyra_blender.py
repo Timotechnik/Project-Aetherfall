@@ -282,6 +282,14 @@ def add_face_blendshapes(head):
         "Blink_Right": lambda v: v.copy(),
         "Smile_Cheek": lambda v: Vector((v.x * 1.05, v.y + 0.005, v.z)),
         "Brow_Raise": lambda v: Vector((v.x, v.y + 0.01, v.z)),
+        # Wrinkle detail shapes (PDF 7): forehead/glabella furrow.
+        "Wrinkle_Forehead": lambda v: Vector((v.x, v.y + 0.004 * math.sin(v.x * 200), v.z)),
+        "Wrinkle_Glabella": lambda v: Vector((v.x * 0.98, v.y, v.z)),
+        # Muscle corrective shapes (PDF 17): bicep/quad bulge.
+        "Muscle_Bicep_L": lambda v: Vector((v.x - 0.01 if v.x < 0 else v.x, v.y, v.z)),
+        "Muscle_Bicep_R": lambda v: Vector((v.x + 0.01 if v.x > 0 else v.x, v.y, v.z)),
+        "Muscle_Quad_L": lambda v: Vector((v.x - 0.008 if v.x < 0 and v.y < 0.4 else v.x, v.y, v.z)),
+        "Muscle_Quad_R": lambda v: Vector((v.x + 0.008 if v.x > 0 and v.y < 0.4 else v.x, v.y, v.z)),
     }
     for name, fn in shapes.items():
         kb = head.shape_key_add(name=name, from_mix=False)
