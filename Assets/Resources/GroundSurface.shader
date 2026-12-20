@@ -323,26 +323,12 @@ Shader "Aetherfall/GroundSurface"
             // Retain the nine-channel world masks and existing asphalt/moss shading.
             float2 pbrUV = IN.worldPos.xz / 18.0;
             GroundTextureCoords pbrCoords = MakeGroundTextureCoords(pbrUV, ddx(pbrUV), ddy(pbrUV));
-            half4 pbr_soil = SAMPLE_GROUND(_SoilAlbedo, pbrCoords);
-            half4 map_soil = SAMPLE_GROUND(_SoilMaps, pbrCoords);
             half w_soil = weights.r;
-            half4 pbr_sand = SAMPLE_GROUND(_SandAlbedo, pbrCoords);
-            half4 map_sand = SAMPLE_GROUND(_SandMaps, pbrCoords);
             half w_sand = weights.g;
-            half4 pbr_grass = SAMPLE_GROUND(_GrassAlbedo, pbrCoords);
-            half4 map_grass = SAMPLE_GROUND(_GrassMaps, pbrCoords);
             half w_grass = weights.b;
-            half4 pbr_rock = SAMPLE_GROUND(_RockAlbedo, pbrCoords);
-            half4 map_rock = SAMPLE_GROUND(_RockMaps, pbrCoords);
             half w_rock = weights.a;
-            half4 pbr_mud = SAMPLE_GROUND(_MudAlbedo, pbrCoords);
-            half4 map_mud = SAMPLE_GROUND(_MudMaps, pbrCoords);
             half w_mud = mudMask;
-            half4 pbr_gravel = SAMPLE_GROUND(_GravelAlbedo, pbrCoords);
-            half4 map_gravel = SAMPLE_GROUND(_GravelMaps, pbrCoords);
             half w_gravel = gravelMask;
-            half4 pbr_forest = SAMPLE_GROUND(_ForestAlbedo, pbrCoords);
-            half4 map_forest = SAMPLE_GROUND(_ForestMaps, pbrCoords);
             half w_forest = forestMask;
             // Secondary surfaces replace a fraction of the primary coverage.
             float secondaryTotal=w_mud+w_gravel+w_forest;
@@ -356,6 +342,55 @@ Shader "Aetherfall/GroundSurface"
             if(primaryTotal<1e-6)w_soil=1.0-secondaryCoverage;
             half pbrTotal = w_soil + w_sand + w_grass + w_rock + w_mud + w_gravel + w_forest;
             half pbrCoverage = saturate(pbrTotal)*(1.0h-asphaltMask)*(1.0h-mossMask);
+            half4 pbr_soil=half4(0,0,0,0);
+            half4 map_soil=half4(.5h,.5h,1,1);
+            if(w_soil>0.0h)
+            {
+                pbr_soil=SAMPLE_GROUND(_SoilAlbedo,pbrCoords);
+                map_soil=SAMPLE_GROUND(_SoilMaps,pbrCoords);
+            }
+            half4 pbr_sand=half4(0,0,0,0);
+            half4 map_sand=half4(.5h,.5h,1,1);
+            if(w_sand>0.0h)
+            {
+                pbr_sand=SAMPLE_GROUND(_SandAlbedo,pbrCoords);
+                map_sand=SAMPLE_GROUND(_SandMaps,pbrCoords);
+            }
+            half4 pbr_grass=half4(0,0,0,0);
+            half4 map_grass=half4(.5h,.5h,1,1);
+            if(w_grass>0.0h)
+            {
+                pbr_grass=SAMPLE_GROUND(_GrassAlbedo,pbrCoords);
+                map_grass=SAMPLE_GROUND(_GrassMaps,pbrCoords);
+            }
+            half4 pbr_rock=half4(0,0,0,0);
+            half4 map_rock=half4(.5h,.5h,1,1);
+            if(w_rock>0.0h)
+            {
+                pbr_rock=SAMPLE_GROUND(_RockAlbedo,pbrCoords);
+                map_rock=SAMPLE_GROUND(_RockMaps,pbrCoords);
+            }
+            half4 pbr_mud=half4(0,0,0,0);
+            half4 map_mud=half4(.5h,.5h,1,1);
+            if(w_mud>0.0h)
+            {
+                pbr_mud=SAMPLE_GROUND(_MudAlbedo,pbrCoords);
+                map_mud=SAMPLE_GROUND(_MudMaps,pbrCoords);
+            }
+            half4 pbr_gravel=half4(0,0,0,0);
+            half4 map_gravel=half4(.5h,.5h,1,1);
+            if(w_gravel>0.0h)
+            {
+                pbr_gravel=SAMPLE_GROUND(_GravelAlbedo,pbrCoords);
+                map_gravel=SAMPLE_GROUND(_GravelMaps,pbrCoords);
+            }
+            half4 pbr_forest=half4(0,0,0,0);
+            half4 map_forest=half4(.5h,.5h,1,1);
+            if(w_forest>0.0h)
+            {
+                pbr_forest=SAMPLE_GROUND(_ForestAlbedo,pbrCoords);
+                map_forest=SAMPLE_GROUND(_ForestMaps,pbrCoords);
+            }
             half h_soil=w_soil>0.0h?w_soil+pbr_soil.a*.19h:-2.0h;
             half h_sand=w_sand>0.0h?w_sand+pbr_sand.a*.19h:-2.0h;
             half h_grass=w_grass>0.0h?w_grass+pbr_grass.a*.19h:-2.0h;
