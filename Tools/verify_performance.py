@@ -945,7 +945,8 @@ def check_landscape_streaming():
     assert "WorldRenderRange.Instance?.Unregister(stage.Root);" in stream and "groups.RemoveAt(index);" in render_range
     assert "EnsureSolidsNear(requested)" in bootstrap and bootstrap.index("EnsureSolidsNear(requested)") < bootstrap.index("CheckpointPlacement.TryResolve")
     assert "EnsureSolidsNear(position)" in player
-    assert "!streamer.SolidsReadyAt(point)" in wildlife and "FindLiveHabitat(a,out Vector3 position)" in wildlife
+    assert "!streamer.SolidsReadyAt(point)" in wildlife and "FindLiveHabitat(a,out Vector3 position,spawnCenter)" in wildlife
+    assert "Activate(a,player);" in wildlife and "WildlifeBehaviour.MaySpawn(FlatSquared(p,spawnCenter.Value)" in wildlife
     assert "IndexLandscapeObstacles(parent);" in atlas and "blocker.Raycast(ray,out var obstruction,best)" in atlas
     assert "PrepareAtlasTile(center,width*.5f,depth*.5f)" in map_source and "scope.HideDetail(cell.Detail);" in stream
     assert "LandscapeStreamingRules.TileIntersects(" in stream and "lastCaptureFrame==Time.frameCount" in map_source

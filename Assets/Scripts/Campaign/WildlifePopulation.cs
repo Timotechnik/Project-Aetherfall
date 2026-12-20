@@ -160,23 +160,25 @@ namespace Aetherfall.Campaign
                     alarmedGroups.Add(a.Group);
         }
 
-        private bool FindLiveHabitat(Animal a,out Vector3 position)
+        private bool FindLiveHabitat(Animal a,out Vector3 position,Vector3? spawnCenter=null)
         {
-            if(TryGround(a.Position,false,out position,out _)&&HasSpace(null,position))return true;
-            if(TryGround(a.Home,true,out position,out _)&&HasSpace(null,position))return true;
+            bool Accept(Vector3 p)=>HasSpace(null,p)&&
+                (!spawnCenter.HasValue||WildlifeBehaviour.MaySpawn(FlatSquared(p,spawnCenter.Value),activeCount,Limit));
+            if(TryGround(a.Position,false,out position,out _)&&Accept(position))return true;
+            if(TryGround(a.Home,true,out position,out _)&&Accept(position))return true;
             for(int i=0;i<16;i++)
             {
                 float angle=(a.Seed%360)*Mathf.Deg2Rad+i*2.39996323f;
                 Vector3 p=a.Home+new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle))*(3f+i*.65f);
-                if(TryGround(p,true,out position,out _)&&HasSpace(null,position))return true;
+                if(TryGround(p,true,out position,out _)&&Accept(position))return true;
             }
             return false;
         }
 
-        private void Activate(Animal a)
+        private void Activate(Animal a,Vector3? spawnCenter=null)
         {
             if (a.Motion || activeCount >= Limit) return;
-            if(!FindLiveHabitat(a,out Vector3 position))return;
+            if(!FindLiveHabitat(a,out Vector3 position,spawnCenter))return;
             DeerReferenceMotion motion;
             if (pool.Count != 0) motion = pool.Pop();
             else motion = WildlifeReference.CreateReferenceDeer(transform, position, a.Seed).GetComponent<DeerReferenceMotion>();
@@ -223,8 +225,9 @@ namespace Aetherfall.Campaign
                 foreach (var a in candidates)
                 {
                     int before=activeCount;
-                    if (TryGround(a.Position,false,out Vector3 safe,out _) &&
-                        WildlifeBehaviour.MaySpawn(FlatSquared(safe,player),activeCount,Limit)) Activate(a);
+                    // Activate tests range and real loaded collision geometry for every candidate,
+                    // including deterministic alternate positions, rather than rejecting a blocked home.
+                    Activate(a,player);
                     if (activeCount != before) break;
                 }
             }
