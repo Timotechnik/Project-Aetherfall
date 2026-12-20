@@ -449,12 +449,12 @@ namespace Aetherfall.Editor
                 {
                     if (Application.isBatchMode)
                     {
-                        Debug.LogWarning("ScreenCapture is unavailable in batch mode; the RenderTexture gameplay views were captured, but HUD pixels remain unverified.");
+                        RecordCaptureFailure("HUD pixels remain unverified: ScreenCapture unavailable in batch mode.");
                         BeginNightGameplayCapture();
                         return;
                     }
-                    Debug.LogError("Gameplay-HUD-Aufnahme fehlt oder ist leer: " + completedScreenPath);
-                    EditorApplication.Exit(4);
+                    RecordCaptureFailure("Gameplay-HUD-Aufnahme fehlt oder ist leer: " + completedScreenPath);
+                    BeginNightGameplayCapture();
                     return;
                 }
                 Debug.Log("Full gameplay frame with HUD saved to " + completedScreenPath);
