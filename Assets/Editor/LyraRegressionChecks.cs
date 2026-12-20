@@ -49,7 +49,25 @@ namespace Aetherfall.Editor
                 // The runtime prefab is the artifact under test: it must carry
                 // an Animator for the imported rig (added by LyraPrefabBuilder).
                 Check(prefabAsset.GetComponentInChildren<Animator>() != null, "R03", "Runtime prefab has an Animator (rig)");
-                Check(prefabAsset.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length > 0, "R04", "Runtime prefab has a SkinnedMeshRenderer");
+                var skinned = prefabAsset.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                Check(skinned.Length > 0, "R04", "Runtime prefab has a SkinnedMeshRenderer");
+                if (skinned.Length > 0 && skinned[0].sharedMesh)
+                {
+                    var mesh = skinned[0].sharedMesh;
+                    Check(mesh.blendShapeCount >= 5, "F06", $"Facial blendshapes present (count={mesh.blendShapeCount})");
+                    string[] required = { "Viseme_AA_JawOpen", "Viseme_EE_Wide", "Viseme_OU_Round", "Viseme_MBP_Closed", "Viseme_FV_TeethLip" };
+                    foreach (var n in required)
+                        Check(mesh.GetBlendShapeIndex(n) >= 0, "F06", $"Blendshape '{n}' exists");
+                    // Rig bones: fingers, eyes, jaw, toes.
+                    string[] bones = { "Jaw", "Eye.Left", "Eye.Right", "Finger0_1.Left", "Thumb_1.Right", "Toe0.Left", "Foot.Right" };
+                    foreach (var b in bones)
+                    {
+                        bool found = false;
+                        foreach (var t in prefabAsset.GetComponentsInChildren<Transform>(true))
+                            if (t.name == b || t.name.EndsWith("." + b)) { found = true; break; }
+                        Check(found, "R03", $"Rig bone '{b}' present");
+                    }
+                }
             }
 
             // Determinism: profile JSON parses and has a fixed seed.

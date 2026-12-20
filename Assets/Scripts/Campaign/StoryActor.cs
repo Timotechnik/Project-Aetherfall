@@ -22,8 +22,8 @@ namespace Aetherfall.Campaign
                     lyraRoot.position = position;
                     lyraRoot.SetParent(parent, true);
                     lyraRoot.gameObject.AddComponent<TransientCheckpointSurface>();
-                    var adapter = lyraRoot.gameObject.AddComponent<LyraStoryActorAdapter>();
-                    adapter.Initialize();
+                    var runtime = lyraRoot.gameObject.AddComponent<LyraCharacterRuntime>();
+                    runtime.Initialize();
                     return lyraRoot;
                 }
                 Debug.LogWarning("[StoryActor] Lyra prefab 'Characters/Lyra/LyraPrefab' is missing; using primitive blockout fallback. This is NOT the final photorealistic character (open P1/P2/P5 gates).", parent);
