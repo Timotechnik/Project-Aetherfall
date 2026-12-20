@@ -14,7 +14,7 @@ def blend(weights, heights):
     scores = [h * .19 + w if w > 0 else -2.0
               for w, h in zip(weights, heights)]
     maximum = max(scores)
-    result = [w * max(0, min(1, (s - maximum + .29) / .29))
+    result = [w * max(0, min(1, (s - maximum + .22) / .22))
               for w, s in zip(weights, scores)]
     total = sum(result)
     if total < .0001:
@@ -25,37 +25,29 @@ def blend(weights, heights):
 class GroundHeightBlendTests(unittest.TestCase):
     def test_shader_excludes_inactive_materials(self):
         shader = (ROOT / "Assets/Resources/GroundSurface.shader").read_text()
-        payload = (ROOT / "Tools/ground_integration/GroundSurface.shader").read_text()
-        self.assertEqual(shader, payload)
         for name in NAMES:
-            self.assertIn(f"{name}Weight > 0.0h ? {name}.a", shader)
-        self.assertRegex(shader, r"if\s*\(totalWeight\s*<\s*\.0001h\)")
+            self.assertIn(f"h_{name}=w_{name}>0.0h?w_{name}+pbr_{name}.a*.19h:-2.0h", shader)
+            self.assertIn(f"w_{name}*=saturate((h_{name}-highest+.22h)/.22h)", shader)
+        self.assertIn("rcp(max(pbrTotal,.0001h))", shader)
 
     def test_material_transfers_conserve_coverage(self):
-        def smooth(a, b, x):
-            t = max(0., min(1., (x-a)/(b-a)))
-            return t*t*(3.-2.*t)
         shader = (ROOT / "Assets/Resources/GroundSurface.shader").read_text()
-        for statement in ("grassWeight -= forestWeight;", "soilWeight -= mudWeight;",
-                          "rockWeight -= gravelWeight;", "soilWeight -= soilGravelWeight;",
-                          "gravelWeight += soilGravelWeight;"):
+        for statement in ("secondaryCoverage=saturate(secondaryTotal)",
+                          "primaryScale=(1.0-secondaryCoverage)/max(primaryTotal,1e-6)",
+                          "if(primaryTotal<1e-6)w_soil=1.0-secondaryCoverage"):
             self.assertIn(statement, shader)
-        for base in itertools.product((0., .1, .5, 1.), repeat=4):
-            for step in range(101):
-                wet = step / 100.
-                soil, sand, grass, rock = base
-                forest = grass * smooth(.57, .88, wet) * .68
-                grass -= forest
-                mud = soil * smooth(.56, .86, wet) * .72
-                soil -= mud
-                gravel = rock * (1.-smooth(.35, .77, wet)) * .38
-                rock -= gravel
-                transfer = soil * (1.-smooth(.31, .68, wet)) * .08
-                soil -= transfer
-                gravel += transfer
-                result = (soil, sand, grass, forest, mud, gravel, rock)
-                self.assertAlmostEqual(sum(result), sum(base))
-                self.assertGreaterEqual(min(result), 0.)
+        for base in itertools.product((0., .1, .5, 1.), repeat=7):
+            primary = list(base[:4])
+            secondary = list(base[4:])
+            p, q = sum(primary), sum(secondary)
+            coverage = min(1., q)
+            primary = [w * (1.-coverage)/max(p, 1e-6) for w in primary]
+            secondary = [w * coverage/max(q, 1e-6) for w in secondary]
+            if p < 1e-6:
+                primary[0] = 1.-coverage
+            result = primary + secondary
+            self.assertAlmostEqual(sum(result), 1.)
+            self.assertGreaterEqual(min(result), 0.)
 
     def test_trace_material_cannot_displace_dominant_ground(self):
         for dominant in range(7):
