@@ -69,24 +69,31 @@ namespace Aetherfall.Editor
                     var source=AssetDatabase.LoadAssetAtPath<Texture2D>(
                         "Assets/Resources/GroundPBR/"+names[layer]+(albedo?"_albedo.png":"_maps.png"));
                     if(!source)throw new InvalidOperationException("Missing source for GPU comparison.");
-                    for(int mip=0;mip<array.mipmapCount;mip++)
+                    try
                     {
-                        int size=Mathf.Max(1,array.width>>mip);
-                        var expected=UnityEngine.Rendering.AsyncGPUReadback.Request(source,mip,0,size,0,size,0,1);
-                        expected.WaitForCompletion();
-                        if(expected.hasError)throw new InvalidOperationException("Source GPU readback failed.");
-                        // Preserve the first request before issuing the next readback.
-                        byte[] bytes=expected.GetData<byte>().ToArray();
-                        var actual=UnityEngine.Rendering.AsyncGPUReadback.Request(array,mip,0,size,0,size,layer,1);
-                        actual.WaitForCompletion();
-                        if(actual.hasError)throw new InvalidOperationException("Array GPU readback failed.");
-                        var data=actual.GetData<byte>();
-                        if(data.Length!=bytes.Length)throw new InvalidOperationException("Ground GPU mip size mismatch.");
-                        for(int i=0;i<bytes.Length;i++)
-                            if(data[i]!=bytes[i])throw new InvalidOperationException(
-                                $"Ground GPU content mismatch: {names[layer]}, albedo={albedo}, mip={mip}, byte={i}");
+                        for(int mip=0;mip<array.mipmapCount;mip++)
+                        {
+                            int size=Mathf.Max(1,array.width>>mip);
+                            // Compare complete mip levels in bounded strips to limit transient memory.
+                            for(int y=0;y<size;y+=128)
+                            {
+                                int rows=Mathf.Min(128,size-y);
+                                var expected=UnityEngine.Rendering.AsyncGPUReadback.Request(source,mip,0,size,y,rows,0,1);
+                                expected.WaitForCompletion();
+                                if(expected.hasError)throw new InvalidOperationException("Source GPU readback failed.");
+                                byte[] bytes=expected.GetData<byte>().ToArray();
+                                var actual=UnityEngine.Rendering.AsyncGPUReadback.Request(array,mip,0,size,y,rows,layer,1);
+                                actual.WaitForCompletion();
+                                if(actual.hasError)throw new InvalidOperationException("Array GPU readback failed.");
+                                var data=actual.GetData<byte>();
+                                if(data.Length!=bytes.Length)throw new InvalidOperationException("Ground GPU mip size mismatch.");
+                                for(int i=0;i<bytes.Length;i++)
+                                    if(data[i]!=bytes[i])throw new InvalidOperationException(
+                                        $"Ground GPU content mismatch: {names[layer]}, albedo={albedo}, mip={mip}, row={y}, byte={i}");
+                            }
+                        }
                     }
-                    Resources.UnloadAsset(source);
+                    finally { Resources.UnloadAsset(source); }
                 }
             }
             Debug.Log("GROUND_ARRAY_CONTENT_PASS: 182 complete GPU mip comparisons.");
