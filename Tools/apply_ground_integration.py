@@ -103,12 +103,25 @@ def install(project: Path, check_only: bool) -> None:
     # The merged world uses UV2/UV3/UV4 for nine material channels.
     # Never apply the historical UV or vertex-alpha rewrite to this layout.
     if "uv4_MaterialWeights" in shader:
-        required = ("_Soil", "_Sand", "_Grass", "_Forest", "_Mud", "_Gravel", "_Rock")
-        for material in required:
-            for suffix in ("Albedo", "Maps"):
-                prop = material + suffix
-                if f'SetGroundTexture(material, "{prop}",' not in atlas or prop not in shader:
-                    raise RuntimeError(f"Merged world is missing PBR binding {prop}.")
+        if "_GroundAlbedoArray" in shader or "_GroundMapsArray" in shader:
+            provider = project / "Assets/Scripts/Campaign/GroundTextureArrays.cs"
+            if not provider.is_file() or "GroundTextureArrays.BindResources(material);" not in atlas:
+                raise RuntimeError("Merged world ground array provider is missing or disconnected.")
+            source = provider.read_text(encoding="utf-8")
+            for prop in ("_GroundAlbedoArray", "_GroundMapsArray"):
+                if prop not in shader or f'material.SetTexture("{prop}",' not in source:
+                    raise RuntimeError(f"Merged world is missing array binding {prop}.")
+            for index in range(7):
+                for prop in ("_GroundAlbedoArray", "_GroundMapsArray"):
+                    if f"SAMPLE_GROUND({prop},{index},pbrCoords)" not in shader:
+                        raise RuntimeError(f"Missing ground array sample {prop} layer {index}.")
+        else:
+            required = ("_Soil", "_Sand", "_Grass", "_Forest", "_Mud", "_Gravel", "_Rock")
+            for material in required:
+                for suffix in ("Albedo", "Maps"):
+                    prop = material + suffix
+                    if f'SetGroundTexture(material, "{prop}",' not in atlas or prop not in shader:
+                        raise RuntimeError(f"Merged world is missing PBR binding {prop}.")
         for channel in (1, 2, 3):
             if f"SetUVs({channel}," not in atlas and f"SetUVs({channel}, " not in atlas:
                 raise RuntimeError(f"Merged world is missing UV channel {channel}.")
