@@ -1,5 +1,6 @@
 using System;
 using Aetherfall.Campaign;
+using Aetherfall.World;
 
 internal static class Program
 {
@@ -65,6 +66,30 @@ internal static class Program
         storm.Step(float.NaN,5f,.95f,20f,.6f,100f,false,DeerMotionState.Stand,false,.5f);
         Require(storm.Hunger==saved,"invalid dt");
 
+        int meadowCount=0,midCount=0,farCount=0;
+        for(int p=-3;p<=3;p++)
+        for(int x=0;x<MeadowStreamingRules.QualityCells;x++)
+        for(int z=0;z<MeadowStreamingRules.QualityCells;z++)
+        {
+            uint seed=MeadowStreamingRules.CellSeed(p,4,x,z);
+            bool near=MeadowStreamingRules.KeepCandidate(seed,0);
+            bool mid=MeadowStreamingRules.KeepCandidate(seed,1);
+            bool far=MeadowStreamingRules.KeepCandidate(seed,2);
+            Require(near&&(!far||mid),"nested LOD sample");
+            uint a=seed,b=MeadowStreamingRules.CellSeed(p,4,x,z);
+            for(int i=0;i<5;i++)
+                Require(MeadowStreamingRules.Next01(ref a)==MeadowStreamingRules.Next01(ref b),"stable sampled position/attributes");
+            meadowCount++;
+            if(mid)midCount++;
+            if(far)farCount++;
+        }
+        Require(midCount>meadowCount*.55f&&midCount<meadowCount*.70f&&
+            farCount>meadowCount*.33f&&farCount<meadowCount*.47f,"LOD candidate budgets");
+        Require(MeadowStreamingRules.Tier(2,0,false)==0&&MeadowStreamingRules.Tier(3,0,false)==2&&
+            MeadowStreamingRules.Tier(2,2,false)==2&&MeadowStreamingRules.Tier(1,2,false)==0,"LOD hysteresis");
+        Require(MeadowStreamingRules.KeepLoaded(4,3)&&!MeadowStreamingRules.KeepLoaded(5,3),"outer retention");
+        Require(MeadowStreamingRules.Tier(3,2,true)==0,"legacy detail policy");
+        Console.WriteLine($"MEADOW_RULES_PASS stable strata: {meadowCount} master, {midCount} medium, {farCount} far.");
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }

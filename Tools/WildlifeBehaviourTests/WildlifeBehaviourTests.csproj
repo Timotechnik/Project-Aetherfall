@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/Campaign/WildlifeBehaviour.cs" Link="WildlifeBehaviour.cs" />
+    <Compile Include="../../Assets/Scripts/World/MeadowStreamingRules.cs" Link="MeadowStreamingRules.cs" />
   </ItemGroup>
 </Project>

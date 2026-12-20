@@ -620,9 +620,13 @@ def check_regional_meadow_variants():
     assert 'for (int i=0;i<plantAttempts;i++)' in meadow
     assert 'private GameObject Build(Vector2Int key) => BuildTiered(key,0)' in meadow
     assert 'BuildTiered(key,detailTier)' in meadow
-    assert 'int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0' in meadow
-    assert 'int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 15 : 19' in meadow
-    assert 'patchDetails.TryGetValue(pair.Key,out int previousTier)' in meadow
+    assert 'MeadowStreamingRules.Tier(ring,exists?previousTier:-1,WorldRenderRange.LegacyMode)' in meadow
+    assert 'MeadowStreamingRules.LegacyCells : MeadowStreamingRules.QualityCells' in meadow
+    assert 'patchDetails.TryGetValue(key,out int previousTier)' in meadow
+    assert 'MeadowStreamingRules.KeepLoaded(ring,radius)' in meadow
+    assert 'MeadowStreamingRules.KeepCandidate(stream,detailTier)' in meadow
+    assert meadow.index('GameObject replacement=BuildTiered(key,detailTier)') < meadow.index('Release(before)')
+    assert 'stopwatch.Elapsed.TotalMilliseconds>=budgetMilliseconds' in meadow
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
     assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
@@ -969,7 +973,7 @@ if __name__ == "__main__":
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
     print("Geländerelief: kleine Hochlandrücken sind in bestehenden route-/missionsfreien Flächen aktiviert; Fahrkorridore bleiben flach.")
-    print("Wiesen: Qualitätsringe nutzen 19×19/15×15/12×12 Sampling und 8/6/4 Pflanzen; Legacy bleibt 10×10.")
+    print("Wiesen: identische 19×19 Masterpositionen mit verschachtelter 225/361- bzw. 144/361-LOD-Stichprobe, 8/6/4 Pflanzen, Legacy 10×10; Hysterese und Mesh-Tausch nach Erzeugung.")
     print("Landschafts-Unterwuchs: regionale Farne, Sträucher und Blüten in gebündelten, kollisionsfreien Meshes.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")
