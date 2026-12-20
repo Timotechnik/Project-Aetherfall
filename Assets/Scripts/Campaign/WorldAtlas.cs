@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -243,10 +244,10 @@ namespace Aetherfall.Campaign
             }
             foreach (var place in Current.Places) Current.BuildSilhouette(parent, place);
             Physics.SyncTransforms();
-            Current.BuildWildLandscape(parent);
             Current.BuildRegionalDetails(parent);
             BuildWorldBoundary(parent);
             Physics.SyncTransforms();
+            WildLandscapeStreamer.Install(parent,Current);
             WildlifePopulation.Install(parent,Current);
         }
 
@@ -261,7 +262,7 @@ namespace Aetherfall.Campaign
         private static Material rockMaterial;
         private static readonly Mesh[] landscapeRocks=new Mesh[4];
         private static readonly float[] UndergrowthDensity={.90f,.42f,.28f,.82f,.92f};
-        private static readonly List<Mesh> landscapeUndergrowthMeshes=new List<Mesh>();
+        private readonly List<MeshCollider> terrainColliders=new List<MeshCollider>();
         private static Mesh LandscapeRock(int variant)
         {
             int index=variant&3;
@@ -342,212 +343,213 @@ namespace Aetherfall.Campaign
             return cached;
         }
 
-        private void BuildWildLandscape(Transform parent)
+        // A terrain-only query is independent of which neighbouring scenery is already resident.
+        internal bool TryLandscapeGround(float x,float z,out RaycastHit hit)
         {
-            // Deterministic clusters outside mission, settlement and road clearance areas.
-            for(float z=MinZ+45f;z<MaxZ-45f;z+=90f)
-            for(float x=MinX+45f;x<MaxX-45f;x+=90f)
+            hit=default;
+            float best=70f;
+            bool found=false;
+            var ray=new Ray(new Vector3(x,70f,z),Vector3.down);
+            foreach(var terrain in terrainColliders)
             {
-                // Independent cell seeds keep neighbouring clusters stable across quality settings.
-                int cellX=Mathf.RoundToInt((x-MinX-45f)/90f);
-                int cellZ=Mathf.RoundToInt((z-MinZ-45f)/90f);
-                var random=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663)));
-                float px=x+(float)(random.NextDouble()-.5)*35f;
-                float pz=z+(float)(random.NextDouble()-.5)*35f;
-                var q=new Vector2(px,pz);
-                bool centerClear=!Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)&&
-                    !Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)&&
-                    !Routes.Any(r=>q.x>=r.Minimum.x-45f&&q.x<=r.Maximum.x+45f&&q.y>=r.Minimum.y-45f&&q.y<=r.Maximum.y+45f&&DistanceToRoute(q,r)<45f);
-                if(px> -106f&&px<241f&&pz> -106f&&pz<241f)continue;
-                float h=Relief(px,pz,out _,out _);
-                if(h<2f)continue;
-                // Cluster density follows broad ecological patches rather than a uniform grid.
-                float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
-                int samples=Mathf.Clamp(Mathf.RoundToInt(5f+habitat*11f),5,16);
-                var root=new GameObject("Wildlandschaft "+cellX+"_"+cellZ).transform;
-                root.SetParent(parent,false);
-                if(!centerClear)
+                if(!terrain)continue;
+                Bounds bounds=terrain.bounds;
+                if(x<bounds.min.x-.01f||x>bounds.max.x+.01f||z<bounds.min.z-.01f||z>bounds.max.z+.01f)continue;
+                if(terrain.Raycast(ray,out RaycastHit candidate,70f)&&(!found||candidate.distance<best))
                 {
-                    BuildWildUndergrowth(root,cellX,cellZ,px,pz);
-                    if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
-                    else WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
-                    continue;
+                    hit=candidate;best=candidate.distance;found=true;
                 }
-                // Continuous forest patches span cell boundaries; finer noise creates clearings.
-                for(int fz=0;fz<10;fz++)
-                for(int fx=0;fx<10;fx++)
+            }
+            return found;
+        }
+
+        internal bool TryWildCell(int cellX,int cellZ,out float px,out float pz,out int region)
+        {
+            float x=LandscapeStreamingRules.Center(MinX,cellX);
+            float z=LandscapeStreamingRules.Center(MinZ,cellZ);
+            var random=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663)));
+            px=Mathf.Clamp(x+(float)(random.NextDouble()-.5)*35f,MinX+1f,MaxX-1f);
+            pz=Mathf.Clamp(z+(float)(random.NextDouble()-.5)*35f,MinZ+1f,MaxZ-1f);
+            float h=Relief(px,pz,out _,out region);
+            return !(px> -106f&&px<241f&&pz> -106f&&pz<241f)&&h>=2f;
+        }
+
+        internal IEnumerator BuildWildSolids(Transform root,int cellX,int cellZ)
+        {
+            if(!TryWildCell(cellX,cellZ,out float px,out float pz,out _))yield break;
+            float x=LandscapeStreamingRules.Center(MinX,cellX);
+            float z=LandscapeStreamingRules.Center(MinZ,cellZ);
+            var q=new Vector2(px,pz);
+            bool centerClear=!Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)&&
+                !Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)&&
+                !Routes.Any(r=>q.x>=r.Minimum.x-45f&&q.x<=r.Maximum.x+45f&&q.y>=r.Minimum.y-45f&&q.y<=r.Maximum.y+45f&&DistanceToRoute(q,r)<45f);
+            if(!centerClear)yield break;
+            float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
+            int samples=Mathf.Clamp(Mathf.RoundToInt(5f+habitat*11f),5,16);
+            // Continuous forest patches span cell boundaries; finer noise creates clearings.
+            for(int fz=0;fz<10;fz++)
+            for(int fx=0;fx<10;fx++)
+            {
+                if(((fz*10+fx)&7)==0)yield return null;
+                var forestRandom=new System.Random(unchecked(17431 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((fz*10+fx+1)*83492791)));
+                float tx=x-45f+(fx+.2f+.6f*(float)forestRandom.NextDouble())*9f;
+                float tz=z-45f+(fz+.2f+.6f*(float)forestRandom.NextDouble())*9f;
+                if(tx<=MinX||tx>=MaxX||tz<=MinZ||tz>=MaxZ)continue;
+                if(tx>-106f&&tx<241f&&tz>-106f&&tz<241f)continue;
+                float broad=Mathf.PerlinNoise(tx*.0035f+71f,tz*.0035f+29f);
+                float clearing=Mathf.PerlinNoise(tx*.018f+12f,tz*.018f+83f);
+                float density=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.43f,.68f,broad));
+                if(clearing<.28f||forestRandom.NextDouble()>density*.85f)continue;
+                Relief(tx,tz,out _,out int forestRegion);
+                if(forestRegion!=0&&forestRegion!=3)continue;
+                var fp=new Vector2(tx,tz);
+                if(Places.Any(p=>Vector2.Distance(fp,new Vector2(p.Site.Position.x,p.Site.Position.z))<100f)||
+                   Settlements.Any(t=>Vector2.Distance(fp,new Vector2(t.Center.x,t.Center.z))<80f)||
+                   Routes.Any(r=>fp.x>=r.Minimum.x-55f&&fp.x<=r.Maximum.x+55f&&fp.y>=r.Minimum.y-55f&&fp.y<=r.Maximum.y+55f&&DistanceToRoute(fp,r)<55f))continue;
+                if(WaterLandscape.Shore(tx,tz)<15f)continue;
+                if(!TryLandscapeGround(tx,tz,out var forestHit))continue;
+                if(forestHit.normal.y<.78f)continue;
+                float treeSize=1.1f+2.2f*(float)forestRandom.NextDouble();
+                VegetationGeometry.Tree(root,forestHit,treeSize,forestRandom.Next(8),forestRegion);
+            }
+            for(int i=0;i<samples;i++)
+            {
+                yield return null;
+                var sampleRandom=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((i+1)*83492791)));
+                // Spread large scenery across the habitat rather than one 12 m clump.
+                float angleSample=i*2.39996323f+(float)sampleRandom.NextDouble()*.35f;
+                float radiusSample=30f*Mathf.Sqrt((i+.5f)/samples);
+                float sx=px+Mathf.Cos(angleSample)*radiusSample;
+                float sz=pz+Mathf.Sin(angleSample)*radiusSample;
+                if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
+                // Sample the actual terrain mesh rather than the continuous height function.
+                if(!TryLandscapeGround(sx,sz,out var hit))continue;
+                if(WaterLandscape.Shore(sx,sz)<10f)continue;
+                if(hit.normal.y<.72f)continue;
+                float size=1f+(float)sampleRandom.NextDouble()*2f;
+                Relief(sx,sz,out _,out int region);
+                // Validate individual cluster samples as well as their centre.
+                var samplePosition=new Vector2(sx,sz);
+                if(Places.Any(p=>Vector2.Distance(samplePosition,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
+                   Settlements.Any(t=>Vector2.Distance(samplePosition,new Vector2(t.Center.x,t.Center.z))<70f)||
+                   Routes.Any(r=>samplePosition.x>=r.Minimum.x-45f&&samplePosition.x<=r.Maximum.x+45f&&samplePosition.y>=r.Minimum.y-45f&&samplePosition.y<=r.Maximum.y+45f&&DistanceToRoute(samplePosition,r)<45f))continue;
+                float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
+                float slopeSuitability=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,.96f,hit.normal.y));
+                bool tree=(region==0||region==3)&&sampleRandom.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
+                Transform Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface,int rockVariant=0)
                 {
-                    var forestRandom=new System.Random(unchecked(17431 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((fz*10+fx+1)*83492791)));
-                    float tx=x-45f+(fx+.2f+.6f*(float)forestRandom.NextDouble())*9f;
-                    float tz=z-45f+(fz+.2f+.6f*(float)forestRandom.NextDouble())*9f;
-                    if(tx<=MinX||tx>=MaxX||tz<=MinZ||tz>=MaxZ)continue;
-                    if(tx>-106f&&tx<241f&&tz>-106f&&tz<241f)continue;
-                    float broad=Mathf.PerlinNoise(tx*.0035f+71f,tz*.0035f+29f);
-                    float clearing=Mathf.PerlinNoise(tx*.018f+12f,tz*.018f+83f);
-                    float density=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.43f,.68f,broad));
-                    if(clearing<.28f||forestRandom.NextDouble()>density*.85f)continue;
-                    Relief(tx,tz,out _,out int forestRegion);
-                    if(forestRegion!=0&&forestRegion!=3)continue;
-                    var fp=new Vector2(tx,tz);
-                    if(Places.Any(p=>Vector2.Distance(fp,new Vector2(p.Site.Position.x,p.Site.Position.z))<100f)||
-                       Settlements.Any(t=>Vector2.Distance(fp,new Vector2(t.Center.x,t.Center.z))<80f)||
-                       Routes.Any(r=>fp.x>=r.Minimum.x-55f&&fp.x<=r.Maximum.x+55f&&fp.y>=r.Minimum.y-55f&&fp.y<=r.Maximum.y+55f&&DistanceToRoute(fp,r)<55f))continue;
-                    if(WaterLandscape.Shore(tx,tz)<15f)continue;
-                    if(!Physics.Raycast(new Vector3(tx,70f,tz),Vector3.down,out var forestHit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                    if(forestHit.normal.y<.78f||!forestHit.collider.GetComponent<MeshCollider>()||!forestHit.collider.name.StartsWith("Geländekachel"))continue;
-                    float treeSize=1.1f+2.2f*(float)forestRandom.NextDouble();
-                    VegetationGeometry.Tree(root,forestHit,treeSize,forestRandom.Next(8),forestRegion);
-                }
-                for(int i=0;i<samples;i++)
-                {
-                    var sampleRandom=new System.Random(unchecked(90217 ^ (cellX*73856093) ^ (cellZ*19349663) ^ ((i+1)*83492791)));
-                    // Spread large scenery across the habitat rather than one 12 m clump.
-                    float angleSample=i*2.39996323f+(float)sampleRandom.NextDouble()*.35f;
-                    float radiusSample=30f*Mathf.Sqrt((i+.5f)/samples);
-                    float sx=px+Mathf.Cos(angleSample)*radiusSample;
-                    float sz=pz+Mathf.Sin(angleSample)*radiusSample;
-                    if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
-                    // Sample the actual terrain mesh rather than the continuous height function.
-                    if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                    if(WaterLandscape.Shore(sx,sz)<10f)continue;
-                    if(hit.normal.y<.72f||!hit.collider.GetComponent<MeshCollider>()||!hit.collider.name.StartsWith("Geländekachel"))continue;
-                    float size=1f+(float)sampleRandom.NextDouble()*2f;
-                    Relief(sx,sz,out _,out int region);
-                    // Validate individual cluster samples as well as their centre.
-                    var samplePosition=new Vector2(sx,sz);
-                    if(Places.Any(p=>Vector2.Distance(samplePosition,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
-                       Settlements.Any(t=>Vector2.Distance(samplePosition,new Vector2(t.Center.x,t.Center.z))<70f)||
-                       Routes.Any(r=>samplePosition.x>=r.Minimum.x-45f&&samplePosition.x<=r.Maximum.x+45f&&samplePosition.y>=r.Minimum.y-45f&&samplePosition.y<=r.Maximum.y+45f&&DistanceToRoute(samplePosition,r)<45f))continue;
-                    float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
-                    float slopeSuitability=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,.96f,hit.normal.y));
-                    bool tree=(region==0||region==3)&&sampleRandom.NextDouble()<(.20f+habitat*.45f+localHabitat*.25f)*slopeSuitability;
-                    Transform Part(PrimitiveType shape,string name,Vector3 offset,Vector3 scale,Color color,WorldVisuals.Surface surface,int rockVariant=0)
+                    Vector3 position=hit.point+offset;
+                    if(position.x<=MinX||position.x>=MaxX||position.z<=MinZ||position.z>=MaxZ)return null;
+                    // Ground-level props follow the mesh at their own footprint, not the cluster centre.
+                    if(name=="Verwitterter Fels"||name=="Mineralsplitter")
                     {
-                        Vector3 position=hit.point+offset;
-                        // Ground-level props follow the mesh at their own footprint, not the cluster centre.
-                        if(name=="Verwitterter Fels"||name=="Mineralsplitter")
+                        if(TryLandscapeGround(position.x,position.z,out var groundHit))
+                            position.y=groundHit.point.y+offset.y;
+                        else return null;
+                        if(WaterLandscape.Shore(position.x,position.z)<10f)return null;
+                        if(groundHit.normal.y<.72f)return null;
+                        var footprint=new Vector2(position.x,position.z);
+                        // The irregular rock mesh can extend beyond the nominal unit cube.
+                        float radius=.7f*scale.magnitude;
+                        if(Places.Any(p=>Vector2.Distance(footprint,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f+radius)||
+                           Settlements.Any(t=>Vector2.Distance(footprint,new Vector2(t.Center.x,t.Center.z))<70f+radius)||
+                           Routes.Any(route=>footprint.x>=route.Minimum.x-45f-radius && footprint.x<=route.Maximum.x+45f+radius && footprint.y>=route.Minimum.y-45f-radius && footprint.y<=route.Maximum.y+45f+radius && DistanceToRoute(footprint,route)<45f+radius))return null;
+                    }
+                    var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
+                    var collider=obj.GetComponent<Collider>();
+                    collider.enabled=false;
+                    obj.transform.SetParent(root,true);
+                    var renderer=obj.GetComponent<Renderer>();
+                    if(WorldRenderRange.LegacyMode && name=="Mineralsplitter")
+                        renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
+                    else if(name=="Verwitterter Fels")
+                    {
+                        obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock(rockVariant);
+                    }
+                    // Static scenery uses the same surface for collision and rendering.
+                    // A shared mesh avoids invisible box corners and quality-dependent obstacles.
+                    var solid=obj.AddComponent<MeshCollider>();
+                    solid.sharedMesh=obj.GetComponent<MeshFilter>().sharedMesh;
+                    solid.convex=false;
+                    if (name=="Verwitterter Fels")
+                    {
+                        if (!rockMaterial)
                         {
-                            if(Physics.Raycast(new Vector3(position.x,70f,position.z),Vector3.down,out var groundHit,70f,
-                                Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
-                                groundHit.collider.GetComponent<MeshCollider>() &&
-                                groundHit.collider.name.StartsWith("Geländekachel"))
-                                position.y=groundHit.point.y+offset.y;
-                            else return null;
-                            if(WaterLandscape.Shore(position.x,position.z)<10f)return null;
-                            if(groundHit.normal.y<.72f)return null;
-                            var footprint=new Vector2(position.x,position.z);
-                            // The irregular rock mesh can extend beyond the nominal unit cube.
-                            float radius=.7f*scale.magnitude;
-                            if(Places.Any(p=>Vector2.Distance(footprint,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f+radius)||
-                               Settlements.Any(t=>Vector2.Distance(footprint,new Vector2(t.Center.x,t.Center.z))<70f+radius)||
-                               Routes.Any(route=>footprint.x>=route.Minimum.x-45f-radius && footprint.x<=route.Maximum.x+45f+radius && footprint.y>=route.Minimum.y-45f-radius && footprint.y<=route.Maximum.y+45f+radius && DistanceToRoute(footprint,route)<45f+radius))return null;
-                        }
-                        var obj=WorldGenerator.Primitive(shape,name,position,scale,color);
-                        var collider=obj.GetComponent<Collider>();
-                        collider.enabled=false;
-                        obj.transform.SetParent(root,true);
-                        var renderer=obj.GetComponent<Renderer>();
-                        if(WorldRenderRange.LegacyMode && name=="Mineralsplitter")
-                            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-                        if(name=="Mineralsplitter")obj.GetComponent<MeshFilter>().sharedMesh=WorldGenerator.CrystalMesh();
-                        else if(name=="Verwitterter Fels")
-                        {
-                            obj.GetComponent<MeshFilter>().sharedMesh=LandscapeRock(rockVariant);
-                        }
-                        // Static scenery uses the same surface for collision and rendering.
-                        // A shared mesh avoids invisible box corners and quality-dependent obstacles.
-                        var solid=obj.AddComponent<MeshCollider>();
-                        solid.sharedMesh=obj.GetComponent<MeshFilter>().sharedMesh;
-                        solid.convex=false;
-                        if (name=="Verwitterter Fels")
-                        {
-                            if (!rockMaterial)
+                            var shader = Resources.Load<Shader>("WeatheredRock");
+                            if(shader && shader.isSupported)
                             {
-                                var shader = Resources.Load<Shader>("WeatheredRock");
-                                if(shader && shader.isSupported)
-                                {
-                                    rockMaterial = new Material(shader);
-                                    rockMaterial.SetTexture("_Grain",Resources.Load<Texture2D>("GroundDetail"));
-                                }
+                                rockMaterial = new Material(shader);
+                                rockMaterial.SetTexture("_Grain",Resources.Load<Texture2D>("GroundDetail"));
                             }
-                            if(rockMaterial) renderer.sharedMaterial = rockMaterial;
-                            else WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Rock);
                         }
-                        else WorldVisuals.ApplySurface(renderer,surface);
-                        return obj.transform;
+                        if(rockMaterial) renderer.sharedMaterial = rockMaterial;
+                        else WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Rock);
                     }
-                    if(tree)
+                    else WorldVisuals.ApplySurface(renderer,surface);
+                    return obj.transform;
+                }
+                if(tree)
+                {
+                    VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region);
+                }
+                else if(region==1)
+                {
+                    const int shards=4;
+                    for(int shard=0;shard<shards;shard++)
                     {
-                        VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region);
-                    }
-                    else if(region==1)
-                    {
-                        const int shards=4;
-                        for(int shard=0;shard<shards;shard++)
-                        {
-                            float angle=shard*2.399963f+i;
-                            float factor=shard==0?1f:.35f+localHabitat*.3f;
-                            float radius=shard==0?0f:size*.38f;
-                            Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,size*.65f*factor,Mathf.Sin(angle)*radius);
-                            Color mineral=Color.Lerp(Palette[region]*.75f,Palette[region],factor);
-                            var crystal=Part(PrimitiveType.Cube,"Mineralsplitter",offset,new Vector3(size*.6f,size*1.6f,size*.6f)*factor,mineral,WorldVisuals.Surface.Crystal);
-                            if(!crystal)continue;
-                            crystal.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*
-                                Quaternion.Euler(shard==0?5f:22f,angle*Mathf.Rad2Deg,shard==0?0f:12f);
-                        }
-                    }
-                    else
-                    {
-                        const int pieces=4;
-                        float regionalWidth=region==2?1.28f:region==4?.82f:region==0?.94f:1f;
-                        float regionalHeight=region==2?1.15f:region==4?.72f:1f;
-                        float spread=region==2?.48f:region==4?.31f:.38f;
-                        for(int rock=0;rock<pieces;rock++)
-                        {
-                            float angle=rock*2.399963f+i+region*.47f;
-                            float factor=rock==0?1f:.28f+(float)sampleRandom.NextDouble()*.35f;
-                            Vector3 offset=new Vector3(Mathf.Cos(angle)*size*spread*rock,size*.23f*factor,Mathf.Sin(angle)*size*spread*rock);
-                            Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)sampleRandom.NextDouble());
-                            int rockVariant=(region*3+cellX*5+cellZ*7+i*2+rock)&3;
-                            Vector3 rockScale=new Vector3(size*1.35f*factor*regionalWidth,size*.85f*factor*regionalHeight,size*factor*regionalWidth);
-                            var piece=Part(PrimitiveType.Cube,"Verwitterter Fels",offset,rockScale,stone,WorldVisuals.Surface.Rock,rockVariant);
-                            if(!piece)continue;
-                            float yaw=Mathf.Repeat(piece.position.x*17.31f+piece.position.z*9.73f,360f);
-                            piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,yaw,rock*13f);
-                        }
+                        float angle=shard*2.399963f+i;
+                        float factor=shard==0?1f:.35f+localHabitat*.3f;
+                        float radius=shard==0?0f:size*.38f;
+                        Vector3 offset=new Vector3(Mathf.Cos(angle)*radius,size*.65f*factor,Mathf.Sin(angle)*radius);
+                        Color mineral=Color.Lerp(Palette[region]*.75f,Palette[region],factor);
+                        var crystal=Part(PrimitiveType.Cube,"Mineralsplitter",offset,new Vector3(size*.6f,size*1.6f,size*.6f)*factor,mineral,WorldVisuals.Surface.Crystal);
+                        if(!crystal)continue;
+                        crystal.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*
+                            Quaternion.Euler(shard==0?5f:22f,angle*Mathf.Rad2Deg,shard==0?0f:12f);
                     }
                 }
-                BuildWildUndergrowth(root,cellX,cellZ,px,pz);
-                if(root.childCount==0)UnityEngine.Object.Destroy(root.gameObject);
                 else
                 {
-                    // Avoid duplicating procedural meshes in memory for distant scenery.
-                    WorldRenderRange.Instance?.Register(root,WorldRenderRange.LegacyMode?230f:480f);
+                    const int pieces=4;
+                    float regionalWidth=region==2?1.28f:region==4?.82f:region==0?.94f:1f;
+                    float regionalHeight=region==2?1.15f:region==4?.72f:1f;
+                    float spread=region==2?.48f:region==4?.31f:.38f;
+                    for(int rock=0;rock<pieces;rock++)
+                    {
+                        float angle=rock*2.399963f+i+region*.47f;
+                        float factor=rock==0?1f:.28f+(float)sampleRandom.NextDouble()*.35f;
+                        Vector3 offset=new Vector3(Mathf.Cos(angle)*size*spread*rock,size*.23f*factor,Mathf.Sin(angle)*size*spread*rock);
+                        Color stone=Color.Lerp(Palette[region]*.42f,Palette[region]*.68f,(float)sampleRandom.NextDouble());
+                        int rockVariant=(region*3+cellX*5+cellZ*7+i*2+rock)&3;
+                        Vector3 rockScale=new Vector3(size*1.35f*factor*regionalWidth,size*.85f*factor*regionalHeight,size*factor*regionalWidth);
+                        var piece=Part(PrimitiveType.Cube,"Verwitterter Fels",offset,rockScale,stone,WorldVisuals.Surface.Rock,rockVariant);
+                        if(!piece)continue;
+                        float yaw=Mathf.Repeat(piece.position.x*17.31f+piece.position.z*9.73f,360f);
+                        piece.rotation=Quaternion.FromToRotation(Vector3.up,hit.normal)*Quaternion.Euler(12f+rock*9f,yaw,rock*13f);
+                    }
                 }
             }
         }
 
-        private void BuildWildUndergrowth(Transform root,int cellX,int cellZ,float px,float pz)
+        internal IEnumerator BuildWildUndergrowth(Transform root,int cellX,int cellZ,List<Mesh> ownedMeshes)
         {
+            if(!TryWildCell(cellX,cellZ,out float px,out float pz,out int cellRegion))yield break;
             const int candidates=192;
             const int MaxVerticesPerMesh=60000;
             var random=new System.Random(unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791));
-            var geometryBatches=new List<VegetationGeometry>();
             var geometry=new VegetationGeometry();
             var footprints=new List<Vector3>(candidates);
-            Relief(px,pz,out _,out int cellRegion);
-            int placed=0;
             for(int i=0;i<candidates;i++)
             {
+                if((i&15)==0)yield return null;
                 // Stratified candidates distribute plants across the entire habitat cell.
                 int column=i%16,row=i/16;
                 float sx=px+((column+(float)random.NextDouble())/16f-.5f)*82f;
                 float sz=pz+((row+(float)random.NextDouble())/12f-.5f)*82f;
                 if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ)continue;
-                if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
-                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
-                if(WaterLandscape.Shore(sx,sz)<10f||hit.normal.y<.72f||
-                   !hit.collider.GetComponent<MeshCollider>()||!hit.collider.name.StartsWith("Geländekachel"))continue;
+                if(!TryLandscapeGround(sx,sz,out var hit))continue;
+                if(WaterLandscape.Shore(sx,sz)<10f||hit.normal.y<.72f)continue;
                 var footprint=new Vector2(sx,sz);
                 if(Places.Any(p=>Vector2.Distance(footprint,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
                    Settlements.Any(t=>Vector2.Distance(footprint,new Vector2(t.Center.x,t.Center.z))<70f)||
@@ -581,11 +583,11 @@ namespace Aetherfall.Campaign
                 else geometry.Flowers(local,scale,angle,((cellX+cellZ+i+region)&1)==0);
                 if(geometry.VertexCount>=MaxVerticesPerMesh)
                 {
-                    geometryBatches.Add(geometry);
+                    FinishBatch(geometry);
+                    yield return null;
                     geometry=new VegetationGeometry();
                 }
                 footprints.Add(new Vector3(sx,radius,sz));
-                placed++;
             }
             // Continuous meadow coverage, independently sampled from the larger plants.
             // Each accepted sample is grounded on the actual terrain mesh.
@@ -593,6 +595,7 @@ namespace Aetherfall.Campaign
             for(int gz=0;gz<meadowGrid;gz++)
             for(int gx=0;gx<meadowGrid;gx++)
             {
+                if(((gz*meadowGrid+gx)&31)==0)yield return null;
                 float sx=px+((gx+(float)random.NextDouble())/meadowGrid-.5f)*82f;
                 float sz=pz+((gz+(float)random.NextDouble())/meadowGrid-.5f)*82f;
                 if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ||WaterLandscape.Shore(sx,sz)<4f)continue;
@@ -606,9 +609,8 @@ namespace Aetherfall.Campaign
                    Settlements.Any(t=>Vector2.Distance(q,new Vector2(t.Center.x,t.Center.z))<70f)||
                    Routes.Any(route=>q.x>=route.Minimum.x-9f&&q.x<=route.Maximum.x+9f&&
                        q.y>=route.Minimum.y-9f&&q.y<=route.Maximum.y+9f&&DistanceToRoute(q,route)<9f))continue;
-                if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
-                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||
-                    hit.normal.y<.78f||!hit.collider.name.StartsWith("Geländekachel"))continue;
+                if(!TryLandscapeGround(sx,sz,out var hit)||
+                    hit.normal.y<.78f)continue;
                 Color grassColor=Color.Lerp(new Color(.35f,.34f,.16f),new Color(.23f,.43f,.12f),habitat);
                 Vector3 local=new Vector3(sx-px,hit.point.y-.015f,sz-pz);
                 for(int blade=0;blade<5;blade++)
@@ -619,28 +621,28 @@ namespace Aetherfall.Campaign
                     geometry.GrassBlade(local+direction*.06f,Vector3.up*height+direction*height*.32f,
                         Vector3.Cross(Vector3.up,direction)*(.012f+height*.025f),grassColor);
                 }
-                placed++;
                 if(geometry.VertexCount>=MaxVerticesPerMesh)
                 {
-                    geometryBatches.Add(geometry);
+                    FinishBatch(geometry);
+                    yield return null;
                     geometry=new VegetationGeometry();
                 }
             }
-            if(geometry.VertexCount>0)geometryBatches.Add(geometry);
-            if(placed==0)return;
-            foreach(VegetationGeometry batch in geometryBatches)
+            if(geometry.VertexCount>0)FinishBatch(geometry);
+
+            void FinishBatch(VegetationGeometry batch)
             {
                 var detail=new GameObject("Unterwuchs Region "+cellRegion);
                 detail.transform.SetParent(root,false);
                 detail.transform.position=new Vector3(px,0f,pz);
                 var mesh=batch.Finish("Regionaler Unterwuchs Region "+cellRegion);
+                ownedMeshes.Add(mesh);
                 detail.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var renderer=detail.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial=VegetationGeometry.Material;
                 renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
                 renderer.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
-                landscapeUndergrowthMeshes.Add(mesh);
             }
         }
 
@@ -834,8 +836,6 @@ namespace Aetherfall.Campaign
         {
             Shader.SetGlobalFloat("_AetherfallReferenceMaterialBlend",0f);
             ReliefBuildCount = 0;
-            foreach(Mesh mesh in landscapeUndergrowthMeshes)if(mesh)UnityEngine.Object.Destroy(mesh);
-            landscapeUndergrowthMeshes.Clear();
             for(int i=0;i<landscapeRocks.Length;i++)
             {
                 if(landscapeRocks[i])UnityEngine.Object.Destroy(landscapeRocks[i]);
@@ -881,7 +881,9 @@ namespace Aetherfall.Campaign
                 chunk.transform.SetParent(root, false);
                 chunk.AddComponent<MeshFilter>().sharedMesh = tile.Mesh;
                 chunk.AddComponent<MeshRenderer>().sharedMaterials = tile.Materials;
-                chunk.AddComponent<MeshCollider>().sharedMesh = tile.Mesh;
+                var terrainCollider=chunk.AddComponent<MeshCollider>();
+                terrainCollider.sharedMesh = tile.Mesh;
+                terrainColliders.Add(terrainCollider);
                 WorldRenderRange.Instance?.Register(chunk.transform);
             }
         }
@@ -1522,6 +1524,7 @@ namespace Aetherfall.Campaign
             if(atlas==null)return;
             var town=atlas.Settlements.OrderBy(t=>(t.Center-p).sqrMagnitude).FirstOrDefault();
             if(town==null)return;
+            WildLandscapeStreamer.Instance?.EnsureSolidsNear(town.Center);
             if(!points.TryGetValue(town.Id,out var spawn))
             {
                 // Resolve once per world, then reuse the same designated pair.

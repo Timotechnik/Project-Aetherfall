@@ -72,6 +72,7 @@ namespace Aetherfall.Player
 
         internal void ReturnToWorld(Vector3 position)
         {
+            WildLandscapeStreamer.Instance?.EnsureSolidsNear(position);
             bool enabled=Controller.enabled;
             Controller.enabled=false;
             transform.position=position;

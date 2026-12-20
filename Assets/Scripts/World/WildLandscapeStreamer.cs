@@ -1,0 +1,449 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using Aetherfall.Campaign;
+using Aetherfall.Player;
+using UnityEngine;
+
+namespace Aetherfall.World
+{
+    // One owner for all transient scenery. Unity mesh/collider operations stay on the main thread.
+    [DefaultExecutionOrder(-200)]
+    public sealed class WildLandscapeStreamer : MonoBehaviour
+    {
+        private sealed class Stage
+        {
+            internal Transform Root;
+            internal IEnumerator Work;
+            internal readonly List<Mesh> OwnedMeshes = new List<Mesh>();
+            internal bool Ready;
+        }
+
+        private sealed class Cell
+        {
+            internal int X, Z, Region;
+            internal float CX, CZ, Distance;
+            internal Transform Sector;
+            internal readonly Stage Solid = new Stage();
+            internal readonly Stage Detail = new Stage();
+        }
+
+        public static WildLandscapeStreamer Instance { get; private set; }
+        private readonly List<Cell> cells = new List<Cell>();
+        private WorldAtlas atlas;
+        private Cell runningSolid, runningDetail;
+        private readonly Stopwatch timer = new Stopwatch();
+        private bool legacy;
+        public int ResidentCells
+        {
+            get
+            {
+                int count=0;
+                foreach(var cell in cells)if(cell.Solid.Root||cell.Detail.Root)count++;
+                return count;
+            }
+        }
+
+        internal static void Install(Transform parent, WorldAtlas atlas)
+        {
+            var root=new GameObject("Wildlandschaft – Sektorstreaming");
+            root.transform.SetParent(parent,false);
+            var streamer=root.AddComponent<WildLandscapeStreamer>();
+            streamer.atlas=atlas;
+            streamer.legacy=WorldRenderRange.LegacyMode;
+            Instance=streamer;
+            var sectors=new Dictionary<Vector2Int,Transform>();
+            for(int z=0;z<LandscapeStreamingRules.Count(WorldAtlas.MinZ,WorldAtlas.MaxZ);z++)
+            for(int x=0;x<LandscapeStreamingRules.Count(WorldAtlas.MinX,WorldAtlas.MaxX);x++)
+            {
+                if(!atlas.TryWildCell(x,z,out _,out _,out int region))continue;
+                var key=new Vector2Int(LandscapeStreamingRules.Sector(x),LandscapeStreamingRules.Sector(z));
+                if(!sectors.TryGetValue(key,out Transform sector))
+                {
+                    sector=new GameObject($"Wildsektor {key.x}_{key.y}").transform;
+                    sector.SetParent(root.transform,false);
+                    sectors.Add(key,sector);
+                }
+                streamer.cells.Add(new Cell {
+                    X=x,Z=z,Region=region,Sector=sector,
+                    CX=LandscapeStreamingRules.Center(WorldAtlas.MinX,x),
+                    CZ=LandscapeStreamingRules.Center(WorldAtlas.MinZ,z)
+                });
+            }
+        }
+
+        private static float Distance(Cell cell,Vector3 position) =>
+            LandscapeStreamingRules.DistanceSquared(position.x,position.z,cell.CX,cell.CZ);
+
+        internal bool IsStreamedCollider(Collider collider) => collider && collider.transform.IsChildOf(transform);
+
+        internal bool SolidsReadyAt(Vector3 position)
+        {
+            foreach(var cell in cells)
+                if(!cell.Solid.Ready&&LandscapeStreamingRules.Within(Distance(cell,position),0f))return false;
+            return true;
+        }
+
+        private void Begin(Cell cell,bool detail)
+        {
+            Stage stage=detail?cell.Detail:cell.Solid;
+            if(stage.Ready||stage.Work!=null)return;
+            var root=new GameObject($"Wildlandschaft {cell.X}_{cell.Z} "+(detail?"Unterwuchs":"Festkörper"));
+            root.SetActive(false);
+            root.transform.SetParent(cell.Sector,false);
+            stage.Root=root.transform;
+            stage.Work=detail
+                ? atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes)
+                : atlas.BuildWildSolids(stage.Root,cell.X,cell.Z);
+        }
+
+        private static void ClearWork(Stage stage)
+        {
+            (stage.Work as IDisposable)?.Dispose();
+            stage.Work=null;
+        }
+
+        private bool Step(Cell cell,bool detail)
+        {
+            Stage stage=detail?cell.Detail:cell.Solid;
+            if(stage.Ready)return true;
+            Begin(cell,detail);
+            try
+            {
+                if(stage.Work.MoveNext())return false;
+                ClearWork(stage);
+                if(stage.Root.childCount==0)
+                {
+                    Release(stage);
+                    stage.Ready=true; // Cache empty cells; they require no allocations on later visits.
+                    return true;
+                }
+                stage.Root.gameObject.SetActive(true);
+                WorldRenderRange.Instance?.Register(stage.Root,LandscapeStreamingRules.VisibleRadius(legacy));
+                stage.Ready=true;
+                return true;
+            }
+            catch
+            {
+                Release(stage);
+                throw;
+            }
+        }
+
+        private void Complete(Cell cell,bool detail)
+        {
+            while(!Step(cell,detail)) { }
+            if(detail&&runningDetail==cell)runningDetail=null;
+            if(!detail&&runningSolid==cell)runningSolid=null;
+        }
+
+        private static void DisposeObject(UnityEngine.Object item,bool immediate)
+        {
+            if(!item)return;
+#if UNITY_EDITOR
+            if(immediate){UnityEngine.Object.DestroyImmediate(item);return;}
+#endif
+            UnityEngine.Object.Destroy(item);
+        }
+
+        private static void Release(Stage stage,bool immediate=false)
+        {
+            ClearWork(stage);
+            if(stage.Root)
+            {
+                WorldRenderRange.Instance?.Unregister(stage.Root);
+                stage.Root.gameObject.SetActive(false);
+                DisposeObject(stage.Root.gameObject,immediate);
+            }
+            stage.Root=null;
+            // Only unique cell meshes are owned here. Cached trees, rocks and materials survive.
+            foreach(var mesh in stage.OwnedMeshes)DisposeObject(mesh,immediate);
+            stage.OwnedMeshes.Clear();
+            stage.Ready=false;
+        }
+
+        // Called before checkpoint collision resolution and before movement after a large relocation.
+        internal void EnsureSolidsNear(Vector3 position)
+        {
+            bool changed=false;
+            foreach(var cell in cells)
+            {
+                if(cell.Solid.Ready||!LandscapeStreamingRules.Urgent(Distance(cell,position)))continue;
+                Complete(cell,false);
+                changed=true;
+            }
+            if(changed)Physics.SyncTransforms();
+        }
+
+        private Cell Next(bool detail)
+        {
+            Cell best=null;
+            foreach(var cell in cells)
+            {
+                Stage stage=detail?cell.Detail:cell.Solid;
+                if(stage.Ready||!LandscapeStreamingRules.Request(cell.Distance,legacy))continue;
+                // Detail is only published after solid scenery for the same cell is available.
+                if(detail&&!cell.Solid.Ready)continue;
+                if(best==null||cell.Distance<best.Distance)best=cell;
+            }
+            return best;
+        }
+
+        private void Update()
+        {
+            var player=PlayerController.Instance;
+            if(!player)return;
+            Vector3 position=player.transform.position;
+            EnsureSolidsNear(position);
+            foreach(var cell in cells)
+            {
+                cell.Distance=Distance(cell,position);
+                if(!LandscapeStreamingRules.Retain(cell.Distance,legacy))
+                {
+                    // Empty cells can stay memorised, but no real objects or unique meshes survive eviction.
+                    if(cell.Detail.Root||cell.Detail.Work!=null)Release(cell.Detail);
+                    if(cell.Solid.Root||cell.Solid.Work!=null)Release(cell.Solid);
+                }
+            }
+            if(runningSolid!=null&&!LandscapeStreamingRules.Request(runningSolid.Distance,legacy))
+            {
+                if(!runningSolid.Solid.Ready)Release(runningSolid.Solid);
+                runningSolid=null;
+            }
+            if(runningDetail!=null&&!LandscapeStreamingRules.Request(runningDetail.Distance,legacy))
+            {
+                if(!runningDetail.Detail.Ready)Release(runningDetail.Detail);
+                runningDetail=null;
+            }
+
+            // At most one unfinished job per stage. The cap bounds work slices, not indivisible
+            // mesh upload/cooking time; urgent collision reconstruction deliberately overrides it.
+            timer.Restart();
+            double budgetMs=legacy?2.0:4.0;
+            bool physicsChanged=false;
+            for(int slices=0;LandscapeStreamingRules.Continue(slices,timer.Elapsed.TotalMilliseconds,budgetMs);slices++)
+            {
+                if(runningSolid==null)runningSolid=Next(false);
+                if(runningDetail==null)runningDetail=Next(true);
+                if(runningSolid==null&&runningDetail==null)break;
+                bool detail=runningSolid==null||(runningDetail!=null&&
+                    LandscapeStreamingRules.Priority(runningDetail.Distance,true)<
+                    LandscapeStreamingRules.Priority(runningSolid.Distance,false));
+                if(detail)
+                {
+                    if(Step(runningDetail,true))runningDetail=null;
+                }
+                else if(Step(runningSolid,false))
+                {
+                    runningSolid=null;
+                    physicsChanged=true;
+                }
+            }
+            if(physicsChanged)Physics.SyncTransforms();
+        }
+
+        private void OnDestroy()
+        {
+            foreach(var cell in cells)
+            {
+                Release(cell.Detail);
+                Release(cell.Solid);
+            }
+            cells.Clear();
+            if(Instance==this)Instance=null;
+        }
+
+        // A temporary residency scope is separate from movement-driven streaming. The map
+        // needs actual distant tree/rock silhouettes, but blade-level detail is subpixel at
+        // its 1024x768 overview. Do not retain a second full world after the initial map render.
+        private sealed class CaptureScope : IDisposable
+        {
+            private readonly List<Stage> temporary=new List<Stage>();
+            private readonly List<Transform> hiddenDetails=new List<Transform>();
+            private readonly bool immediate;
+            internal CaptureScope(bool immediate=false){this.immediate=immediate;}
+            internal void Keep(Stage stage)=>temporary.Add(stage);
+            internal void Track(Stage stage){if(!stage.Ready&&stage.Work==null)temporary.Add(stage);}
+            internal void HideDetail(Stage stage)
+            {
+                if(!stage.Ready||!stage.Root||!stage.Root.gameObject.activeSelf)return;
+                hiddenDetails.Add(stage.Root);
+                stage.Root.gameObject.SetActive(false);
+            }
+            public void Dispose()
+            {
+                for(int i=temporary.Count-1;i>=0;i--)
+                {
+                    Stage stage=temporary[i];
+                    if(stage.Root||stage.Work!=null)Release(stage,immediate);
+                }
+                temporary.Clear();
+                foreach(var detail in hiddenDetails)if(detail)detail.gameObject.SetActive(true);
+                hiddenDetails.Clear();
+                Physics.SyncTransforms();
+            }
+        }
+
+        internal IDisposable PrepareAtlasOverview()
+        {
+            var scope=new CaptureScope();
+            try
+            {
+                foreach(var cell in cells)
+                {
+                    scope.HideDetail(cell.Detail);
+                    scope.Track(cell.Solid);
+                    Complete(cell,false);
+                }
+                Physics.SyncTransforms();
+                return scope;
+            }
+            catch{scope.Dispose();throw;}
+        }
+
+#if UNITY_EDITOR
+        // Explicit editor-only capture scope. Keep gameplay residency intact, build actual
+        // reference cells in the requested region and release them even if capture fails.
+        public IDisposable PrepareCaptureAt(Vector3 position,float radius)
+        {
+            var scope=new CaptureScope(true);
+            try
+            {
+                foreach(var cell in cells)
+                {
+                    if(!LandscapeStreamingRules.Within(Distance(cell,position),radius))continue;
+                    scope.Track(cell.Solid);Complete(cell,false);
+                    scope.Track(cell.Detail);Complete(cell,true);
+                }
+                Physics.SyncTransforms();
+                return scope;
+            }
+            catch{scope.Dispose();throw;}
+        }
+
+        private static ulong Fingerprint(Stage stage)
+        {
+            ulong hash=14695981039346656037UL;
+            void Int(int value){hash=unchecked((hash^(uint)value)*1099511628211UL);}
+            void Float(float value)=>Int(BitConverter.SingleToInt32Bits(value));
+            void Vec(Vector3 value){Float(value.x);Float(value.y);Float(value.z);}
+            if(!stage.Root)return hash;
+            foreach(var filter in stage.Root.GetComponentsInChildren<MeshFilter>())
+            {
+                Mesh mesh=filter.sharedMesh;
+                if(!mesh)throw new InvalidOperationException("Wildland mesh missing.");
+                foreach(char c in mesh.name)Int(c);
+                Vec(filter.transform.position);Vec(filter.transform.lossyScale);
+                Quaternion rotation=filter.transform.rotation;
+                Float(rotation.x);Float(rotation.y);Float(rotation.z);Float(rotation.w);
+                Int(mesh.vertexCount);
+                foreach(var vertex in mesh.vertices)Vec(vertex);
+                foreach(var normal in mesh.normals)Vec(normal);
+                foreach(var uv in mesh.uv){Float(uv.x);Float(uv.y);}
+                foreach(int index in mesh.triangles)Int(index);
+                foreach(var color in mesh.colors32){Int(color.r);Int(color.g);Int(color.b);Int(color.a);}
+                var collider=filter.GetComponent<MeshCollider>();
+                if(collider&&collider.sharedMesh!=mesh)throw new InvalidOperationException("Visual/collider mismatch.");
+                if(stage.OwnedMeshes.Contains(mesh)&&filter.GetComponent<Collider>())
+                    throw new InvalidOperationException("Undergrowth must remain collision-free.");
+            }
+            return hash;
+        }
+
+        public void VerifyRoundTrip()
+        {
+            int tested=0;
+            for(int region=0;region<5;region++)
+            {
+                foreach(var cell in cells)
+                {
+                    if(cell.Region!=region||cell.Solid.Ready||cell.Solid.Work!=null||cell.Detail.Ready||cell.Detail.Work!=null)continue;
+                    Stage solid=cell.Solid,detail=cell.Detail;
+                    try
+                    {
+                        // Cancel after a real iterator slice; an inactive staging root must not survive.
+                        Begin(cell,true);
+                        Step(cell,true);
+                        Transform cancelled=detail.Root;
+                        Release(detail,true);
+                        if(cancelled||detail.Work!=null||detail.OwnedMeshes.Count!=0||detail.Ready)
+                            throw new InvalidOperationException("Cancelled generation survived.");
+                        Complete(cell,false);
+                        Complete(cell,true);
+                        if(!detail.Root)continue;
+                        ulong solidHash=Fingerprint(solid),detailHash=Fingerprint(detail);
+                        Mesh[] resources=detail.OwnedMeshes.ToArray();
+                        if(resources.Length==0)throw new InvalidOperationException("Unique mesh ownership missing.");
+                        Release(detail,true);Release(solid,true);
+                        foreach(Mesh mesh in resources)
+                            if(mesh)throw new InvalidOperationException("Evicted mesh survived.");
+                        // Reverse build order: detail/solid output must not depend on other loaded colliders.
+                        Complete(cell,true);Complete(cell,false);
+                        if(solidHash!=Fingerprint(solid)||detailHash!=Fingerprint(detail))
+                            throw new InvalidOperationException($"Wildland reload changed geometry in {cell.X}_{cell.Z}.");
+                        tested++;
+                        break;
+                    }
+                    finally{Release(detail,true);Release(solid,true);}
+                }
+            }
+            if(tested!=5)throw new InvalidOperationException($"Wildland round-trip covered only {tested}/5 regions.");
+            Physics.SyncTransforms();
+            UnityEngine.Debug.Log("WILDLAND_STREAMING_ROUNDTRIP_PASS: deterministic actual meshes, cancelled stages and owned mesh disposal in 5 regions.");
+        }
+
+        public IDisposable PrepareCaptureReferences()
+        {
+            var scope=new CaptureScope(true);
+            try
+            {
+                var rockVariants=new HashSet<string>();
+                bool tree=false;
+                const string rockPrefix="Verwitterter Landschaftsfels ";
+                foreach(var cell in cells)
+                {
+                    if(tree&&rockVariants.Count==4)break;
+                    bool temporary=!cell.Solid.Ready&&cell.Solid.Work==null;
+                    Complete(cell,false);
+                    bool useful=false;
+                    if(cell.Solid.Root)
+                    {
+                        foreach(var filter in cell.Solid.Root.GetComponentsInChildren<MeshFilter>())
+                        {
+                            if(!filter.sharedMesh)continue;
+                            if(!tree&&filter.transform.parent&&filter.transform.parent.name=="Verzweigter Laubbaum")
+                            {tree=true;useful=true;}
+                            if(filter.sharedMesh.name.StartsWith(rockPrefix,StringComparison.Ordinal)&&rockVariants.Add(filter.sharedMesh.name))
+                                useful=true;
+                        }
+                    }
+                    if(temporary&&useful)scope.Keep(cell.Solid);
+                    else if(temporary&&cell.Solid.Root)Release(cell.Solid,true);
+                }
+                if(!tree||rockVariants.Count!=4)throw new InvalidOperationException("Missing real wildland tree or rock variants.");
+                for(int region=0;region<5;region++)
+                {
+                    bool found=false;
+                    foreach(var cell in cells)
+                    {
+                        if(cell.Region!=region)continue;
+                        bool temporary=!cell.Detail.Ready&&cell.Detail.Work==null;
+                        Complete(cell,true);
+                        if(cell.Detail.Root)
+                        {
+                            if(temporary)scope.Keep(cell.Detail);
+                            found=true;
+                            break;
+                        }
+                    }
+                    if(!found)throw new InvalidOperationException($"Missing real undergrowth in region {region}.");
+                }
+                Physics.SyncTransforms();
+                return scope;
+            }
+            catch{scope.Dispose();throw;}
+        }
+#endif
+    }
+}

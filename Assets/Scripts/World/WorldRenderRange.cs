@@ -70,6 +70,22 @@ namespace Aetherfall.World
             groups.Add(new Group { Root = root, Bounds = bounds, Renderers = renderers, Visible = true, Radius = radius, ShadowModes=modes });
         }
 
+        internal void Unregister(Transform root)
+        {
+            for(int index=groups.Count-1;index>=0;index--)
+            {
+                Group group=groups[index];
+                if(group.Root!=root)continue;
+                for(int i=0;i<group.Renderers.Length;i++)
+                {
+                    if(!group.Renderers[i])continue;
+                    group.Renderers[i].forceRenderingOff=false;
+                    group.Renderers[i].shadowCastingMode=group.ShadowModes[i];
+                }
+                groups.RemoveAt(index);
+            }
+        }
+
         internal void RenderAtlas(Camera camera)
         {
             if(!camera||renderingAtlas)return;

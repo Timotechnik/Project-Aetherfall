@@ -296,6 +296,7 @@ namespace Aetherfall.UI
                 try
                 {
                     RenderSettings.fog=false;
+                    using var landscape=Aetherfall.World.WildLandscapeStreamer.Instance?.PrepareAtlasOverview();
                     var range=Aetherfall.World.WorldRenderRange.Instance;
                     if(range)range.RenderAtlas(camera);else camera.Render();
                 }

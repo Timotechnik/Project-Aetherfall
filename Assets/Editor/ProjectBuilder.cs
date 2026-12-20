@@ -597,6 +597,9 @@ namespace Aetherfall.Editor
                 Debug.Log($"Regional meadow mesh captured: vertices={meadowMesh.sharedMesh.vertexCount}.");
             }
             else CaptureDenseMeadowPreview(camera,output);
+            if(!WildLandscapeStreamer.Instance)throw new InvalidOperationException("Wildland streaming is missing from MainWorld.");
+            WildLandscapeStreamer.Instance.VerifyRoundTrip();
+            using var wildReferences=WildLandscapeStreamer.Instance.PrepareCaptureReferences();
             CaptureProceduralTreePreview(camera,output);
             CaptureFacadeCloseup(camera,output);
             CaptureOptional(()=>CaptureReferenceFensterhaus(camera,output),"Fensterhaus reference");
@@ -889,6 +892,7 @@ namespace Aetherfall.Editor
             Vector4 previousWind=Shader.GetGlobalVector("_AetherfallWind");
             float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
             Vector3 target=deer.transform.position+Vector3.up*1.22f;
+            using var habitatLandscape=WildLandscapeStreamer.Instance?.PrepareCaptureAt(target,120f);
             Vector3 position=deer.transform.position+new Vector3(2.8f,1.85f,-5f);
             try
             {
@@ -2456,6 +2460,10 @@ namespace Aetherfall.Editor
         {
             if(width<16||height<16||width>SystemInfo.maxTextureSize||height>SystemInfo.maxTextureSize)
                 throw new ArgumentOutOfRangeException(nameof(width),$"Capture dimensions {width}x{height} exceed the current graphics limit.");
+            // A moved inspection camera is not the player. Load the real nearby landscape for
+            // this capture, then release the extra cells. Isolated previews keep their own scope.
+            using var cameraLandscape=includeCulledWorld&&WildLandscapeStreamer.Instance
+                ? WildLandscapeStreamer.Instance.PrepareCaptureAt(target,120f) : null;
             var previousPosition = camera.transform.position;
             var previousRotation = camera.transform.rotation;
             var previousTarget = camera.targetTexture;

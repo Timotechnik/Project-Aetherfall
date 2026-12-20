@@ -69,7 +69,7 @@ namespace Aetherfall.Campaign
                     float px = WorldAtlas.MinX + x * WildlifeBehaviour.SectorSize + 24f + WildlifeBehaviour.Fraction(hash) * 192f;
                     float pz = WorldAtlas.MinZ + z * WildlifeBehaviour.SectorSize + 24f + WildlifeBehaviour.Fraction(hash >> 7 | hash << 25) * 192f;
                     var point = new Vector3(px, 0f, pz);
-                    if (!TryGround(point, true, out point, out WorldSurfaceSample s)) continue;
+                    if (!TryGround(point, true, out point, out WorldSurfaceSample s, planning:true)) continue;
                     float waterAccess = s.ShoreDistance < 65f ? .35f * (1f - s.ShoreDistance / 65f) : 0f;
                     float score = s.VegetationDensity * 2f + s.Moisture * .30f + waterAccess + s.Normal.y * .1f;
                     if (score <= bestScore) continue;
@@ -89,7 +89,7 @@ namespace Aetherfall.Campaign
                         float angle = (WildlifeBehaviour.Fraction(hash) * 360f + attempt * 137.50776f) * Mathf.Deg2Rad;
                         float radius = member == 0 && attempt == 0 ? 0f : 5f + attempt * .9f;
                         Vector3 point = best + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-                        if (!TryGround(point, true, out point, out _)) continue;
+                        if (!TryGround(point, true, out point, out _, planning:true)) continue;
                         if (animals.Exists(a => FlatSquared(a.Home, point) < 6f * 6f)) continue;
                         origin = point;
                         located = true;
@@ -109,7 +109,7 @@ namespace Aetherfall.Campaign
             Debug.Log($"Wildlife habitats: {animals.Count} deer records; max {Limit} live rigs. No unapproved species.");
         }
 
-        internal bool TryGround(Vector3 point, bool nursery, out Vector3 grounded, out WorldSurfaceSample sample)
+        internal bool TryGround(Vector3 point, bool nursery, out Vector3 grounded, out WorldSurfaceSample sample, bool planning=false)
         {
             grounded = point;
             if (!WorldAtlas.SampleSurface(point.x, point.z, out sample) ||
@@ -124,6 +124,17 @@ namespace Aetherfall.Campaign
                 if (FlatSquared(point, town.Center) < settlementMargin * settlementMargin) return false;
             if (WaterLandscape.Shore(point.x, point.z) <= .35f) return false;
             grounded.y = sample.Height;
+            var streamer=WildLandscapeStreamer.Instance;
+            if(!planning&&streamer&&!streamer.SolidsReadyAt(point))return false;
+            // Habitat planning is independent of which cells currently happen to be resident.
+            // Live locomotion and activation always test real loaded scenery.
+            if(planning)
+            {
+                foreach(var collider in Physics.OverlapCapsule(grounded+Vector3.up*.74f,grounded+Vector3.up*1.70f,
+                    .42f,~(1<<2),QueryTriggerInteraction.Ignore))
+                    if(!streamer||!streamer.IsStreamedCollider(collider))return false;
+                return true;
+            }
             // Triggers (including the harmless deer collider) never obstruct locomotion.
             return !Physics.CheckCapsule(grounded + Vector3.up * .74f, grounded + Vector3.up * 1.70f,
                 .42f, ~(1 << 2), QueryTriggerInteraction.Ignore);
@@ -149,12 +160,23 @@ namespace Aetherfall.Campaign
                     alarmedGroups.Add(a.Group);
         }
 
+        private bool FindLiveHabitat(Animal a,out Vector3 position)
+        {
+            if(TryGround(a.Position,false,out position,out _)&&HasSpace(null,position))return true;
+            if(TryGround(a.Home,true,out position,out _)&&HasSpace(null,position))return true;
+            for(int i=0;i<16;i++)
+            {
+                float angle=(a.Seed%360)*Mathf.Deg2Rad+i*2.39996323f;
+                Vector3 p=a.Home+new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle))*(3f+i*.65f);
+                if(TryGround(p,true,out position,out _)&&HasSpace(null,position))return true;
+            }
+            return false;
+        }
+
         private void Activate(Animal a)
         {
             if (a.Motion || activeCount >= Limit) return;
-            Vector3 position;
-            if (!TryGround(a.Position, false, out position, out _) && !TryGround(a.Home, true, out position, out _)) return;
-            if (!HasSpace(null, position)) return;
+            if(!FindLiveHabitat(a,out Vector3 position))return;
             DeerReferenceMotion motion;
             if (pool.Count != 0) motion = pool.Pop();
             else motion = WildlifeReference.CreateReferenceDeer(transform, position, a.Seed).GetComponent<DeerReferenceMotion>();
@@ -241,12 +263,13 @@ namespace Aetherfall.Campaign
             foreach(var candidate in candidates)
             {
                 if(!checkedGroups.Add(candidate.Group))continue;
+                WildLandscapeStreamer.Instance?.EnsureSolidsNear(candidate.Home);
                 int present=0,available=0;
                 foreach(var a in animals)
                 {
                     if(a.Group!=candidate.Group)continue;
                     if(a.Motion)present++;
-                    else if(TryGround(a.Position,false,out Vector3 p,out _)&&HasSpace(null,p))available++;
+                    else if(FindLiveHabitat(a,out _))available++;
                 }
                 if(present+Mathf.Min(available,Limit-activeCount)<2)continue;
                 var added=new List<Animal>();
@@ -285,7 +308,7 @@ namespace Aetherfall.Campaign
             var counts=new Dictionary<int,int>();
             foreach(var a in animals)
             {
-                if(!ids.Add(a.Id)||!TryGround(a.Home,true,out _,out _))
+                if(!ids.Add(a.Id)||!TryGround(a.Home,true,out _,out _,planning:true))
                     throw new InvalidOperationException("Invalid or duplicate deer habitat "+a.Id);
                 counts.TryGetValue(a.Group,out int count);
                 counts[a.Group]=count+1;

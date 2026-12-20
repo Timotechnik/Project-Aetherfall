@@ -90,6 +90,59 @@ internal static class Program
         Require(MeadowStreamingRules.KeepLoaded(4,3)&&!MeadowStreamingRules.KeepLoaded(5,3),"outer retention");
         Require(MeadowStreamingRules.Tier(3,2,true)==0,"legacy detail policy");
         Console.WriteLine($"MEADOW_RULES_PASS stable strata: {meadowCount} master, {midCount} medium, {farCount} far.");
+        int cols=LandscapeStreamingRules.Count(-1150f,1250f), rows=LandscapeStreamingRules.Count(-850f,950f);
+        Require(cols==27&&rows==20,"complete deterministic habitat lattice");
+        int cells=0,maximumQuality=0,maximumLegacy=0,maxUrgent=0;
+        var sectors=new System.Collections.Generic.HashSet<(int,int)>();
+        for(int z=0;z<rows;z++)
+        for(int x=0;x<cols;x++)
+        {
+            float cx=LandscapeStreamingRules.Center(-1150f,x),cz=LandscapeStreamingRules.Center(-850f,z);
+            Require(cx==-1105f+90f*x&&cz==-805f+90f*z,"original center and seed indices");
+            int sx=LandscapeStreamingRules.Sector(x),sz=LandscapeStreamingRules.Sector(z);
+            Require(sx>=0&&sx<10&&sz>=0&&sz<8,"valid 240 m sector ownership");
+            sectors.Add((sx,sz));
+            Require(LandscapeStreamingRules.DistanceSquared(cx,cz,cx,cz)==0f,"own cell ready");
+            Require(LandscapeStreamingRules.DistanceSquared(cx+80f,cz-80f,cx,cz)==0f,"edge and jitter reach");
+            Require(LandscapeStreamingRules.DistanceSquared(cx+83f,cz+84f,cx,cz)==25f,"distance to padded footprint");
+            cells++;
+        }
+        Require(sectors.Count==80&&cells==540,"real atlas lattice coverage");
+        foreach(bool legacy in new[]{false,true})
+        {
+            float load=LandscapeStreamingRules.LoadRadius(legacy),retain=LandscapeStreamingRules.RetainRadius(legacy);
+            Require(load>LandscapeStreamingRules.VisibleRadius(legacy)+65f&&retain>load,"render and unload hysteresis");
+            Require(LandscapeStreamingRules.Request(load*load,legacy)&&!LandscapeStreamingRules.Request((load+.1f)*(load+.1f),legacy),"request boundary");
+            Require(LandscapeStreamingRules.Retain((load+1)*(load+1),legacy)&&!LandscapeStreamingRules.Retain((retain+.1f)*(retain+.1f),legacy),"retention boundary");
+            for(int pz=-850;pz<=950;pz+=90)
+            for(int px=-1150;px<=1250;px+=90)
+            {
+                int resident=0,urgent=0;
+                for(int z=0;z<rows;z++)
+                for(int x=0;x<cols;x++)
+                {
+                    float d=LandscapeStreamingRules.DistanceSquared(px,pz,LandscapeStreamingRules.Center(-1150,x),LandscapeStreamingRules.Center(-850,z));
+                    bool request=LandscapeStreamingRules.Request(d,legacy);
+                    bool keep=LandscapeStreamingRules.Retain(d,legacy);
+                    bool collision=LandscapeStreamingRules.Urgent(d);
+                    Require(!request||keep,"requested cells cannot be evicted");
+                    Require(!collision||request,"collision safety within prefetch");
+                    if(keep)resident++;
+                    if(collision)urgent++;
+                }
+                Require(resident<cells,"a local player never needs whole-world residency");
+                if(legacy)maximumLegacy=Math.Max(maximumLegacy,resident);
+                else maximumQuality=Math.Max(maximumQuality,resident);
+                maxUrgent=Math.Max(maxUrgent,urgent);
+            }
+        }
+        Require(maximumLegacy<maximumQuality&&maxUrgent<25,"bounded local growth");
+        Require(LandscapeStreamingRules.Priority(0,true)<LandscapeStreamingRules.Priority(200*200,false),"near detail before distant solids");
+        Require(LandscapeStreamingRules.Priority(0,false)<LandscapeStreamingRules.Priority(0,true),"solids before detail");
+        Require(!LandscapeStreamingRules.Request(float.NaN,false)&&!LandscapeStreamingRules.Request(float.PositiveInfinity,false),"invalid distances rejected");
+        Require(LandscapeStreamingRules.Continue(0,100,4)&&!LandscapeStreamingRules.Continue(1,4,4)&&
+            !LandscapeStreamingRules.Continue(LandscapeStreamingRules.MaxSlices,0,4),"dual step/time scheduling cap");
+        Console.WriteLine($"LANDSCAPE_RULES_PASS {cells} candidate cells / {sectors.Count} sectors; sampled max eligible retention quality={maximumQuality}, legacy={maximumLegacy}, urgent={maxUrgent}.");
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }

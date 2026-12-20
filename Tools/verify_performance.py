@@ -157,20 +157,22 @@ def check_regional_undergrowth():
     geometry = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert "private static readonly float[] UndergrowthDensity={.90f,.42f,.28f,.82f,.92f};" in atlas
-    assert "BuildWildUndergrowth(root,cellX,cellZ,px,pz);" in atlas
+    assert "internal IEnumerator BuildWildUndergrowth" in atlas
     assert "bool centerClear=!Places.Any" in atlas and "if(!centerClear)" in atlas
     assert "const int candidates=192;" in atlas
     assert "const int MaxVerticesPerMesh=60000;" in atlas
     assert "if(geometry.VertexCount>=MaxVerticesPerMesh)" in atlas
-    assert "foreach(VegetationGeometry batch in geometryBatches)" in atlas
+    assert "FinishBatch(geometry);" in atlas and "if(geometry.VertexCount>0)FinishBatch(geometry);" in atlas
     assert "float scale=.82f+(float)random.NextDouble()*.60f;" in atlas
     assert "unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791)" in atlas
     assert "WaterLandscape.Shore(sx,sz)<10f||hit.normal.y<.72f" in atlas
     assert "<90f)||" in atlas and "<70f)||" in atlas and "DistanceToRoute(footprint,route)<45f" in atlas
     assert "geometry.Shrub(local,scale,angle,localHabitat>.50f)" in atlas
     assert "geometry.Fern(local,scale,angle)" in atlas and "geometry.Flowers(local,scale,angle" in atlas
-    assert "landscapeUndergrowthMeshes.Add(mesh);" in atlas
-    assert "foreach(Mesh mesh in landscapeUndergrowthMeshes)if(mesh)UnityEngine.Object.Destroy(mesh);" in atlas
+    streamer = (root / "Assets/Scripts/World/WildLandscapeStreamer.cs").read_text()
+    assert "ownedMeshes.Add(mesh);" in atlas
+    assert "foreach(var mesh in stage.OwnedMeshes)DisposeObject(mesh,immediate);" in streamer
+    assert "stage.OwnedMeshes.Clear();" in streamer
     assert "internal void Fern(Vector3 p, float scale, float angle)" in geometry
     assert "internal void Flowers(Vector3 p, float scale, float angle, bool golden)" in geometry
     assert "internal void Shrub(Vector3 p, float scale, float angle, bool upright)" in geometry
@@ -920,6 +922,37 @@ def check_story_actor_hand_detail():
     assert 'UnityEngine.Object.DestroyImmediate(previewRoot)' in builder
 
 
+def check_landscape_streaming():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    stream = (root / "Assets/Scripts/World/WildLandscapeStreamer.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    bootstrap = (root / "Assets/Scripts/Core/GameBootstrap.cs").read_text()
+    player = (root / "Assets/Scripts/Player/PlayerController.cs").read_text()
+    wildlife = (root / "Assets/Scripts/Campaign/WildlifePopulation.cs").read_text()
+    map_source = (root / "Assets/Scripts/UI/WorldMapView.cs").read_text()
+    render_range = (root / "Assets/Scripts/World/WorldRenderRange.cs").read_text()
+    assert "WildLandscapeStreamer.Install(parent,Current);" in atlas and "BuildWildLandscape(parent)" not in atlas
+    assert "terrainColliders.Add(terrainCollider);" in atlas and "terrain.Raycast(ray" in atlas
+    wild = atlas[atlas.index("internal IEnumerator BuildWildSolids"):atlas.index("private float DistanceToRoute")]
+    assert "Physics.Raycast" not in wild and wild.count("TryLandscapeGround(") == 5
+    assert "const int meadowGrid=64;" in wild and "blade<5" in wild
+    assert wild.count("yield return null;") >= 5
+    assert 'root.SetActive(false);' in stream and 'stage.Root.gameObject.SetActive(true);' in stream
+    assert stream.index("if(stage.Work.MoveNext())return false;") < stream.index("stage.Root.gameObject.SetActive(true);")
+    assert "LandscapeStreamingRules.Continue(slices,timer.Elapsed.TotalMilliseconds,budgetMs)" in stream
+    assert "if(detail&&!cell.Solid.Ready)continue;" in stream
+    assert "WorldRenderRange.Instance?.Unregister(stage.Root);" in stream and "groups.RemoveAt(index);" in render_range
+    assert "EnsureSolidsNear(requested)" in bootstrap and bootstrap.index("EnsureSolidsNear(requested)") < bootstrap.index("CheckpointPlacement.TryResolve")
+    assert "EnsureSolidsNear(position)" in player
+    assert "!streamer.SolidsReadyAt(point)" in wildlife and "FindLiveHabitat(a,out Vector3 position)" in wildlife
+    assert "PrepareAtlasOverview()" in map_source and "scope.HideDetail(cell.Detail);" in stream
+    assert "VerifyRoundTrip();" in builder and "PrepareCaptureReferences();" in builder
+    assert "WILDLAND_STREAMING_ROUNDTRIP_PASS" in stream and "Fingerprint(solid)" in stream
+    print("Wildland: 90 m deterministic cells / 240 m ownership, sliced main-thread generation, collider prefetch and temporary capture residency.")
+
+
+
 def check_compiled_wildlife_rules():
     dotnet = shutil.which("dotnet")
     if dotnet is None:
@@ -959,6 +992,7 @@ if __name__ == "__main__":
     check_weathered_rock_capture_isolation()
     check_story_actor_hand_detail()
     check_natural_habitat_audio()
+    check_landscape_streaming()
     check_compiled_wildlife_rules()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")

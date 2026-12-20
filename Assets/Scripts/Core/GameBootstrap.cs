@@ -46,6 +46,7 @@ namespace Aetherfall.Core
             var game = GameManager.Instance;
             if (!player || !game) return;
             Vector3 requested = game.CurrentSave.playerPosition;
+            WildLandscapeStreamer.Instance?.EnsureSolidsNear(requested);
             Physics.SyncTransforms();
             if (!CheckpointPlacement.TryResolve(requested, out var position))
                 throw new System.InvalidOperationException("Kein kollisionsfreier Einstieg in Sektor 09 gefunden.");
