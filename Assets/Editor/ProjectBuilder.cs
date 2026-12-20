@@ -392,10 +392,10 @@ namespace Aetherfall.Editor
 
         private static void VerifyCaptureShaders()
         {
-            foreach(string name in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            foreach(string name in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky","WildlifeSurface"})
             {
                 Shader shader=Resources.Load<Shader>(name);
-                if(!shader||ShaderUtil.ShaderHasError(shader))
+                if(!shader||!shader.isSupported||ShaderUtil.ShaderHasError(shader))
                     throw new InvalidOperationException("Visual capture shader failed validation: "+name);
             }
         }
@@ -474,10 +474,10 @@ namespace Aetherfall.Editor
                 return;
             }
 
-            foreach(string shaderName in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            foreach(string shaderName in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky","WildlifeSurface"})
             {
                 Shader shader=Resources.Load<Shader>(shaderName);
-                if(shader&& !ShaderUtil.ShaderHasError(shader))continue;
+                if(shader&&shader.isSupported&&!ShaderUtil.ShaderHasError(shader))continue;
                 SessionState.SetBool(CaptureSessionKey,false);
                 Debug.LogError($"Gameplay-capture blocked by shader import error: {shaderName}.");
                 EditorApplication.Exit(9);
