@@ -33,7 +33,7 @@ namespace Aetherfall.Campaign
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ReleaseCached()
+        public static void ReleaseCached()
         {
             Release(resourceAlbedo);
             Release(resourceMaps);
@@ -78,8 +78,10 @@ namespace Aetherfall.Campaign
         {
             if(load==null)throw new ArgumentNullException(nameof(load));
             if(!SystemInfo.supports2DArrayTextures ||
-                (SystemInfo.copyTextureSupport & CopyTextureSupport.DifferentTypes)==0)
+                (SystemInfo.copyTextureSupport & (CopyTextureSupport.Basic|CopyTextureSupport.DifferentTypes)) != (CopyTextureSupport.Basic|CopyTextureSupport.DifferentTypes))
                 throw new NotSupportedException("Lossless ground texture array copies are unavailable.");
+            if(SystemInfo.maxTextureSize<Resolution)
+                throw new NotSupportedException("Full-resolution ground textures are unavailable.");
             var array=new Texture2DArray(Resolution,Resolution,LayerCount,TextureFormat.RGBA32,true,!albedo)
             {
                 name=albedo?"Ground albedo and height":"Ground normal roughness AO",
@@ -106,6 +108,7 @@ namespace Aetherfall.Campaign
                         if(source)release?.Invoke(source);
                     }
                 }
+                Validate(array,albedo);
                 return array;
             }
             catch
