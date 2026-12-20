@@ -1029,7 +1029,9 @@ namespace Aetherfall.Campaign
                 float elevation=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,5f,vertices[i].y-.5f));
                 Color rock=Color.Lerp(colors[i],new Color(.34f,.32f,.30f),.65f);
                 colors[i]=Color.Lerp(colors[i],rock,slope*elevation);
-                colors[i].a=1f;
+                float shoreMoisture=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,72f,Mathf.Max(0f,shore[i])));
+                moistureValues[i]=Mathf.Clamp01(.08f+moisture*.42f+shoreMoisture*.50f);
+                colors[i].a=moistureValues[i];
             }
             // Cartographic hillshade uses the actual terrain normals, not invented elevation.
             Vector3 mapLight=new Vector3(-.65f,.8f,.55f).normalized;

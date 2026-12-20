@@ -240,7 +240,8 @@ Shader "Aetherfall/GroundSurface"
                 dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h;
             advancedMoistureResponse=max(advancedMoistureResponse,roadMask*.74h);
             half moistureResponse=lerp(legacyMoistureResponse,advancedMoistureResponse,referenceBlend);
-            half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse;
+            half regionalMoisture=tex2D(_MainTex,mainUV).a;
+            half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse*lerp(.45h,1.0h,regionalMoisture);
             // New nine-channel materials stay inside the unapproved reference sector.
             half legacyMudMask=legacyWeights.r*smoothstep(.35h,.85h,saturate(_AetherfallWeatherWetness))*smoothstep(.35h,.75h,macro.r);
             half legacyGravelMask=legacyWeights.a*smoothstep(.42h,.78h,macro.g)*.55h;
