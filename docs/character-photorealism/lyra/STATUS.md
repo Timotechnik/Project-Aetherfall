@@ -55,3 +55,26 @@ visuelle Qualität. Offen bleiben:
 Dies ist ein substanzieller technischer Integrationsstand (Generator →
 Texturen → Rig → 12 Runtime-Systeme → AutoAssembler 22/22), aber kein
 fotorealistischer, vollständig animierter und abgenommener Charakter.
+
+## Qualitätspass 20.12.2026 (Materialien, Beleuchtung, 4K-Nachweise)
+
+Umgesetzt und in Unity 4K geprüft (Prüfsuite: 30 Checks, 0 Fehler):
+
+- **Haut**: echte Poren-/Feinrunzel-Normalmap und porengesteuerte Rauheit
+  (`Tools/LyraPipeline/enhance_materials.py`), statt der zuvor praktisch
+  flachen Normalmap (std 0.002 → 0.015).
+- **Augen**: Iris auf die Lyra-Designfarbe Grün umgestellt, Sklera bereinigt,
+  Glanz erhöht.
+- **Haare**: strähnige Normalmap aus der gemalten Haarstruktur, Alpha in
+  einzelne Strähnen aufgelöst, Karten doppelseitig exportiert.
+- **Kleidung**: gewebtes Mikro-Normal auf die 4K-Stoffnormalmap.
+- **Beleuchtung**: Lineare Farbwiedergabe (Projekt), Trilight-Ambient,
+  prozeduraler Himmel + Echtzeit-Reflection-Probe, weiche Schatten.
+- **4K-Nahaufnahmen**: Gesicht frontal/45°/Profil, Haare hinten/seitlich,
+  beide Hände, Ganzkörper front/seitlich/hinten/45°, Kragen, Füße, dazu
+  Expressions, Lichtszenarien und Posen.
+
+Offene, nicht in diesem Pass lösbare Punkte: echte Haarsträhnen-Geometrie
+(Groom statt Karten), gescannte Hautdetails, Oberflächen-SSS im Built-in-
+Standard-Shader, High-Poly-Retopologie. Diese bleiben G4/G6-Gates und sind
+keine behauptete Fotorealismus-Abnahme.

@@ -77,18 +77,29 @@ namespace Aetherfall.Editor
             Texture2D skinDiffuse = LoadConfiguredTexture("lyra_skin_diffuse_4k.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             if (!skinDiffuse)
                 skinDiffuse = LoadConfiguredTexture("lyra_skin_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
-            Texture2D skinNormal = LoadConfiguredTexture("lyra_skin_normal_4k.png", isNormal: true, sRGB: false, alphaIsTransparency: false);
-            Texture2D skinMetallicSmooth = LoadConfiguredTexture("lyra_skin_metallic_smoothness_4k.png", isNormal: false, sRGB: false, alphaIsTransparency: false);
+            Texture2D skinNormal = LoadConfiguredTexture("lyra_skin_normal_pores_4k.png", isNormal: true, sRGB: false, alphaIsTransparency: false);
+            if (!skinNormal)
+                skinNormal = LoadConfiguredTexture("lyra_skin_normal_4k.png", isNormal: true, sRGB: false, alphaIsTransparency: false);
+            Texture2D skinMetallicSmooth = LoadConfiguredTexture("lyra_skin_metallic_smoothness_pores_4k.png", isNormal: false, sRGB: false, alphaIsTransparency: false);
+            if (!skinMetallicSmooth)
+                skinMetallicSmooth = LoadConfiguredTexture("lyra_skin_metallic_smoothness_4k.png", isNormal: false, sRGB: false, alphaIsTransparency: false);
             Texture2D skinAO = LoadConfiguredTexture("lyra_skin_ao_4k.png", isNormal: false, sRGB: false, alphaIsTransparency: false);
 
             // Keep existing fallback texture importer clean too.
             LoadConfiguredTexture("lyra_skin_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             LoadConfiguredTexture("lyra_skin_roughness_4k.png", isNormal: false, sRGB: false, alphaIsTransparency: false);
 
-            Texture2D hairDiffuse = LoadConfiguredTexture("lyra_hair_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: true);
+            Texture2D hairDiffuse = LoadConfiguredTexture("lyra_hair_diffuse_strands.png", isNormal: false, sRGB: true, alphaIsTransparency: true);
+            if (!hairDiffuse)
+                hairDiffuse = LoadConfiguredTexture("lyra_hair_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: true);
+            Texture2D hairNormal = LoadConfiguredTexture("lyra_hair_normal_strands.png", isNormal: true, sRGB: false, alphaIsTransparency: false);
             Texture2D clothingDiffuse = LoadConfiguredTexture("lyra_clothing_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
-            Texture2D clothingNormal = LoadConfiguredTexture("lyra_clothing_normal_mpfb.png", isNormal: true, sRGB: false, alphaIsTransparency: false);
-            Texture2D eyesDiffuse = LoadConfiguredTexture("lyra_eyes_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
+            Texture2D clothingNormal = LoadConfiguredTexture("lyra_clothing_normal_weave.png", isNormal: true, sRGB: false, alphaIsTransparency: false);
+            if (!clothingNormal)
+                clothingNormal = LoadConfiguredTexture("lyra_clothing_normal_mpfb.png", isNormal: true, sRGB: false, alphaIsTransparency: false);
+            Texture2D eyesDiffuse = LoadConfiguredTexture("lyra_eyes_diffuse_green.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
+            if (!eyesDiffuse)
+                eyesDiffuse = LoadConfiguredTexture("lyra_eyes_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             Texture2D teethDiffuse = LoadConfiguredTexture("lyra_teeth_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             Texture2D tongueDiffuse = LoadConfiguredTexture("lyra_tongue_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             Texture2D browsDiffuse = LoadConfiguredTexture("lyra_brows_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: true);
@@ -101,28 +112,28 @@ namespace Aetherfall.Editor
 
             result["Lyra_Skin_MPFB"] = ConfigureMaterial(
                 "Lyra_Skin_MPFB", shader, skinDiffuse, new Color(0.8f, 0.62f, 0.52f),
-                gloss: 0.35f, normal: skinNormal, bumpScale: 0.65f,
+                gloss: 0.42f, normal: skinNormal, bumpScale: 1.0f,
                 metallicGloss: skinMetallicSmooth, glossMapScale: 1.0f,
-                occlusion: skinAO, occlusionStrength: 0.55f,
+                occlusion: skinAO, occlusionStrength: 0.60f,
                 cutout: false, cutoff: 0.5f);
 
             result["Lyra_Hair_MPFB"] = ConfigureMaterial(
                 "Lyra_Hair_MPFB", shader, hairDiffuse, new Color(0.30f, 0.20f, 0.12f),
-                gloss: 0.38f, normal: null, bumpScale: 1f,
+                gloss: 0.42f, normal: hairNormal, bumpScale: 1.2f,
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
-                cutout: true, cutoff: 0.35f);
+                cutout: true, cutoff: 0.30f);
 
             result["Lyra_Clothing_MPFB"] = ConfigureMaterial(
                 "Lyra_Clothing_MPFB", shader, clothingDiffuse, new Color(0.2f, 0.4f, 0.6f),
-                gloss: 0.22f, normal: clothingNormal, bumpScale: 0.85f,
+                gloss: 0.12f, normal: clothingNormal, bumpScale: 1.0f,
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
                 cutout: false, cutoff: 0.5f);
 
             result["Lyra_Eyes_MPFB"] = ConfigureMaterial(
                 "Lyra_Eyes_MPFB", shader, eyesDiffuse, new Color(0.34f, 0.55f, 0.41f),
-                gloss: 0.92f, normal: null, bumpScale: 1f,
+                gloss: 0.95f, normal: null, bumpScale: 1f,
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
                 cutout: false, cutoff: 0.5f);

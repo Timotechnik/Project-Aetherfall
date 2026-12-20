@@ -49,6 +49,8 @@ Additional stages (run individually on `base.blend`):
 - `build_materials.py` — Principled BSDF subsurface approximation
 - `bind_rig.py` — validate armature binding and contract bones
 - `bake_maps.py` — bake 4K PBR maps + material manifest
+- `enhance_materials.py` — derive micro-detail runtime maps (skin pores and
+  roughness, hair strand normal/alpha, green iris, woven clothing normal)
 - `verify_delivery.py` — final artifact verification + hashes
 
 ## Presets and contracts

@@ -135,6 +135,31 @@ def _apply_mask_modifiers_preserving_shapekeys(obj, protected=frozenset()):
     return len(delete_indices)
 
 
+def _make_hair_double_sided(obj):
+    """Duplicate hair cards with reversed winding.
+
+    Hair is authored as open single-sided cards; the Standard shader culls
+    backfaces, so from inside/behind the hair looks hollow. A flipped copy per
+    card gives a correctly lit surface from both sides (weights and UVs are
+    duplicated by bmesh).
+    """
+    name = obj.name.lower()
+    if not (name.startswith("lyra.long01") or "hair" in name):
+        return 0
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    ret = bmesh.ops.duplicate(bm, geom=list(bm.faces))
+    new_faces = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMFace)]
+    bmesh.ops.reverse_faces(bm, faces=new_faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    print(f"HAIR_DOUBLE_SIDED {obj.name}: added {len(new_faces)} flipped faces")
+    return len(new_faces)
+
+
 def _normalize_weights_limit(obj, rig_bone_names, max_influences=4):
     """Remove non-deform helper vertex groups from export copy? No, keep only
     armature bone groups normalized to max_influences per vertex for clean FBX."""
@@ -199,6 +224,7 @@ def main():
             obj.hide_viewport = False
         protected = _morph_protected_vertices(obj, contract_names)
         _apply_mask_modifiers_preserving_shapekeys(obj, protected)
+        _make_hair_double_sided(obj)
         _normalize_weights_limit(obj, rig_bone_names, max_influences=4)
 
         # Ensure SUBSURF does not alter runtime export topology.

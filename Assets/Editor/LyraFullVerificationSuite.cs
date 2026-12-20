@@ -161,11 +161,27 @@ namespace Aetherfall.Editor
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = new Color(0.14f, 0.15f, 0.17f);
 
-                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.35f, new Color(1.0f, 0.97f, 0.93f), true);
-                var fill = AddDirLight(root.transform, "FillLight", new Vector3(18f, -55f, 0f), 0.55f, new Color(0.88f, 0.93f, 1.0f));
-                var rim = AddDirLight(root.transform, "RimLight", new Vector3(25f, 165f, 0f), 0.65f, new Color(0.95f, 0.97f, 1.0f));
-                RenderSettings.ambientMode = AmbientMode.Flat;
-                RenderSettings.ambientLight = new Color(0.32f, 0.33f, 0.35f);
+                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.6f, new Color(1.0f, 0.96f, 0.90f), true);
+                var fill = AddDirLight(root.transform, "FillLight", new Vector3(12f, -60f, 0f), 0.7f, new Color(0.82f, 0.89f, 1.0f));
+                var rim = AddDirLight(root.transform, "RimLight", new Vector3(22f, 165f, 0f), 0.9f, new Color(0.90f, 0.94f, 1.0f));
+                // Physically plausible ambient: sky/ground trilight instead of a
+                // flat constant, plus a real-time reflection probe fed by a
+                // procedural sky so skin and eyes get environment specular.
+                RenderSettings.ambientMode = AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.40f, 0.45f, 0.55f);
+                RenderSettings.ambientEquatorColor = new Color(0.30f, 0.30f, 0.32f);
+                RenderSettings.ambientGroundColor = new Color(0.16f, 0.14f, 0.12f);
+                var skyShader = Shader.Find("Skybox/Procedural");
+                if (skyShader)
+                {
+                    var sky = new Material(skyShader) { name = "LyraVerificationSky" };
+                    sky.SetFloat("_SunSize", 0.04f);
+                    sky.SetFloat("_AtmosphereThickness", 1.0f);
+                    sky.SetColor("_SkyTint", new Color(0.55f, 0.62f, 0.75f));
+                    sky.SetColor("_GroundColor", new Color(0.22f, 0.20f, 0.18f));
+                    sky.SetFloat("_Exposure", 1.15f);
+                    RenderSettings.skybox = sky;
+                }
 
                 var inst = UnityEngine.Object.Instantiate(prefab);
                 inst.transform.SetParent(root.transform, false);
@@ -217,6 +233,19 @@ namespace Aetherfall.Editor
                 }
                 Vector3 center = combined.center;
                 float height = combined.size.y;
+                var probeGo = new GameObject("LyraReflectionProbe");
+                probeGo.transform.SetParent(root.transform, false);
+                probeGo.transform.position = center;
+                var probe = probeGo.AddComponent<ReflectionProbe>();
+                probe.mode = ReflectionProbeMode.Realtime;
+                probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+                probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                probe.resolution = 256;
+                probe.size = new Vector3(8f, 8f, 8f);
+                probe.nearClipPlane = 0.05f;
+                probe.farClipPlane = 100f;
+                try { probe.RenderProbe(); Debug.Log("[LyraSuite] Reflection probe rendered"); }
+                catch (Exception e) { Debug.LogWarning($"[LyraSuite] Reflection probe unavailable: {e.Message}"); }
                 float fovRad = cam.fieldOfView * Mathf.Deg2Rad;
                 float fullDist = (height * 0.54f) / Mathf.Tan(fovRad * 0.5f);
 
@@ -245,6 +274,17 @@ namespace Aetherfall.Editor
                 SaveShot(capture, cam, center + new Vector3(0.0f, 0.05f, -1.0f).normalized * (fullDist * 0.98f), center, Path.Combine(suiteOutDir, "Lyra_back_4k.png"));
                 SaveShot(capture, cam, handsTarget + new Vector3(0.25f, 0.35f, 0.90f).normalized * 0.42f, handsTarget, Path.Combine(suiteOutDir, "Lyra_hand_closeup_4k.png"));
                 SaveShot(capture, cam, feetTarget + new Vector3(0.28f, 0.25f, 0.92f).normalized * 0.65f, feetTarget, Path.Combine(suiteOutDir, "Lyra_feet_closeup_4k.png"));
+                // Multi-perspective 4K close-ups (face, hair, hands, full body).
+                SaveShot(capture, cam, faceTarget + new Vector3(0.72f, 0.05f, 0.69f).normalized * 0.55f, faceTarget, Path.Combine(suiteOutDir, "Lyra_face_45_4k.png"));
+                SaveShot(capture, cam, faceTarget + new Vector3(0.99f, 0.02f, 0.10f).normalized * 0.55f, faceTarget, Path.Combine(suiteOutDir, "Lyra_face_profile_4k.png"));
+                Vector3 hairTarget = headT ? headT.position + new Vector3(0f, 0.10f, 0.10f) : faceTarget;
+                SaveShot(capture, cam, hairTarget + new Vector3(0.10f, 0.25f, -0.96f).normalized * 0.60f, hairTarget, Path.Combine(suiteOutDir, "Lyra_hair_back_4k.png"));
+                SaveShot(capture, cam, hairTarget + new Vector3(0.90f, 0.15f, -0.40f).normalized * 0.60f, hairTarget, Path.Combine(suiteOutDir, "Lyra_hair_side_4k.png"));
+                Transform handR = FindBone(inst, "Hand.Right");
+                Vector3 handRTarget = handR ? handR.position : new Vector3(-handsTarget.x, handsTarget.y, handsTarget.z);
+                SaveShot(capture, cam, handRTarget + new Vector3(-0.25f, 0.35f, 0.90f).normalized * 0.42f, handRTarget, Path.Combine(suiteOutDir, "Lyra_hand_right_closeup_4k.png"));
+                SaveShot(capture, cam, center + new Vector3(0.72f, 0.14f, 0.68f).normalized * (fullDist * 1.02f), center, Path.Combine(suiteOutDir, "Lyra_full_45_4k.png"));
+                SaveShot(capture, cam, center + new Vector3(0.0f, 0.04f, -1.0f).normalized * (fullDist * 1.02f), center, Path.Combine(suiteOutDir, "Lyra_full_back_4k.png"));
 
                 // Facial expression / viseme 4K shots.
                 void CaptureExpr(string fname, (string shape, float w)[] weights)
@@ -293,19 +333,25 @@ namespace Aetherfall.Editor
                 key.intensity = 2.0f; key.color = new Color(1.0f, 0.95f, 0.86f); key.transform.rotation = Quaternion.Euler(42f, 28f, 0f);
                 fill.intensity = 0.65f; fill.color = new Color(0.76f, 0.88f, 1.0f);
                 rim.intensity = 0.45f;
-                RenderSettings.ambientLight = new Color(0.36f, 0.40f, 0.48f);
+                RenderSettings.ambientSkyColor = new Color(0.42f, 0.48f, 0.58f);
+                RenderSettings.ambientEquatorColor = new Color(0.34f, 0.34f, 0.36f);
+                RenderSettings.ambientGroundColor = new Color(0.18f, 0.16f, 0.14f);
                 SaveShot(capture, cam, center + new Vector3(0.45f, 0.14f, 0.88f).normalized * (fullDist * 0.96f), center, Path.Combine(suiteOutDir, "Lyra_light_daylight.png"), 1920, 1080);
 
                 key.intensity = 0.85f; key.color = new Color(0.92f, 0.94f, 0.98f);
                 fill.intensity = 0.80f; fill.color = new Color(0.90f, 0.92f, 0.96f);
                 rim.intensity = 0.35f;
-                RenderSettings.ambientLight = new Color(0.46f, 0.48f, 0.52f);
+                RenderSettings.ambientSkyColor = new Color(0.52f, 0.54f, 0.58f);
+                RenderSettings.ambientEquatorColor = new Color(0.42f, 0.42f, 0.44f);
+                RenderSettings.ambientGroundColor = new Color(0.22f, 0.21f, 0.19f);
                 SaveShot(capture, cam, center + new Vector3(0.45f, 0.14f, 0.88f).normalized * (fullDist * 0.96f), center, Path.Combine(suiteOutDir, "Lyra_light_overcast.png"), 1920, 1080);
 
                 key.intensity = 0.35f; key.color = new Color(0.65f, 0.72f, 0.90f);
                 fill.intensity = 0.15f; fill.color = new Color(0.35f, 0.42f, 0.62f);
                 rim.intensity = 1.65f; rim.color = new Color(0.85f, 0.92f, 1.0f);
-                RenderSettings.ambientLight = new Color(0.10f, 0.12f, 0.17f);
+                RenderSettings.ambientSkyColor = new Color(0.12f, 0.14f, 0.20f);
+                RenderSettings.ambientEquatorColor = new Color(0.08f, 0.09f, 0.12f);
+                RenderSettings.ambientGroundColor = new Color(0.04f, 0.04f, 0.05f);
                 cam.backgroundColor = new Color(0.04f, 0.05f, 0.08f);
                 SaveShot(capture, cam, center + new Vector3(0.45f, 0.14f, 0.88f).normalized * (fullDist * 0.96f), center, Path.Combine(suiteOutDir, "Lyra_light_dark_rim.png"), 1920, 1080);
 
@@ -313,7 +359,9 @@ namespace Aetherfall.Editor
                 key.intensity = 1.35f; key.color = new Color(1.0f, 0.97f, 0.93f); key.transform.rotation = Quaternion.Euler(28f, 35f, 0f);
                 fill.intensity = 0.55f; fill.color = new Color(0.88f, 0.93f, 1.0f);
                 rim.intensity = 0.65f; rim.color = new Color(0.95f, 0.97f, 1.0f);
-                RenderSettings.ambientLight = new Color(0.32f, 0.33f, 0.35f);
+                RenderSettings.ambientSkyColor = new Color(0.40f, 0.45f, 0.55f);
+                RenderSettings.ambientEquatorColor = new Color(0.30f, 0.30f, 0.32f);
+                RenderSettings.ambientGroundColor = new Color(0.16f, 0.14f, 0.12f);
                 cam.backgroundColor = new Color(0.14f, 0.15f, 0.17f);
 
                 // Locomotion & Joint Articulation poses (Walk, Arms Raised, Dialogue Gesture).

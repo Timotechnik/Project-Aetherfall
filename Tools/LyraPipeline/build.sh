@@ -50,6 +50,9 @@ echo "== Stage 6: bake_maps (4K PBR skin maps) =="
 "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/bake_maps.py" -- \
   --output "$ARTIFACTS/maps"
 
+echo "== Stage 6b: enhance_materials (pores, strand detail, eye green, weave) =="
+python3 "$HERE/enhance_materials.py"
+
 echo "== Stage 7: export_fbx (clean runtime FBX without helpers) =="
 "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/export_fbx.py" -- \
   --fbx "$ARTIFACTS/LyraMpfb.fbx"
