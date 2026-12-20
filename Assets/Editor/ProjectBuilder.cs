@@ -335,7 +335,6 @@ namespace Aetherfall.Editor
                 return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
         }
 
-        [MenuItem("Aetherfall/2. Capture rendered gameplay views")]
         // Standalone consolidated editor verification; does not invoke BuildPipeline.
         [MenuItem("Aetherfall/Validation/Full Regression Suite")]
         public static void RunFullRegressionSuite()
@@ -366,6 +365,7 @@ namespace Aetherfall.Editor
                 throw new InvalidOperationException("Full regression failures:\n"+string.Join("\n",failures));
         }
 
+        [MenuItem("Aetherfall/2. Capture rendered gameplay views")]
         public static void CaptureGameplayViews()
         {
             if (!File.Exists(ScenePath)) throw new FileNotFoundException("Die Startszene fehlt.", ScenePath);
@@ -373,10 +373,18 @@ namespace Aetherfall.Editor
             CaptureFailures.Clear();
             SessionState.SetBool(CapturePreflightKey,false);
             SessionState.SetString(CaptureEvidenceKey,string.Empty);
-            WorldSurfaceRegressionChecks.Run();
-            VerifyCaptureShaders();
-            capturePreflightPassed=true;
-            SessionState.SetBool(CapturePreflightKey,true);
+            SessionState.SetString(CaptureFailuresKey,string.Empty);
+            capturePreflightPassed=false;
+            try
+            {
+                RunFullRegressionSuite();
+                capturePreflightPassed=true;
+                SessionState.SetBool(CapturePreflightKey,true);
+            }
+            catch(Exception error)
+            {
+                RecordCaptureFailure("Full regression preflight: "+error.Message);
+            }
             SessionState.SetBool(CaptureSessionKey, true);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             EditorApplication.EnterPlaymode();
@@ -754,7 +762,7 @@ namespace Aetherfall.Editor
                 Debug.Log("Night sky captured after live clock, moon phase and lighting updates.");
                 WriteWorldAssetManifestSector(VisualCaptureDirectory);
             }
-            EditorApplication.Exit(captured?0:8);
+            EditorApplication.Exit(captured&&capturePreflightPassed&&CaptureFailures.Count==0?0:8);
         }
 
         private static void CaptureWeatherMaterialComparison(Camera camera,Vector3 position,Vector3 target,string output)
