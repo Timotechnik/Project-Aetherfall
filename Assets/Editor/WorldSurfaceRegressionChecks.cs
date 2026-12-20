@@ -19,6 +19,7 @@ namespace Aetherfall.Editor
             CheckGridSampling();
             CheckWaterPhysics();
             CheckReferenceDeer();
+            CheckAdditionalWildlife();
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
@@ -259,6 +260,51 @@ namespace Aetherfall.Editor
             finally
             {
                 UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void CheckAdditionalWildlife()
+        {
+            var root=new GameObject("Temporary additional wildlife regression root");
+            var meshes=new List<Mesh>();
+            try
+            {
+                Type factory=typeof(WildlifeReference);
+                foreach(string methodName in new[]{"CreateHare","CreateBird","CreateForestMammal","CreateSmallWildlife"})
+                {
+                    MethodInfo method=factory.GetMethod(methodName,BindingFlags.Static|BindingFlags.NonPublic);
+                    Require(method!=null,"wildlife production factory "+methodName);
+                    bool variants=method.GetParameters().Length==4;
+                    for(int variant=0;variant<(variants?2:1);variant++)
+                    {
+                        object[] args=variants?new object[]{root.transform,Vector3.zero,17,variant==1}:
+                            new object[]{root.transform,Vector3.zero,17};
+                        method.Invoke(null,args);
+                        var animal=root.transform.GetChild(root.transform.childCount-1);
+                        var skin=animal.GetComponent<SkinnedMeshRenderer>();
+                        Require(skin&&skin.sharedMesh&&skin.bones.Length>=3,methodName+" skinned geometry");
+                        Mesh mesh=skin.sharedMesh;
+                        meshes.Add(mesh);
+                        Require(mesh.vertexCount>0&&mesh.bindposes.Length==skin.bones.Length&&
+                            mesh.colors.Length==mesh.vertexCount&&mesh.uv.Length==mesh.vertexCount,
+                            methodName+" complete mesh attributes");
+                        RequireOrganicMesh(mesh,mesh.vertexCount,mesh.triangles.Length/3,methodName);
+                        foreach(BoneWeight weight in mesh.boneWeights)
+                        {
+                            Require(Mathf.Abs(weight.weight0+weight.weight1+weight.weight2+weight.weight3-1f)<1e-5f,
+                                methodName+" normalized bone weights");
+                            Require(weight.weight0<=0f||(weight.boneIndex0>=0&&weight.boneIndex0<skin.bones.Length),
+                                methodName+" valid primary bone");
+                        }
+                        Require(skin.sharedMaterial&&skin.sharedMaterial.shader.name=="Aetherfall/WildlifeSurface",
+                            methodName+" integrated wildlife material");
+                    }
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                foreach(Mesh mesh in meshes)if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
             }
         }
 
