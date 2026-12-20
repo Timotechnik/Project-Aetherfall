@@ -129,8 +129,11 @@ Shader "Aetherfall/GroundSurface"
         half3 DecodeGroundNormal(half4 packed)
         {
             half2 xy = packed.rg * 2.0h - 1.0h;
-            half z = sqrt(saturate(1.0h - dot(xy, xy)));
-            return normalize(half3(xy, z));
+            float2 slope = float2(xy);
+            float lengthSquared = dot(slope,slope);
+            slope *= min(1.0,rsqrt(max(lengthSquared,1e-8))*.999);
+            float z = sqrt(max(1e-6,1.0-dot(slope,slope)));
+            return normalize(float3(slope,z));
         }
 
         float2 GroundHash22(float2 p)
@@ -240,7 +243,8 @@ Shader "Aetherfall/GroundSurface"
                 dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h;
             advancedMoistureResponse=max(advancedMoistureResponse,roadMask*.74h);
             half moistureResponse=lerp(legacyMoistureResponse,advancedMoistureResponse,referenceBlend);
-            half regionalMoisture=tex2D(_MainTex,mainUV).a;
+            half4 regionalGround=tex2D(_MainTex,mainUV);
+            half regionalMoisture=regionalGround.a;
             half surfaceWetness=saturate(_AetherfallWeatherWetness)*moistureResponse*lerp(.45h,1.0h,regionalMoisture);
             // New nine-channel materials stay inside the unapproved reference sector.
             half legacyMudMask=legacyWeights.r*smoothstep(.35h,.85h,saturate(_AetherfallWeatherWetness))*smoothstep(.35h,.75h,macro.r);
@@ -266,7 +270,7 @@ Shader "Aetherfall/GroundSurface"
                 +half3(.15h,.30h,.095h)*secondaryWeights.b*(.60h+.85h*secondary.b)
                 +half3(.18h,.11h,.055h)*forestFloorWeight*(.60h+.85h*roadForest.r);
             half3 surface=lerp(legacySurface,advancedSurface,referenceBlend);
-            half3 terrain=surface*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h);
+            half3 terrain=surface*(.58h+regionalGround.rgb*.72h)*(1.0h-surfaceWetness*.34h);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,asphaltMask);
@@ -372,7 +376,7 @@ Shader "Aetherfall/GroundSurface"
             half3 pbrColor = (pbr_soil.rgb*w_soil + pbr_sand.rgb*w_sand + pbr_grass.rgb*w_grass + pbr_rock.rgb*w_rock + pbr_mud.rgb*w_mud + pbr_gravel.rgb*w_gravel + pbr_forest.rgb*w_forest)*invPbr;
             half4 pbrMaps = (map_soil*w_soil + map_sand*w_sand + map_grass*w_grass + map_rock*w_rock + map_mud*w_mud + map_gravel*w_gravel + map_forest*w_forest)*invPbr;
             half3 pbrNormal = normalize(half3(0,0,.0001h)+DecodeGroundNormal(map_soil)*w_soil + DecodeGroundNormal(map_sand)*w_sand + DecodeGroundNormal(map_grass)*w_grass + DecodeGroundNormal(map_rock)*w_rock + DecodeGroundNormal(map_mud)*w_mud + DecodeGroundNormal(map_gravel)*w_gravel + DecodeGroundNormal(map_forest)*w_forest);
-            o.Albedo = lerp(o.Albedo,pbrColor*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h),pbrCoverage);
+            o.Albedo = lerp(o.Albedo,pbrColor*(.58h+regionalGround.rgb*.72h)*(1.0h-surfaceWetness*.34h),pbrCoverage);
             o.Smoothness = lerp(o.Smoothness,saturate(1.0h-pbrMaps.b+surfaceWetness*.48h),pbrCoverage);
             o.Occlusion = lerp(o.Occlusion,pbrMaps.a,pbrCoverage);
             #ifdef GROUND_BUMP
