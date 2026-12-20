@@ -29,6 +29,7 @@ namespace Aetherfall.Editor
                 { "Lyra.tongue01", "Lyra_Tongue_MPFB" },
                 { "Lyra.eyebrow001", "Lyra_Brows_MPFB" },
                 { "Lyra.eyelashes01", "Lyra_Lashes_MPFB" },
+                { "Lyra.eyelids01", "Lyra_Skin_MPFB" },
             };
 
         [MenuItem("Aetherfall/Lyra/Fix MPFB materials")]

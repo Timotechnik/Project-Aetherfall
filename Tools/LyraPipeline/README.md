@@ -51,6 +51,14 @@ Additional stages (run individually on `base.blend`):
 - `bake_maps.py` — bake 4K PBR maps + material manifest
 - `enhance_materials.py` — derive micro-detail runtime maps (skin pores and
   roughness, hair strand normal/alpha, green iris, woven clothing normal)
+- `subdivide_master.py` — lossless high-res body subdivision (shape keys and
+  weights preserved)
+- `refine_hair.py` — replace hair cards with geometric strand tubes traced
+  over the original hairstyle (scalp cap kept as base)
+- `refine_face.py` — modeled eyelid rims/crease and geometric eyelashes with
+  Blink shape keys copied from the body
+- `retopo_garment.py` — Quadriflow retopology of the garment, shrinkwrapped to
+  the original silhouette with UVs and weights transferred
 - `verify_delivery.py` — final artifact verification + hashes
 
 ## Presets and contracts

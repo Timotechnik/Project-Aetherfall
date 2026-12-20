@@ -106,3 +106,53 @@ keine behauptete Fotorealismus-Abnahme.
 - Prüfsuite weiterhin 30/30 Checks, 0 Fehler; 4K-Captures neu erzeugt.
 - Offen: echte Haarsträhnen, modellierte Augenlider/Wimpern, Garment-Retopo,
   Schattenkorrektur bei aktivierten Cast-Shadows.
+
+## Feinheiten-Pass 20.12.2026 (Haare, Lider, Wimpern, Garment-Retopo, Schatten)
+
+Ausgangspunkt Commit `c93f4af`, Branch `review/lyra-photorealism-20261220`.
+Umgesetzt mit neuen Pipeline-Stufen (`refine_hair.py`, `refine_face.py`,
+`retopo_garment.py`) auf dem hochauflösenden Master:
+
+- **Geometrische Haare**: Die Haar-Karten der langen Strähnen sind durch echte
+  Strang-Röhrengeometrie ersetzt (497 Strähnen, 203 952 Blender-Vertices,
+  349 441 nach Unity-Import). Die Stränge folgen dem Verlauf der ursprünglichen
+  Karten (Dijkstra über die Karteninseln, laterale Streuung über die
+  Kartenbreite), mit Taper, Welligkeit und per-Vertex-UVs. Die Skalp-Kappe
+  bleibt als Basis erhalten, damit die Kopfhaut zwischen den Strähnen bedeckt
+  ist. Knochengewichtung (Head/Neck/spine_03) wurde vom nächsten
+  Original-Kartenvertex übernommen; Haarbone und Hair-Physics unverändert.
+- **Augenlider**: Die Augenöffnung wird per Front-Raycast aus dem Kopfmesh
+  extrahiert. Darauf liegen ein gerundeter Lidrand-Tubus (Ober- und Unterlid)
+  und eine projizierte Oberlidfalte (`Lyra.eyelids01`, 2 844 Vertices,
+  Hautmaterial). Das Objekt besitzt `Blink_Left`/`Blink_Right`-Shape-Keys, die
+  aus den Blink-Deltas des nächsten Körpervertices erzeugt sind.
+- **Wimpern**: Alpha-Karten durch geometrische, gekrümmte und verjüngte
+  Wimpern-Röhren ersetzt (`Lyra.eyelashes01`, 5 040 Vertices), ebenfalls mit
+  Blink-Shape-Keys.
+- **Runtime**: `LyraCharacterRuntime` sammelt alle SkinnedMeshRenderer mit
+  Blink-Shapes und treibt sie gemeinsam; der Körper bleibt primäre
+  Expressions-Skin. `ResetPose` öffnet auch die Lider/Wimpern.
+- **Kleidungs-Retopologie**: Quadriflow auf der geglätteten Kleidung
+  (8 472 -> 6 755 Quads), danach Shrinkwrap auf die ursprüngliche Silhouette,
+  UV- und Gewichts-Transfer vom Original bzw. Körper, Neu-Bindung ans Rig.
+  Kollisionsprüfung: 0 Durchstiche, minimale Distanz 5,5 mm zum Körper (vorher
+  1 Vertex negativ).
+- **Schatten**: Key-Light mit weichen Echtzeit-Schatten statt deaktiviert;
+  Bias 0,02 / Normal-Bias 0,15 / Shadow-Near 0,1, für die 4K-Aufnahmen VeryHigh
+  Shadow-Resolution. Die Qualitätseinstellungen werden nach den Captures wieder
+  zurückgesetzt und nicht ins Gameplay übernommen. Keine schwarzen
+  Schattenränder an Lippen/Nasenlöchern in den erneuten 4K-Captures.
+
+## Verifikation nach dem Feinheiten-Pass
+
+- `LyraFullVerificationSuite`: **35 PASS, 0 FAIL** (`FULL_SUITE_PASS`), inkl.
+  neuer Prüfungen `HAIR_STRANDS`, `EYELIDS_MODELED`, `LASHES_GEOMETRIC`,
+  `GARMENT_RETOPO`, `SHADOWS_KEY`; Lifecycle in `MainWorld.unity`,
+  Viseme/Emotion und 4K-Captures erneut ausgeführt.
+- `LyraRegressionChecks`: `BLOCKOUT_REGRESSION_PASS`.
+- `LyraAutoAssembler`: `RESULT: PASS (all 22 modules present)`.
+- Export: 56 Bones, Shape-Keys unverändert, Helper-frei.
+
+Weiterhin offen (keine Abnahme): echte Groom-Guides/Clumping, gescannte
+Hautdetails, High-Poly-Retopo des Körpers, Android-Gerätetest,
+Referenzbild-/Owner-Abnahme und Rechteklärung.

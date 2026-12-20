@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Aetherfall.Audio;
 
@@ -18,6 +19,11 @@ namespace Aetherfall.Campaign
         private float[] identityWeights; // Import-time shape weights (MPFB macro identity) that must never be reset.
         private int[] visemeShape = new int[5]; // Closed, Open, Wide, Round, Neutral->AA
         private int blinkL = -1, blinkR = -1, smile = -1, brow = -1, jaw = -1;
+        // Lid/lash meshes are separate skinned renderers with their own Blink
+        // shape keys; they must blink together with the body.
+        private readonly List<SkinnedMeshRenderer> blinkSkins = new List<SkinnedMeshRenderer>();
+        private readonly List<int> blinkSkinL = new List<int>();
+        private readonly List<int> blinkSkinR = new List<int>();
         private Transform eyeL, eyeR, head, chest;
         private Transform lookTarget;
         private float blinkTimer, nextBlink = 2f;
@@ -47,11 +53,23 @@ namespace Aetherfall.Campaign
             {
                 if (r.sharedMesh && r.sharedMesh.blendShapeCount > 0)
                 {
-                    skin = r;
-                    break;
+                    // Prefer the anatomical body as the primary expression skin.
+                    if (skin == null || r.name == "Lyra") skin = r;
+                    if (r.name == "Lyra") break;
                 }
             }
             if (!skin && renderers.Length > 0) skin = renderers[0];
+            blinkSkins.Clear(); blinkSkinL.Clear(); blinkSkinR.Clear();
+            foreach (var r in renderers)
+            {
+                if (!r.sharedMesh) continue;
+                int l = r.sharedMesh.GetBlendShapeIndex("Blink_Left");
+                int rr = r.sharedMesh.GetBlendShapeIndex("Blink_Right");
+                if (l >= 0 || rr >= 0)
+                {
+                    blinkSkins.Add(r); blinkSkinL.Add(l); blinkSkinR.Add(rr);
+                }
+            }
             animator = GetComponent<Animator>();
             if (skin && skin.sharedMesh && skin.sharedMesh.blendShapeCount > 0)
             {
@@ -137,6 +155,11 @@ namespace Aetherfall.Campaign
                 for (int i = 0; i < skin.sharedMesh.blendShapeCount; i++)
                     skin.SetBlendShapeWeight(i, identityWeights != null && i < identityWeights.Length ? identityWeights[i] : 0f);
             }
+            for (int i = 0; i < blinkSkins.Count; i++)
+            {
+                if (blinkSkinL[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinL[i], 0f);
+                if (blinkSkinR[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinR[i], 0f);
+            }
             if (head) head.localEulerAngles = headRestEuler;
         }
 
@@ -151,8 +174,11 @@ namespace Aetherfall.Campaign
                 blinkTimer = 0f;
                 nextBlink = 1.5f + Random.value * 3.5f;
                 float blink = 1f;
-                if (blinkL >= 0) skin.SetBlendShapeWeight(blinkL, 100f * blink);
-                if (blinkR >= 0) skin.SetBlendShapeWeight(blinkR, 100f * blink);
+                for (int i = 0; i < blinkSkins.Count; i++)
+                {
+                    if (blinkSkinL[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinL[i], 100f * blink);
+                    if (blinkSkinR[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinR[i], 100f * blink);
+                }
                 // Close over ~80ms then reopen handled by moving weight back next frames.
                 InvokeRepeating(nameof(ReopenEyes), 0.08f, 0f);
             }
@@ -179,9 +205,11 @@ namespace Aetherfall.Campaign
 
         private void ReopenEyes()
         {
-            if (!skin || skin.sharedMesh.blendShapeCount == 0) return;
-            if (blinkL >= 0) skin.SetBlendShapeWeight(blinkL, 0f);
-            if (blinkR >= 0) skin.SetBlendShapeWeight(blinkR, 0f);
+            for (int i = 0; i < blinkSkins.Count; i++)
+            {
+                if (blinkSkinL[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinL[i], 0f);
+                if (blinkSkinR[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinR[i], 0f);
+            }
             CancelInvoke(nameof(ReopenEyes));
         }
     }

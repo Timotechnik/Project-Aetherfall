@@ -47,8 +47,24 @@ echo "== Stage 4c: subdivide_master (high-res body, shape keys preserved) =="
 "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/subdivide_master.py" -- \
   --output "$ARTIFACTS/base_highres.blend" --levels 1
 
+echo "== Stage 4d: refine_hair (geometric strands) =="
+"$BLENDER" -b "$ARTIFACTS/base_highres.blend" --python-exit-code 1 --python "$HERE/refine_hair.py" -- \
+  --output "$ARTIFACTS/base_refined.blend"
+
+echo "== Stage 4e: refine_face (eyelid rims + geometric lashes) =="
+"$BLENDER" -b "$ARTIFACTS/base_refined.blend" --python-exit-code 1 --python "$HERE/refine_face.py" -- \
+  --output "$ARTIFACTS/base_refined_face.blend"
+
+echo "== Stage 4f: retopo_garment (quad retopology) =="
+"$BLENDER" -b "$ARTIFACTS/base_refined_face.blend" --python-exit-code 1 --python "$HERE/retopo_garment.py" -- \
+  --output "$ARTIFACTS/base_refined_retopo.blend"
+
+echo "== Stage 4g: fix_garment_clearance (retopo garment) =="
+"$BLENDER" -b "$ARTIFACTS/base_refined_retopo.blend" --python-exit-code 1 --python "$HERE/fix_garment_clearance.py" -- \
+  --output "$ARTIFACTS/base_refined_retopo.blend"
+
 echo "== Stage 5: validate_master =="
-"$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/validate_master.py"
+"$BLENDER" -b "$ARTIFACTS/base_refined_retopo.blend" --python-exit-code 1 --python "$HERE/validate_master.py"
 
 echo "== Stage 6: bake_maps (4K PBR skin maps) =="
 "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/bake_maps.py" -- \
@@ -58,15 +74,15 @@ echo "== Stage 6b: enhance_materials (pores, strand detail, eye green, weave) ==
 python3 "$HERE/enhance_materials.py"
 
 echo "== Stage 7: export_fbx (clean runtime FBX without helpers) =="
-"$BLENDER" -b "$ARTIFACTS/base_highres.blend" --python-exit-code 1 --python "$HERE/export_fbx.py" -- \
+"$BLENDER" -b "$ARTIFACTS/base_refined_retopo.blend" --python-exit-code 1 --python "$HERE/export_fbx.py" -- \
   --fbx "$ARTIFACTS/LyraMpfb.fbx"
 
 if [ "$SKIP_RENDER" -eq 0 ]; then
   echo "== Stage 8: render_compare (preview) =="
-  "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/render_compare.py" -- \
+  "$BLENDER" -b "$ARTIFACTS/base_refined_retopo.blend" --python-exit-code 1 --python "$HERE/render_compare.py" -- \
     --resolution 960 --samples 16 --output "$ARTIFACTS/renders_preview"
   echo "== Stage 8b: render_compare (4K) =="
-  "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/render_compare.py" -- \
+  "$BLENDER" -b "$ARTIFACTS/base_refined_retopo.blend" --python-exit-code 1 --python "$HERE/render_compare.py" -- \
     --resolution "$RESOLUTION" --samples "$SAMPLES" --output "$ARTIFACTS/renders_4k"
 fi
 

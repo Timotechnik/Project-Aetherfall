@@ -1,0 +1,361 @@
+"""Stage: refine_face.py - modeled eyelid rims and geometric eyelashes.
+
+The MPFB body already carries lid skin, but the eye opening is only the
+implicit intersection of a closed lid surface with the eyeball, and the
+eyelashes are alpha cards. This stage:
+
+- extracts the real eye aperture contour by front-ray casting against the
+  evaluated head,
+- builds a rounded lid-margin tube (upper + lower) plus an upper lid crease
+  following the body surface,
+- grows tapered, curved eyelash tubes from the upper/lower margin,
+- copies bone weights from the nearest body vertex and creates Blink_Left /
+  Blink_Right shape keys from that vertex's blink deltas so lids and lashes
+  keep blinking with the body,
+- replaces Lyra.eyelashes01 and adds Lyra.eyelids01.
+
+Run: blender -b Artifacts/Lyra/base_refined.blend --python-exit-code 1 \
+       --python Tools/LyraPipeline/refine_face.py -- --output Artifacts/Lyra/base_refined.blend
+"""
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+import bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+from _common import parse_args
+
+BODY = "Lyra"
+EYES = "Lyra.low-poly"
+LASHES = "Lyra.eyelashes01"
+EYELIDS_NAME = "Lyra.eyelids01"
+RIM_RADIUS = 0.00075
+CREASE_RADIUS = 0.00045
+CREASE_OFFSET = 0.0028
+RING = 6
+CONTOUR_STEPS = 160
+LASHES_PER_EYE = 110
+LOWER_LASHES_PER_EYE = 30
+
+
+def _eye_centers():
+    eye = bpy.data.objects[EYES]
+    mw = eye.matrix_world
+    acc = {True: Vector(), False: Vector()}
+    cnt = {True: 0, False: 0}
+    for v in eye.data.vertices:
+        w = mw @ v.co
+        left = w.x > 0
+        acc[left] += w
+        cnt[left] += 1
+    return {("L" if k else "R"): acc[k] / max(1, cnt[k]) for k in acc}
+
+
+def _eval_body_with_masks(body, depsgraph, masks_off):
+    saved = []
+    if masks_off:
+        for m in body.modifiers:
+            if m.type == "MASK":
+                saved.append((m, m.show_viewport))
+                m.show_viewport = False
+    depsgraph.update()
+    eo = body.evaluated_get(depsgraph)
+    me = eo.to_mesh()
+    mw = eo.matrix_world.copy()
+    coords = [mw @ v.co for v in me.vertices]
+    eo.to_mesh_clear()
+    for m, state in saved:
+        m.show_viewport = state
+    depsgraph.update()
+    return coords
+
+
+def _aperture_contour(bvh, center, rng_unused=None):
+    """Binary-search the lid margin radius for each angle around the eye axis.
+
+    A ray is cast from far in front of the eye towards +Y. Inside the aperture
+    it reaches the back of the socket (y well behind the eye centre); on the
+    lids it hits the lid surface in front of the centre.
+    """
+    gaze = Vector((0, 1, 0))
+    front = Vector((0, -0.35, 0))
+    points = []
+    for i in range(CONTOUR_STEPS):
+        ang = math.tau * i / CONTOUR_STEPS
+        u = Vector((math.cos(ang), 0.0, math.sin(ang)))
+
+        def is_open(r):
+            o = Vector((center.x, center.y, center.z)) + u * r + front
+            hit = bvh.ray_cast(o, gaze, 0.7)
+            if hit[0] is None:
+                return True
+            return hit[0].y > center.y + 0.01
+
+        if not is_open(0.0):
+            points.append(None)
+            continue
+        lo, hi = 0.0, 0.03
+        if is_open(hi):
+            points.append(None)
+            continue
+        for _ in range(24):
+            mid = 0.5 * (lo + hi)
+            if is_open(mid):
+                lo = mid
+            else:
+                hi = mid
+        r = 0.5 * (lo + hi)
+        o = Vector((center.x, center.y, center.z)) + u * r + front
+        hit = bvh.ray_cast(o, gaze, 0.7)
+        if hit[0] is None:
+            points.append(None)
+            continue
+        points.append(hit[0].copy())
+    # Fill gaps by angular interpolation.
+    valid = [(i, p) for i, p in enumerate(points) if p is not None]
+    if len(valid) < CONTOUR_STEPS // 3:
+        raise RuntimeError("eye aperture contour extraction failed")
+    out = []
+    for i in range(CONTOUR_STEPS):
+        if points[i] is not None:
+            out.append(points[i])
+            continue
+        # nearest valid neighbours by angle
+        prev = next(p for j, p in reversed(valid) if j <= i) if any(j <= i for j, _ in valid) else valid[-1][1]
+        nxt = next(p for j, p in valid if j >= i) if any(j >= i for j, _ in valid) else valid[0][1]
+        out.append((prev + nxt) * 0.5)
+    # smooth
+    for _ in range(3):
+        out = [(out[i - 1] + out[i] * 2 + out[(i + 1) % len(out)]) * 0.25 for i in range(len(out))]
+    return out
+
+
+def _frame(tangent):
+    t = tangent.normalized()
+    ref = Vector((0, 1, 0)) if abs(t.y) < 0.9 else Vector((0, 0, 1))
+    n = t.cross(ref).normalized()
+    b = t.cross(n).normalized()
+    return n, b
+
+
+def _tube(points, radii, ring, closed, base_index):
+    verts = []
+    faces = []
+    count = len(points)
+    for i, p in enumerate(points):
+        if closed:
+            tangent = points[(i + 1) % count] - points[i - 1]
+        else:
+            if i == 0:
+                tangent = points[1] - points[0]
+            elif i == count - 1:
+                tangent = points[-1] - points[-2]
+            else:
+                tangent = points[i + 1] - points[i - 1]
+        if tangent.length < 1e-9:
+            tangent = Vector((0, 0, 1))
+        n, b = _frame(tangent)
+        r = radii[i]
+        for k in range(ring):
+            a = math.tau * k / ring
+            verts.append(p + (n * math.cos(a) + b * math.sin(a)) * r)
+    segs = count if closed else count - 1
+    for i in range(segs):
+        j = (i + 1) % count
+        for k in range(ring):
+            k2 = (k + 1) % ring
+            faces.append((base_index + i * ring + k,
+                          base_index + i * ring + k2,
+                          base_index + j * ring + k2,
+                          base_index + j * ring + k))
+    return verts, faces
+
+
+def _nearest(kd, p):
+    _, idx, _ = kd.find(p)
+    return idx
+
+
+def main():
+    args = parse_args()
+    out = args.output if args.output.endswith(".blend") else "Artifacts/Lyra/base_refined.blend"
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    body = bpy.data.objects.get(BODY)
+    rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    eyes = bpy.data.objects.get(EYES)
+    old_lashes = bpy.data.objects.get(LASHES)
+    existing_lids = bpy.data.objects.get(EYELIDS_NAME)
+    if existing_lids:
+        bpy.data.objects.remove(existing_lids, do_unlink=True)
+    if not body or not rig or not eyes:
+        raise RuntimeError("body/rig/eyes missing")
+
+    # Full evaluated head for ray casting (helpers/masks as they render).
+    full_coords = _eval_body_with_masks(body, depsgraph, masks_off=False)
+    bm = bmesh.new()
+    for co in full_coords:
+        bm.verts.new(co)
+    bm.verts.ensure_lookup_table()
+    # Rebuild faces from the evaluated body mesh for a real BVH.
+    bm.free()
+    eo = body.evaluated_get(depsgraph)
+    emesh = eo.to_mesh()
+    bm = bmesh.new()
+    bm.from_mesh(emesh)
+    bm.transform(eo.matrix_world)
+    bvh = BVHTree.FromBMesh(bm)
+    bm.free()
+    eo.to_mesh_clear()
+
+    # Evaluated space with masks off preserves raw vertex order for mapping.
+    mapped = _eval_body_with_masks(body, depsgraph, masks_off=True)
+    if len(mapped) != len(body.data.vertices):
+        raise RuntimeError(f"mapping mismatch {len(mapped)} vs {len(body.data.vertices)}")
+    kd = KDTree(len(mapped))
+    for i, co in enumerate(mapped):
+        kd.insert(co, i)
+    kd.balance()
+
+    centers = _eye_centers()
+
+    skin_mat = body.data.materials[0]
+    lash_mats = list(old_lashes.data.materials) if old_lashes else []
+
+    # Collect all geometry in one combined list first, then split by object.
+    rng = random.Random(20261220)
+    lid_verts, lid_faces = [], []
+    lash_verts, lash_faces = [], []
+    lid_src, lash_src = [], []
+
+    def add_geom(dst_v, dst_f, dst_src, v, f, src):
+        base = len(dst_v)
+        dst_v.extend(v)
+        dst_f.extend((a + base, b + base, c + base, d + base) for a, b, c, d in f)
+        dst_src.extend(src)
+
+    contour_all = {}
+    for label, center in centers.items():
+        contour = _aperture_contour(bvh, center)
+        contour_all[label] = contour
+        # Lift the rim very slightly off the lid surface.
+        rim_pts = []
+        for p in contour:
+            hit = bvh.find_nearest(p)
+            n = hit[1] if hit[1] is not None else Vector((0, -1, 0))
+            rim_pts.append(p + n * 0.0002)
+        src = [_nearest(kd, p) for p in rim_pts]
+
+        v, f = _tube(rim_pts, [RIM_RADIUS] * len(rim_pts), RING, True, 0)
+        add_geom(lid_verts, lid_faces, lid_src, v, f, src * RING)
+
+        # Upper lid crease: project a contour lifted upwards onto the skin.
+        crease = []
+        for p in contour:
+            if p.z <= center.z + 0.0005:
+                continue
+            q = Vector((p.x, p.y, p.z + CREASE_OFFSET))
+            hit = bvh.find_nearest(q)
+            if hit[0] is not None:
+                crease.append(hit[0] + hit[1] * 0.0002)
+        if len(crease) > 8:
+            src = [_nearest(kd, p) for p in crease]
+            v, f = _tube(crease, [CREASE_RADIUS] * len(crease), RING, False, 0)
+            add_geom(lid_verts, lid_faces, lid_src, v, f, src * RING)
+
+        # Eyelashes from the lid margin.
+        upper = [(i, p) for i, p in enumerate(contour) if p.z > center.z]
+        lower = [(i, p) for i, p in enumerate(contour) if p.z <= center.z]
+        for group, count, lmin, lmax, up in (
+            (upper, LASHES_PER_EYE, 0.007, 0.012, 1.0),
+            (lower, LOWER_LASHES_PER_EYE, 0.0035, 0.006, -0.6),
+        ):
+            if len(group) < 4:
+                continue
+            for k in range(count):
+                i = int(round((k / count) * (len(group) - 1)))
+                _, root = group[i]
+                outward = (root - center)
+                outward.y = 0
+                if outward.length < 1e-6:
+                    continue
+                outward.normalize()
+                fwd = Vector((0, -1, 0))
+                d = (outward * 0.75 + fwd * 0.9 + Vector((0, 0, up)) * 0.75).normalized()
+                length = rng.uniform(lmin, lmax)
+                pts = [root.copy()]
+                cur = root.copy()
+                for s in range(5):
+                    t = (s + 1) / 5
+                    # curl: rotate direction towards up/outward over length
+                    curl = Vector((0, 0, up)) * 0.5 * t + outward * 0.25 * t
+                    dd = (d + curl).normalized()
+                    cur = cur + dd * (length / 5)
+                    pts.append(cur.copy())
+                radii = [0.00022 * (1 - i / len(pts)) ** 0.6 + 0.00002 for i in range(len(pts))]
+                src = [_nearest(kd, p) for p in pts]
+                v, f = _tube(pts, radii, 3, False, 0)
+                add_geom(lash_verts, lash_faces, lash_src, v, f, src * 3)
+
+    # --- shape key deltas from nearest body vertex -----------------------
+    basis = body.data.shape_keys.key_blocks.get("Basis") if body.data.shape_keys else None
+    blink = {}
+    for name in ("Blink_Left", "Blink_Right"):
+        kb = body.data.shape_keys.key_blocks.get(name) if body.data.shape_keys else None
+        blink[name] = kb
+
+    def make_object(name, verts, faces, srcs, mats):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(verts, [], faces)
+        me.update()
+        for poly in me.polygons:
+            poly.use_smooth = True
+        for m in mats:
+            me.materials.append(m)
+        obj = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(obj)
+        # weights
+        groups = {}
+        for vi, bi in enumerate(srcs):
+            for g in body.data.vertices[bi].groups:
+                vg = groups.get(g.group)
+                if vg is None:
+                    vg = obj.vertex_groups.new(name=body.vertex_groups[g.group].name)
+                    groups[g.group] = vg
+                vg.add([vi], g.weight, "REPLACE")
+        # shape keys
+        basis_key = obj.shape_key_add(name="Basis", from_mix=False)
+        for kname, kb in blink.items():
+            if kb is None:
+                continue
+            key = obj.shape_key_add(name=kname, from_mix=False)
+            for vi, bi in enumerate(srcs):
+                delta = kb.data[bi].co - basis.data[bi].co
+                key.data[vi].co = basis_key.data[vi].co + delta
+        mod = obj.modifiers.new("Armature", "ARMATURE")
+        mod.object = rig
+        obj.parent = rig
+        obj.matrix_parent_inverse = rig.matrix_world.inverted()
+        return obj
+
+    lids = make_object(EYELIDS_NAME, lid_verts, lid_faces, lid_src, [skin_mat] if skin_mat else [])
+    print("EYELIDS verts", len(lid_verts), "faces", len(lid_faces))
+    if old_lashes:
+        lash_obj = make_object(LASHES, lash_verts, lash_faces, lash_src, lash_mats)
+        bpy.data.objects.remove(old_lashes, do_unlink=True)
+        lash_obj.name = LASHES
+    else:
+        make_object(LASHES, lash_verts, lash_faces, lash_src, lash_mats)
+    print("LASHES verts", len(lash_verts), "faces", len(lash_faces))
+
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    print("REFINE_FACE_DONE ->", os.path.abspath(out))
+
+
+if __name__ == "__main__":
+    main()

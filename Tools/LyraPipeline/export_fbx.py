@@ -150,7 +150,13 @@ def _make_hair_double_sided(obj):
 
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    ret = bmesh.ops.duplicate(bm, geom=list(bm.faces))
+    # Only open/single-sided faces need a flipped copy; closed strand tubes are
+    # already watertight and must not be duplicated (vertex budget).
+    open_faces = [f for f in bm.faces if any(len(e.link_faces) == 1 for e in f.edges)]
+    if not open_faces:
+        bm.free()
+        return 0
+    ret = bmesh.ops.duplicate(bm, geom=open_faces)
     new_faces = [g for g in ret["geom"] if isinstance(g, bmesh.types.BMFace)]
     bmesh.ops.reverse_faces(bm, faces=new_faces)
     bm.to_mesh(obj.data)
@@ -284,7 +290,7 @@ def main():
         global_scale=1.0,
         apply_scale_options="FBX_SCALE_NONE",
         bake_space_transform=False,
-        mesh_smooth_type="FACE",
+        mesh_smooth_type="EDGE",
         use_mesh_modifiers=False,  # preserves shape keys; masks already resolved cleanly above
         use_custom_props=False,
         path_mode="AUTO",

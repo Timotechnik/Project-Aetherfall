@@ -51,6 +51,16 @@ namespace Aetherfall.Editor
             l.intensity = intensity;
             l.color = color;
             l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            if (shadows)
+            {
+                // Dense skinned mesh at portrait distance needs a larger
+                // depth/normal bias or the shadow map aliases into black
+                // crust along the lip and nostril creases.
+                l.shadowBias = 0.02f;
+                l.shadowNormalBias = 0.15f;
+                l.shadowNearPlane = 0.1f;
+                l.shadowStrength = 0.9f;
+            }
             return l;
         }
 
@@ -65,6 +75,13 @@ namespace Aetherfall.Editor
         {
             foreach (var sm in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 if (sm.name == "Lyra" && sm.sharedMesh) return sm;
+            return null;
+        }
+
+        private static SkinnedMeshRenderer FindRenderer(GameObject root, string name)
+        {
+            foreach (var sm in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (sm.name == name && sm.sharedMesh) return sm;
             return null;
         }
 
@@ -137,6 +154,9 @@ namespace Aetherfall.Editor
             Directory.CreateDirectory(Path.Combine(projectRoot, "Artifacts/Lyra"));
 
             GameObject root = null;
+            var oldShadowRes = QualitySettings.shadowResolution;
+            var oldShadowDist = QualitySettings.shadowDistance;
+            var oldShadowCascades = QualitySettings.shadowCascades;
             try
             {
                 // 1. Rebuild materials & prefab cleanly.
@@ -161,11 +181,13 @@ namespace Aetherfall.Editor
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = new Color(0.14f, 0.15f, 0.17f);
 
-                // Cast shadows stay off in the studio setup: at portrait distance
-                // the shadow map aliases badly in the lip/nostril creases of the
-                // dense mesh and reads as black crust. Form comes from the
-                // three-light rig plus trilight ambient instead.
-                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.6f, new Color(1.0f, 0.96f, 0.90f), false);
+                // Cast shadows on the key light with a bias tuned for the dense
+                // skinned mesh; the shadow map is high resolution for 4K captures.
+                QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+                QualitySettings.shadowDistance = 25f;
+                QualitySettings.shadowCascades = 4;
+                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.6f, new Color(1.0f, 0.96f, 0.90f), true);
+                Check(key.shadows != LightShadows.None, "SHADOWS_KEY", $"Key light soft shadows enabled (bias={key.shadowBias})");
                 var fill = AddDirLight(root.transform, "FillLight", new Vector3(12f, -60f, 0f), 0.7f, new Color(0.82f, 0.89f, 1.0f));
                 var rim = AddDirLight(root.transform, "RimLight", new Vector3(22f, 165f, 0f), 0.9f, new Color(0.90f, 0.94f, 1.0f));
                 // Physically plausible ambient: sky/ground trilight instead of a
@@ -199,6 +221,20 @@ namespace Aetherfall.Editor
                 Check(body.sharedMesh.vertexCount > 30000, "BODY_MESH_HIGHRES", $"Body vertexCount={body.sharedMesh.vertexCount} (subdivided, helper-free FBX)");
                 Check(body.sharedMesh.blendShapeCount >= 41, "BLENDSHAPES_41", $"blendShapeCount={body.sharedMesh.blendShapeCount}");
                 Check(body.bones.Length == 56, "BONES_56", $"bones={body.bones.Length}");
+
+                // Photorealism geometry pass: strands, modeled lids/lashes, retopo garment.
+                var hairR = FindRenderer(inst, "Lyra.long01");
+                Check(hairR != null && hairR.sharedMesh.vertexCount > 100000, "HAIR_STRANDS",
+                    hairR ? $"Hair strand geometry vertexCount={hairR.sharedMesh.vertexCount}" : "Hair renderer missing");
+                var lidsR = FindRenderer(inst, "Lyra.eyelids01");
+                Check(lidsR != null && lidsR.sharedMesh.blendShapeCount >= 2, "EYELIDS_MODELED",
+                    lidsR ? $"Eyelid rim vertexCount={lidsR.sharedMesh.vertexCount} blinkShapes={lidsR.sharedMesh.blendShapeCount}" : "Eyelid renderer missing");
+                var lashR = FindRenderer(inst, "Lyra.eyelashes01");
+                Check(lashR != null && lashR.sharedMesh.vertexCount > 1000 && lashR.sharedMesh.blendShapeCount >= 2, "LASHES_GEOMETRIC",
+                    lashR ? $"Lash vertexCount={lashR.sharedMesh.vertexCount} blinkShapes={lashR.sharedMesh.blendShapeCount}" : "Lash renderer missing");
+                var clothR = FindRenderer(inst, "Lyra.female_casualsuit01");
+                Check(clothR != null && clothR.sharedMesh.vertexCount > 3000 && clothR.sharedMesh.vertexCount < 40000, "GARMENT_RETOPO",
+                    clothR ? $"Garment retopo vertexCount={clothR.sharedMesh.vertexCount}" : "Garment renderer missing");
 
                 // Snapshot rest bone rotations.
                 var restRot = new Dictionary<Transform, Quaternion>();
@@ -486,6 +522,11 @@ namespace Aetherfall.Editor
             finally
             {
                 if (root) UnityEngine.Object.DestroyImmediate(root);
+                // Studio shadow settings are capture-local; never leak them into
+                // gameplay quality settings.
+                QualitySettings.shadowResolution = oldShadowRes;
+                QualitySettings.shadowDistance = oldShadowDist;
+                QualitySettings.shadowCascades = oldShadowCascades;
             }
 
             string json = "{\n  \"failures\": " + failures + ",\n  \"checks\": [\n" + string.Join(",\n", results) + "\n  ]\n}\n";
