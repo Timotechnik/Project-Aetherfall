@@ -13,9 +13,39 @@ namespace Aetherfall.Campaign
 
         public static void BindResources(Material material)
         {
-            if(!resourceAlbedo)resourceAlbedo=Create(true,LoadResource,Resources.UnloadAsset);
-            if(!resourceMaps)resourceMaps=Create(false,LoadResource,Resources.UnloadAsset);
-            Bind(material,resourceAlbedo,resourceMaps);
+            if(resourceAlbedo&&resourceMaps)
+            {
+                Bind(material,resourceAlbedo,resourceMaps);
+                return;
+            }
+            ReleaseCached();
+            try
+            {
+                resourceAlbedo=Create(true,LoadResource,Resources.UnloadAsset);
+                resourceMaps=Create(false,LoadResource,Resources.UnloadAsset);
+                Bind(material,resourceAlbedo,resourceMaps);
+            }
+            catch
+            {
+                ReleaseCached();
+                throw;
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ReleaseCached()
+        {
+            Release(resourceAlbedo);
+            Release(resourceMaps);
+            resourceAlbedo=null;
+            resourceMaps=null;
+        }
+
+        private static void Release(Texture2DArray array)
+        {
+            if(!array)return;
+            if(Application.isPlaying)UnityEngine.Object.Destroy(array);
+            else UnityEngine.Object.DestroyImmediate(array);
         }
 
         private static Texture2D LoadResource(string key)
