@@ -243,6 +243,22 @@ namespace Aetherfall.World
         }
 
         // Albedo and normal maps derive from the same periodic relief.
+        private static float AsphaltCracks(float u,float v)
+        {
+            const float tau=6.28318530718f;
+            float warp=TileNoise(u,v,7f,813f)-.5f;
+            float a=Mathf.Abs(Mathf.Sin(tau*(u*3f+v*2f+warp*.45f)));
+            float b=Mathf.Abs(Mathf.Sin(tau*(u*2f-v*5f+warp*.38f)));
+            float main=(1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(a/.055f)));
+            float branch=(1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(b/.035f)));
+            return Mathf.Max(main,branch*.65f)*Mathf.SmoothStep(0f,1f,Mathf.Clamp01((TileNoise(u,v,5f,821f)-.28f)*3f));
+        }
+
+        private static float AsphaltPatch(float u,float v)
+        {
+            return Mathf.SmoothStep(0f,1f,Mathf.Clamp01((TileNoise(u,v,4f,839f)-.66f)*18f));
+        }
+
         private static float SurfaceHeight(Surface surface,float u,float v)
         {
             float seed=19f+(int)surface*37f;
@@ -263,7 +279,7 @@ namespace Aetherfall.World
                     return frame?.79f+fine*.04f:.18f+fine*.025f;
                 }
                 case Surface.Asphalt:
-                    return .24f+broad*.12f+fine*.11f;
+                    return .24f+broad*.09f+fine*.10f+TileNoise(u,v,160f,853f)*.09f-AsphaltCracks(u,v)*.17f+AsphaltPatch(u,v)*.035f;
                 case Surface.Metal:
                     return .65f+fine*.035f-.18f*Mathf.Pow(Mathf.Abs(Mathf.Cos(tau*v*2f)),90f);
                 case Surface.Soil:
@@ -301,7 +317,7 @@ namespace Aetherfall.World
         internal static Texture2D SurfaceTexture(Surface surface)
         {
             if(Textures.TryGetValue(surface,out Texture2D existing)&&existing)return existing;
-            int size=WorldRenderRange.LegacyMode?128:256;
+            int size=surface==Surface.Asphalt?2048:(WorldRenderRange.LegacyMode?128:256);
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Procedural "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=WorldRenderRange.LegacyMode?1:4};
             var pixels=new Color32[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
@@ -330,7 +346,15 @@ namespace Aetherfall.World
                         }
                         break;
                     }
-                    case Surface.Asphalt:tint=Color.Lerp(new Color(.10f,.11f,.12f),new Color(.23f,.24f,.25f),variation*.5f);break;
+                    case Surface.Asphalt:
+                    {
+                        float crack=AsphaltCracks(u,v),patch=AsphaltPatch(u,v);
+                        float aggregate=TileNoise(u,v,160f,853f);
+                        tint=Color.Lerp(new Color(.16f,.165f,.17f),new Color(.38f,.37f,.35f),aggregate*.65f+variation*.25f);
+                        tint=Color.Lerp(tint,new Color(.105f,.11f,.115f),patch*.7f);
+                        tint=Color.Lerp(tint,new Color(.035f,.032f,.029f),crack*.85f);
+                        break;
+                    }
                     case Surface.Metal:tint=Color.Lerp(new Color(.78f,.84f,.88f),Color.white,variation);break;
                     case Surface.Soil:tint=Color.Lerp(new Color(.82f,.72f,.60f),Color.white,variation);break;
                     case Surface.Crystal:tint=Color.Lerp(new Color(.76f,.86f,1f),Color.white,variation);break;
@@ -375,7 +399,7 @@ namespace Aetherfall.World
         internal static Texture2D SurfaceNormal(Surface surface)
         {
             if(Normals.TryGetValue(surface,out var existing)&&existing)return existing;
-            const int size=256;
+            int size=surface==Surface.Asphalt?2048:256;
             var height=new float[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
                 height[y*size+x]=SurfaceHeight(surface,(float)x/size,(float)y/size);
