@@ -20,6 +20,7 @@ namespace Aetherfall.Editor
             CheckWaterPhysics();
             CheckReferenceDeer();
             CheckAdditionalWildlife();
+            CheckSettlementArchitecture();
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
@@ -306,6 +307,51 @@ namespace Aetherfall.Editor
                 UnityEngine.Object.DestroyImmediate(root);
                 foreach(Mesh mesh in meshes)if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
             }
+        }
+
+        private static void CheckSettlementArchitecture()
+        {
+            var parent=new GameObject("Temporary settlement regression root");
+            try
+            {
+                Type type=typeof(WorldAtlas).Assembly.GetType("Aetherfall.Campaign.SettlementArchitecture",true);
+                var constructor=type.GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic)[0];
+                var atlasType=typeof(WorldAtlas);
+                var field=atlasType.GetField("Settlements",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic);
+                var property=atlasType.GetProperty("Settlements",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic);
+                var towns=(field!=null?field.GetValue(null):property?.GetValue(null)) as System.Collections.IEnumerable;
+                Require(towns!=null,"settlement definitions available");
+                int count=0;
+                foreach(object town in towns)
+                {
+                    constructor.Invoke(new object[]{town,parent.transform});
+                    Transform root=parent.transform.GetChild(parent.transform.childCount-1);
+                    int panes=0,barriers=0,rooms=0;
+                    foreach(Transform item in root)
+                    {
+                        if(item.name.EndsWith(" Rückfenster Glas"))
+                        {
+                            panes++;
+                            Require(item.GetComponent<Renderer>()&&item.GetComponent<Collider>()&&!item.GetComponent<Collider>().enabled,
+                                "window glass is visible without duplicate collision");
+                        }
+                        if(item.name.EndsWith(" Fenster Sicherheitskollision"))
+                        {
+                            barriers++;
+                            var box=item.GetComponent<BoxCollider>();
+                            Require(box&&box.enabled&&!box.isTrigger&&!item.GetComponent<Renderer>(),
+                                "window has invisible solid collision");
+                        }
+                        if(item.name.EndsWith(" Innenbeleuchtung"))rooms++;
+                        if(item.name.EndsWith(" Fassadenfuge")||item.name.EndsWith(" Stoßfuge")||item.name.EndsWith(" Dachfalz"))
+                            Require(item.GetComponent<Collider>()&&!item.GetComponent<Collider>().enabled,"decorative facade does not block movement");
+                    }
+                    Require(rooms==2&&panes==10&&barriers==10,"settlement has two rooms and ten protected window openings");
+                    count++;
+                }
+                Require(count==5,"all five settlements checked");
+            }
+            finally{UnityEngine.Object.DestroyImmediate(parent);}
         }
 
         private static void CheckOrganicVegetation()
