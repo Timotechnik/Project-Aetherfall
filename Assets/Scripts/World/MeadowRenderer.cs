@@ -77,23 +77,26 @@ namespace Aetherfall.World
 
         private GameObject BuildTiered(Vector2Int key,int detailTier)
         {
-            var random = new System.Random(unchecked(key.x*73856093 ^ key.y*19349663));
-            float Next() => (float)random.NextDouble();
             var geometry = new VegetationGeometry();
             bool populated = false;
-            int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 24 : detailTier==1 ? 36 : 48;
+            const int cells=48;
+            int stride=WorldRenderRange.LegacyMode?4:detailTier==2?2:1;
             Vector3 origin = new Vector3(key.x*PatchSize,0,key.y*PatchSize);
             int region=Mathf.Clamp(DynamicWeatherAndZones.GetZone(origin+new Vector3(PatchSize*.5f,0,PatchSize*.5f)),0,GrassBase.Length-1);
             float regionalCoverage=region==2?.72f:region==4?1.12f:1f;
             for (int z=0;z<cells;z++)
             for (int x=0;x<cells;x++)
             {
+                if(x%stride!=0||z%stride!=0)continue;
+                var random=new System.Random(unchecked(key.x*73856093 ^ key.y*19349663 ^ x*83492791 ^ z*26544357));
+                float Next() => (float)random.NextDouble();
                 float dx = (x+Next())*PatchSize/cells, dz = (z+Next())*PatchSize/cells;
                 float wx = origin.x+dx, wz = origin.z+dz;
                 if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
                 float habitat = Mathf.PerlinNoise(wx*.045f+23f,wz*.045f+79f);
                 float coverage = Mathf.Clamp01(density*(1.15f+.65f*habitat)*regionalCoverage);
                 if (Next()>coverage) continue;
+                if(!WorldRenderRange.LegacyMode&&detailTier==1&&((x+z)&3)==0)continue;
                 populated = true;
                 var basePoint = new Vector3(dx,y-.025f,dz);
                 Color green = Color.Lerp(GrassBase[region],GrassSunlit[region],Mathf.Clamp01(habitat*.7f+Next()*.3f));
@@ -115,7 +118,7 @@ namespace Aetherfall.World
             }
             // Sample plants independently of blade density and visual quality.
             var plants = new System.Random(unchecked(key.x*83492791 ^ key.y*26544357 ^ 719));
-            int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?8:detailTier==1?6:4;
+            const int plantAttempts=8;
             var plantFootprints = new List<Vector3>(plantAttempts);
             for (int i=0;i<plantAttempts;i++)
             {
