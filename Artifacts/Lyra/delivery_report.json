@@ -1,0 +1,23 @@
+{
+  "artifacts": [
+    {
+      "name": "base.blend",
+      "exists": true,
+      "size": 11233456,
+      "sha256": "a3ab291902cd5c451b66fbfd5b1cd835f12d661004df3583ac9b2443b47a1897"
+    },
+    {
+      "name": "Lyra.fbx",
+      "exists": true,
+      "size": 1291596,
+      "sha256": "587554da08a42ea7c1b297199c1f3927d2734abb09a42ee416a9040fa7043295"
+    },
+    {
+      "name": "base_validate.json",
+      "exists": true,
+      "size": 999,
+      "sha256": "b46e616ca07b5b38e9eb6320963f3ea944a425882ed434f92566199e15901a98"
+    }
+  ],
+  "failures": 0
+}
