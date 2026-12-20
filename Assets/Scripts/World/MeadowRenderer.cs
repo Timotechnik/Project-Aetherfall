@@ -46,7 +46,7 @@ namespace Aetherfall.World
             {
                 int ring=Mathf.Max(Mathf.Abs(pair.Key.x-center.x),Mathf.Abs(pair.Key.y-center.y));
                 int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
-                if(ring>radius||!patchDetails.TryGetValue(pair.Key,out int previousTier)||previousTier!=detailTier)
+                if(ring>radius)
                     retired.Add(pair.Key);
             }
             foreach (var key in retired)
@@ -64,10 +64,16 @@ namespace Aetherfall.World
             {
                 if (Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)) != ring) continue;
                 var key = center + new Vector2Int(x,z);
-                if (patches.ContainsKey(key)) continue;
                 int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
-                patches.Add(key,BuildTiered(key,detailTier));
-                patchDetails.Add(key,detailTier);
+                if(patchDetails.TryGetValue(key,out int currentTier)&&currentTier==detailTier)continue;
+                GameObject replacement=BuildTiered(key,detailTier);
+                if(patches.TryGetValue(key,out GameObject oldPatch))
+                {
+                    if(oldPatch)oldPatch.SetActive(false);
+                    Release(oldPatch);
+                }
+                patches[key]=replacement;
+                patchDetails[key]=detailTier;
                 if (--budget==0) return;
             }
             filled = true;
