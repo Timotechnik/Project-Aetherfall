@@ -98,7 +98,12 @@ namespace Aetherfall.World
                 float Next() => (float)random.NextDouble();
                 float dx = (x+Next())*PatchSize/cells, dz = (z+Next())*PatchSize/cells;
                 float wx = origin.x+dx, wz = origin.z+dz;
-                if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
+                if (!WorldAtlas.SampleSurface(wx,wz,out WorldSurfaceSample surface))continue;
+                if(surface.ShoreDistance<2f||surface.RoadMask>.12f)continue;
+                float y=surface.Height,density=surface.VegetationDensity;
+                float verge=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.005f,.12f,surface.RoadMask));
+                density=Mathf.Max(density,verge*.22f*Mathf.Clamp01(surface.Normal.y));
+                if(density<=.08f)continue;
                 float habitat = Mathf.PerlinNoise(wx*.045f+23f,wz*.045f+79f);
                 float coverage = Mathf.Clamp01(density*(1.15f+.65f*habitat)*regionalCoverage);
                 if (Next()>coverage) continue;
@@ -130,7 +135,9 @@ namespace Aetherfall.World
             {
                 float dx = (float)plants.NextDouble()*PatchSize, dz = (float)plants.NextDouble()*PatchSize;
                 float wx = origin.x+dx, wz = origin.z+dz;
-                if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
+                if(!WorldAtlas.SampleSurface(wx,wz,out WorldSurfaceSample surface)||
+                    surface.RoadMask>.025f||surface.ShoreDistance<2f||surface.VegetationDensity<=.08f)continue;
+                float y=surface.Height,density=surface.VegetationDensity;
                 float habitat = Mathf.PerlinNoise(wx*.033f+57f,wz*.033f+81f);
                 float plantDensity=region==2?.62f:region==4?1.18f:.92f;
                 if((float)plants.NextDouble()>Mathf.Clamp01(density*plantDensity))continue;
