@@ -13,9 +13,14 @@ namespace Aetherfall.Campaign
 
         public static void BindResources(Material material)
         {
-            if(!resourceAlbedo)resourceAlbedo=Create(true,key=>Resources.Load<Texture2D>("GroundPBR/"+key));
-            if(!resourceMaps)resourceMaps=Create(false,key=>Resources.Load<Texture2D>("GroundPBR/"+key));
+            if(!resourceAlbedo)resourceAlbedo=Create(true,LoadResource,Resources.UnloadAsset);
+            if(!resourceMaps)resourceMaps=Create(false,LoadResource,Resources.UnloadAsset);
             Bind(material,resourceAlbedo,resourceMaps);
+        }
+
+        private static Texture2D LoadResource(string key)
+        {
+            return Resources.Load<Texture2D>("GroundPBR/"+key);
         }
 
         public static void Bind(Material material, Texture2DArray albedo, Texture2DArray maps)
