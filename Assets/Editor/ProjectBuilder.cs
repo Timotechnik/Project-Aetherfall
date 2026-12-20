@@ -336,6 +336,36 @@ namespace Aetherfall.Editor
         }
 
         [MenuItem("Aetherfall/2. Capture rendered gameplay views")]
+        // Standalone consolidated editor verification; does not invoke BuildPipeline.
+        [MenuItem("Aetherfall/Validation/Full Regression Suite")]
+        public static void RunFullRegressionSuite()
+        {
+            var failures=new List<string>();
+            int passed=0;
+            void Execute(string name,Action action)
+            {
+                try { action(); passed++; Debug.Log("FULL_SUITE_PASS: "+name); }
+                catch(Exception error)
+                {
+                    failures.Add(name+": "+error);
+                    Debug.LogError("FULL_SUITE_FAIL: "+name+": "+error);
+                }
+            }
+            Execute("WorldSurfaceRegressionChecks",WorldSurfaceRegressionChecks.Run);
+            Execute("BuggyRegressionChecks",BuggyRegressionChecks.Run);
+            Execute("CampaignPuzzleRegressionChecks",CampaignPuzzleRegressionChecks.Run);
+            Execute("DialogueVisemeRegressionChecks",DialogueVisemeRegressionChecks.Run);
+            Execute("EnemyCollisionRegressionChecks",EnemyCollisionRegressionChecks.Run);
+            Execute("InventoryRegressionChecks",InventoryRegressionChecks.Run);
+            Execute("SaveRegressionChecks",SaveRegressionChecks.Run);
+            Execute("StoryActorDesignRegressionChecks",StoryActorDesignRegressionChecks.Run);
+            Execute("TouchInputRegressionChecks",TouchInputRegressionChecks.Run);
+            Execute("CaptureShaders",VerifyCaptureShaders);
+            Debug.Log($"FULL_SUITE_SUMMARY: {passed} passed, {failures.Count} failed.");
+            if(failures.Count>0)
+                throw new InvalidOperationException("Full regression failures:\n"+string.Join("\n",failures));
+        }
+
         public static void CaptureGameplayViews()
         {
             if (!File.Exists(ScenePath)) throw new FileNotFoundException("Die Startszene fehlt.", ScenePath);
