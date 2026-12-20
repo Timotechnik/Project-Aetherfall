@@ -54,7 +54,8 @@ def _bind_eyes(obj, rig):
     l_idx, r_idx = [], []
     for v in obj.data.vertices:
         wx = (obj.matrix_world @ v.co).x
-        (l_idx if wx < 0.0 else r_idx).append(v.index)
+        # Blender MPFB2: +X = character Left, -X = character Right.
+        (l_idx if wx > 0.0 else r_idx).append(v.index)
     if l_idx:
         vg_l.add(l_idx, 1.0, "REPLACE")
     if r_idx:

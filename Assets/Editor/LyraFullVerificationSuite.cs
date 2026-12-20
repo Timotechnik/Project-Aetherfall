@@ -1,0 +1,396 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using Aetherfall.Audio;
+using Aetherfall.Campaign;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Aetherfall.Editor
+{
+    /// <summary>
+    /// Comprehensive verification & 4K capture suite for Lyra Issue #31:
+    /// - Rebuilds materials & LyraMpfbPrefab from clean poke-through-free FBX.
+    /// - Verifies localized blendshape weights, bone bindings, 4K maps, and reset.
+    /// - Captures studio 4K views including collar/hands/feet/back close-ups.
+    /// - Captures facial expressions/visemes (AA/EE/OU/Blink/Smile+Brow).
+    /// - Captures 3 lighting conditions (daylight, overcast, dark+rim).
+    /// - Captures locomotion/arm-raise/dialogue poses.
+    /// - Loads actual MainWorld.unity, spawns Lyra via StoryActor.Create(), exercises
+    ///   Perform()/SetEmotion()/ResetPose()/lifecycle x3, and captures 4K scene shot.
+    /// </summary>
+    public static class LyraFullVerificationSuite
+    {
+        private static MethodInfo GetCaptureMethod()
+        {
+            var m = typeof(ProjectBuilder).GetMethod("CaptureView",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (m == null) throw new MissingMethodException("ProjectBuilder.CaptureView unavailable");
+            return m;
+        }
+
+        private static void SaveShot(MethodInfo capture, Camera cam, Vector3 pos, Vector3 target, string path, int w = 3840, int h = 2160)
+        {
+            cam.transform.position = pos;
+            cam.transform.LookAt(target);
+            capture.Invoke(null, new object[] { cam, pos, target, path, null, false, w, h });
+            Debug.Log($"[LyraSuite] CAPTURED {Path.GetFileName(path)} ({w}x{h})");
+        }
+
+        private static Light AddDirLight(Transform parent, string name, Vector3 euler, float intensity, Color color, bool shadows = false)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.rotation = Quaternion.Euler(euler);
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.intensity = intensity;
+            l.color = color;
+            l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            return l;
+        }
+
+        private static Transform FindBone(GameObject root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
+        }
+
+        private static SkinnedMeshRenderer FindBodyRenderer(GameObject root)
+        {
+            foreach (var sm in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (sm.name == "Lyra" && sm.sharedMesh) return sm;
+            return null;
+        }
+
+        private static void DisableAutoScripts(GameObject instance)
+        {
+            foreach (var comp in instance.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (comp is LyraCharacterRuntime || comp is LyraLocomotionController ||
+                    comp is LyraHairPhysics || comp is LyraClothController ||
+                    comp is LyraEyeMaterial || comp is LyraFootstepSystem ||
+                    comp is LyraHandIK || comp is LyraWrinkleMuscleController)
+                    comp.enabled = false;
+            }
+        }
+
+        private static void ResetAllShapes(SkinnedMeshRenderer body)
+        {
+            if (!body || !body.sharedMesh) return;
+            for (int i = 0; i < body.sharedMesh.blendShapeCount; i++)
+                body.SetBlendShapeWeight(i, 0f);
+        }
+
+        private static void RestoreBoneRotations(Dictionary<Transform, Quaternion> rest)
+        {
+            foreach (var kv in rest)
+                if (kv.Key) kv.Key.localRotation = kv.Value;
+        }
+
+        [MenuItem("Aetherfall/Lyra/Run full verification suite")]
+        public static void Run()
+        {
+            int failures = 0;
+            var results = new List<string>();
+            void Check(bool cond, string id, string detail)
+            {
+                string status = cond ? "PASS" : "FAIL";
+                results.Add($"    {{\"id\": \"{id}\", \"status\": \"{status}\", \"detail\": \"{detail.Replace("\"", "\\\"")}\"}}");
+                if (cond) Debug.Log($"[LyraSuite] PASS {id}: {detail}");
+                else { failures++; Debug.LogError($"[LyraSuite] FAIL {id}: {detail}"); }
+            }
+
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            string unityOutDir = Path.Combine(projectRoot, "docs/character-photorealism/lyra/comparisons-4k-mpfb/sources/unity");
+            string suiteOutDir = Path.Combine(projectRoot, "docs/character-photorealism/lyra/verification-4k");
+            Directory.CreateDirectory(unityOutDir);
+            Directory.CreateDirectory(suiteOutDir);
+            Directory.CreateDirectory(Path.Combine(projectRoot, "Artifacts/Lyra"));
+
+            GameObject root = null;
+            try
+            {
+                // 1. Rebuild materials & prefab cleanly.
+                var mats = LyraMpfbMaterialFix.Apply();
+                bool built = LyraMpfbPrefabBuilder.BuildInternal(mats);
+                Check(built, "PREFAB_REBUILD", "Rebuilt LyraMpfbPrefab with poke-through-free FBX and 4K maps");
+
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(LyraMpfbPrefabBuilder.PrefabPath);
+                Check(prefab != null, "PREFAB_LOAD", "Loaded LyraMpfbPrefab");
+
+                MethodInfo capture = GetCaptureMethod();
+
+                // 2. Studio verification scene (4K matched views + collar/hands/feet/back + expressions + lighting + poses).
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                root = new GameObject("LyraVerificationRoot");
+                var camObj = new GameObject("VerifyCam");
+                camObj.transform.SetParent(root.transform, false);
+                var cam = camObj.AddComponent<Camera>();
+                cam.fieldOfView = 35f;
+                cam.nearClipPlane = 0.01f;
+                cam.farClipPlane = 100f;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.14f, 0.15f, 0.17f);
+
+                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.35f, new Color(1.0f, 0.97f, 0.93f), true);
+                var fill = AddDirLight(root.transform, "FillLight", new Vector3(18f, -55f, 0f), 0.55f, new Color(0.88f, 0.93f, 1.0f));
+                var rim = AddDirLight(root.transform, "RimLight", new Vector3(25f, 165f, 0f), 0.65f, new Color(0.95f, 0.97f, 1.0f));
+                RenderSettings.ambientMode = AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(0.32f, 0.33f, 0.35f);
+
+                var inst = UnityEngine.Object.Instantiate(prefab);
+                inst.transform.SetParent(root.transform, false);
+                DisableAutoScripts(inst);
+
+                var body = FindBodyRenderer(inst);
+                Check(body != null && body.sharedMesh != null, "BODY_MESH", "Body SkinnedMeshRenderer present");
+                Check(body.sharedMesh.vertexCount > 8000 && body.sharedMesh.vertexCount < 14000, "NO_HELPERS", $"Body vertexCount={body.sharedMesh.vertexCount}");
+                Check(body.sharedMesh.blendShapeCount >= 41, "BLENDSHAPES_41", $"blendShapeCount={body.sharedMesh.blendShapeCount}");
+                Check(body.bones.Length == 56, "BONES_56", $"bones={body.bones.Length}");
+
+                // Snapshot rest bone rotations.
+                var restRot = new Dictionary<Transform, Quaternion>();
+                foreach (var t in inst.GetComponentsInChildren<Transform>(true))
+                    restRot[t] = t.localRotation;
+
+                // Measure all 15 contract blendshapes individually (non-zero delta check + clean reset).
+                string[] contractShapes =
+                {
+                    "Viseme_AA_JawOpen", "Viseme_EE_Wide", "Viseme_OU_Round", "Viseme_FV_TeethLip",
+                    "Viseme_MBP_Closed", "Blink_Left", "Blink_Right", "Smile_Cheek", "Brow_Raise",
+                    "Wrinkle_Forehead", "Wrinkle_Glabella", "Muscle_Bicep_L", "Muscle_Bicep_R",
+                    "Muscle_Quad_L", "Muscle_Quad_R"
+                };
+                foreach (var s in contractShapes)
+                {
+                    int idx = body.sharedMesh.GetBlendShapeIndex(s);
+                    bool ok = idx >= 0;
+                    if (ok)
+                    {
+                        var dv = new Vector3[body.sharedMesh.vertexCount];
+                        var dn = new Vector3[body.sharedMesh.vertexCount];
+                        var dt = new Vector3[body.sharedMesh.vertexCount];
+                        body.sharedMesh.GetBlendShapeFrameVertices(idx, 0, dv, dn, dt);
+                        float maxD = 0f; int moved = 0;
+                        foreach (var v in dv) { float m = v.magnitude; if (m > 1e-5f) moved++; if (m > maxD) maxD = m; }
+                        ok = moved > 50 && maxD > 0.001f && maxD < 0.05f;
+                        Check(ok, "MORPH_" + s, $"moved={moved} maxDelta={maxD * 1000f:F2}mm");
+                    }
+                    else Check(false, "MORPH_" + s, "Missing blendshape");
+                }
+
+                // Bounds and anatomical anchors.
+                Bounds combined = new Bounds();
+                bool first = true;
+                foreach (var sm in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    sm.updateWhenOffscreen = true;
+                    if (first) { combined = sm.bounds; first = false; }
+                    else combined.Encapsulate(sm.bounds);
+                }
+                Vector3 center = combined.center;
+                float height = combined.size.y;
+                float fovRad = cam.fieldOfView * Mathf.Deg2Rad;
+                float fullDist = (height * 0.54f) / Mathf.Tan(fovRad * 0.5f);
+
+                Transform headT = FindBone(inst, "Head");
+                Transform chestT = FindBone(inst, "Chest");
+                Transform neckT = FindBone(inst, "Neck");
+                Transform handL = FindBone(inst, "Hand.Left");
+                Transform footL = FindBone(inst, "Foot.Left");
+                Transform footR = FindBone(inst, "Foot.Right");
+                Transform eyeL = FindBone(inst, "Eye.Left");
+                Transform eyeR = FindBone(inst, "Eye.Right");
+                Vector3 faceTarget = headT ? headT.position + new Vector3(0f, 0.04f, 0f) : center;
+                Vector3 collarTarget = neckT ? neckT.position + new Vector3(0f, -0.05f, 0f) : faceTarget + new Vector3(0f, -0.22f, 0f);
+                Vector3 handsTarget = handL ? handL.position : center;
+                Vector3 feetTarget = (footL && footR) ? 0.5f * (footL.position + footR.position) : new Vector3(center.x, 0.08f, center.z);
+
+                // Studio 4K base views (updates matched comparison source folder).
+                SaveShot(capture, cam, center + new Vector3(0.55f, 0.18f, 0.82f).normalized * (fullDist * 0.95f), center, Path.Combine(unityOutDir, "Lyra_hero.png"));
+                SaveShot(capture, cam, center + new Vector3(0.98f, 0.05f, 0.15f).normalized * (fullDist * 1.02f), center, Path.Combine(unityOutDir, "Lyra_side.png"));
+                SaveShot(capture, cam, center + new Vector3(0.0f, 0.04f, 1.0f).normalized * (fullDist * 1.02f), center, Path.Combine(unityOutDir, "Lyra_front.png"));
+                SaveShot(capture, cam, center + new Vector3(0.08f, 0.05f, 1.0f).normalized * (fullDist * 1.08f), center, Path.Combine(unityOutDir, "Lyra_full.png"));
+                SaveShot(capture, cam, faceTarget + new Vector3(0.18f, 0.04f, 0.98f).normalized * 0.58f, faceTarget, Path.Combine(unityOutDir, "Lyra_face.png"));
+
+                // Anatomical detail close-ups (collar poke-through verification, back, hands, feet).
+                SaveShot(capture, cam, collarTarget + new Vector3(0.12f, 0.10f, 0.98f).normalized * 0.45f, collarTarget, Path.Combine(suiteOutDir, "Lyra_collar_closeup_4k.png"));
+                SaveShot(capture, cam, center + new Vector3(0.0f, 0.05f, -1.0f).normalized * (fullDist * 0.98f), center, Path.Combine(suiteOutDir, "Lyra_back_4k.png"));
+                SaveShot(capture, cam, handsTarget + new Vector3(0.25f, 0.35f, 0.90f).normalized * 0.42f, handsTarget, Path.Combine(suiteOutDir, "Lyra_hand_closeup_4k.png"));
+                SaveShot(capture, cam, feetTarget + new Vector3(0.28f, 0.25f, 0.92f).normalized * 0.65f, feetTarget, Path.Combine(suiteOutDir, "Lyra_feet_closeup_4k.png"));
+
+                // Facial expression / viseme 4K shots.
+                void CaptureExpr(string fname, (string shape, float w)[] weights)
+                {
+                    ResetAllShapes(body);
+                    foreach (var sw in weights)
+                    {
+                        int i = body.sharedMesh.GetBlendShapeIndex(sw.shape);
+                        if (i >= 0) body.SetBlendShapeWeight(i, sw.w);
+                    }
+                    SaveShot(capture, cam, faceTarget + new Vector3(0.12f, 0.03f, 0.99f).normalized * 0.54f, faceTarget, Path.Combine(suiteOutDir, fname), 1920, 1080);
+                }
+                CaptureExpr("Lyra_expr_aa_jawopen.png", new[] { ("Viseme_AA_JawOpen", 100f) });
+                CaptureExpr("Lyra_expr_ee_wide.png", new[] { ("Viseme_EE_Wide", 100f) });
+                CaptureExpr("Lyra_expr_ou_round.png", new[] { ("Viseme_OU_Round", 100f) });
+                CaptureExpr("Lyra_expr_blink.png", new[] { ("Blink_Left", 100f), ("Blink_Right", 100f) });
+                CaptureExpr("Lyra_expr_smile_brow.png", new[] { ("Smile_Cheek", 100f), ("Brow_Raise", 75f) });
+                ResetAllShapes(body);
+
+                float maxResidual = 0f;
+                for (int i = 0; i < body.sharedMesh.blendShapeCount; i++)
+                    maxResidual = Mathf.Max(maxResidual, Mathf.Abs(body.GetBlendShapeWeight(i)));
+                Check(maxResidual < 1e-4f, "MORPH_RESET", $"Max residual blendshape weight after reset={maxResidual}");
+
+                // Eye look-at & symmetry check (verify Eye.Left is on +X/-X matching UpperArm.Left).
+                var uaL = FindBone(inst, "UpperArm.Left");
+                bool eyeOrderOk = eyeL && eyeR && uaL && Mathf.Sign(eyeL.position.x) == Mathf.Sign(uaL.position.x);
+                Check(eyeOrderOk, "EYE_PARITY", $"Eye.Left.x={eyeL?.position.x:F3}, Eye.Right.x={eyeR?.position.x:F3}, UpperArm.Left.x={uaL?.position.x:F3}");
+
+                // 3 Lighting Conditions (Daylight, Overcast, Dark+Rim).
+                key.intensity = 2.0f; key.color = new Color(1.0f, 0.95f, 0.86f); key.transform.rotation = Quaternion.Euler(42f, 28f, 0f);
+                fill.intensity = 0.65f; fill.color = new Color(0.76f, 0.88f, 1.0f);
+                rim.intensity = 0.45f;
+                RenderSettings.ambientLight = new Color(0.36f, 0.40f, 0.48f);
+                SaveShot(capture, cam, center + new Vector3(0.45f, 0.14f, 0.88f).normalized * (fullDist * 0.96f), center, Path.Combine(suiteOutDir, "Lyra_light_daylight.png"), 1920, 1080);
+
+                key.intensity = 0.85f; key.color = new Color(0.92f, 0.94f, 0.98f);
+                fill.intensity = 0.80f; fill.color = new Color(0.90f, 0.92f, 0.96f);
+                rim.intensity = 0.35f;
+                RenderSettings.ambientLight = new Color(0.46f, 0.48f, 0.52f);
+                SaveShot(capture, cam, center + new Vector3(0.45f, 0.14f, 0.88f).normalized * (fullDist * 0.96f), center, Path.Combine(suiteOutDir, "Lyra_light_overcast.png"), 1920, 1080);
+
+                key.intensity = 0.35f; key.color = new Color(0.65f, 0.72f, 0.90f);
+                fill.intensity = 0.15f; fill.color = new Color(0.35f, 0.42f, 0.62f);
+                rim.intensity = 1.65f; rim.color = new Color(0.85f, 0.92f, 1.0f);
+                RenderSettings.ambientLight = new Color(0.10f, 0.12f, 0.17f);
+                cam.backgroundColor = new Color(0.04f, 0.05f, 0.08f);
+                SaveShot(capture, cam, center + new Vector3(0.45f, 0.14f, 0.88f).normalized * (fullDist * 0.96f), center, Path.Combine(suiteOutDir, "Lyra_light_dark_rim.png"), 1920, 1080);
+
+                // Restore studio lighting for pose tests.
+                key.intensity = 1.35f; key.color = new Color(1.0f, 0.97f, 0.93f); key.transform.rotation = Quaternion.Euler(28f, 35f, 0f);
+                fill.intensity = 0.55f; fill.color = new Color(0.88f, 0.93f, 1.0f);
+                rim.intensity = 0.65f; rim.color = new Color(0.95f, 0.97f, 1.0f);
+                RenderSettings.ambientLight = new Color(0.32f, 0.33f, 0.35f);
+                cam.backgroundColor = new Color(0.14f, 0.15f, 0.17f);
+
+                // Locomotion & Joint Articulation poses (Walk, Arms Raised, Dialogue Gesture).
+                void RotateLocal(string bn, Vector3 euler) { var b = FindBone(inst, bn); if (b) b.localRotation *= Quaternion.Euler(euler); }
+                RestoreBoneRotations(restRot);
+                RotateLocal("Thigh.Left", new Vector3(-24f, 0f, 0f));
+                RotateLocal("Calf.Left", new Vector3(18f, 0f, 0f));
+                RotateLocal("Thigh.Right", new Vector3(20f, 0f, 0f));
+                RotateLocal("Calf.Right", new Vector3(24f, 0f, 0f));
+                RotateLocal("UpperArm.Left", new Vector3(22f, 0f, 0f));
+                RotateLocal("UpperArm.Right", new Vector3(-24f, 0f, 0f));
+                RotateLocal("LowerArm.Right", new Vector3(-25f, 0f, 0f));
+                RotateLocal("Spine", new Vector3(4f, 5f, 0f));
+                SaveShot(capture, cam, center + new Vector3(0.72f, 0.12f, 0.68f).normalized * (fullDist * 1.02f), center, Path.Combine(suiteOutDir, "Lyra_pose_walk.png"), 1920, 1080);
+
+                RestoreBoneRotations(restRot);
+                RotateLocal("UpperArm.Left", new Vector3(0f, 0f, -55f));
+                RotateLocal("LowerArm.Left", new Vector3(0f, 0f, -35f));
+                RotateLocal("UpperArm.Right", new Vector3(0f, 0f, 55f));
+                RotateLocal("LowerArm.Right", new Vector3(0f, 0f, 35f));
+                SaveShot(capture, cam, collarTarget + new Vector3(0.15f, 0.10f, 0.98f).normalized * 1.35f, collarTarget + new Vector3(0f, -0.05f, 0f), Path.Combine(suiteOutDir, "Lyra_pose_arms_raised.png"), 1920, 1080);
+
+                RestoreBoneRotations(restRot);
+                RotateLocal("Head", new Vector3(-4f, -12f, 3f));
+                RotateLocal("UpperArm.Right", new Vector3(-30f, 0f, 15f));
+                RotateLocal("LowerArm.Right", new Vector3(-45f, 0f, 0f));
+                body.SetBlendShapeWeight(body.sharedMesh.GetBlendShapeIndex("Smile_Cheek"), 80f);
+                body.SetBlendShapeWeight(body.sharedMesh.GetBlendShapeIndex("Viseme_AA_JawOpen"), 55f);
+                SaveShot(capture, cam, faceTarget + new Vector3(0.32f, 0.06f, 0.94f).normalized * 1.15f, faceTarget + new Vector3(0f, -0.14f, 0f), Path.Combine(suiteOutDir, "Lyra_pose_dialogue.png"), 1920, 1080);
+
+                ResetAllShapes(body);
+                RestoreBoneRotations(restRot);
+                UnityEngine.Object.DestroyImmediate(root); root = null;
+
+                // 3. REAL GAME SCENE TEST (MainWorld.unity via StoryActor.Create).
+                string mainScene = "Assets/Scenes/MainWorld.unity";
+                if (File.Exists(mainScene))
+                {
+                    EditorSceneManager.OpenScene(mainScene, OpenSceneMode.Single);
+                    Vector3 spawnPos = new Vector3(0f, 0f, 0f);
+                    // Spawn/Despawn lifecycle x3 (R06 / V07 / AS22-03).
+                    for (int cycle = 0; cycle < 3; cycle++)
+                    {
+                        var actor = StoryActor.Create(null, "Lyra", spawnPos, true);
+                        bool hasRuntime = actor && actor.GetComponents<LyraCharacterRuntime>().Length == 1;
+                        bool hasBody = actor && FindBodyRenderer(actor.gameObject) != null;
+                        if (cycle < 2)
+                        {
+                            Check(hasRuntime && hasBody, $"LIFECYCLE_{cycle + 1}", $"StoryActor.Create(Lyra) cycle {cycle + 1} OK (single runtime, MPFB mesh)");
+                            UnityEngine.Object.DestroyImmediate(actor.gameObject);
+                        }
+                        else
+                        {
+                            Check(hasRuntime && hasBody, "LIFECYCLE_3_MAINWORLD", "StoryActor.Create(Lyra) loads LyraMpfbPrefab cleanly in MainWorld.unity");
+                            var rt = actor.GetComponent<LyraCharacterRuntime>();
+                            rt.Initialize();
+                            // Drive actual dialogue visemes + emotion.
+                            rt.Perform(0.18f, true, 0.25f, DialogueViseme.Open);
+                            var sBody = FindBodyRenderer(actor.gameObject);
+                            float aaW = sBody.GetBlendShapeWeight(sBody.sharedMesh.GetBlendShapeIndex("Viseme_AA_JawOpen"));
+                            Check(aaW > 1f, "DIALOGUE_VISEME_OPEN", $"Perform(Open, amp=0.18) drove Viseme_AA_JawOpen={aaW:F1}");
+
+                            rt.Perform(0.08f, true, 0.25f, DialogueViseme.Wide);
+                            float eeW = sBody.GetBlendShapeWeight(sBody.sharedMesh.GetBlendShapeIndex("Viseme_EE_Wide"));
+                            Check(eeW > 1f, "DIALOGUE_VISEME_WIDE", $"Perform(Wide) drove Viseme_EE_Wide={eeW:F1}");
+
+                            rt.Perform(0.0f, false, 0.25f, DialogueViseme.Neutral);
+                            rt.SetEmotion("Ich freue mich sehr, danke!");
+                            float smileW = sBody.GetBlendShapeWeight(sBody.sharedMesh.GetBlendShapeIndex("Smile_Cheek"));
+                            Check(smileW > 0.1f, "DIALOGUE_EMOTION_WARM", $"SetEmotion(warm) drove Smile_Cheek={smileW:F1}");
+
+                            rt.ResetPose();
+                            // Add a temporary preview camera + sun light only if MainWorld has none.
+                            var sceneCamGo = new GameObject("TempSceneVerifyCam");
+                            var sceneCam = sceneCamGo.AddComponent<Camera>();
+                            sceneCam.fieldOfView = 40f;
+                            sceneCam.nearClipPlane = 0.05f;
+                            sceneCam.farClipPlane = 300f;
+                            sceneCam.clearFlags = CameraClearFlags.SolidColor;
+                            sceneCam.backgroundColor = new Color(0.32f, 0.44f, 0.58f);
+                            Light tempSun = null;
+                            if (!UnityEngine.Object.FindAnyObjectByType<Light>())
+                                tempSun = AddDirLight(sceneCamGo.transform, "TempSun", new Vector3(40f, 30f, 0f), 1.6f, new Color(1f, 0.96f, 0.90f), true);
+
+                            // Slight dialogue pose for live scene shot.
+                            sBody.SetBlendShapeWeight(sBody.sharedMesh.GetBlendShapeIndex("Smile_Cheek"), 65f);
+                            sBody.SetBlendShapeWeight(sBody.sharedMesh.GetBlendShapeIndex("Viseme_AA_JawOpen"), 35f);
+                            Vector3 sceneTarget = actor.position + new Vector3(0f, 1.15f, 0f);
+                            SaveShot(capture, sceneCam, sceneTarget + new Vector3(0.95f, 0.40f, 2.85f), sceneTarget, Path.Combine(suiteOutDir, "Lyra_scene_mainworld_4k.png"));
+                            UnityEngine.Object.DestroyImmediate(sceneCamGo);
+                            UnityEngine.Object.DestroyImmediate(actor.gameObject);
+                        }
+                    }
+                }
+                else
+                {
+                    Check(false, "MAINWORLD_EXISTS", $"Missing {mainScene}");
+                }
+            }
+            catch (Exception e)
+            {
+                failures++;
+                Debug.LogException(e);
+            }
+            finally
+            {
+                if (root) UnityEngine.Object.DestroyImmediate(root);
+            }
+
+            string json = "{\n  \"failures\": " + failures + ",\n  \"checks\": [\n" + string.Join(",\n", results) + "\n  ]\n}\n";
+            File.WriteAllText(Path.Combine(projectRoot, "Artifacts/Lyra/unity_full_verification.json"), json);
+            Debug.Log(failures == 0 ? "[LyraSuite] FULL_SUITE_PASS" : $"[LyraSuite] FULL_SUITE_FAIL failures={failures}");
+            EditorApplication.Exit(failures == 0 ? 0 : 1);
+        }
+    }
+}

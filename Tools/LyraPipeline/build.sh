@@ -39,6 +39,10 @@ echo "== Stage 4: skin_assets (clean anatomical skinning) =="
 "$BLENDER" -b "$ARTIFACTS/base_face.blend" --python-exit-code 1 --python "$HERE/skin_assets.py" -- \
   --output "$ARTIFACTS/base_skinned.blend"
 
+echo "== Stage 4b: fix_garment_clearance (zero collar/sleeve/hem poke-through) =="
+"$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/fix_garment_clearance.py" -- \
+  --output "$ARTIFACTS/base_skinned.blend"
+
 echo "== Stage 5: validate_master =="
 "$BLENDER" -b "$ARTIFACTS/base_skinned.blend" --python-exit-code 1 --python "$HERE/validate_master.py"
 

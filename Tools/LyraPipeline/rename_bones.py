@@ -70,8 +70,8 @@ def main():
     bpy.ops.object.mode_set(mode="EDIT")
     head = eb.get("Head")
     if head:
-        for name, offset in (("Eye.Left", Vector((-0.03, 0.0, 0.05))),
-                             ("Eye.Right", Vector((0.03, 0.0, 0.05))),
+        for name, offset in (("Eye.Left", Vector((0.03, -0.09, 0.05))),
+                             ("Eye.Right", Vector((-0.03, -0.09, 0.05))),
                              ("Jaw", Vector((0.0, -0.05, -0.08)))):
             if name not in eb:
                 b = eb.new(name)
