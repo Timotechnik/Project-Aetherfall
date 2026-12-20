@@ -78,3 +78,21 @@ Offene, nicht in diesem Pass lösbare Punkte: echte Haarsträhnen-Geometrie
 (Groom statt Karten), gescannte Hautdetails, Oberflächen-SSS im Built-in-
 Standard-Shader, High-Poly-Retopologie. Diese bleiben G4/G6-Gates und sind
 keine behauptete Fotorealismus-Abnahme.
+
+## Geometrie-Pass 20.12.2026 (hochauflösender Master)
+
+- Der Körper wird jetzt über `Tools/LyraPipeline/subdivide_master.py` verlustfrei
+  unterteilt: 19 158 -> 75 008 Vertices in Blender, 47 067 in Unity, dabei alle
+  42 Shape Keys (Namen, Reihenfolge, Werte), Hautgewichte, UVs und die
+  MASK-/Armature-Modifier erhalten. Unity-Prüfsuite: 30 Checks, 0 Fehler,
+  41 Blendshapes, 56 Bones, Morph-Verträge weiterhin eingehalten
+  (z. B. `Viseme_AA_JawOpen` max. 21,8 mm).
+- Studio-Captures casten bewusst keine Schatten mehr: auf dem dichten Mesh
+  aliaste die Shadowmap in den Lippen-/Nasenlochfalten zu schwarzen Rändern.
+  Form kommt aus Drei-Licht-Rig + Trilight-Ambient.
+- Kleidungs-Detailierung (echte Falten/Nähte auf unterteiltem Stoff) wurde
+  erprobt, aber wieder verworfen: das angewendete Garment-Subdivision schrumpft
+  den Stoff in den Körper und erzeugt Durchstiche/Spitzen. Offen, nächster
+  Schritt wäre eine Retopo/Neubau des Garments statt Subdivision.
+- Weiterhin offen: echte Groom-Haarsträhnen, SSS im Skin-Shader, modellierte
+  Augenlider/Wimpern-Geometrie.
