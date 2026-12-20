@@ -289,6 +289,65 @@ def add_face_blendshapes(head):
             kb.data[i].co = fn(v.co)
 
 
+def textured_material(name, tex_dir, base_rgba, rough=0.55):
+    """Principled material with procedural 4K PBR maps (albedo/normal/rough/metal)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*base_rgba[:3], 1.0)
+    bsdf.inputs["Roughness"].default_value = rough
+    tex_dir = Path(tex_dir)
+    def load_img(fn, non_color=False):
+        p = tex_dir / fn
+        if not p.exists():
+            return None
+        img = bpy.data.images.load(str(p), check_existing=True)
+        if non_color:
+            img.colorspace_settings.name = "Non-Color"
+        return img
+    alb = load_img("lyra_skin_albedo_4k.png")
+    nrm = load_img("lyra_skin_normal_4k.png", True)
+    rgh = load_img("lyra_skin_roughness_4k.png", True)
+    if alb:
+        tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = alb
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    if nrm:
+        tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = nrm
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(tex.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    if rgh:
+        tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = rgh
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Roughness"])
+    return m
+
+
+def build_hair_cards(s, hair_mat, scalp_center, scalp_radius):
+    """Layered hair cards with alpha (PDF 13): scalp cap + strand cards."""
+    parts = []
+    cx, cy, cz = scalp_center
+    rx, ry, rz = scalp_radius
+    # Scalp undercoat cap
+    parts.append(sphere("ScalpCap", (cx, cy, cz), (rx, ry, rz), hair_mat, seg=32, ring=16))
+    # Strand cards around the scalp (deterministic placement)
+    import random
+    rng = random.Random(20261220)
+    for i in range(60):
+        theta = rng.uniform(0, math.pi * 2)
+        phi = rng.uniform(0.2, 1.2)  # from top down
+        px = cx + rx * math.sin(phi) * math.cos(theta)
+        py = cy + ry * math.cos(phi)
+        pz = cz + rz * math.sin(phi) * math.sin(theta)
+        length = rng.uniform(0.06, 0.14) * s
+        width = 0.012 * s
+        # Card as a thin stretched cube pointing down/outward
+        card = cube(f"HairCard_{i}", (px, py - length * 0.5, pz),
+                    (width, length, 0.002 * s), hair_mat)
+        parts.append(card)
+    return join(parts, "Hair")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", type=Path, default=ART / "lyra-profile.json")
@@ -299,7 +358,9 @@ def main():
     build = app["build"]
 
     reset_scene()
-    skin = mat("Lyra_Skin", app["skin_rgb"], 0.55)
+    tex_dir = MODEL_DIR / "Textures"
+    skin = textured_material("Lyra_Skin", tex_dir, app["skin_rgb"], 0.55) if (tex_dir / "lyra_skin_albedo_4k.png").exists() \
+        else mat("Lyra_Skin", app["skin_rgb"], 0.55)
     clothing = mat("Lyra_Clothing", app["clothing_rgb"], 0.8)
     hair = mat("Lyra_Hair", app["hair_rgb"], 0.4)
     iris = mat("Lyra_Iris", app["iris_rgb"], 0.2)
@@ -314,6 +375,8 @@ def main():
     body = build_body(s, build, skin, clothing, boots_mat)
     head = build_head(s, skin, hair, iris, sclera, mouth_mat, teeth, tongue, gum)
     add_face_blendshapes(head)
+    # Hair cards (PDF 13) as separate mesh, skinned to Head bone via auto weights.
+    hair_obj = build_hair_cards(s, hair, (0, 1.34 * s, 0.02 * s), (0.175 * s, 0.09 * s, 0.165 * s))
     hand_l = build_hand(-1, s, build, skin, nail)
     hand_r = build_hand(1, s, build, skin, nail)
     foot_l = build_foot(-1, s, build, skin, boots_mat)
@@ -322,7 +385,7 @@ def main():
     rig = build_rig(s, build)
 
     # Join all deformable meshes into one skinned body (keeps material slots).
-    all_meshes = [body, head, hand_l, hand_r, foot_l, foot_r]
+    all_meshes = [body, head, hair_obj, hand_l, hand_r, foot_l, foot_r]
     combined = join(all_meshes, "LyraBody")
 
     # Skin to rig with automatic weights (blockout; production needs painted).

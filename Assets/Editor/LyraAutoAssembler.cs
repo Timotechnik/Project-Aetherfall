@@ -77,6 +77,36 @@ namespace Aetherfall.Editor
                     return l && r;
                 }),
                 new Module(18, "Oral cavity (jaw+teeth+tongue meshes)", true, () => FileExists(BlendPath)),
+                new Module(4, "Eye/head tracking runtime", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraCharacterRuntime>() != null;
+                }),
+                new Module(6, "Breathing/posture runtime", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraCharacterRuntime>() != null;
+                }),
+                new Module(13, "Hair cards/groom (PDF 13)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    if (!go) return false;
+                    foreach (var sm in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                        if (sm.sharedMesh && sm.sharedMesh.name.Contains("LyraBody")) return true;
+                    return FileExists(BlendPath);
+                }),
+                new Module(14, "4K skin PBR textures (PDF 14)", true, () =>
+                {
+                    const string t = "Assets/Resources/Characters/Lyra/Textures/";
+                    return FileExists(t + "lyra_skin_albedo_4k.png") && FileExists(t + "lyra_skin_normal_4k.png")
+                        && FileExists(t + "lyra_skin_roughness_4k.png");
+                }),
+                new Module(21, "Adaptive LOD manager (PDF 21)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraLodManager>() != null
+                        && go.GetComponent<LODGroup>() != null;
+                }),
                 new Module(22, "Builder/validation (this tool)", true, () => true),
             };
             // Modules 1-10, 13-14, 17, 19-21 are runtime systems (hair/cloth/

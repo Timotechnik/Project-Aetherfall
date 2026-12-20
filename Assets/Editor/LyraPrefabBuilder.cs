@@ -34,6 +34,13 @@ namespace Aetherfall.Editor
             // Ensure an Animator exists for the imported rig.
             if (!instance.GetComponentInChildren<Animator>())
                 instance.AddComponent<Animator>();
+            // Attach runtime components (LOD group + manager + character runtime).
+            if (!instance.GetComponent<LODGroup>())
+                instance.AddComponent<LODGroup>();
+            if (!instance.GetComponent<Aetherfall.Campaign.LyraLodManager>())
+                instance.AddComponent<Aetherfall.Campaign.LyraLodManager>();
+            if (!instance.GetComponent<Aetherfall.Campaign.LyraCharacterRuntime>())
+                instance.AddComponent<Aetherfall.Campaign.LyraCharacterRuntime>();
             Directory.CreateDirectory(Path.GetDirectoryName(prefabPath));
             PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
             Object.DestroyImmediate(instance);

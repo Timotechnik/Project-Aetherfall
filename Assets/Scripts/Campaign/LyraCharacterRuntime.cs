@@ -11,7 +11,7 @@ namespace Aetherfall.Campaign
     /// Replaces the previous stub adapter; no primitive scaling fakes.
     /// </summary>
     [RequireComponent(typeof(Animator))]
-    internal sealed class LyraCharacterRuntime : MonoBehaviour
+    public sealed class LyraCharacterRuntime : MonoBehaviour
     {
         private SkinnedMeshRenderer skin;
         private Animator animator;
