@@ -1,0 +1,212 @@
+"""Stage: detail_garment.py - geometric cloth folds and stitched seams.
+
+Works on the retopologised garment:
+
+- Displaces vertices along their normals with a multi-octave fold field whose
+  amplitude is concentrated where cloth actually bunches (waist, elbows,
+  underarm, knees, hem).
+- Extracts the garment boundary loops (collar, sleeve hems, bottom hem) and
+  builds rounded seam welts along them, weighted and UV-mapped from the nearest
+  garment vertex.
+
+Clearance is re-verified afterwards by fix_garment_clearance.py.
+
+Run: blender -b Artifacts/Lyra/base_refined_retopo.blend --python-exit-code 1 \
+       --python Tools/LyraPipeline/detail_garment.py -- --output Artifacts/Lyra/base_refined_retopo.blend
+"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+import bmesh
+from mathutils import Vector, noise
+from mathutils.kdtree import KDTree
+from _common import parse_args
+
+GARMENT = "Lyra.female_casualsuit01"
+SEAM_RADIUS = 0.0009
+SEAM_RING = 4
+
+
+def _fold_amplitude(p):
+    amp = 0.45
+    # Waist bunching.
+    amp += 1.15 * math.exp(-((p.z - 1.02) / 0.11) ** 2)
+    # Elbow / lower sleeve wrinkles on the arms.
+    arm = max(0.0, (abs(p.x) - 0.22) / 0.18)
+    amp += 1.3 * arm * math.exp(-((p.z - 1.42) / 0.10) ** 2)
+    # Underarm tension.
+    amp += 0.9 * arm * math.exp(-((p.z - 1.33) / 0.08) ** 2)
+    # Knees.
+    amp += 0.9 * math.exp(-((p.z - 0.52) / 0.10) ** 2) * max(0.0, 1.0 - abs(p.y) / 0.22)
+    # Hem.
+    amp += 0.7 * math.exp(-((p.z - 0.12) / 0.07) ** 2)
+    return amp
+
+
+def _fold_field(p):
+    return (noise.noise(p * 16.0) * 0.0060
+            + noise.noise(p * 38.0) * 0.0026
+            + noise.noise(p * 85.0) * 0.0011)
+
+
+def _apply_folds(obj):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * (_fold_field(v.co) * _fold_amplitude(v.co))
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def _boundary_loops(bm):
+    edges = [e for e in bm.edges if len(e.link_faces) == 1]
+    adj = {}
+    for e in edges:
+        a, b = e.verts[0].index, e.verts[1].index
+        adj.setdefault(a, set()).add(b)
+        adj.setdefault(b, set()).add(a)
+    seen = set()
+    loops = []
+    for start in adj:
+        if start in seen:
+            continue
+        loop = [start]
+        seen.add(start)
+        cur, prev = start, None
+        while True:
+            nxt = [n for n in adj[cur] if n != prev and n not in seen]
+            if not nxt:
+                # close the loop if possible
+                if loop and start in adj[loop[-1]] and len(loop) > 3:
+                    loop.append(start)
+                break
+            prev, cur = cur, nxt[0]
+            seen.add(cur)
+            loop.append(cur)
+        if len(loop) > 4:
+            loops.append(loop)
+    return loops
+
+
+def _vertex_uv(obj, vi):
+    for poly in obj.data.polygons:
+        for li in poly.loop_indices:
+            if obj.data.loops[li].vertex_index == vi:
+                return obj.data.uv_layers.active.data[li].uv.copy()
+    return Vector((0.5, 0.5))
+
+
+def _add_seams(obj, rig):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    loops = _boundary_loops(bm)
+    bm.free()
+    if not loops:
+        return 0
+
+    kd = KDTree(len(obj.data.vertices))
+    for i, v in enumerate(obj.data.vertices):
+        kd.insert(v.co, i)
+    kd.balance()
+
+    verts, faces, srcs, uvs = [], [], [], []
+    for loop in loops:
+        pts = [obj.data.vertices[i].co.copy() for i in loop]
+        if len(pts) < 5:
+            continue
+        closed = loop[0] == loop[-1]
+        if closed:
+            pts = pts[:-1]
+        n = len(pts)
+        start = len(verts)
+        for i, p in enumerate(pts):
+            if closed:
+                tang = pts[(i + 1) % n] - pts[i - 1]
+            else:
+                if i == 0:
+                    tang = pts[1] - pts[0]
+                elif i == n - 1:
+                    tang = pts[-1] - pts[-2]
+                else:
+                    tang = pts[i + 1] - pts[i - 1]
+            if tang.length < 1e-9:
+                tang = Vector((0, 0, 1))
+            tang.normalize()
+            ref = Vector((0, 0, 1)) if abs(tang.z) < 0.9 else Vector((0, 1, 0))
+            nn = tang.cross(ref).normalized()
+            bb = tang.cross(nn).normalized()
+            co, vi, _ = kd.find(p)
+            uv = _vertex_uv(obj, vi)
+            for k in range(SEAM_RING):
+                a = math.tau * k / SEAM_RING
+                verts.append(p + (nn * math.cos(a) + bb * math.sin(a)) * SEAM_RADIUS)
+                srcs.append(vi)
+                uvs.append(uv)
+        segs = n if closed else n - 1
+        for i in range(segs):
+            j = (i + 1) % n
+            for k in range(SEAM_RING):
+                k2 = (k + 1) % SEAM_RING
+                faces.append((start + i * SEAM_RING + k,
+                              start + i * SEAM_RING + k2,
+                              start + j * SEAM_RING + k2,
+                              start + j * SEAM_RING + k))
+
+    if not verts:
+        return 0
+    me = bpy.data.meshes.new("Lyra.seams")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    for mat in obj.data.materials:
+        me.materials.append(mat)
+    uvlay = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            uvlay.data[li].uv = uvs[me.loops[li].vertex_index]
+    seam_obj = bpy.data.objects.new("Lyra.seams", me)
+    bpy.context.scene.collection.objects.link(seam_obj)
+    groups = {}
+    for vi, src in enumerate(srcs):
+        for g in obj.data.vertices[src].groups:
+            vg = groups.get(g.group)
+            if vg is None:
+                vg = seam_obj.vertex_groups.new(name=obj.vertex_groups[g.group].name)
+                groups[g.group] = vg
+            vg.add([vi], g.weight, "REPLACE")
+    arm = seam_obj.modifiers.new("Armature", "ARMATURE")
+    arm.object = rig
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    seam_obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.join()
+    return len(faces)
+
+
+def main():
+    args = parse_args()
+    out = args.output if args.output.endswith(".blend") else "Artifacts/Lyra/base_refined_retopo.blend"
+    garment = bpy.data.objects.get(GARMENT)
+    rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+    if not garment or not rig:
+        raise RuntimeError("garment/rig missing")
+
+    _apply_folds(garment)
+    seam_faces = _add_seams(garment, rig)
+    print(f"GARMENT_DETAIL folds applied, seam faces={seam_faces}, verts={len(garment.data.vertices)}")
+
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    print("DETAIL_GARMENT_DONE ->", os.path.abspath(out))
+
+
+if __name__ == "__main__":
+    main()

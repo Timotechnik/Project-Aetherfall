@@ -59,6 +59,10 @@ echo "== Stage 4f: retopo_garment (quad retopology) =="
 "$BLENDER" -b "$ARTIFACTS/base_refined_face.blend" --python-exit-code 1 --python "$HERE/retopo_garment.py" -- \
   --output "$ARTIFACTS/base_refined_retopo.blend"
 
+echo "== Stage 4f2: detail_garment (geometric folds + seams) =="
+"$BLENDER" -b "$ARTIFACTS/base_refined_retopo.blend" --python-exit-code 1 --python "$HERE/detail_garment.py" -- \
+  --output "$ARTIFACTS/base_refined_retopo.blend"
+
 echo "== Stage 4g: fix_garment_clearance (retopo garment) =="
 "$BLENDER" -b "$ARTIFACTS/base_refined_retopo.blend" --python-exit-code 1 --python "$HERE/fix_garment_clearance.py" -- \
   --output "$ARTIFACTS/base_refined_retopo.blend"

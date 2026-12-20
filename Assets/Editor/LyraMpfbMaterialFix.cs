@@ -75,7 +75,9 @@ namespace Aetherfall.Editor
             ConfigureModelImporter(FbxPath);
 
             // Configure texture importers deterministically (keep full 4K max size).
-            Texture2D skinDiffuse = LoadConfiguredTexture("lyra_skin_diffuse_4k.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
+            Texture2D skinDiffuse = LoadConfiguredTexture("lyra_skin_diffuse_pigmented_4k.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
+            if (!skinDiffuse)
+                skinDiffuse = LoadConfiguredTexture("lyra_skin_diffuse_4k.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             if (!skinDiffuse)
                 skinDiffuse = LoadConfiguredTexture("lyra_skin_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             Texture2D skinNormal = LoadConfiguredTexture("lyra_skin_normal_pores_4k.png", isNormal: true, sRGB: false, alphaIsTransparency: false);
@@ -113,7 +115,7 @@ namespace Aetherfall.Editor
 
             result["Lyra_Skin_MPFB"] = ConfigureMaterial(
                 "Lyra_Skin_MPFB", shader, skinDiffuse, new Color(0.8f, 0.62f, 0.52f),
-                gloss: 0.35f, normal: skinNormal, bumpScale: 1.0f,
+                gloss: 0.25f, normal: skinNormal, bumpScale: 0.55f,
                 metallicGloss: skinMetallicSmooth, glossMapScale: 1.0f,
                 occlusion: skinAO, occlusionStrength: 0.60f,
                 cutout: false, cutoff: 0.5f);
@@ -124,10 +126,11 @@ namespace Aetherfall.Editor
                 skin.shader = skinShader;
                 skin.SetColor("_SubsurfaceColor", new Color(0.68f, 0.30f, 0.26f));
                 skin.SetFloat("_SubsurfacePower", 3.5f);
-                skin.SetFloat("_SubsurfaceScale", 0.22f);
-                skin.SetFloat("_Wrap", 0.35f);
-                skin.SetFloat("_SpecularPower", 80f);
+                skin.SetFloat("_SubsurfaceScale", 0.18f);
+                skin.SetFloat("_Wrap", 0.30f);
+                skin.SetFloat("_SpecularPower", 45f);
                 skin.SetFloat("_OcclusionStrength", 0.6f);
+                skin.SetColor("_Color", new Color(1.0f, 0.96f, 0.92f));
             }
 
             result["Lyra_Hair_MPFB"] = ConfigureMaterial(
@@ -136,6 +139,21 @@ namespace Aetherfall.Editor
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
                 cutout: true, cutoff: 0.30f);
+            var hairShader = Shader.Find("Aetherfall/LyraHair");
+            if (hairShader)
+            {
+                var hair = result["Lyra_Hair_MPFB"];
+                hair.shader = hairShader;
+                hair.SetFloat("_HairShift", 0.16f);
+                hair.SetFloat("_SpecPower1", 90f);
+                hair.SetFloat("_SpecPower2", 24f);
+                hair.SetFloat("_SpecWeight2", 0.55f);
+                hair.SetFloat("_SpecIntensity", 0.9f);
+                hair.SetColor("_SpecTint", new Color(0.78f, 0.68f, 0.55f));
+                hair.SetColor("_Color", new Color(0.45f, 0.33f, 0.24f));
+                hair.SetFloat("_Translucency", 0.35f);
+                hair.SetFloat("_Cutoff", 0.30f);
+            }
 
             result["Lyra_Clothing_MPFB"] = ConfigureMaterial(
                 "Lyra_Clothing_MPFB", shader, clothingDiffuse, new Color(0.2f, 0.4f, 0.6f),

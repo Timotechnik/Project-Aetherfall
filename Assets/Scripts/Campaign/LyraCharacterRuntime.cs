@@ -24,6 +24,7 @@ namespace Aetherfall.Campaign
         private readonly List<SkinnedMeshRenderer> blinkSkins = new List<SkinnedMeshRenderer>();
         private readonly List<int> blinkSkinL = new List<int>();
         private readonly List<int> blinkSkinR = new List<int>();
+        private readonly List<int> blinkSkinBrow = new List<int>();
         private Transform eyeL, eyeR, head, chest;
         private Transform lookTarget;
         private float blinkTimer, nextBlink = 2f;
@@ -59,7 +60,7 @@ namespace Aetherfall.Campaign
                 }
             }
             if (!skin && renderers.Length > 0) skin = renderers[0];
-            blinkSkins.Clear(); blinkSkinL.Clear(); blinkSkinR.Clear();
+            blinkSkins.Clear(); blinkSkinL.Clear(); blinkSkinR.Clear(); blinkSkinBrow.Clear();
             foreach (var r in renderers)
             {
                 if (!r.sharedMesh) continue;
@@ -68,6 +69,7 @@ namespace Aetherfall.Campaign
                 if (l >= 0 || rr >= 0)
                 {
                     blinkSkins.Add(r); blinkSkinL.Add(l); blinkSkinR.Add(rr);
+                    blinkSkinBrow.Add(r.sharedMesh.GetBlendShapeIndex("Brow_Raise"));
                 }
             }
             animator = GetComponent<Animator>();
@@ -181,6 +183,13 @@ namespace Aetherfall.Campaign
                 }
                 // Close over ~80ms then reopen handled by moving weight back next frames.
                 InvokeRepeating(nameof(ReopenEyes), 0.08f, 0f);
+            }
+            // Mirror brow expression onto secondary facial meshes (brows).
+            if (skin && brow >= 0)
+            {
+                float browWeight = skin.GetBlendShapeWeight(brow);
+                for (int i = 0; i < blinkSkins.Count; i++)
+                    if (blinkSkinBrow[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinBrow[i], browWeight);
             }
             // Breathing: subtle chest rotation (PDF 6), unscaled so dialogue continues at timeScale=0.
             if (chest)

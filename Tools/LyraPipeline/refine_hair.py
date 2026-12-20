@@ -25,12 +25,12 @@ from _common import parse_args
 
 HAIR_OBJECT = "Lyra.long01"
 BODY_OBJECT = "Lyra"
-STRAND_COUNT = 4000
+STRAND_COUNT = 5200
 STEP_LEN = 0.008
 MAX_STEPS = 400
 RING_SEGMENTS = 3
-ROOT_RADIUS = 0.0011
-TIP_RADIUS = 0.00008
+ROOT_RADIUS = 0.0006
+TIP_RADIUS = 0.00004
 SCALP_REACH = 0.02
 
 
@@ -73,7 +73,7 @@ def _hair_islands(bm):
     return islands
 
 
-def _trace_strands(bm, bvh, scalp_kd, rng):
+def _trace_strands(bm, bvh, scalp_kd, rng, head_bvh, head_center):
     """Follow each card island from its scalp-side end to its tip along the
     mesh graph (Dijkstra distance), spreading strands laterally across the
     card width. Robust against thin-card ray-cast misses."""
@@ -102,6 +102,41 @@ def _trace_strands(bm, bvh, scalp_kd, rng):
         cap_faces = {f.index for f in cap}
     for comp in islands:
         if comp and comp[0].index in cap_faces:
+            # Scalp under-layer: fine short strands rooted across the cap area
+            # (which lies on the scalp), flowing down the head surface. This
+            # supplies natural hairline/crown density without the card helmet.
+            cap_ids = sorted({v.index for f in comp for v in f.verts})
+            for ci in cap_ids:
+                for _rep in range(2):
+                    p = bm.verts[ci].co.copy()
+                    outward = p - head_center
+                    outward.z *= 0.15
+                    if outward.length < 1e-6:
+                        outward = Vector((0, -1, 0))
+                    outward.normalize()
+                    direction = (Vector((0, 0, -1)) * 0.55 + outward * 0.45).normalized()
+                    pts = [p.copy()]
+                    front = p.y < head_center.y - 0.01
+                    steps = rng.randint(2, 7) if front else rng.randint(7, 20)
+                    for _ in range(steps):
+                        q = p + direction * 0.006
+                        loc, nor, _, dist = head_bvh.find_nearest(q, 0.03)
+                        if loc is None:
+                            break
+                        if nor.dot(loc - head_center) < 0:
+                            nor = -nor
+                        loc = loc + nor * rng.uniform(0.0015, 0.0035)
+                        step = loc - p
+                        if step.length < 1e-5:
+                            break
+                        direction = (step.normalized() * 0.55 + Vector((0, 0, -1)) * 0.35 + outward * 0.10).normalized()
+                        if direction.z > -0.15:
+                            direction.z = -0.15
+                            direction.normalize()
+                        p = loc
+                        pts.append(p.copy())
+                    if len(pts) >= 4:
+                        all_strands.append(pts)
             continue
         vids, adj = vertex_adjacency(comp)
         if not vids or not adj:
@@ -139,8 +174,8 @@ def _trace_strands(bm, bvh, scalp_kd, rng):
         width = max(0.01, min(0.05, span * 0.5))
         n = max(3, round(STRAND_COUNT * len(comp) / total_faces))
         tips = {i for i in reachable if dist[i] >= maxd - 1e-4}
-        for _ in range(n):
-            cur = rng.choice(roots)
+        for k in range(n):
+            cur = roots[(k * 13) % len(roots)]
             path = [cur]
             prev = None
             side = None
@@ -218,6 +253,7 @@ def _build_strand_mesh(strands, src_mesh, src_kd, rng):
     verts = []
     faces = []
     vert_uvs = []
+    vert_cols = []
     weights = []
     for si, raw in enumerate(strands):
         pts = _smooth_and_resample(raw)
@@ -244,10 +280,13 @@ def _build_strand_mesh(strands, src_mesh, src_kd, rng):
                 tangent = Vector((0, 0, -1))
             n, b = _ortho_frame(tangent)
             r = ROOT_RADIUS * (1 - t) ** 0.6 + TIP_RADIUS
+            tdir = tangent.normalized()
+            tcol = (tdir * 0.5 + Vector((0.5, 0.5, 0.5)))
             for k in range(RING_SEGMENTS):
                 ang = math.tau * k / RING_SEGMENTS
                 verts.append(p + (n * math.cos(ang) + b * math.sin(ang)) * r)
                 vert_uvs.append((k / RING_SEGMENTS, t))
+                vert_cols.append(tcol)
                 _, idx, _ = src_kd.find(p)
                 weights.append(src_mesh.vertices[idx].groups)
         for i in range(len(pts) - 1):
@@ -257,7 +296,7 @@ def _build_strand_mesh(strands, src_mesh, src_kd, rng):
                 c = ring_start + (i + 1) * RING_SEGMENTS + (k + 1) % RING_SEGMENTS
                 d = ring_start + (i + 1) * RING_SEGMENTS + k
                 faces.append((a, b0, c, d))
-    return verts, faces, vert_uvs, weights
+    return verts, faces, vert_uvs, vert_cols, weights
 
 
 def main():
@@ -280,7 +319,16 @@ def main():
     body_coords = _eval_mesh_world(body, depsgraph)
     head_bone = rig.data.bones.get("Head")
     head_z = head_bone.head_local.z if head_bone else max(c.z for c in body_coords) - 0.15
+    head_center = head_bone.head_local.copy() if head_bone else Vector((0, 0, head_z))
     scalp_kd = _build_scalp_kd(body_coords, head_z)
+    eo = body.evaluated_get(depsgraph)
+    emesh = eo.to_mesh()
+    ebm = bmesh.new()
+    ebm.from_mesh(emesh)
+    ebm.transform(eo.matrix_world)
+    head_bvh = BVHTree.FromBMesh(ebm)
+    ebm.free()
+    eo.to_mesh_clear()
 
     src_kd = KDTree(len(hair.data.vertices))
     for i, v in enumerate(hair.data.vertices):
@@ -288,13 +336,13 @@ def main():
     src_kd.balance()
 
     rng = random.Random(20261220)
-    strands = _trace_strands(bm, bvh, scalp_kd, rng)
+    strands = _trace_strands(bm, bvh, scalp_kd, rng, head_bvh, head_center)
     print("TRACED strands:", len(strands), "avg pts:", sum(len(s) for s in strands) / max(1, len(strands)))
     bm.free()
     if len(strands) < 50:
         raise RuntimeError(f"too few strands traced ({len(strands)})")
 
-    verts, faces, vert_uvs, weights = _build_strand_mesh(strands, hair.data, src_kd, rng)
+    verts, faces, vert_uvs, vert_cols, weights = _build_strand_mesh(strands, hair.data, src_kd, rng)
     print("STRAND MESH verts:", len(verts), "faces:", len(faces))
 
     me = bpy.data.meshes.new("Lyra.long01.strands")
@@ -306,6 +354,9 @@ def main():
     for poly in me.polygons:
         for li in poly.loop_indices:
             uv.data[li].uv = vert_uvs[me.loops[li].vertex_index]
+    ca = me.color_attributes.new(name="StrandTangent", type="FLOAT_COLOR", domain="POINT")
+    for i, c in enumerate(vert_cols):
+        ca.data[i].color = (c.x, c.y, c.z, 1.0)
     for mat in hair.data.materials:
         me.materials.append(mat)
 
@@ -332,7 +383,8 @@ def main():
     obj.parent = rig
     obj.matrix_parent_inverse = rig.matrix_world.inverted()
 
-    # Keep the scalp cap island as an underlying card base so the crown stays
+
+    # Keep the scalp cap island as an underlying base so the crown stays
     # covered between strands; the long strips are replaced by strand tubes.
     bm = bmesh.new()
     bm.from_mesh(hair.data)
@@ -352,6 +404,15 @@ def main():
     bmesh.ops.delete(cbm, geom=doomed, context="FACES")
     cbm.to_mesh(cap.data)
     cbm.free()
+    ccol = cap.data.color_attributes.get("StrandTangent")
+    if ccol is None:
+        ccol = cap.data.color_attributes.new(name="StrandTangent", type="FLOAT_COLOR", domain="POINT")
+    for d in ccol.data:
+        d.color = (0.5, 0.0, 0.5, 0.35)
+    inv = cap.matrix_world.inverted()
+    c_local = inv @ head_center
+    for v in cap.data.vertices:
+        v.co = c_local + (v.co - c_local) * 0.985
     for m in list(cap.modifiers):
         if m.type == "SUBSURF":
             cap.modifiers.remove(m)
@@ -360,12 +421,14 @@ def main():
     cap.select_set(True)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.join()
+    print("HAIR total verts after cap join:", len(obj.data.vertices))
 
     # Replace the card hair.
     old_name = hair.name
     bpy.data.objects.remove(hair, do_unlink=True)
     obj.name = old_name
     print("REPLACED hair cards with strand geometry:", obj.name, len(me.vertices), "verts")
+
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))

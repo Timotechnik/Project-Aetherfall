@@ -230,7 +230,11 @@ def main():
     rng = random.Random(20261220)
     lid_verts, lid_faces = [], []
     lash_verts, lash_faces = [], []
-    lid_src, lash_src = [], []
+    brow_verts, brow_faces = [], []
+    lid_src, lash_src, brow_src = [], [], []
+    brow_old = bpy.data.objects.get("Lyra.eyebrow001")
+    brow_mats = list(brow_old.data.materials) if brow_old else []
+    head_center = Vector((0.0, -0.05, 1.989))
 
     def add_geom(dst_v, dst_f, dst_src, v, f, src):
         base = len(dst_v)
@@ -301,6 +305,62 @@ def main():
                 v, f = _tube(pts, radii, 3, False, 0)
                 add_geom(lash_verts, lash_faces, lash_src, v, f, src * 3)
 
+    # --- geometric eyebrows ---------------------------------------------
+    if brow_old:
+        import numpy as np
+        bbm = bmesh.new()
+        bbm.from_mesh(brow_old.data)
+        bbm.transform(brow_old.matrix_world)
+        bbm.faces.ensure_lookup_table()
+        axes = {}
+        for left in (True, False):
+            co = np.array([v.co[:] for v in bbm.verts if (v.co.x > 0) == left])
+            if len(co) < 4:
+                axes[left] = Vector((1, 0, 0))
+                continue
+            c = co.mean(axis=0)
+            w, vec = np.linalg.eigh(np.cov((co - c).T))
+            ax = Vector(vec[:, int(np.argmax(w))]).normalized()
+            if ax.z < 0:
+                ax = -ax
+            if left and ax.x < 0:
+                ax = -ax
+            if (not left) and ax.x > 0:
+                ax = -ax
+            axes[left] = ax
+        areas = [f.calc_area() for f in bbm.faces]
+        for _ in range(360):
+            f = rng.choices(bbm.faces, weights=areas)[0]
+            vs = [v.co for v in f.verts]
+            tri = [(vs[0], vs[i], vs[i + 1]) for i in range(1, len(vs) - 1)]
+            a, b, c = tri[rng.randrange(len(tri))]
+            u, w = rng.random(), rng.random()
+            if u + w > 1.0:
+                u, w = 1.0 - u, 1.0 - w
+            p = a + (b - a) * u + (c - a) * w
+            n = f.normal.copy()
+            if n.dot(p - head_center) < 0:
+                n = -n
+            axis = axes[p.x > 0]
+            up_t = (Vector((0, 0, 1)) - n * n.z).normalized()
+            along = (p - head_center).dot(axis)
+            t_span = min(1.0, max(0.0, (along - 0.012) / 0.048))
+            d = (axis * 0.90 + up_t * (0.42 - 0.72 * t_span) + n * 0.04).normalized()
+            length = rng.uniform(0.0025, 0.0050)
+            pts = [p.copy()]
+            cur = p.copy()
+            for si in range(5):
+                t = (si + 1) / 5
+                dd = (d + up_t * 0.10 * t).normalized()
+                cur = cur + dd * (length / 5)
+                pts.append(cur.copy())
+            radii = [0.00007 * (1 - i / len(pts)) ** 0.6 + 0.000008 for i in range(len(pts))]
+            src = [_nearest(kd, q) for q in pts]
+            v, ff = _tube(pts, radii, 3, False, 0)
+            add_geom(brow_verts, brow_faces, brow_src, v, ff, src * 3)
+        bbm.free()
+        print("BROWS verts", len(brow_verts), "faces", len(brow_faces))
+
     # --- shape key deltas from nearest body vertex -----------------------
     basis = body.data.shape_keys.key_blocks.get("Basis") if body.data.shape_keys else None
     blink = {}
@@ -308,7 +368,7 @@ def main():
         kb = body.data.shape_keys.key_blocks.get(name) if body.data.shape_keys else None
         blink[name] = kb
 
-    def make_object(name, verts, faces, srcs, mats):
+    def make_object(name, verts, faces, srcs, mats, shape_sources=None):
         me = bpy.data.meshes.new(name)
         me.from_pydata(verts, [], faces)
         me.update()
@@ -329,7 +389,8 @@ def main():
                 vg.add([vi], g.weight, "REPLACE")
         # shape keys
         basis_key = obj.shape_key_add(name="Basis", from_mix=False)
-        for kname, kb in blink.items():
+        sources = shape_sources if shape_sources is not None else blink
+        for kname, kb in sources.items():
             if kb is None:
                 continue
             key = obj.shape_key_add(name=kname, from_mix=False)
@@ -351,6 +412,14 @@ def main():
     else:
         make_object(LASHES, lash_verts, lash_faces, lash_src, lash_mats)
     print("LASHES verts", len(lash_verts), "faces", len(lash_faces))
+    if brow_old and brow_verts:
+        brow_shapes = {"Blink_Left": blink.get("Blink_Left"), "Blink_Right": blink.get("Blink_Right")}
+        if body.data.shape_keys:
+            brow_shapes["Brow_Raise"] = body.data.shape_keys.key_blocks.get("Brow_Raise")
+        brow_obj = make_object("Lyra.eyebrow001", brow_verts, brow_faces, brow_src,
+                               brow_mats, shape_sources=brow_shapes)
+        bpy.data.objects.remove(brow_old, do_unlink=True)
+        brow_obj.name = "Lyra.eyebrow001"
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))

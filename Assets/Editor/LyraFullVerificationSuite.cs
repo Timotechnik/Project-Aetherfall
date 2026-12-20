@@ -186,10 +186,10 @@ namespace Aetherfall.Editor
                 QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
                 QualitySettings.shadowDistance = 25f;
                 QualitySettings.shadowCascades = 4;
-                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.6f, new Color(1.0f, 0.96f, 0.90f), true);
+                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.3f, new Color(1.0f, 0.96f, 0.90f), true);
                 Check(key.shadows != LightShadows.None, "SHADOWS_KEY", $"Key light soft shadows enabled (bias={key.shadowBias})");
-                var fill = AddDirLight(root.transform, "FillLight", new Vector3(12f, -60f, 0f), 0.7f, new Color(0.82f, 0.89f, 1.0f));
-                var rim = AddDirLight(root.transform, "RimLight", new Vector3(22f, 165f, 0f), 0.9f, new Color(0.90f, 0.94f, 1.0f));
+                var fill = AddDirLight(root.transform, "FillLight", new Vector3(12f, -60f, 0f), 0.55f, new Color(0.82f, 0.89f, 1.0f));
+                var rim = AddDirLight(root.transform, "RimLight", new Vector3(22f, 165f, 0f), 0.75f, new Color(0.90f, 0.94f, 1.0f));
                 // Physically plausible ambient: sky/ground trilight instead of a
                 // flat constant, plus a real-time reflection probe fed by a
                 // procedural sky so skin and eyes get environment specular.
@@ -315,7 +315,7 @@ namespace Aetherfall.Editor
                 // Anatomical detail close-ups (collar poke-through verification, back, hands, feet).
                 SaveShot(capture, cam, collarTarget + new Vector3(0.12f, 0.10f, 0.98f).normalized * 0.45f, collarTarget, Path.Combine(suiteOutDir, "Lyra_collar_closeup_4k.png"));
                 SaveShot(capture, cam, center + new Vector3(0.0f, 0.05f, -1.0f).normalized * (fullDist * 0.98f), center, Path.Combine(suiteOutDir, "Lyra_back_4k.png"));
-                SaveShot(capture, cam, handsTarget + new Vector3(0.25f, 0.35f, 0.90f).normalized * 0.42f, handsTarget, Path.Combine(suiteOutDir, "Lyra_hand_closeup_4k.png"));
+                SaveShot(capture, cam, handsTarget + new Vector3(0.25f, 0.05f, 0.90f).normalized * 0.58f, handsTarget + new Vector3(0f, -0.05f, 0f), Path.Combine(suiteOutDir, "Lyra_hand_closeup_4k.png"));
                 SaveShot(capture, cam, feetTarget + new Vector3(0.28f, 0.25f, 0.92f).normalized * 0.65f, feetTarget, Path.Combine(suiteOutDir, "Lyra_feet_closeup_4k.png"));
                 // Multi-perspective 4K close-ups (face, hair, hands, full body).
                 SaveShot(capture, cam, faceTarget + new Vector3(0.72f, 0.05f, 0.69f).normalized * 0.55f, faceTarget, Path.Combine(suiteOutDir, "Lyra_face_45_4k.png"));
@@ -486,7 +486,8 @@ namespace Aetherfall.Editor
                             Check(smileW > 0.1f, "DIALOGUE_EMOTION_WARM", $"SetEmotion(warm) drove Smile_Cheek={smileW:F1}");
 
                             rt.ResetPose();
-                            // Add a temporary preview camera + sun light only if MainWorld has none.
+                            // Same three-point rig, ambient and sky as the studio so
+                            // the in-world look is directly comparable (studio/game parity).
                             var sceneCamGo = new GameObject("TempSceneVerifyCam");
                             var sceneCam = sceneCamGo.AddComponent<Camera>();
                             sceneCam.fieldOfView = 40f;
@@ -494,9 +495,27 @@ namespace Aetherfall.Editor
                             sceneCam.farClipPlane = 300f;
                             sceneCam.clearFlags = CameraClearFlags.SolidColor;
                             sceneCam.backgroundColor = new Color(0.32f, 0.44f, 0.58f);
-                            Light tempSun = null;
                             if (!UnityEngine.Object.FindAnyObjectByType<Light>())
-                                tempSun = AddDirLight(sceneCamGo.transform, "TempSun", new Vector3(40f, 30f, 0f), 1.6f, new Color(1f, 0.96f, 0.90f), true);
+                            {
+                                AddDirLight(sceneCamGo.transform, "SceneKey", new Vector3(28f, 35f, 0f), 1.3f, new Color(1.0f, 0.96f, 0.90f), true);
+                                AddDirLight(sceneCamGo.transform, "SceneFill", new Vector3(12f, -60f, 0f), 0.55f, new Color(0.82f, 0.89f, 1.0f));
+                                AddDirLight(sceneCamGo.transform, "SceneRim", new Vector3(22f, 165f, 0f), 0.75f, new Color(0.90f, 0.94f, 1.0f));
+                            }
+                            RenderSettings.ambientMode = AmbientMode.Trilight;
+                            RenderSettings.ambientSkyColor = new Color(0.40f, 0.45f, 0.55f);
+                            RenderSettings.ambientEquatorColor = new Color(0.30f, 0.30f, 0.32f);
+                            RenderSettings.ambientGroundColor = new Color(0.16f, 0.14f, 0.12f);
+                            var sceneProbeGo = new GameObject("SceneReflectionProbe");
+                            sceneProbeGo.transform.position = actor.position + new Vector3(0f, 1.1f, 0f);
+                            var sceneProbe = sceneProbeGo.AddComponent<ReflectionProbe>();
+                            sceneProbe.mode = ReflectionProbeMode.Realtime;
+                            sceneProbe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+                            sceneProbe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                            sceneProbe.resolution = 256;
+                            sceneProbe.size = new Vector3(8f, 8f, 8f);
+                            sceneProbe.nearClipPlane = 0.05f;
+                            sceneProbe.farClipPlane = 100f;
+                            try { sceneProbe.RenderProbe(); } catch (Exception e) { Debug.LogWarning($"[LyraSuite] Scene reflection probe unavailable: {e.Message}"); }
 
                             // Slight dialogue pose for live scene shot.
                             sBody.SetBlendShapeWeight(sBody.sharedMesh.GetBlendShapeIndex("Smile_Cheek"), 65f);
@@ -505,6 +524,7 @@ namespace Aetherfall.Editor
                             Vector3 sceneTarget = actor.position + new Vector3(0f, 1.15f, 0f);
                             SaveShot(capture, sceneCam, sceneTarget + new Vector3(0.95f, 0.40f, 2.85f), sceneTarget, Path.Combine(suiteOutDir, "Lyra_scene_mainworld_4k.png"));
                             UnityEngine.Object.DestroyImmediate(sceneCamGo);
+                            UnityEngine.Object.DestroyImmediate(sceneProbeGo);
                             UnityEngine.Object.DestroyImmediate(actor.gameObject);
                         }
                     }

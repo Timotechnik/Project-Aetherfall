@@ -59,6 +59,8 @@ Additional stages (run individually on `base.blend`):
   Blink shape keys copied from the body
 - `retopo_garment.py` — Quadriflow retopology of the garment, shrinkwrapped to
   the original silhouette with UVs and weights transferred
+- `detail_garment.py` — geometric cloth folds and stitched seam welts on the
+  retopologised garment
 - `verify_delivery.py` — final artifact verification + hashes
 
 ## Presets and contracts

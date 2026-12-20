@@ -119,10 +119,88 @@ def skin():
 
     # Pores are slightly rougher, the raised micro-relief a bit glossier.
     rough_new = np.clip(rough + height * 0.05 + 0.04, 0.08, 0.92)
+    # Lips (and other red soft tissue) read wetter than the surrounding skin.
+    diff_path = os.path.join(MAPS, "lyra_skin_diffuse_4k.png")
+    if os.path.exists(diff_path):
+        diff = _load(diff_path)
+        lip = ((diff[..., 0] > diff[..., 1] * 1.16)
+               & (diff[..., 0] > diff[..., 2] * 1.10)
+               & (diff.mean(axis=2) > 0.06)
+               & (diff.mean(axis=2) < 0.72))
+        rough_new[lip] = np.minimum(rough_new[lip], 0.34)
     packed = np.zeros((h, w, 4), dtype=np.float32)
     packed[..., 3] = 1.0 - rough_new
     _save_rgba(packed, os.path.join(MAPS, "lyra_skin_metallic_smoothness_pores_4k.png"))
     _save_rgb(np.repeat(rough_new[..., None], 3, axis=2), os.path.join(MAPS, "lyra_skin_roughness_pores_4k.png"))
+
+
+def skin_pigment():
+    """Add believable pigment variation to the 4K skin albedo: low-frequency
+    warm/cool mottling, fine vascular variation and sparse freckles. Identity
+    is untouched - only colour variation is layered on the existing map."""
+    src = os.path.join(MAPS, "lyra_skin_diffuse_4k.png")
+    if not os.path.exists(src):
+        src = os.path.join(MAPS, "lyra_skin_diffuse_mpfb.png")
+    rgb = _load(src)
+    h, w = rgb.shape[:2]
+    mott = _fbm(h, w, 210, 4) - 0.5
+    warm = _fbm(h, w, 80, 3) - 0.5
+    vascular = _fbm(h, w, 18, 3) - 0.5
+    lum = rgb.mean(axis=2)
+    out = rgb.copy()
+    out[..., 0] *= 1.0 + mott * 0.06 + warm * 0.035 + vascular * 0.010
+    out[..., 1] *= 1.0 + mott * 0.035 - warm * 0.010
+    out[..., 2] *= 1.0 - mott * 0.035 - warm * 0.020
+    # Freckles / pigment spots, strongest on mid-tone skin.
+    freck = ((_value_noise(h, w, 2) > 0.935).astype(np.float32))
+    freck = _blur(freck, 1.0)
+    mask = np.clip((lum - 0.12) * 2.5, 0.0, 1.0) * np.clip((0.88 - lum) * 3.0, 0.0, 1.0)
+    out[..., 0] += freck * mask * 0.035
+    out[..., 1] += freck * mask * 0.012
+    out[..., 2] += freck * mask * 0.006
+    # Slightly deepen the natural red of lips / soft tissue.
+    lip = ((rgb[..., 0] > rgb[..., 1] * 1.16)
+           & (rgb[..., 0] > rgb[..., 2] * 1.10)
+           & (lum > 0.06) & (lum < 0.72))
+    out[..., 0] = np.where(lip, out[..., 0] * 1.04, out[..., 0])
+    out[..., 1] = np.where(lip, out[..., 1] * 0.97, out[..., 1])
+    out[..., 2] = np.where(lip, out[..., 2] * 0.98, out[..., 2])
+    _save_rgb(out, os.path.join(MAPS, "lyra_skin_diffuse_pigmented_4k.png"))
+
+
+def eye_fibers():
+    """Re-derive the green iris with radial fibre structure, a limbal ring and
+    a dark pupil so the eye is not a flat green disc."""
+    path = os.path.join(MAPS, "lyra_eyes_diffuse_green.png")
+    rgba = _load(path, "RGBA")
+    rgb = rgba[..., :3]
+    h, w = rgb.shape[:2]
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    mx = rgb.max(axis=2)
+    mn = rgb.min(axis=2)
+    sat = (mx - mn) / np.maximum(mx, 1e-4)
+    iris = (sat > 0.30) & (mx > 0.08) & (g > r) & (g > b)
+    if iris.sum() < 50:
+        return
+    ys, xs = np.nonzero(iris)
+    cy, cx = ys.mean(), xs.mean()
+    dy = (ys - cy)[:, None]
+    dx = (xs - cx)[:, None]
+    rad = np.sqrt(dx * dx + dy * dy)[:, 0]
+    ang = np.arctan2(dy, dx)[:, 0]
+    rmax = np.percentile(rad, 98)
+    fib = np.sin(ang * 70.0 + rad * 0.08) * 0.5 + 0.5
+    fib2 = np.sin(ang * 23.0 + 1.7) * 0.5 + 0.5
+    shade = (0.85 + 0.22 * fib + 0.08 * fib2)
+    out = rgb.copy()
+    for ch in range(3):
+        out[ys, xs, ch] = out[ys, xs, ch] * shade
+    ring = rad > rmax * 0.82
+    out[ys[ring], xs[ring]] *= 0.80
+    pupil = rad < rmax * 0.28
+    out[ys[pupil], xs[pupil]] *= 0.22
+    _save_rgba(np.dstack([np.clip(out, 0, 1), rgba[..., 3]]), path)
+    print("EYE fibers:", len(ys), "rmax", float(rmax))
 
 
 def hair():
@@ -182,7 +260,30 @@ def eyes():
     sclera_col = np.repeat(mx[..., None], 3, axis=2) * np.array([0.97, 0.98, 0.99], dtype=np.float32)
     sl = sclera[..., None]
     out = np.where(sl, out * 0.55 + sclera_col * 0.45, out)
-    _save_rgba(np.dstack([out, rgba[..., 3]]), os.path.join(MAPS, "lyra_eyes_diffuse_green.png"))
+
+    # Rebuild the iris cleanly: the source atlas has strong angular banding,
+    # so keep its geometry (centre/radius) but paint a smooth radial iris with
+    # subtle striations, a limbal ring and a dark pupil.
+    ys, xs = np.nonzero(iris)
+    if len(ys) > 50:
+        cy, cx = ys.mean(), xs.mean()
+        dy = ys - cy
+        dx = xs - cx
+        rad = np.sqrt(dx * dx + dy * dy)
+        ang = np.arctan2(dy, dx)
+        rmax = np.percentile(rad, 98)
+        t = np.clip(rad / max(rmax, 1e-3), 0.0, 1.0)[:, None]
+        c_inner = np.array([0.30, 0.47, 0.32], dtype=np.float32)
+        c_mid = np.array([0.17, 0.40, 0.24], dtype=np.float32)
+        c_outer = np.array([0.05, 0.13, 0.08], dtype=np.float32)
+        col = np.where(t < 0.45, c_inner + (c_mid - c_inner) * (t / 0.45),
+                       c_mid + (c_outer - c_mid) * ((t - 0.45) / 0.55))
+        stri = (np.sin(ang * 57.0 + rad * 0.09) * 0.5 + 0.5) * 0.06
+        col *= (0.94 + stri)[:, None]
+        col[t[:, 0] < 0.26] *= 0.08
+        out[ys, xs] = col
+        print("EYE iris rebuilt:", len(ys), "rmax", float(rmax))
+    _save_rgba(np.dstack([np.clip(out, 0, 1), rgba[..., 3]]), os.path.join(MAPS, "lyra_eyes_diffuse_green.png"))
     print("EYES iris pixels:", int(iris.sum()))
 
 
@@ -199,6 +300,7 @@ def clothing():
 
 if __name__ == "__main__":
     skin()
+    skin_pigment()
     hair()
     eyes()
     clothing()
