@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Lyra_Hair_MPFB
-  m_Shader: {fileID: 46, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: 77658f27b6eb56b39876f657b3aabab8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -18,9 +18,8 @@ Material:
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 2450
-  stringTagMap:
-    RenderType: TransparentCutout
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
   m_SavedProperties:
@@ -71,17 +70,24 @@ Material:
     - _GlossMapScale: 1
     - _Glossiness: 0.42
     - _GlossyReflections: 1
+    - _HairShift: 0.16
     - _Metallic: 0
     - _Mode: 1
     - _OcclusionStrength: 0
     - _Parallax: 0.02
     - _SmoothnessTextureChannel: 0
+    - _SpecIntensity: 0.9
+    - _SpecPower1: 90
+    - _SpecPower2: 24
+    - _SpecWeight2: 0.55
     - _SpecularHighlights: 1
     - _SrcBlend: 1
+    - _Translucency: 0.35
     - _UVSec: 0
     - _ZWrite: 1
     m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 0.45, g: 0.33, b: 0.24, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _SpecTint: {r: 0.78, g: 0.68, b: 0.55, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -259,7 +259,7 @@ def eyes():
     sclera = (~iris) & (mx > 0.5)
     sclera_col = np.repeat(mx[..., None], 3, axis=2) * np.array([0.97, 0.98, 0.99], dtype=np.float32)
     sl = sclera[..., None]
-    out = np.where(sl, out * 0.55 + sclera_col * 0.45, out)
+    out = np.where(sl, out * 0.40 + sclera_col * 0.60, out)
 
     # Rebuild the iris cleanly: the source atlas has strong angular banding,
     # so keep its geometry (centre/radius) but paint a smooth radial iris with

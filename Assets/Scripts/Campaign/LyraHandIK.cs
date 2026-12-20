@@ -17,6 +17,8 @@ namespace Aetherfall.Campaign
 
         private Transform[] fingerBones;   // Finger0_1..3, Finger1_1..3, etc per side
         private Transform[] thumbBones;
+        private Quaternion[] fingerRest;
+        private Quaternion[] thumbRest;
         private float currentGrip;
 
         private void Awake()
@@ -30,23 +32,30 @@ namespace Aetherfall.Campaign
             }
             fingerBones = fingers.ToArray();
             thumbBones = thumbs.ToArray();
+            fingerRest = new Quaternion[fingerBones.Length];
+            thumbRest = new Quaternion[thumbBones.Length];
+            for (int i = 0; i < fingerBones.Length; i++) fingerRest[i] = fingerBones[i].localRotation;
+            for (int i = 0; i < thumbBones.Length; i++) thumbRest[i] = thumbBones[i].localRotation;
         }
 
         private void LateUpdate()
         {
             currentGrip = Mathf.MoveTowards(currentGrip, gripAmount, Time.deltaTime * curlSpeed);
+            if (currentGrip <= 1e-4f) return;
             float curl = currentGrip * 80f; // max ~80° curl per joint
-            foreach (var b in fingerBones)
+            for (int i = 0; i < fingerBones.Length; i++)
             {
+                var b = fingerBones[i];
                 if (!b) continue;
-                // Curl around local X (flexion axis for these blockout bones).
-                b.localRotation = Quaternion.Euler(curl, b.localEulerAngles.y, b.localEulerAngles.z);
+                // Curl relative to the rest pose (flexion around local X).
+                b.localRotation = fingerRest[i] * Quaternion.Euler(curl, 0f, 0f);
             }
-            foreach (var b in thumbBones)
+            for (int i = 0; i < thumbBones.Length; i++)
             {
+                var b = thumbBones[i];
                 if (!b) continue;
-                // Thumb opposes inward + curls.
-                b.localRotation = Quaternion.Euler(curl * 0.6f, thumbOppose * currentGrip, b.localEulerAngles.z);
+                // Thumb opposes inward + curls, again relative to rest.
+                b.localRotation = thumbRest[i] * Quaternion.Euler(curl * 0.6f, thumbOppose * currentGrip, 0f);
             }
         }
 

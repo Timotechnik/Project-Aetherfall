@@ -117,7 +117,9 @@ def _trace_strands(bm, bvh, scalp_kd, rng, head_bvh, head_center):
                     direction = (Vector((0, 0, -1)) * 0.55 + outward * 0.45).normalized()
                     pts = [p.copy()]
                     front = p.y < head_center.y - 0.01
-                    steps = rng.randint(2, 7) if front else rng.randint(7, 20)
+                    if front and _rep:
+                        continue
+                    steps = rng.randint(1, 5) if front else rng.randint(7, 20)
                     for _ in range(steps):
                         q = p + direction * 0.006
                         loc, nor, _, dist = head_bvh.find_nearest(q, 0.03)

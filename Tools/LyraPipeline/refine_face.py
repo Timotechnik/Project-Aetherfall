@@ -313,6 +313,7 @@ def main():
         bbm.transform(brow_old.matrix_world)
         bbm.faces.ensure_lookup_table()
         axes = {}
+        navgs = {}
         for left in (True, False):
             co = np.array([v.co[:] for v in bbm.verts if (v.co.x > 0) == left])
             if len(co) < 4:
@@ -328,8 +329,13 @@ def main():
             if (not left) and ax.x > 0:
                 ax = -ax
             axes[left] = ax
+            nmean = Vector((0, 0, 0))
+            for f in bbm.faces:
+                if any((v.co.x > 0) == left for v in f.verts):
+                    nmean += f.normal
+            navgs[left] = nmean.normalized() if nmean.length > 1e-6 else Vector((0, -1, 0))
         areas = [f.calc_area() for f in bbm.faces]
-        for _ in range(360):
+        for _ in range(420):
             f = rng.choices(bbm.faces, weights=areas)[0]
             vs = [v.co for v in f.verts]
             tri = [(vs[0], vs[i], vs[i + 1]) for i in range(1, len(vs) - 1)]
@@ -342,11 +348,15 @@ def main():
             if n.dot(p - head_center) < 0:
                 n = -n
             axis = axes[p.x > 0]
-            up_t = (Vector((0, 0, 1)) - n * n.z).normalized()
+            n = navgs[p.x > 0]
+            up_t = (Vector((0, 0, 1)) - axis * axis.z).normalized()
+            if up_t.z < 0:
+                up_t = -up_t
+            p = p + up_t * rng.uniform(-0.0035, 0.0035)
             along = (p - head_center).dot(axis)
             t_span = min(1.0, max(0.0, (along - 0.012) / 0.048))
-            d = (axis * 0.90 + up_t * (0.42 - 0.72 * t_span) + n * 0.04).normalized()
-            length = rng.uniform(0.0025, 0.0050)
+            d = (axis * 0.92 + up_t * (0.30 - 0.55 * t_span) + n * 0.03).normalized()
+            length = rng.uniform(0.002, 0.004)
             pts = [p.copy()]
             cur = p.copy()
             for si in range(5):

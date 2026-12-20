@@ -156,3 +156,59 @@ Umgesetzt mit neuen Pipeline-Stufen (`refine_hair.py`, `refine_face.py`,
 Weiterhin offen (keine Abnahme): echte Groom-Guides/Clumping, gescannte
 Hautdetails, High-Poly-Retopo des Körpers, Android-Gerätetest,
 Referenzbild-/Owner-Abnahme und Rechteklärung.
+
+## Qualitätsüberarbeitung 21.12.2026 (Haar, Gesicht, Kleidung, Licht)
+
+Ausgangspunkt Commit `1ee31ef`. Ziel war nicht mehr Polygon- oder
+Texturauflösung, sondern sichtbare Qualitätsmängel: Haaransatz und Dichte,
+Gesichtsdetails, Kleidungsfalten, Beleuchtung.
+
+- **Haare**: 1 291 Strähnen (lang + Skalp-Unterlage), 272 721 Vertices in
+  Blender, 475 210 nach Unity-Import. Die Skalp-Kappe bleibt als Basis
+  erhalten (kein kahler Oberkopf), ist leicht nach innen gesetzt und über
+  Vertex-Farb-Alpha mattiert. Der Haaransatz wird durch kurze, am
+  Kopfoberflächen-BVH entlanggeführte Härchen gebildet statt durch eine harte
+  Kartenkante. Neuer anisotroper Hair-Shader `Assets/Resources/LyraHair.shader`
+  (Kajiya-Kay, zwei verschobene Specular-Loben, Backscatter); die
+  Strangrichtung steckt in Vertex-Farb-RGB und wird im Shader in Weltraum
+  transformiert.
+- **Augenbrauen**: Kartenmaterial durch geometrische Brauenhärchen ersetzt
+  (`Lyra.eyebrow001`, 7 560 Vertices), Richtung entlang der Brauenachse mit
+  tapernder Länge; Shape-Keys `Blink_Left`, `Blink_Right`, `Brow_Raise`.
+  `LyraCharacterRuntime` spiegelt `Brow_Raise` auf die Sekundärmeshes.
+- **Augen**: Iris im 4K-Albedo sauber neu aufgebaut (radialer Verlauf,
+  feine Streifen, Limbusring, Pupille) statt der verrauschten Quellstruktur;
+  Sklera entfärbt/aufgehellt.
+- **Haut**: pigmentiertes 4K-Albedo (niederfrequente Flecken, vaskuläre
+  Variation, sparsame Sommersprossen, vertiefte Lippenröte) und feuchtere
+  Lippen im Roughness-Pack. Skin-Shader überarbeitet: Fresnel-Specular statt
+  voller Lichtfarbe, terminator-begrenzte Subsurface-Transmission,
+  energieerhaltender Wrapped-Diffuse – keine weißen Ausblühungen mehr.
+- **Kleidung**: Quadriflow-Retopo plus geometrische Falten (mehroktaviges
+  Rauschfeld, konzentriert an Taille, Ellbogen, Achsel, Knien, Saum) und
+  eingenähte Nahtwülste entlang der Randschleifen (Kragen, Ärmel, Saum).
+  708 Nahtfaces; Kollisionsprüfung danach 0 Durchstiche, min. 5,5 mm Abstand.
+- **Licht/MainWorld**: Die MainWorld-Aufnahme nutzt dieselbe Drei-Punkt-Rig,
+  Trilight-Ambient und Reflection Probe wie das Studio (vorher ein einzelner
+  Sonnenlicht-Ersatz). Key-Licht 1,3 statt 1,6. Keine schwarzen
+  Schattenartefakte, keine Überbelichtung an Händen/Gesicht in den neuen 4K-
+  Aufnahmen.
+- **HandIK-Fix**: `LyraHandIK` multipliziert die Krümmung jetzt mit der
+  Ruherotation (vorher wurde die X-Rotation der Fingerglieder auf 0
+  überschrieben).
+
+## Verifikation der Qualitätsüberarbeitung
+
+- `LyraFullVerificationSuite`: **35 PASS, 0 FAIL** (`FULL_SUITE_PASS`) auf dem
+  finalen Stand; 4K-Vergleichsbilder neu erzeugt.
+- `LyraRegressionChecks`: `BLOCKOUT_REGRESSION_PASS`.
+- `LyraAutoAssembler`: `RESULT: PASS (all 22 modules present)`.
+- Identität/Rig: 56 Bones, 41 Blendshapes, Subsurface- und Shape-Key-Contract
+  unverändert.
+
+Ehrliche Grenzen: Die Haare bleiben eine Strang-Röhren-Annäherung ohne echte
+Groom-Guides/Clumping; die Gesichtsanatomie stammt aus der MPFB-Identität; die
+Händanatomie ist durch das Basismesh begrenzt; die MainWorld-Aufnahme zeigt die
+echte Szene mit angeglichener Beleuchtung, aber die Spielweltgeometrie wird zur
+Laufzeit generiert. Android-Gerätetest, Owner-/Referenzabnahme und
+Rechteklärung bleiben offen.
