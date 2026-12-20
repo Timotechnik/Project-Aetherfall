@@ -306,8 +306,16 @@ namespace Aetherfall.Editor
                     {
                         object[] args=variants?new object[]{root.transform,Vector3.zero,17,variant==1}:
                             new object[]{root.transform,Vector3.zero,17};
+                        int before=root.transform.childCount;
                         method.Invoke(null,args);
-                        var animal=root.transform.GetChild(root.transform.childCount-1);
+                        Require(root.transform.childCount==before+1,methodName+" creates exactly one animal");
+                        var animal=root.transform.GetChild(before);
+                        string motionName=methodName=="CreateHare"?"HareMotion":
+                            methodName=="CreateBird"?"WoodlandBirdMotion":
+                            methodName=="CreateForestMammal"?"ForestMammalMotion":"SmallWildlifeMotion";
+                        Type motionType=factory.Assembly.GetType("Aetherfall.Campaign."+motionName,true);
+                        var motion=animal.GetComponent(motionType) as Behaviour;
+                        Require(motion&&motion.enabled,methodName+" active movement controller");
                         var skin=animal.GetComponent<SkinnedMeshRenderer>();
                         Require(skin&&skin.sharedMesh&&skin.bones.Length>=3,methodName+" skinned geometry");
                         Mesh mesh=skin.sharedMesh;
@@ -320,8 +328,12 @@ namespace Aetherfall.Editor
                         {
                             Require(Mathf.Abs(weight.weight0+weight.weight1+weight.weight2+weight.weight3-1f)<1e-5f,
                                 methodName+" normalized bone weights");
-                            Require(weight.weight0<=0f||(weight.boneIndex0>=0&&weight.boneIndex0<skin.bones.Length),
-                                methodName+" valid primary bone");
+                            float[] influences={weight.weight0,weight.weight1,weight.weight2,weight.weight3};
+                            int[] indices={weight.boneIndex0,weight.boneIndex1,weight.boneIndex2,weight.boneIndex3};
+                            for(int slot=0;slot<4;slot++)
+                                Require(influences[slot]>=0f&&(influences[slot]==0f||
+                                    (indices[slot]>=0&&indices[slot]<skin.bones.Length)),
+                                    methodName+" valid bone influence");
                         }
                         Require(skin.sharedMaterial&&skin.sharedMaterial.shader.name=="Aetherfall/WildlifeSurface",
                             methodName+" integrated wildlife material");
