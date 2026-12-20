@@ -1,0 +1,28 @@
+{
+  "schema": "aetherfall.character-asset-inventory/v1",
+  "character": "Lyra",
+  "generated": "2026-12-20",
+  "reference_image": {
+    "status": "MISSING",
+    "note": "No operator reference image file is attached to the plan or available in the worktree. Final visual match (G6) remains open. No image identity is invented."
+  },
+  "assets": [
+    {
+      "path": "art/character-photorealism/lyra/lyra-profile.json",
+      "origin": "own work, derived from StoryActorDesign.cs (project source)",
+      "license": "project-internal",
+      "sha256": "computed at commit"
+    }
+  ],
+  "external_assets": [],
+  "quarantine": [],
+  "rights_notes": [
+    "No copied game/film character models, no identifiable real faces, no unclear licenses.",
+    "Only the existing authorized Lyra voice is used; no TTS, no network services.",
+    "All geometry/textures/rigs are generated procedurally by project-owned tools (original work)."
+  ],
+  "voice": {
+    "status": "existing project voice assets only (Assets/Resources/Voice/)",
+    "note": "No new voice clips, no microphone recording, no online services."
+  }
+}
