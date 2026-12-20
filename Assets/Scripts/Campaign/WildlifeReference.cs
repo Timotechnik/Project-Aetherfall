@@ -247,7 +247,7 @@ namespace Aetherfall.Campaign
             Transform earRight=CreateBone(head,"RightEarRoot",new Vector3(.10f,.06f,-.08f));
             bones.Add(earRight);
 
-            var geometry=new SkinMeshData();
+            var geometry=new SkinMeshData(true);
             Color hide=new Color(.91f,.87f,.78f);
             geometry.AddTube(
                 new[]{new Vector3(0f,1.34f,-.68f),new Vector3(0f,1.40f,-.50f),new Vector3(0f,1.44f,-.24f),
@@ -412,6 +412,8 @@ namespace Aetherfall.Campaign
 
         private sealed class SkinMeshData
         {
+            private readonly bool deerCoat;
+            internal SkinMeshData(bool deerCoat=false){this.deerCoat=deerCoat;}
             private readonly List<Vector3> vertices=new List<Vector3>();
             private readonly List<Color> colors=new List<Color>();
             private readonly List<Vector2> uv=new List<Vector2>();
@@ -454,7 +456,7 @@ namespace Aetherfall.Campaign
                         vertices.Add(vertex);
                         float belly=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((1.28f-vertex.y)*3f));
                         float dorsal=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((vertex.y-1.48f)*3f));
-                        bool fur=color.r>.8f&&color.g>.8f;
+                        bool fur=deerCoat&&color.r>.8f&&color.g>.8f;
                         Color coat=fur?Color.Lerp(Color.Lerp(new Color(.60f,.39f,.24f),new Color(.83f,.72f,.55f),belly),
                             new Color(.40f,.26f,.17f),dorsal*.65f):color;
                         colors.Add(coat);
@@ -564,7 +566,20 @@ namespace Aetherfall.Campaign
             Vector3 delta=next-transform.position;
             if(delta.sqrMagnitude>.00001f)
             {
-                transform.position=Vector3.MoveTowards(transform.position,next,(fish?1.5f:2.5f)*Time.deltaTime);
+                Vector3 step=Vector3.MoveTowards(transform.position,next,(fish?1.5f:2.5f)*Time.deltaTime);
+                if(!WorldAtlas.Height(step.x,step.z,out float stepBed))return;
+                if(fish)
+                {
+                    float stepLevel=WaterLandscape.WaterLevel(step.x,step.z);
+                    if(WaterLandscape.Shore(step.x,step.z)>-1f||stepLevel-stepBed<.65f)return;
+                    step.y=Mathf.Clamp(step.y,stepBed+.18f,stepLevel-.18f);
+                }
+                else
+                {
+                    if(WaterLandscape.Shore(step.x,step.z)<0f)return;
+                    step.y=Mathf.Max(step.y,stepBed+.35f);
+                }
+                transform.position=step;
                 transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(delta),240f*Time.deltaTime);
             }
             float flap=Mathf.Sin(Time.time*(fish?12f:42f)+seed)*(fish?24f:65f);
