@@ -34,18 +34,11 @@ namespace Aetherfall.World
             var center = new Vector2Int(Mathf.FloorToInt(p.x/PatchSize), Mathf.FloorToInt(p.z/PatchSize));
             int radius = WorldRenderRange.LegacyMode ? 2 : 3;
             if (filled && center == previous && radius==previousRadius) return;
-            if(previousRadius!=radius)
-            {
-                foreach(var patch in patches.Values) Release(patch);
-                patches.Clear();
-                patchDetails.Clear();
-                previousRadius=radius;
-            }
+            previousRadius=radius;
             retired.Clear();
             foreach (var pair in patches)
             {
                 int ring=Mathf.Max(Mathf.Abs(pair.Key.x-center.x),Mathf.Abs(pair.Key.y-center.y));
-                int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
                 if(ring>radius)
                     retired.Add(pair.Key);
             }
@@ -64,7 +57,7 @@ namespace Aetherfall.World
             {
                 if (Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)) != ring) continue;
                 var key = center + new Vector2Int(x,z);
-                int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
+                int detailTier=WorldRenderRange.LegacyMode?3:ring>=3?2:ring>=2?1:0;
                 if(patchDetails.TryGetValue(key,out int currentTier)&&currentTier==detailTier)continue;
                 GameObject replacement=BuildTiered(key,detailTier);
                 if(patches.TryGetValue(key,out GameObject oldPatch))
@@ -107,7 +100,7 @@ namespace Aetherfall.World
                 float habitat = Mathf.PerlinNoise(wx*.045f+23f,wz*.045f+79f);
                 float coverage = Mathf.Clamp01(density*(1.15f+.65f*habitat)*regionalCoverage);
                 if (Next()>coverage) continue;
-                if(!WorldRenderRange.LegacyMode&&detailTier==1&&((x+z)&3)==0)continue;
+                if(detailTier==1&&(x&1)!=0&&(z&1)!=0)continue;
                 populated = true;
                 var basePoint = new Vector3(dx,y-.025f,dz);
                 Color green = Color.Lerp(GrassBase[region],GrassSunlit[region],Mathf.Clamp01(habitat*.7f+Next()*.3f));
