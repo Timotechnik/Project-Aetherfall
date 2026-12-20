@@ -41,6 +41,7 @@ namespace Aetherfall.Editor
                     Aetherfall.Campaign.GroundTextureArrays.BindResources(scope.Value);
                     foreach(string property in new[]{"_GroundAlbedoArray","_GroundMapsArray"})
                         Aetherfall.Campaign.GroundTextureArrays.Validate(scope.Value.GetTexture(property) as Texture2DArray,property=="_GroundAlbedoArray");
+                    VerifyCopiedMipmaps(scope.Value,materials);
                 }
                 finally
                 {
@@ -54,6 +55,41 @@ namespace Aetherfall.Editor
             Debug.Log("GROUND_PBR_IMPORT_GATE_PASS: 14 textures; target=" +
                 EditorUserBuildSettings.activeBuildTarget + "; graphics=" + SystemInfo.graphicsDeviceType +
                 ". Visual and device acceptance remain separate.");
+        }
+
+        private static void VerifyCopiedMipmaps(Material material,string[] names)
+        {
+            if(!SystemInfo.supportsAsyncGPUReadback)
+                throw new NotSupportedException("Ground array content acceptance requires GPU readback.");
+            foreach(bool albedo in new[]{true,false})
+            {
+                var array=(Texture2DArray)material.GetTexture(albedo?"_GroundAlbedoArray":"_GroundMapsArray");
+                for(int layer=0;layer<names.Length;layer++)
+                {
+                    var source=AssetDatabase.LoadAssetAtPath<Texture2D>(
+                        "Assets/Resources/GroundPBR/"+names[layer]+(albedo?"_albedo.png":"_maps.png"));
+                    if(!source)throw new InvalidOperationException("Missing source for GPU comparison.");
+                    for(int mip=0;mip<array.mipmapCount;mip++)
+                    {
+                        int size=Mathf.Max(1,array.width>>mip);
+                        var expected=UnityEngine.Rendering.AsyncGPUReadback.Request(source,mip,0,size,0,size,0,1);
+                        expected.WaitForCompletion();
+                        if(expected.hasError)throw new InvalidOperationException("Source GPU readback failed.");
+                        // Preserve the first request before issuing the next readback.
+                        byte[] bytes=expected.GetData<byte>().ToArray();
+                        var actual=UnityEngine.Rendering.AsyncGPUReadback.Request(array,mip,0,size,0,size,layer,1);
+                        actual.WaitForCompletion();
+                        if(actual.hasError)throw new InvalidOperationException("Array GPU readback failed.");
+                        var data=actual.GetData<byte>();
+                        if(data.Length!=bytes.Length)throw new InvalidOperationException("Ground GPU mip size mismatch.");
+                        for(int i=0;i<bytes.Length;i++)
+                            if(data[i]!=bytes[i])throw new InvalidOperationException(
+                                $"Ground GPU content mismatch: {names[layer]}, albedo={albedo}, mip={mip}, byte={i}");
+                    }
+                    Resources.UnloadAsset(source);
+                }
+            }
+            Debug.Log("GROUND_ARRAY_CONTENT_PASS: 182 complete GPU mip comparisons.");
         }
 
         private sealed class MaterialScope : IDisposable
