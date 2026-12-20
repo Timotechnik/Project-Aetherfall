@@ -207,6 +207,21 @@ def main():
     try:
         unverified_generated_hashes = verify_inventory_rows(expected_rows, existing_rows)
     except ValueError as exception:
+        old_by_path = {row["path"]: row for row in existing_rows}
+        current_by_path = {row["path"]: row for row in expected_rows}
+        for path in sorted(current_by_path.keys() - old_by_path.keys()):
+            print(f"INVENTORY_MISSING {path} SHA256={current_by_path[path]['evidence_sha256']}")
+        for path in sorted(old_by_path.keys() - current_by_path.keys()):
+            print(f"INVENTORY_OBSOLETE {path}")
+        for path in sorted(old_by_path.keys() & current_by_path.keys()):
+            row, old = current_by_path[path], old_by_path[path]
+            if row["evidence_type"] in {"speaker-plus-text identity-key SHA-256; audio absent",
+                                       "generated-file-not-in-checkout"} and old["evidence_type"] in {
+                                       "audio-file-bytes-sha256", "file-bytes-sha256"}:
+                if all(row[field] == old[field] for field in FIELDS if field not in {"evidence_sha256", "evidence_type"}):
+                    continue
+            if row != old:
+                print(f"INVENTORY_STALE {path} SHA256={row['evidence_sha256']}")
         raise SystemExit(f"{exception}; run Tools/update_asset_rights_inventory.py --write")
     print(f"Asset inventory current: {len(rows)} rows; {unverified_generated_hashes} ignored generated-file hashes not present to recheck")
 

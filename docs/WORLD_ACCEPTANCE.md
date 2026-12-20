@@ -10,12 +10,16 @@ This is a continuation of that world, not a separate scenario. Main and the Lyra
 - Actors are activated gradually at 36–210 m and retired outside 275 m, with 12 rigs maximum (6 legacy). Pooled actors have independent needs records and shared material. No full-world skinned allocation; no permanent simulation of distant animals. Positions and needs remain in memory during pooling, not across a save/load.
 - Existing editor capture now selects real habitat members, verifies habitat records and population limits, and requires a multi-animal 3840×2160 scene capture plus existing skin/pose/weather and gait captures.
 - Existing WorldSurfaceRegressionChecks now include behaviour and state transitions; the source checker protects the integration. No threshold was lowered.
+- Spatial wind/foliage and shore-water loops are derived from actual nearby atlas samples, with road exclusions, weather strength, fades and two local emitters. Non-spatial rain follows the existing precipitation zone and roof shelter; fog and dust do not trigger rain. The three original generated clips contain no recorded calls or external samples; audio audition remains open. Editor tests check the source samples, deterministic PCM output, finite bounds and zero endpoints.
 - Other animal species, birds, insects and predator/prey interactions remain unimplemented: original species templates explicitly required by #23 are missing. Additional animation and photorealistic art review remain necessary.
+
+The existing static CI failed before this work because its asset-rights hash inventory was stale. Textual entries were updated from their exact bytes without changing provenance or rights statuses. Binary hashes still require evidence from the runner; the inventory check remains fail-closed and now reports missing/stale paths and current hashes.
 
 ## Verification status
 | Gate | Result at this review |
 |---|---|
 | Static/numerical source checks | PASS: `python3 -B Tools/verify_performance.py` on all pinned source inputs (includes grid/route/terrain checks and checked integration hooks). |
+| Independent .NET rules | NOT_RUN locally; the existing source-check entry point executes the dependency-free harness against the actual C# rules on hosts with .NET. |
 | Actual Unity compilation / editor behavioural and mesh regressions | NOT_RUN; Unity Editor and C# toolchain are absent from this execution environment. |
 | PlayMode habitat/locomotion, real 4K scene render | NOT_RUN; requires the actual Unity environment. |
 | Full #17–24 masterplan | OPEN (complete species/template inventory, visual quality, terrain/architecture/streaming and full-world runtime acceptance still need verification). |

@@ -20,6 +20,7 @@ namespace Aetherfall.Editor
             CheckWaterPhysics();
             CheckReferenceDeer();
             CheckWildlifeBehaviour();
+            CheckNaturalAmbience();
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
@@ -267,6 +268,41 @@ namespace Aetherfall.Editor
             shelter.Step(0f,5f,.95f,20f,.6f,100f,false,DeerMotionState.Stand,false,.5f);
             Require(shelter.Hunger==before,"paused simulation does not advance needs");
             Debug.Log("Wildlife behavioural regressions passed.");
+        }
+
+        private static void CheckNaturalAmbience()
+        {
+            Require(Mathf.Abs(DynamicWeatherAndZones.RainStrength(1f,0,false)-1f)<1e-5f&&
+                Mathf.Abs(DynamicWeatherAndZones.RainStrength(1f,3,false)-1f)<1e-5f,"rain in precipitation zones");
+            Require(DynamicWeatherAndZones.RainStrength(1f,0,true)==0f&&
+                DynamicWeatherAndZones.RainStrength(.2f,0,false)==0f,"rain muted under roof or clear sky");
+            foreach(int zone in new[]{1,2,4,-1,5})
+                Require(DynamicWeatherAndZones.RainStrength(1f,zone,false)==0f,"dust/mist or invalid zone not rain");
+            Type regionalAudio=typeof(WorldAtlas).Assembly.GetType("Aetherfall.Audio.RegionalSoundscape",true);
+            MethodInfo generator=regionalAudio.GetMethod("Nature",BindingFlags.Static|BindingFlags.NonPublic);
+            Require(generator!=null,"real natural ambience clip generator");
+            for(int kind=0;kind<3;kind++)
+            {
+                AudioClip first=(AudioClip)generator.Invoke(null,new object[]{kind});
+                AudioClip second=(AudioClip)generator.Invoke(null,new object[]{kind});
+                try
+                {
+                    Require(first&&second&&first.channels==1&&first.frequency==22050&&first.samples==8*22050,
+                        "8-second mono habitat loop");
+                    var a=new float[first.samples];var b=new float[second.samples];
+                    Require(first.GetData(a,0)&&second.GetData(b,0),"generated samples readable");
+                    double square=0;
+                    for(int i=0;i<a.Length;i++)
+                    {
+                        if(a[i]!=b[i]||!WorldSurfaceSampler.Finite(a[i])||Mathf.Abs(a[i])>.85001f)
+                            throw new InvalidOperationException("Natural audio is non-deterministic or invalid.");
+                        square+=a[i]*a[i];
+                    }
+                    Require(a[0]==0f&&a[a.Length-1]==0f&&square/a.Length>.000001,
+                        "nonempty deterministic audio with bounded amplitude and zero endpoints");
+                }
+                finally{UnityEngine.Object.DestroyImmediate(first);UnityEngine.Object.DestroyImmediate(second);}
+            }
         }
 
         private static void CheckReferenceDeer()

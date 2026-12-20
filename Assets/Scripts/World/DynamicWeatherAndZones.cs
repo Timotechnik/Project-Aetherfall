@@ -77,6 +77,14 @@ namespace Aetherfall.World
             RegionalStorm(elapsed,Mathf.Clamp(GetZone(position),0,Weather.Length-1));
 
         public static string WeatherLabel {get;private set;}="Ruhig";
+        // Only descending precipitation zones contribute rain; fog and drifting dust do not.
+        public static float RainAtListener {get;private set;}
+        public static float RainStrength(float storm,int zone,bool underRoof)
+        {
+            if(zone<0||zone>=Vertical.Length||underRoof||Vertical[zone]>=-.2f||
+                float.IsNaN(storm)||float.IsInfinity(storm))return 0f;
+            return Mathf.Clamp01((storm-.24f)/.76f);
+        }
         private static readonly string[] StormNames={"Seewind","Resonanznebel","Schlackestaub","Höhenwind","Kühlnebel"};
         private static CampaignCatalog cachedCatalog;
         private static Vector2 zoneSample;
@@ -167,6 +175,15 @@ namespace Aetherfall.World
 
         private void UpdateWeatherParticles(float storm)
         {
+            if(Time.unscaledTime>=nextShelterCheck)
+            {
+                nextShelterCheck=Time.unscaledTime+.4f;
+                bool previous=sheltered;sheltered=false;
+                var player=PlayerController.Instance.transform;
+                int count=Physics.RaycastNonAlloc(player.position+Vector3.up*.5f,Vector3.up,shelterHits,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+                for(int i=0;i<count;i++)if(shelterHits[i].collider&&!shelterHits[i].collider.transform.IsChildOf(player)&&!shelterHits[i].collider.attachedRigidbody){sheltered=true;break;}
+                if(sheltered&&!previous&&weatherParticles)weatherParticles.Clear();
+            }
             if(!weatherParticles)return;
             Vector3 emitterPosition=PlayerController.Instance.transform.position+Vector3.up*3f;
             if(emitterPositionKnown&&(emitterPosition-lastEmitterPosition).sqrMagnitude>900f)weatherParticles.Clear();
@@ -190,15 +207,6 @@ namespace Aetherfall.World
                 noise.frequency=.35f;
                 noise.scrollSpeed=.25f;
             }
-            if(Time.unscaledTime>=nextShelterCheck)
-            {
-                nextShelterCheck=Time.unscaledTime+.4f;
-                bool previous=sheltered;sheltered=false;
-                var player=PlayerController.Instance.transform;
-                int count=Physics.RaycastNonAlloc(player.position+Vector3.up*.5f,Vector3.up,shelterHits,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
-                for(int i=0;i<count;i++)if(shelterHits[i].collider&&!shelterHits[i].collider.transform.IsChildOf(player)&&!shelterHits[i].collider.attachedRigidbody){sheltered=true;break;}
-                if(sheltered&&!previous)weatherParticles.Clear();
-            }
             var airflow=weatherParticles.velocityOverLifetime;
             float windSpeed=Mathf.Lerp(.8f,7f,smoothedWindStrength);
             airflow.x=smoothedWind.x*windSpeed;
@@ -211,6 +219,7 @@ namespace Aetherfall.World
         {
             Shader.SetGlobalVector(FoliageWind, new Vector4(1f, 0f, .3f, 0f));
             Shader.SetGlobalFloat(GroundWetness,0f);
+            RainAtListener=0f;
             WorldVisuals.SetAsphaltWetness(0f);
             WorldVisuals.SetFacadeEmission(0f);
             if(weatherParticles)Destroy(weatherParticles.gameObject);
@@ -260,6 +269,8 @@ namespace Aetherfall.World
             Shader.SetGlobalVector(FoliageWind, new Vector4(wind.x, wind.y, smoothedWindStrength, storm));
             cloudOffset+=wind*smoothedWindStrength*.004f*Time.deltaTime;
             UpdateWeatherParticles(storm);
+            float rainTarget=RainStrength(storm,currentZone,sheltered);
+            RainAtListener=Mathf.Lerp(RainAtListener,rainTarget,1f-Mathf.Exp(-Time.deltaTime*2f));
             WeatherLabel=storm>.62f?StormNames[currentZone]:storm>.24f?"Bewölkt":"Ruhig";
             float speed=1-Mathf.Exp(-Time.unscaledDeltaTime*1.1f);
             Color night=Color.Lerp(new Color(.035f,.045f,.075f),new Color(.075f,.095f,.155f),moonPhase);

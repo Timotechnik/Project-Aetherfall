@@ -3,9 +3,12 @@
 
 from collections import Counter
 import math
+import os
 from pathlib import Path
 import re
 import random
+import shutil
+import subprocess
 
 from verify_campaign import campaign_content
 
@@ -875,6 +878,19 @@ def check_weathered_rock_capture_isolation():
     assert 'hidden.Key.enabled=hidden.Value' in builder
 
 
+def check_natural_habitat_audio():
+    root = Path(__file__).resolve().parents[1]
+    audio = (root / "Assets/Scripts/Audio/RegionalSoundscape.cs").read_text()
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    assert "WorldAtlas.SampleSurface(p.x,p.z,out WorldSurfaceSample sample)" in audio
+    assert "sample.RoadMask<.15f" in audio and "WaterLandscape.Shore(p.x,p.z)" in audio
+    assert "DynamicWeatherAndZones.RainAtListener" in audio
+    assert "RainStrength(storm,currentZone,sheltered)" in weather and "Vertical[zone]>=-.2f" in weather
+    assert "new AudioSource[3]" in audio and "source.volume=Mathf.MoveTowards" in audio
+    assert "if(natureClips[i])Destroy(natureClips[i]);" in audio
+    assert "UpdateNaturalAmbience(player.transform.position,playing,mix,dt)" in audio
+
+
 def check_story_actor_hand_detail():
     root = Path(__file__).resolve().parents[1]
     actor = (root / "Assets/Scripts/Campaign/StoryActor.cs").read_text()
@@ -898,6 +914,17 @@ def check_story_actor_hand_detail():
     assert 'camera.cullingMask=1<<previewLayer' in builder and 'key.cullingMask=1<<previewLayer' in builder
     assert 'ApplyFacialPose' in performance and 'StoryActorEmotion.Warm' in performance
     assert 'UnityEngine.Object.DestroyImmediate(previewRoot)' in builder
+
+
+def check_compiled_wildlife_rules():
+    dotnet = shutil.which("dotnet")
+    if dotnet is None:
+        print("Wildlife C# rules: NOT_RUN (no .NET SDK here; Unity checks also remain separate).")
+        return
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run([dotnet, "run", "--project", str(root / "Tools/WildlifeBehaviourTests/WildlifeBehaviourTests.csproj"),
+                    "--configuration", "Release", "-p:RestoreIgnoreFailedSources=true", "-p:NuGetAudit=false"],
+                   cwd=root, check=True, env=dict(os.environ,DOTNET_CLI_TELEMETRY_OPTOUT="1",DOTNET_NOLOGO="1"))
 
 
 if __name__ == "__main__":
@@ -927,6 +954,8 @@ if __name__ == "__main__":
     check_starting_wreck_visuals()
     check_weathered_rock_capture_isolation()
     check_story_actor_hand_detail()
+    check_natural_habitat_audio()
+    check_compiled_wildlife_rules()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")

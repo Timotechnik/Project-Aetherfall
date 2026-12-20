@@ -27,11 +27,18 @@ namespace Aetherfall.Audio
         private static readonly Dictionary<string,AudioClip> localClips=new Dictionary<string,AudioClip>();
         private static readonly string[] PlaceStyles={"Wreck","Pump","Bunker","Market","Tower","Dock","Gate","Crystal","Lab","Bridge","Factory","Rail","Garden","Core"};
         private static AudioClip engine;
+        private static readonly AudioClip[] natureClips=new AudioClip[3];
         private readonly AudioSource[] layers=new AudioSource[2];
         private readonly List<LocalEmitter> emitters=new List<LocalEmitter>();
         private readonly List<LocalEmitter> audible=new List<LocalEmitter>();
         private readonly Stack<AudioSource> emitterPool=new Stack<AudioSource>();
         private AudioSource transientSource,vehicleSource,footsteps;
+        private readonly AudioSource[] natureSources=new AudioSource[3];
+        private readonly Vector3[] natureLocations=new Vector3[2];
+        private readonly float[] naturePresence=new float[2];
+        private float habitatRefreshAt;
+        private Vector3 habitatListener;
+        private bool habitatSampled;
         private bool wasGrounded;
         private float eventAt,duck=1f;
         private int active,zone=-1;
@@ -55,6 +62,11 @@ namespace Aetherfall.Audio
                 }
             foreach(var clip in localClips.Values)if(clip)Destroy(clip);
             localClips.Clear();
+            for(int i=0;i<natureClips.Length;i++)
+            {
+                if(natureClips[i])Destroy(natureClips[i]);
+                natureClips[i]=null;
+            }
         }
 
         private void Awake()
@@ -67,6 +79,18 @@ namespace Aetherfall.Audio
             eventAt=Time.unscaledTime+8f;
             for(int i=0;i<2;i++){layers[i]=Source(gameObject,false,true);layers[i].volume=0;}
             footsteps=Source(gameObject,false,false);
+            string[] naturalNames={"Wind im Laub","Uferwasser","Regen"};
+            for(int i=0;i<natureSources.Length;i++)
+            {
+                var obj=new GameObject(naturalNames[i]);
+                obj.transform.SetParent(transform,false);
+                var source=Source(obj,i<2,true);
+                source.minDistance=i==0?7f:5f;source.maxDistance=58f;
+                source.rolloffMode=AudioRolloffMode.Linear;
+                source.priority=166;
+                source.volume=0;
+                natureSources[i]=source;
+            }
             var atlas=WorldAtlas.Current;
             var history=EnvironmentStoryWorld.Instance;
             if(atlas!=null)
@@ -165,6 +189,7 @@ namespace Aetherfall.Audio
                 refreshAt=Time.unscaledTime+.4f;
                 RefreshEmitters(player.transform.position);
             }
+            UpdateNaturalAmbience(player.transform.position,playing,mix,dt);
             foreach (LocalEmitter entry in audible)
             {
                 entry.Source.volume = mix * (entry.Restored ? .32f : .55f);
@@ -209,6 +234,102 @@ namespace Aetherfall.Audio
                 PlayFootstep(mix*(sprint ? .62f : .42f));
             }
         }
+        // Find sound sources from actual surface samples, not a zone-name guess or a synthetic bird species.
+        private void RefreshNaturalHabitat(Vector3 listener)
+        {
+            habitatListener=listener;habitatSampled=true;
+            naturePresence[0]=naturePresence[1]=0f;
+            float bestForest=0f,bestBank=0f;
+            for(int i=0;i<17;i++)
+            {
+                float angle=(i-1)*Mathf.PI*.25f;
+                float radius=i==0?0f:i<=8?12f:28f;
+                Vector3 p=listener+new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle))*radius;
+                if(!WorldAtlas.SampleSurface(p.x,p.z,out WorldSurfaceSample sample))continue;
+                p.y=sample.Height+1.6f;
+                if(sample.ShoreDistance>2f&&sample.RoadMask<.15f)
+                {
+                    float canopy=sample.VegetationDensity*(1f-radius/75f);
+                    if(canopy>bestForest&&sample.VegetationDensity>=.14f)
+                    {
+                        bestForest=canopy;naturePresence[0]=Mathf.Clamp01(canopy*1.6f);
+                        natureLocations[0]=p;
+                    }
+                }
+                float shore=WaterLandscape.Shore(p.x,p.z);
+                if(shore>=-12f&&shore<=12f&&sample.RoadMask<.2f)
+                {
+                    float bank=(1f-Mathf.Abs(shore)/13f)*(1f-radius/65f);
+                    if(bank>bestBank)
+                    {
+                        bestBank=bank;naturePresence[1]=Mathf.Clamp01(bank);
+                        p.y=shore<=0f?WaterLandscape.WaterLevel(p.x,p.z)+.15f:sample.Height+.25f;
+                        natureLocations[1]=p;
+                    }
+                }
+            }
+        }
+
+        private void UpdateNaturalAmbience(Vector3 listener,bool playing,float mix,float dt)
+        {
+            if(playing&&(!habitatSampled||Time.unscaledTime>=habitatRefreshAt||(listener-habitatListener).sqrMagnitude>75f*75f))
+            {
+                // Invalidate immediately on teleports so stale emitters never follow the player across the world.
+                if(habitatSampled&&(listener-habitatListener).sqrMagnitude>75f*75f)
+                {
+                    for(int i=0;i<2;i++){natureSources[i].volume=0f;natureSources[i].Stop();}
+                }
+                RefreshNaturalHabitat(listener);
+                habitatRefreshAt=Time.unscaledTime+1f;
+            }
+            Vector4 wind=Shader.GetGlobalVector("_AetherfallWind");
+            float strength=Mathf.Clamp01(wind.z);
+            for(int i=0;i<natureSources.Length;i++)
+            {
+                AudioSource source=natureSources[i];
+                float presence=i<2?naturePresence[i]:DynamicWeatherAndZones.RainAtListener;
+                float factor=i==0?(.30f+strength*.70f)*.38f:i==1?(.32f+strength*.38f)*.46f:.28f;
+                float target=playing?mix*presence*factor:0f;
+                if(i<2&&presence>0f)
+                {
+                    if(!source.isPlaying)source.transform.position=natureLocations[i];
+                    else source.transform.position=Vector3.MoveTowards(source.transform.position,natureLocations[i],dt*8f);
+                }
+                if(target>.002f&&!source.isPlaying)
+                {
+                    if(!natureClips[i])natureClips[i]=Nature(i);
+                    source.clip=natureClips[i];source.volume=0f;source.Play();
+                }
+                source.volume=Mathf.MoveTowards(source.volume,target,dt*.35f);
+                if(target<=.002f&&source.volume<=.001f&&source.isPlaying)source.Stop();
+            }
+        }
+
+        // Deterministic generated texture layers (original non-vocal wind, water and rain).
+        // No claim of recorded calls or a missing wildlife asset.
+        private static AudioClip Nature(int kind)
+        {
+            const int seconds=8;
+            var data=new float[Rate*seconds];
+            var rng=new System.Random(4163+kind*997);
+            float low=0f,mid=0f,high=0f;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=(float)i/Rate;
+                float a=SmoothNoise(rng,ref low,.009f);
+                float b=SmoothNoise(rng,ref mid,.065f);
+                float c=SmoothNoise(rng,ref high,.45f);
+                float swell=.57f+.28f*Sine(.25f,t)+.15f*Sine(.625f,t);
+                float value=kind==0?(b*.9f+c*.13f+a*.52f)*swell:
+                    kind==1?(a*.88f+b*.62f+c*.085f)*(.52f+.48f*Sine(.375f,t)*Sine(.375f,t)):
+                    (c*.34f+b*.38f)*(.8f+.2f*Sine(.5f,t));
+                // Zero endpoints suppress clicks when repeating or starting a layer.
+                float taper=Mathf.Min(1f,Mathf.Min(i,data.Length-1-i)/(Rate*.08f));
+                data[i]=Mathf.Clamp(value*taper,-.85f,.85f);
+            }
+            return Clip("Natur_"+kind,data);
+        }
+
         private void PlayFootstep(float volume)
         {
             if (!steps[zone]) steps[zone] = Step(zone);
@@ -327,6 +448,7 @@ namespace Aetherfall.Audio
             if(footsteps)footsteps.Stop();
             if(transientSource)transientSource.Stop();
             if(vehicleSource)vehicleSource.Stop();
+            foreach(var source in natureSources)if(source)source.Stop();
         }
     }
 }
