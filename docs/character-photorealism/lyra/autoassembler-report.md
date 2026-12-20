@@ -1,6 +1,6 @@
 # Lyra AutoAssembler — 22-module manifest
 
-  [MISSING]  1 Module 1 (runtime system)
+  [PASS]  1 Hair physics solver (PDF 2)
   [MISSING]  2 Module 2 (runtime system)
   [MISSING]  3 Module 3 (runtime system)
   [PASS]  4 Eye/head tracking runtime
@@ -8,7 +8,7 @@
   [PASS]  6 Breathing/posture runtime
   [MISSING]  7 Module 7 (runtime system)
   [MISSING]  8 Module 8 (runtime system)
-  [MISSING]  9 Module 9 (runtime system)
+  [PASS]  9 Footstep contact/audio (PDF 9)
   [MISSING] 10 Module 10 (runtime system)
   [PASS] 11 Face geometry + blendshapes
   [PASS] 12 Body + humanoid rig
@@ -18,9 +18,9 @@
   [PASS] 16 Eyes (eyeball+iris bones)
   [MISSING] 17 Module 17 (runtime system)
   [PASS] 18 Oral cavity (jaw+teeth+tongue meshes)
-  [MISSING] 19 Module 19 (runtime system)
+  [PASS] 19 Locomotion/transitions (PDF 19)
   [MISSING] 20 Module 20 (runtime system)
   [PASS] 21 Adaptive LOD manager (PDF 21)
   [PASS] 22 Builder/validation (this tool)
 
-RESULT: FAIL-CLOSED (11 mandatory modules missing) — prefab NOT replaced.
+RESULT: FAIL-CLOSED (8 mandatory modules missing) — prefab NOT replaced.

@@ -107,6 +107,21 @@ namespace Aetherfall.Editor
                     return go && go.GetComponent<Aetherfall.Campaign.LyraLodManager>() != null
                         && go.GetComponent<LODGroup>() != null;
                 }),
+                new Module(1, "Hair physics solver (PDF 2)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraHairPhysics>() != null;
+                }),
+                new Module(9, "Footstep contact/audio (PDF 9)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraFootstepSystem>() != null;
+                }),
+                new Module(19, "Locomotion/transitions (PDF 19)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraLocomotionController>() != null;
+                }),
                 new Module(22, "Builder/validation (this tool)", true, () => true),
             };
             // Modules 1-10, 13-14, 17, 19-21 are runtime systems (hair/cloth/
