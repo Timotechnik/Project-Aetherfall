@@ -397,7 +397,7 @@ namespace Aetherfall.Editor
             var grassMask=(List<Vector2>)maskField.GetValue(grass);
             Require(grassVertices.Count==22&&grassIndices.Count==78,"reference grass has 22 vertices and 26 triangles");
             Require(grassColors[0].r==0&&grassColors[21].r==255&&
-                    grassColors[0].g==0&&grassColors[0].b>150&&grassColors[0].a==0,
+                    grassColors[0].g==0&&Mathf.Abs(grassColors[0].b-142)<=1&&grassColors[0].a==0,
                 "grass wind weight is COLOR.r and tint is packed in GBA");
             Require(grassMask[0].y==0f&&grassMask[grassMask.Count-1].y==0f,
                 "unapproved grass receives no advanced leaf-material blend");
@@ -552,6 +552,7 @@ namespace Aetherfall.Editor
             Light light=null;
             RenderTexture target=null;
             Texture2D pixels=null;
+            Texture2D regional=null;
             float previousBlend=Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend");
             float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
             RenderTexture previousTarget=RenderTexture.active;
@@ -566,10 +567,17 @@ namespace Aetherfall.Editor
                 mesh.SetUVs(1,new[]{new Vector2(0f,.001f),new Vector2(0f,.001f),new Vector2(0f,.001f),new Vector2(0f,.001f)});
                 mesh.SetUVs(2,new[]{new Vector2(.22f,0f),new Vector2(.22f,0f),new Vector2(.22f,0f),new Vector2(.22f,0f)});
                 mesh.SetUVs(3,new[]{Vector2.zero,Vector2.zero,Vector2.zero,Vector2.zero});
+                mesh.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};
                 mesh.RecalculateNormals();
+                mesh.RecalculateTangents();
+                plane.layer=30;
                 plane.AddComponent<MeshFilter>().sharedMesh=mesh;
                 plane.AddComponent<MeshRenderer>().sharedMaterial=material;
-                material.SetTexture("_MainTex",Resources.Load<Texture2D>("GroundDetail"));
+                regional=new Texture2D(2,2,TextureFormat.RGBA32,false);
+                var regionalColor=new Color(.48f,.45f,.39f,.35f);
+                regional.SetPixels(new[]{regionalColor,regionalColor,regionalColor,regionalColor});
+                regional.Apply();
+                material.SetTexture("_MainTex",regional);
                 material.SetTexture("_DetailTex",Resources.Load<Texture2D>("GroundDetail"));
                 Texture2D secondary=Resources.Load<Texture2D>("GroundSecondary");
                 if(secondary)material.SetTexture("_SecondaryTex",secondary);
@@ -586,7 +594,7 @@ namespace Aetherfall.Editor
                 camera=new GameObject("Temporary ground blend camera").AddComponent<Camera>();
                 camera.clearFlags=CameraClearFlags.SolidColor;
                 camera.backgroundColor=new Color(.025f,.03f,.04f);
-                camera.cullingMask=1;
+                camera.cullingMask=1<<30;
                 camera.orthographic=true;
                 camera.orthographicSize=2.3f;
                 camera.nearClipPlane=.1f;
@@ -595,6 +603,7 @@ namespace Aetherfall.Editor
                 camera.transform.rotation=Quaternion.LookRotation(Vector3.down,Vector3.forward);
                 light=new GameObject("Temporary ground blend light").AddComponent<Light>();
                 light.type=LightType.Directional;
+                light.cullingMask=1<<30;
                 light.intensity=1.1f;
                 light.transform.rotation=Quaternion.Euler(40f,-28f,0f);
                 target=new RenderTexture(160,160,24,RenderTextureFormat.ARGB32);
@@ -645,6 +654,7 @@ namespace Aetherfall.Editor
                 RenderTexture.active=previousTarget;
                 if(camera)camera.targetTexture=null;
                 if(pixels)UnityEngine.Object.DestroyImmediate(pixels);
+                if(regional)UnityEngine.Object.DestroyImmediate(regional);
                 if(target){target.Release();UnityEngine.Object.DestroyImmediate(target);}
                 if(plane)
                 {
