@@ -125,6 +125,9 @@ namespace Aetherfall.Campaign
                 Vector2 right=new Vector2(direction.y,-direction.x)*halfWidth;
                 points.Add(new Vector2(center.x,center.z)+right);
                 points.Add(new Vector2(center.x,center.z)-right);
+                Vector2 approach=new Vector2(center.x,center.z)+direction*Mathf.Min(halfWidth,.75f);
+                points.Add(approach+right);
+                points.Add(approach-right);
             }
             points.Sort((a,b)=>a.x==b.x?a.y.CompareTo(b.y):a.x.CompareTo(b.x));
             var lower=new List<Vector2>();
@@ -226,7 +229,7 @@ namespace Aetherfall.Campaign
             int rows=offsets.Length,count=centerline.Points.Length;
             var vertices=new Vector3[count*rows];
             var uv=new Vector2[vertices.Length];
-            var triangles=new List<int>((count-1)*connectedBands.Length*6);
+            var triangles=new List<int>((count-1)*connectedBands.Length*3);
             for(int i=0;i<count;i++)
             {
                 Vector3 forward=centerline.Points[Mathf.Min(i+1,count-1)]-
