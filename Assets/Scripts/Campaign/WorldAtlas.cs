@@ -245,9 +245,9 @@ namespace Aetherfall.Campaign
             Physics.SyncTransforms();
             Current.BuildWildLandscape(parent);
             Current.BuildRegionalDetails(parent);
-            WildlifeReference.SpawnReferenceDeer(parent,0x0D33);
             BuildWorldBoundary(parent);
             Physics.SyncTransforms();
+            WildlifePopulation.Install(parent,Current);
         }
 
         private static float RoadTerrainHeight(float x,float z) =>

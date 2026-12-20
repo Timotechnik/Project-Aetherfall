@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
 using Aetherfall.Core;
+using WildlifePopulation = Aetherfall.Campaign.WildlifePopulation;
 using Aetherfall.Audio;
 using Aetherfall.Player;
 using Aetherfall.World;
@@ -604,7 +605,7 @@ namespace Aetherfall.Editor
             CaptureRockWeatherComparison(camera,output);
             CaptureRoadWeatherComparison(camera,output);
             CaptureOptional(()=>CaptureTerrainReferenceSector(camera,output),"240 m terrain reference");
-            CaptureOptional(()=>CaptureWildlifeReference(camera,output),"single deer reference");
+            CaptureOptional(()=>CaptureWildlifeReference(camera,output),"integrated deer habitat");
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
@@ -861,7 +862,9 @@ namespace Aetherfall.Editor
 
         private static void CaptureWildlifeReference(Camera camera,string output)
         {
-            GameObject deer=GameObject.Find("Wildlife Reference Deer");
+            if(!WildlifePopulation.Instance)throw new InvalidOperationException("Integrated wildlife population is absent.");
+            WildlifePopulation.Instance.VerifyHabitatRecords();
+            GameObject deer=WildlifePopulation.Instance.PrepareReferenceForCapture();
             SkinnedMeshRenderer skin=deer?deer.GetComponent<SkinnedMeshRenderer>():null;
             Type motionType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.DeerReferenceMotion");
             Type stateType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.DeerMotionState");
@@ -890,6 +893,15 @@ namespace Aetherfall.Editor
             try
             {
                 Directory.CreateDirectory(output);
+                Vector3[] herd=WildlifePopulation.Instance.CaptureHerdPositions(deer);
+                if(herd.Length<2)throw new InvalidOperationException("No multi-animal production habitat available for capture.");
+                Vector3 herdCenter=Vector3.zero;
+                foreach(Vector3 member in herd)herdCenter+=member;
+                herdCenter/=herd.Length;
+                string herdPath=Path.Combine(output,"deer-habitat-herd-4k.png");
+                CaptureViewWithoutViewmodel(camera,herdCenter+new Vector3(12f,4f,-18f),herdCenter+Vector3.up,
+                    herdPath,includeCulledWorld:true,width:3840,height:2160);
+                Debug.Log($"Integrated herd: {herd.Length} animals, center {herdCenter}; SHA-256={FileSha256(herdPath)}.");
                 CaptureDeerPose(camera,output,"sun-stand",deer,motion,setState,updateWeather,stateType,"Stand",
                     keyLight,Quaternion.Euler(38f,-32f,0f),1.25f,new Color(1f,.96f,.86f),new Color(.44f,.48f,.50f),
                     new Vector4(.6f,.8f,1f,0f),0f,position,target);
@@ -988,11 +1000,12 @@ namespace Aetherfall.Editor
                 renderPipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline?
                     UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name:"Built-in",
                 graphicsDevice=SystemInfo.graphicsDeviceType+" / "+SystemInfo.graphicsDeviceName,
-                seedPolicy="Deterministic world-coordinate hashes; fixed regional variants; one deer seed 0x0D33.",
-                reviewNote="G5 requires human approval for each reference sector. Original fauna species templates were not found, so only one issue-text-guided deer is integrated; other species remain unbuilt. G6 device/FPS/controller tests were not run and no APK was built.",
+                seedPolicy="Deterministic world-coordinate hashes; fixed regional variants; deer habitat and individual seeds via WildlifeBehaviour.Seed.",
+                reviewNote="G5 requires human approval for each reference sector. Original fauna species templates were not found, so the existing issue-text-guided deer anatomy is reused in habitat groups; other species remain unbuilt. G6 device/FPS/controller tests were not run and no APK was built.",
                 overallStatus="REVIEW_PENDING",g0=capturePreflightPassed?"PASS":"FAIL",
                 g1=capturePreflightPassed?"PASS":"FAIL",g2="NOT_RUN",g3="NOT_RUN",
-                g4=File.Exists(Path.Combine(output,"deer-reference-walk-seq-07.png"))?"PASS":"NOT_RUN",
+                g4=File.Exists(Path.Combine(output,"deer-reference-walk-seq-07.png"))&&
+                    File.Exists(Path.Combine(output,"deer-habitat-herd-4k.png"))?"PASS":"NOT_RUN",
                 g5="REVIEW_PENDING",g6="NOT_RUN"
             };
             foreach(string file in Directory.GetFiles(output,"*.png"))manifest.captureFiles.Add(Path.GetFileName(file));
@@ -1003,7 +1016,8 @@ namespace Aetherfall.Editor
                 (CaptureFailures.Count==0?"none":string.Join(" | ",CaptureFailures));
             manifest.g2=manifest.captureFiles.Count>0&&manifest.captures.Count>0?"PASS":"FAIL";
             manifest.g3=SceneManager.GetActiveScene().isLoaded&&Application.isPlaying?"PASS":"BLOCKED";
-            manifest.g4=manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")?"PASS":"NOT_RUN";
+            manifest.g4=manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")&&
+                manifest.captureFiles.Contains("deer-habitat-herd-4k.png")?"PASS":"NOT_RUN";
             var meshHashes=new Dictionary<int,string>();
             foreach(MeshFilter filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None))
             {
@@ -1085,7 +1099,8 @@ namespace Aetherfall.Editor
                 g1=topology&&capturePreflightPassed&&!(naturalFamily&&primitive)?"PASS":"FAIL",
                 g2=captures.Count>0?"PASS":"NOT_RUN",
                 g3=renderer.gameObject.scene.IsValid()&&Application.isPlaying?"PASS":"BLOCKED",
-                g4=family=="fauna"&&manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")?"PASS":"NOT_RUN",
+                g4=family=="fauna"&&manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")&&
+                    manifest.captureFiles.Contains("deer-habitat-herd-4k.png")?"PASS":"NOT_RUN",
                 g5="REVIEW_PENDING",g6="NOT_RUN"
             });
         }
@@ -1174,7 +1189,7 @@ namespace Aetherfall.Editor
                 case "rocks":return "WorldAtlas.LandscapeRock (48x24 stratified profile)";
                 case "trees":return "VegetationGeometry.BuildTreeMesh + LeafForm";
                 case "undergrowth":return "WorldAtlas.BuildWildUndergrowth + VegetationGeometry";
-                case "fauna":return "WildlifeReference.SkinMeshData.AddTube + DeerReferenceMotion";
+                case "fauna":return "WildlifeReference.SkinMeshData.AddTube + WildlifePopulation + DeerReferenceMotion";
                 case "architecture":return "SettlementArchitecture + PitchedReferenceRoof";
                 default:return "Existing integrated project generator; review required";
             }

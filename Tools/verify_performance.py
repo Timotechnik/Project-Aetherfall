@@ -354,8 +354,16 @@ def check_weather_driven_ground():
     assert 'Mathf.Max(0f,transportedSediment)*.08f' in atlas
     assert 'float materialBlend=ReferenceBlend(x,z);' in sampler
     assert 'Vector4.Lerp(legacyGround,advanced.Ground,materialBlend)' in sampler
-    assert 'WildlifeReference.SpawnReferenceDeer(parent,0x0D33)' in atlas
-    assert 'CaptureOptional(()=>CaptureWildlifeReference(camera,output),"single deer reference");' in builder
+    population = (root / "Assets/Scripts/Campaign/WildlifePopulation.cs").read_text()
+    behaviour = (root / "Assets/Scripts/Campaign/WildlifeBehaviour.cs").read_text()
+    assert "MaxActive = 12" in behaviour and "LegacyMaxActive = 6" in behaviour
+    assert "SpawnRadius = 210f, SleepRadius = 275f" in behaviour
+    assert "Stack<DeerReferenceMotion>" in population and "pool.Push(a.Motion)" in population
+    assert "WildlifeBehaviour.SuitableGround" in population and "Physics.CheckCapsule" in population
+    assert "CheckWildlifeBehaviour();" in regression and "needs.Step(" in wildlife
+    assert "VerifyHabitatRecords();" in builder and "deer-habitat-herd-4k.png" in builder
+    assert 'WildlifePopulation.Install(parent,Current)' in atlas
+    assert 'CaptureOptional(()=>CaptureWildlifeReference(camera,output),"integrated deer habitat");' in builder
     assert 'deer-reference-{label}-4k.png' in builder and 'CaptureDeerPose' in builder
     assert 'deer-reference-walk-seq-{frame:00}.png' in builder and 'skin.BakeMesh(bakedPose)' in builder
     assert 'maximumGaitDisplacement<.015f' in builder

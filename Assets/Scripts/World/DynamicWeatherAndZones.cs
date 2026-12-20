@@ -69,6 +69,13 @@ namespace Aetherfall.World
         }
         public static float LunarIllumination(float elapsedSeconds) =>
             .5f+.5f*Mathf.Cos(elapsedSeconds/DaySeconds*(2f*Mathf.PI/29.53f));
+        // The same regional field drives both the player weather and nearby animals.
+        private static float RegionalStorm(float elapsed,int zone) =>
+            Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,zone*3.1f+7)));
+
+        public static float StormAt(Vector3 position,float elapsed) =>
+            RegionalStorm(elapsed,Mathf.Clamp(GetZone(position),0,Weather.Length-1));
+
         public static string WeatherLabel {get;private set;}="Ruhig";
         private static readonly string[] StormNames={"Seewind","Resonanznebel","Schlackestaub","Höhenwind","Kühlnebel"};
         private static CampaignCatalog cachedCatalog;
@@ -236,7 +243,7 @@ namespace Aetherfall.World
             Quaternion lightRotation=Quaternion.Slerp(lunarRotation,solarRotation,daylight);
             float dusk=Mathf.Clamp01(1f-Mathf.Min(Mathf.Abs(hour-6f),Mathf.Abs(hour-18f))/1.5f);
             // Weather varies continuously, deterministically with saved play time and region.
-            float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
+            float storm=RegionalStorm(elapsed,currentZone);
             smoothedStorm=Mathf.Lerp(smoothedStorm,storm,1f-Mathf.Exp(-Time.deltaTime*.65f));
             storm=smoothedStorm;
             float groundWetness=storm*GroundMoisture[currentZone];

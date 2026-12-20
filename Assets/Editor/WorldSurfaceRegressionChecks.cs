@@ -19,6 +19,7 @@ namespace Aetherfall.Editor
             CheckGridSampling();
             CheckWaterPhysics();
             CheckReferenceDeer();
+            CheckWildlifeBehaviour();
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
@@ -211,6 +212,61 @@ namespace Aetherfall.Editor
             Require(state==WaterTraversalState.Wading,"swimming exit at 0.55 immersion");
             state=WaterLandscape.AdvanceTraversalState(state,false,0f);
             Require(state==WaterTraversalState.Dry,"wading-to-dry transition");
+        }
+
+        private static void CheckWildlifeBehaviour()
+        {
+            Require(WildlifeBehaviour.SuitableGround(10f,.95f,.01f,.45f,true),"safe green habitat");
+            Require(!WildlifeBehaviour.SuitableGround(-1f,.95f,.01f,.45f,true),"water rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.6f,.01f,.45f,true),"steep slope rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.95f,.5f,.45f,true),"road rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.95f,.01f,.01f,true),"bare nursery rejection");
+            Require(!WildlifeBehaviour.SuitableGround(float.NaN,.95f,0f,.45f,false),"invalid sample rejection");
+            Require(WildlifeBehaviour.MaySpawn(100f*100f,0,12),"local spawn");
+            Require(!WildlifeBehaviour.MaySpawn(10f*10f,0,12),"no spawn beside player");
+            Require(!WildlifeBehaviour.MaySpawn(300f*300f,0,12),"no far spawn");
+            Require(!WildlifeBehaviour.MaySpawn(100f*100f,12,12),"active population cap");
+            Require(!WildlifeBehaviour.MaySleep(240f*240f)&&WildlifeBehaviour.MaySleep(300f*300f),"streaming hysteresis");
+            Require(WildlifeBehaviour.IsFeedingTime(5f)&&WildlifeBehaviour.IsFeedingTime(19f)&&
+                !WildlifeBehaviour.IsFeedingTime(12f)&&!WildlifeBehaviour.IsFeedingTime(2f),"crepuscular rhythm");
+            Require(WildlifeBehaviour.Seed(-1,4,0xD33)==WildlifeBehaviour.Seed(-1,4,0xD33)&&
+                WildlifeBehaviour.Seed(-1,4,0xD33)!=WildlifeBehaviour.Seed(4,-1,0xD33),"stable signed-coordinate seed");
+
+            var deer=new DeerNeeds(.6f,.2f,.2f);
+            Require(deer.Step(0f,5f,0f,20f,.5f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Graze,"dawn forage");
+            float hunger=deer.Hunger;
+            for(int i=0;i<20;i++)deer.Step(1f,5f,0f,20f,.5f,100f,false,DeerMotionState.Graze,false,.5f);
+            Require(deer.Hunger<hunger,"feeding reduces actual hunger");
+            Require(deer.Step(1f,5f,0f,20f,.5f,10f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Flee,"player startle overrides feeding");
+            Require(deer.Step(1f,5f,0f,20f,.5f,22f,false,DeerMotionState.Flee,false,.5f)
+                ==DeerMotionState.Flee,"alert hysteresis");
+            for(int i=0;i<7;i++)deer.Step(1f,12f,0f,20f,.5f,100f,false,DeerMotionState.Stand,false,.5f);
+            Require(deer.State!=DeerMotionState.Flee&&deer.Alarm==0f,"alarm expires at safe distance");
+            Require(deer.Step(0f,12f,0f,20f,.5f,100f,true,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Flee,"herd direct-threat alert");
+
+            var thirsty=new DeerNeeds(.1f,.9f,.1f);
+            Require(thirsty.Step(0f,12f,0f,8f,.3f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Walk,"seek bank when thirsty");
+            Require(thirsty.Step(0f,12f,0f,1f,.3f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Walk,"cannot drink facing away");
+            Require(thirsty.Step(0f,12f,0f,1f,.3f,100f,false,DeerMotionState.Stand,true,.5f)
+                ==DeerMotionState.Drink,"drink only at bank and aligned");
+            float thirst=thirsty.Thirst;
+            for(int i=0;i<10;i++)thirsty.Step(1f,12f,0f,1f,.3f,100f,false,DeerMotionState.Drink,true,.5f);
+            Require(thirsty.Thirst<thirst,"drinking reduces thirst");
+            var inland=new DeerNeeds(.1f,.9f,.1f);
+            Require(inland.Step(0f,12f,0f,1000f,.6f,100f,false,DeerMotionState.Stand,false,.6f)
+                ==DeerMotionState.Graze,"inland moisture forage without invented water");
+            var shelter=new DeerNeeds(.1f,.1f,.1f);
+            Require(shelter.Step(0f,5f,.95f,20f,.6f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Stand,"storm suppresses nonessential activity");
+            float before=shelter.Hunger;
+            shelter.Step(0f,5f,.95f,20f,.6f,100f,false,DeerMotionState.Stand,false,.5f);
+            Require(shelter.Hunger==before,"paused simulation does not advance needs");
+            Debug.Log("Wildlife behavioural regressions passed.");
         }
 
         private static void CheckReferenceDeer()
