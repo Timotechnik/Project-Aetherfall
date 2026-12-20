@@ -202,17 +202,30 @@ namespace Aetherfall.Editor
             Require(Mathf.Abs(WaterLandscape.WaterLevel(-300f,-600f)-
                     WaterLandscape.WaterLevel(-310f,-598f))<1e-6f,"constant reed lake level");
 
-            Vector4 stormWind=new Vector4(.6f,.8f,1f,1f);
-            Require(Mathf.Abs(WaterLandscape.WaveHeight(-100f,-720f,2.4f,0f,stormWind))<1e-7f,
-                "waves vanish at clipped zero-depth shoreline");
-            float height=WaterLandscape.WaveHeight(-100f,-720f,2.4f,1f,stormWind);
-            Require(Mathf.Abs(height)<=.265001f,"bounded physical wave amplitude");
-            Vector3 normal=WaterLandscape.WaveNormal(-100f,-720f,2.4f,1f,stormWind);
-            Require(Mathf.Abs(normal.magnitude-1f)<1e-6f&&normal.y>.95f,
-                "analytic wave normal remains unit length and upward");
-            float first=WaterLandscape.SurfaceHeight(-100f,-720f,2.4f,1f,stormWind);
-            float next=WaterLandscape.SurfaceHeight(-100f,-720f,2.401f,1f,stormWind);
-            Require(Mathf.Abs(first-next)<.001f,"continuous wave phase over time");
+            foreach(Vector4 wind in new[]{Vector4.zero,new Vector4(.6f,.8f,1f,1f),
+                new Vector4(-1f,0f,.5f,.3f),new Vector4(0f,-1f,1f,0f)})
+            foreach(float depth in new[]{0f,.05f,.25f,.5f,1f,3f})
+            foreach(float time in new[]{0f,2.4f,11f,37f})
+            foreach(float x in new[]{-1175f,-300f,-100f,425f})
+            {
+                const float z=-720f,step=.05f;
+                float fade=Mathf.Clamp01(depth),strength=Mathf.Clamp01(wind.z),storm=Mathf.Clamp01(wind.w);
+                float bound=(.051f+.072f*strength+.167f*storm)*fade;
+                float height=WaterLandscape.WaveHeight(x,z,time,depth,wind);
+                Require(Mathf.Abs(height)<=bound+1e-5f,"bounded three-component wave amplitude");
+                Vector3 normal=WaterLandscape.WaveNormal(x,z,time,depth,wind);
+                Require(Mathf.Abs(normal.magnitude-1f)<1e-5f&&normal.y>.95f,"unit upward wave normal");
+                float dx=(WaterLandscape.WaveHeight(x+step,z,time,depth,wind)-
+                    WaterLandscape.WaveHeight(x-step,z,time,depth,wind))/(2f*step);
+                float dz=(WaterLandscape.WaveHeight(x,z+step,time,depth,wind)-
+                    WaterLandscape.WaveHeight(x,z-step,time,depth,wind))/(2f*step);
+                Vector3 numerical=new Vector3(-dx,1f,-dz).normalized;
+                Require(Vector3.Distance(normal,numerical)<.004f,"analytic wave normal matches height gradient");
+                float next=WaterLandscape.WaveHeight(x,z,time+.001f,depth,wind);
+                Require(Mathf.Abs(height-next)<.001f,"continuous wave phase over time");
+                if(depth==0f)Require(Mathf.Abs(height)<1e-7f&&Vector3.Distance(normal,Vector3.up)<1e-6f,
+                    "waves vanish at clipped zero-depth shoreline");
+            }
 
             WaterTraversalState state=WaterTraversalState.Dry;
             state=WaterLandscape.AdvanceTraversalState(state,true,.2f);
