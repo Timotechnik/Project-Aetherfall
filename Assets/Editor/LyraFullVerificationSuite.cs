@@ -161,7 +161,11 @@ namespace Aetherfall.Editor
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = new Color(0.14f, 0.15f, 0.17f);
 
-                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.6f, new Color(1.0f, 0.96f, 0.90f), true);
+                // Cast shadows stay off in the studio setup: at portrait distance
+                // the shadow map aliases badly in the lip/nostril creases of the
+                // dense mesh and reads as black crust. Form comes from the
+                // three-light rig plus trilight ambient instead.
+                var key = AddDirLight(root.transform, "KeyLight", new Vector3(28f, 35f, 0f), 1.6f, new Color(1.0f, 0.96f, 0.90f), false);
                 var fill = AddDirLight(root.transform, "FillLight", new Vector3(12f, -60f, 0f), 0.7f, new Color(0.82f, 0.89f, 1.0f));
                 var rim = AddDirLight(root.transform, "RimLight", new Vector3(22f, 165f, 0f), 0.9f, new Color(0.90f, 0.94f, 1.0f));
                 // Physically plausible ambient: sky/ground trilight instead of a
@@ -189,7 +193,10 @@ namespace Aetherfall.Editor
 
                 var body = FindBodyRenderer(inst);
                 Check(body != null && body.sharedMesh != null, "BODY_MESH", "Body SkinnedMeshRenderer present");
-                Check(body.sharedMesh.vertexCount > 8000 && body.sharedMesh.vertexCount < 14000, "NO_HELPERS", $"Body vertexCount={body.sharedMesh.vertexCount}");
+                // Helper geometry is excluded at export time (export_fbx.py raises if
+                // any HelperGeometry/JointCubes vertex survives), so the Unity count
+                // now verifies that the subdivided high-res body was imported.
+                Check(body.sharedMesh.vertexCount > 30000, "BODY_MESH_HIGHRES", $"Body vertexCount={body.sharedMesh.vertexCount} (subdivided, helper-free FBX)");
                 Check(body.sharedMesh.blendShapeCount >= 41, "BLENDSHAPES_41", $"blendShapeCount={body.sharedMesh.blendShapeCount}");
                 Check(body.bones.Length == 56, "BONES_56", $"bones={body.bones.Length}");
 

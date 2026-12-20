@@ -48,5 +48,7 @@ def parse_args():
     parser.add_argument("--fbx", default="Artifacts/Lyra/Lyra.fbx")
     parser.add_argument("--resolution", type=int, default=960)
     parser.add_argument("--samples", type=int, default=32)
+    parser.add_argument("--levels", type=int, default=1)
+    parser.add_argument("--limit-surface", type=int, default=1)
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     return parser.parse_args(argv)
