@@ -9,6 +9,26 @@ namespace Aetherfall.Campaign
         private static readonly string[] Names={"soil","sand","grass","forest","mud","gravel","rock"};
         public const int Resolution=4096, MipCount=13, LayerCount=7;
 
+        public static void Bind(Material material, Texture2DArray albedo, Texture2DArray maps)
+        {
+            if(!material)throw new ArgumentNullException(nameof(material));
+            if(!material.HasProperty("_GroundAlbedoArray")||!material.HasProperty("_GroundMapsArray"))
+                throw new InvalidOperationException("Ground shader has no array bindings.");
+            Validate(albedo,true);
+            Validate(maps,false);
+            material.SetTexture("_GroundAlbedoArray",albedo);
+            material.SetTexture("_GroundMapsArray",maps);
+        }
+
+        public static void Validate(Texture2DArray array,bool albedo)
+        {
+            if(!array||array.width!=Resolution||array.height!=Resolution||
+                array.depth!=LayerCount||array.mipmapCount!=MipCount||
+                array.format!=TextureFormat.RGBA32||
+                UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsSRGBFormat(array.graphicsFormat)!=albedo)
+                throw new InvalidOperationException("Invalid ground array dimensions, mipmaps or color space.");
+        }
+
         // A future archive reader can supply the same exact texture data.
         public static Texture2DArray Create(bool albedo, Func<string,Texture2D> load, Action<Texture2D> release=null)
         {
