@@ -998,7 +998,9 @@ namespace Aetherfall.Campaign
             {
                 normals[i].Normalize();
                 Vector3 p = vertices[i];
-                float moisture = Mathf.PerlinNoise(p.x * .012f + 71f, p.z * .012f + 39f);
+                float climateMoisture = Mathf.PerlinNoise(p.x * .012f + 71f, p.z * .012f + 39f);
+                float shoreMoisture=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,72f,Mathf.Max(0f,shore[i])));
+                float moisture=Mathf.Clamp01(.08f+climateMoisture*.42f+shoreMoisture*.50f);
                 moistureValues[i]=moisture;
                 float stone = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.96f, .72f, normals[i].y));
                 float sand = coastal[i] * (1f - Mathf.InverseLerp(2f, 10f, p.y))
@@ -1029,8 +1031,6 @@ namespace Aetherfall.Campaign
                 float elevation=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,5f,vertices[i].y-.5f));
                 Color rock=Color.Lerp(colors[i],new Color(.34f,.32f,.30f),.65f);
                 colors[i]=Color.Lerp(colors[i],rock,slope*elevation);
-                float shoreMoisture=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,72f,Mathf.Max(0f,shore[i])));
-                moistureValues[i]=Mathf.Clamp01(.08f+moisture*.42f+shoreMoisture*.50f);
                 colors[i].a=moistureValues[i];
             }
             // Cartographic hillshade uses the actual terrain normals, not invented elevation.
