@@ -13,6 +13,8 @@ namespace Aetherfall.Campaign
 
         public static void BindResources(Material material)
         {
+            if(Application.isPlaying && QualitySettings.globalTextureMipmapLimit!=0)
+                QualitySettings.globalTextureMipmapLimit=0;
             if(resourceAlbedo&&resourceMaps)
             {
                 Bind(material,resourceAlbedo,resourceMaps);

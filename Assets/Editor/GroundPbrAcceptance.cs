@@ -34,15 +34,21 @@ namespace Aetherfall.Editor
                         throw new InvalidOperationException("Ground PBR import validation failed: " + path);
 
                 }
+                int previousMipLimit=QualitySettings.globalTextureMipmapLimit;
                 try
                 {
+                    QualitySettings.globalTextureMipmapLimit=0;
                     Aetherfall.Campaign.GroundTextureArrays.BindResources(scope.Value);
                     foreach(string property in new[]{"_GroundAlbedoArray","_GroundMapsArray"})
                         Aetherfall.Campaign.GroundTextureArrays.Validate(scope.Value.GetTexture(property) as Texture2DArray,property=="_GroundAlbedoArray");
                 }
                 finally
                 {
-                    if(!Application.isPlaying)Aetherfall.Campaign.GroundTextureArrays.ReleaseCached();
+                    if(!Application.isPlaying)
+                    {
+                        Aetherfall.Campaign.GroundTextureArrays.ReleaseCached();
+                        QualitySettings.globalTextureMipmapLimit=previousMipLimit;
+                    }
                 }
             }
             Debug.Log("GROUND_PBR_IMPORT_GATE_PASS: 14 textures; target=" +
