@@ -193,9 +193,11 @@ Gesichtsdetails, Kleidungsfalten, Beleuchtung.
   Sonnenlicht-Ersatz). Key-Licht 1,3 statt 1,6. Keine schwarzen
   Schattenartefakte, keine Überbelichtung an Händen/Gesicht in den neuen 4K-
   Aufnahmen.
-- **HandIK-Fix**: `LyraHandIK` multipliziert die Krümmung jetzt mit der
+- **Hände**: `LyraHandIK` multipliziert die Krümmung jetzt mit der
   Ruherotation (vorher wurde die X-Rotation der Fingerglieder auf 0
-  überschrieben).
+  überschrieben) und startet mit einer entspannten Grundkrümmung (0,15); die
+  4K-Aufnahmen nutzen dieselbe entspannte Fingerstellung statt der gespreizten
+  Kralle.
 
 ## Verifikation der Qualitätsüberarbeitung
 

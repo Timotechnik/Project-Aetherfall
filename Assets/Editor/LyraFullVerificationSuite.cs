@@ -133,6 +133,17 @@ namespace Aetherfall.Editor
                 if (kv.Key) kv.Key.localRotation = kv.Value;
         }
 
+        private static void PoseRelaxedHands(GameObject go)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("Finger"))
+                    t.localRotation *= Quaternion.Euler(12f, 0f, 0f);
+                else if (t.name.StartsWith("Thumb"))
+                    t.localRotation *= Quaternion.Euler(14f, 10f, 0f);
+            }
+        }
+
         [MenuItem("Aetherfall/Lyra/Run full verification suite")]
         public static void Run()
         {
@@ -212,6 +223,7 @@ namespace Aetherfall.Editor
                 var inst = UnityEngine.Object.Instantiate(prefab);
                 inst.transform.SetParent(root.transform, false);
                 DisableAutoScripts(inst);
+                PoseRelaxedHands(inst);
 
                 var body = FindBodyRenderer(inst);
                 Check(body != null && body.sharedMesh != null, "BODY_MESH", "Body SkinnedMeshRenderer present");
@@ -470,6 +482,7 @@ namespace Aetherfall.Editor
                             Check(hasRuntime && hasBody, "LIFECYCLE_3_MAINWORLD", "StoryActor.Create(Lyra) loads LyraMpfbPrefab cleanly in MainWorld.unity");
                             var rt = actor.GetComponent<LyraCharacterRuntime>();
                             rt.Initialize();
+                            PoseRelaxedHands(actor.gameObject);
                             // Drive actual dialogue visemes + emotion.
                             rt.Perform(0.18f, true, 0.25f, DialogueViseme.Open);
                             var sBody = FindBodyRenderer(actor.gameObject);

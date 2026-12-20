@@ -2055,7 +2055,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b64212ef70104c298f206e9af1d89477, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraHandIK
-  gripAmount: 0
+  gripAmount: 0.15
   curlSpeed: 8
   thumbOppose: 40
 --- !u!114 &8324315946015633597

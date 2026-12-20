@@ -11,7 +11,7 @@ namespace Aetherfall.Campaign
     /// </summary>
     public sealed class LyraHandIK : MonoBehaviour
     {
-        [Range(0f, 1f)] public float gripAmount = 0f;
+        [Range(0f, 1f)] public float gripAmount = 0.15f;
         public float curlSpeed = 8f;
         public float thumbOppose = 40f;
 
