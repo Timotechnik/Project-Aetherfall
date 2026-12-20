@@ -100,6 +100,7 @@ namespace Aetherfall.Campaign
             var renderer=animal.AddComponent<SkinnedMeshRenderer>();
             renderer.sharedMesh=mesh.Build(animal.transform,bones,animal.name);
             renderer.sharedMaterial=SkinMaterial;renderer.bones=bones;renderer.rootBone=body;
+            var appearance=new MaterialPropertyBlock();appearance.SetFloat("_FurStrength",fish?0f:0.12f);appearance.SetFloat("_Glossiness",fish?.65f:.22f);renderer.SetPropertyBlock(appearance);
             renderer.localBounds=new Bounds(Vector3.zero,Vector3.one);
             animal.AddComponent<SmallWildlifeMotion>().Initialize(left,right,seed,fish);
             WorldRenderRange.Instance?.Register(animal.transform,fish?90f:45f);
@@ -183,6 +184,7 @@ namespace Aetherfall.Campaign
             var renderer=bird.AddComponent<SkinnedMeshRenderer>();
             renderer.sharedMesh=mesh.Build(bird.transform,bones,"Woodland bird with flight feathers");
             renderer.sharedMaterial=SkinMaterial;renderer.bones=bones;renderer.rootBone=body;
+            var appearance=new MaterialPropertyBlock();appearance.SetFloat("_FurStrength",.22f);renderer.SetPropertyBlock(appearance);
             renderer.localBounds=new Bounds(Vector3.zero,new Vector3(1.5f,1.5f,1.5f));
             bird.AddComponent<WoodlandBirdMotion>().Initialize(left,right,seed);
             WorldRenderRange.Instance?.Register(bird.transform,300f);
@@ -521,8 +523,8 @@ namespace Aetherfall.Campaign
             get
             {
                 if(hideMaterial)return hideMaterial;
-                Shader shader=Shader.Find("Standard");
-                if(!shader)throw new InvalidOperationException("Standard shader is unavailable for procedural deer skin.");
+                Shader shader=Resources.Load<Shader>("WildlifeSurface");
+                if(!shader)throw new InvalidOperationException("Wildlife surface shader is unavailable.");
                 hideMaterial=new Material(shader){name="Procedural deer hide",enableInstancing=true};
                 hideMaterial.SetTexture("_MainTex",WorldVisuals.SurfaceTexture(WorldVisuals.Surface.DeerHide));
                 hideMaterial.SetTexture("_BumpMap",WorldVisuals.SurfaceNormal(WorldVisuals.Surface.DeerHide));
