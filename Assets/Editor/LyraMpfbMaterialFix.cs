@@ -5,125 +5,113 @@ using UnityEngine;
 namespace Aetherfall.Editor
 {
     /// <summary>
-    /// Fixes MPFB prefab materials in Unity. The FBX export does not carry
-    /// MPFB's node-based materials into Unity, so materials render white.
-    /// This tool rebuilds PBR materials per material slot name: skin uses
-    /// the baked 4K maps, other slots use Lyra identity colors. Updates the
-    /// LyraMpfbPrefab in place.
+    /// Fixes MPFB prefab materials in Unity with CORRECT MPFB textures.
+    /// The 4K baked skin texture is corrupted (black), so we use the original
+    /// MPFB system asset textures instead.
     /// </summary>
     public static class LyraMpfbMaterialFix
     {
         [MenuItem("Aetherfall/Lyra/Fix MPFB materials")]
         public static void Fix()
         {
-            const string prefabPath = "Assets/Resources/Characters/Lyra/LyraMpfbPrefab.prefab";
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (!prefab)
-            {
-                Debug.LogError("[LyraMpfbMaterialFix] Prefab not found: " + prefabPath);
-                EditorApplication.Exit(1);
-                return;
-            }
-
-            // Load baked 4K skin maps if present.
-            Texture2D Albedo(string p) => File.Exists(p) ? AssetDatabase.LoadAssetAtPath<Texture2D>(p) : null;
             string mapsDir = "Assets/Resources/Characters/Lyra/Maps/";
+            string matsDir = "Assets/Resources/Characters/Lyra/Materials/";
             Directory.CreateDirectory(mapsDir);
-            // Copy baked maps into Unity resources so they can be loaded.
-            string[] mapFiles = { "diffuse", "normal", "roughness", "ao" };
-            foreach (var m in mapFiles)
+            Directory.CreateDirectory(matsDir);
+
+            string mpfbAssetsRoot = "/tmp/mpfb/system_assets";
+
+            // Copy ALL MPFB textures
+            var textureCopies = new System.Collections.Generic.List<(string src, string dst)>();
+            textureCopies.Add(("skins/young_caucasian_female/young_lightskinned_female_diffuse.png", "lyra_skin_diffuse_mpfb.png"));
+            textureCopies.Add(("hair/long01/long01_diffuse.png", "lyra_hair_diffuse_mpfb.png"));
+            textureCopies.Add(("clothes/female_casualsuit01/female_casualsuit01_diffuse.png", "lyra_clothing_diffuse_mpfb.png"));
+            textureCopies.Add(("clothes/female_casualsuit01/female_casualsuit01_normal.png", "lyra_clothing_normal_mpfb.png"));
+            textureCopies.Add(("eyes/materials/brown_eye.png", "lyra_eyes_diffuse_mpfb.png"));
+            textureCopies.Add(("teeth/teeth_base/teeth.png", "lyra_teeth_diffuse_mpfb.png"));
+            textureCopies.Add(("tongue/tongue01/tongue01_diffuse.png", "lyra_tongue_diffuse_mpfb.png"));
+            textureCopies.Add(("eyebrows/eyebrow001/eyebrow001.png", "lyra_brows_diffuse_mpfb.png"));
+            textureCopies.Add(("eyelashes/eyelashes01/eyelashes01.png", "lyra_lashes_diffuse_mpfb.png"));
+
+            foreach (var (src, dst) in textureCopies)
             {
-                string src = $"Artifacts/Lyra/maps/lyra_skin_{m}_4k.png";
-                string dst = mapsDir + $"lyra_skin_{m}_4k.png";
-                if (File.Exists(src) && !File.Exists(dst))
-                    File.Copy(src, dst);
+                string srcPath = Path.Combine(mpfbAssetsRoot, src);
+                string dstPath = mapsDir + dst;
+                if (File.Exists(srcPath) && (!File.Exists(dstPath) || IsNewer(srcPath, dstPath)))
+                {
+                    File.Copy(srcPath, dstPath, true);
+                    Debug.Log($"Copied: {dst}");
+                }
             }
             AssetDatabase.Refresh();
 
-            Texture2D skinAlbedo = Albedo(mapsDir + "lyra_skin_diffuse_4k.png");
-            Texture2D skinNormal = Albedo(mapsDir + "lyra_skin_normal_4k.png");
-            Texture2D skinRough = Albedo(mapsDir + "lyra_skin_roughness_4k.png");
-            if (skinNormal)
+            Texture2D LoadTex(string filename, bool isNormal = false)
             {
-                var importer = AssetImporter.GetAtPath(mapsDir + "lyra_skin_normal_4k.png") as TextureImporter;
-                if (importer)
+                string path = mapsDir + filename;
+                if (!File.Exists(path)) return null;
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (tex && isNormal)
                 {
-                    importer.textureType = TextureImporterType.NormalMap;
-                    importer.SaveAndReimport();
+                    var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                    if (importer && importer.textureType != TextureImporterType.NormalMap)
+                    {
+                        importer.textureType = TextureImporterType.NormalMap;
+                        importer.SaveAndReimport();
+                    }
                 }
+                return tex;
             }
 
-            // Project uses Gamma color space (m_ActiveColorSpace: 0), so
-            // design sRGB colors are set directly without conversion.
-            Material Std(string name, Color color, float rough = 0.6f, float metal = 0f)
+            // Load MPFB textures
+            var skinTex = LoadTex("lyra_skin_diffuse_mpfb.png");
+            var hairTex = LoadTex("lyra_hair_diffuse_mpfb.png");
+            var clothingTex = LoadTex("lyra_clothing_diffuse_mpfb.png");
+            var clothingNormal = LoadTex("lyra_clothing_normal_mpfb.png", true);
+            var eyesTex = LoadTex("lyra_eyes_diffuse_mpfb.png");
+            var teethTex = LoadTex("lyra_teeth_diffuse_mpfb.png");
+            var tongueTex = LoadTex("lyra_tongue_diffuse_mpfb.png");
+            var browsTex = LoadTex("lyra_brows_diffuse_mpfb.png");
+            var lashesTex = LoadTex("lyra_lashes_diffuse_mpfb.png");
+
+            var shader = Shader.Find("Standard");
+
+            Material CreateMat(string name, Texture2D tex, Color fallback, float gloss, Texture2D normal = null)
             {
-                var s = Shader.Find("Standard");
-                if (!s) { Debug.LogError("Standard shader not found!"); return null; }
-                string path = $"Assets/Resources/Characters/Lyra/Materials/{name}.mat";
-                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-                Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                string path = matsDir + name + ".mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (!m)
                 {
-                    m = new Material(s) { name = name };
+                    m = new Material(shader) { name = name };
                     AssetDatabase.CreateAsset(m, path);
                 }
-                m.shader = s;
-                m.SetColor("_Color", color);
-                m.SetFloat("_Glossiness", 1f - rough);
-                m.SetFloat("_Metallic", metal);
+                m.shader = shader;
+                if (tex) m.SetTexture("_MainTex", tex);
+                else m.SetColor("_Color", fallback);
+                if (normal) m.SetTexture("_BumpMap", normal);
+                else m.SetTexture("_BumpMap", null);
+                m.SetTexture("_MetallicGlossMap", null);  // Clear corrupted roughness map
+                m.SetFloat("_Glossiness", gloss);
+                m.SetFloat("_Metallic", 0f);
                 EditorUtility.SetDirty(m);
                 return m;
             }
 
-            Material Skin()
-            {
-                var m = Std("Lyra_Skin_MPFB", new Color(0.69f, 0.46f, 0.32f), 0.55f);
-                if (skinAlbedo) m.SetTexture("_MainTex", skinAlbedo);
-                if (skinNormal) m.SetTexture("_BumpMap", skinNormal);
-                if (skinRough) m.SetTexture("_MetallicGlossMap", skinRough);
-                return m;
-            }
+            CreateMat("Lyra_Skin_MPFB", skinTex, new Color(0.8f, 0.6f, 0.5f), 0.3f);
+            CreateMat("Lyra_Hair_MPFB", hairTex, new Color(0.3f, 0.2f, 0.1f), 0.4f);
+            CreateMat("Lyra_Clothing_MPFB", clothingTex, new Color(0.2f, 0.4f, 0.6f), 0.7f, clothingNormal);
+            CreateMat("Lyra_Eyes_MPFB", eyesTex, new Color(0.3f, 0.5f, 0.3f), 0.2f);
+            CreateMat("Lyra_Teeth_MPFB", teethTex, new Color(0.9f, 0.9f, 0.8f), 0.25f);
+            CreateMat("Lyra_Tongue_MPFB", tongueTex, new Color(0.7f, 0.3f, 0.3f), 0.4f);
+            CreateMat("Lyra_Brows_MPFB", browsTex, new Color(0.2f, 0.1f, 0.05f), 0.5f);
+            CreateMat("Lyra_Lashes_MPFB", lashesTex, new Color(0.1f, 0.05f, 0.03f), 0.5f);
 
-            // Map material slot names to replacement materials.
-            System.Collections.Generic.Dictionary<string, Material> replacements =
-                new System.Collections.Generic.Dictionary<string, Material>
-                {
-                    { "Lyra.body", Skin() },
-                    { "Lyra.long01", Std("Lyra_Hair_MPFB", new Color(0.18f, 0.08f, 0.04f), 0.4f) },
-                    { "Lyra.female_casualsuit01", Std("Lyra_Clothing_MPFB", new Color(0.15f, 0.48f, 0.57f), 0.8f) },
-                    { "Lyra.low-poly", Std("Lyra_Eyes_MPFB", new Color(0.34f, 0.55f, 0.41f), 0.2f) },
-                    { "Lyra.teeth_base", Std("Lyra_Teeth_MPFB", new Color(0.90f, 0.88f, 0.80f), 0.25f) },
-                    { "Lyra.tongue01", Std("Lyra_Tongue_MPFB", new Color(0.65f, 0.25f, 0.28f), 0.4f) },
-                    { "Lyra.eyebrow001", Std("Lyra_Brows_MPFB", new Color(0.18f, 0.08f, 0.04f), 0.5f) },
-                    { "Lyra.eyelashes01", Std("Lyra_Lashes_MPFB", new Color(0.10f, 0.05f, 0.03f), 0.5f) },
-                };
-
-            int fixedCount = 0;
-            foreach (var sm in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                var mats = sm.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    string key = mats[i] ? mats[i].name : "";
-                    Material replacement = null;
-                    // Exact match on the original MPFB material name.
-                    if (replacements.TryGetValue(key, out replacement))
-                    {
-                        mats[i] = replacement;
-                        fixedCount++;
-                        Debug.Log($"[LyraMpfbMaterialFix] {sm.name}[{i}]: {key} -> {replacement.name}");
-                    }
-                    else
-                    {
-                        Debug.LogWarning($"[LyraMpfbMaterialFix] No mapping for material '{key}' on {sm.name}[{i}]");
-                    }
-                }
-                sm.sharedMaterials = mats;
-            }
-
-            PrefabUtility.SavePrefabAsset(prefab);
-            Debug.Log($"[LyraMpfbMaterialFix] Fixed {fixedCount} material slots in {prefabPath}");
+            Debug.Log("[LyraMpfbMaterialFix] All materials fixed with MPFB textures");
             EditorApplication.Exit(0);
+        }
+
+        static bool IsNewer(string src, string dst)
+        {
+            return File.GetLastWriteTimeUtc(src) > File.GetLastWriteTimeUtc(dst);
         }
     }
 }

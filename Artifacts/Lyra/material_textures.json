@@ -1,0 +1,171 @@
+{
+  "Lyra.body": [
+    {
+      "name": "DiffuseTexture",
+      "image": "young_lightskinned_female_diffuse.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/skins/young_caucasian_female/young_lightskinned_female_diffuse.png",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "name": "AlphaMapTexture",
+      "image": "young_lightskinned_female_diffuse.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/skins/young_caucasian_female/young_lightskinned_female_diffuse.png",
+      "size": [
+        2048,
+        2048
+      ]
+    }
+  ],
+  "Lyra.eyebrow001": [
+    {
+      "name": "DiffuseTexture",
+      "image": "eyebrow001.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/eyebrows/eyebrow001/eyebrow001.png",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "AlphaMapTexture",
+      "image": "eyebrow001.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/eyebrows/eyebrow001/eyebrow001.png",
+      "size": [
+        512,
+        512
+      ]
+    }
+  ],
+  "Lyra.eyelashes01": [
+    {
+      "name": "DiffuseTexture",
+      "image": "eyelashes01.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/eyelashes/eyelashes01/eyelashes01.png",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "AlphaMapTexture",
+      "image": "eyelashes01.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/eyelashes/eyelashes01/eyelashes01.png",
+      "size": [
+        512,
+        512
+      ]
+    }
+  ],
+  "Lyra.female_casualsuit01": [
+    {
+      "name": "DiffuseTexture",
+      "image": "female_casualsuit01_diffuse.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/clothes/female_casualsuit01/female_casualsuit01_diffuse.png",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "name": "AlphaMapTexture",
+      "image": "female_casualsuit01_diffuse.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/clothes/female_casualsuit01/female_casualsuit01_diffuse.png",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "name": "NormalMapTextue",
+      "image": "female_casualsuit01_normal.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/clothes/female_casualsuit01/female_casualsuit01_normal.png",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "Lyra.long01": [
+    {
+      "name": "DiffuseTexture",
+      "image": "long01_diffuse.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/hair/long01/long01_diffuse.png",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "name": "AlphaMapTexture",
+      "image": "long01_diffuse.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/hair/long01/long01_diffuse.png",
+      "size": [
+        2048,
+        2048
+      ]
+    }
+  ],
+  "Lyra.low-poly": [
+    {
+      "name": "DiffuseTexture",
+      "image": "brown_eye.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/eyes/materials/brown_eye.png",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "AlphaMapTexture",
+      "image": "brown_eye.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/eyes/materials/brown_eye.png",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "Lyra.teeth_base": [
+    {
+      "name": "DiffuseTexture",
+      "image": "teeth.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/teeth/teeth_base/teeth.png",
+      "size": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "name": "AlphaMapTexture",
+      "image": "teeth.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/teeth/teeth_base/teeth.png",
+      "size": [
+        2048,
+        2048
+      ]
+    }
+  ],
+  "Lyra.tongue01": [
+    {
+      "name": "DiffuseTexture",
+      "image": "tongue01_diffuse.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/tongue/tongue01/tongue01_diffuse.png",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "AlphaMapTexture",
+      "image": "tongue01_diffuse.png",
+      "filepath": "//../../../../../../../tmp/mpfb/system_assets/tongue/tongue01/tongue01_diffuse.png",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ]
+}

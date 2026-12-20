@@ -12,9 +12,8 @@ using UnityEngine.Rendering;
 namespace Aetherfall.Editor
 {
     /// <summary>
-    /// Native-resolution Unity captures of the Lyra prefab at the same camera
-    /// targets/distances as the Blender renders (camera.csv). Isolated scene,
-    /// neutral lighting matching the Blender studio. Writes unity-camera.csv.
+    /// Unity capture of Lyra with MPFB textures at matched camera angles.
+    /// Uses the verified working approach: Instantiate without parent, then SetParent.
     /// </summary>
     public static class LyraMpfbComparisonCapture
     {
@@ -30,19 +29,6 @@ namespace Aetherfall.Editor
         private static string ProjectPath(string v) =>
             Path.IsPathRooted(v) ? Path.GetFullPath(v) : Path.GetFullPath(Path.Combine(ProjectRoot, v));
 
-        private static Light DirLight(Transform parent, string name, Vector3 euler, Color color, float intensity)
-        {
-            var obj = new GameObject(name);
-            obj.transform.SetParent(parent, false);
-            obj.transform.localRotation = Quaternion.Euler(euler);
-            var light = obj.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.color = color;
-            light.intensity = intensity;
-            light.shadows = LightShadows.Soft;
-            return light;
-        }
-
         [MenuItem("Aetherfall/Lyra/Matched comparison capture")]
         public static void Run()
         {
@@ -56,7 +42,7 @@ namespace Aetherfall.Editor
                 string csvPath = ProjectPath("docs/character-photorealism/lyra/comparisons-4k-mpfb/camera.csv");
                 Directory.CreateDirectory(outDir);
 
-                // Read Blender camera matches.
+                // Read Blender camera matches
                 var matches = new Dictionary<string, (Vector3 target, float dist)>();
                 foreach (var line in File.ReadAllLines(csvPath))
                 {
@@ -77,26 +63,81 @@ namespace Aetherfall.Editor
                 cam.nearClipPlane = .01f;
                 cam.farClipPlane = 100f;
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = new Color(.18f, .20f, .23f);
+                cam.backgroundColor = new Color(.2f, .2f, .2f);
 
-                // Instantiate the Lyra prefab at origin.
-                var lyraPrefab = Resources.Load<GameObject>("Characters/Lyra/LyraMpfbPrefab");
-                if (!lyraPrefab) throw new FileNotFoundException("LyraMpfbPrefab missing");
-                var lyra = UnityEngine.Object.Instantiate(lyraPrefab, root.transform);
-                lyra.transform.localPosition = Vector3.zero;
-                lyra.transform.localRotation = Quaternion.identity;
-                lyra.transform.localScale = Vector3.one;
-                // Disable runtime components that move the character during capture.
-                foreach (var comp in lyra.GetComponentsInChildren<MonoBehaviour>(true))
+                // Load MPFB textures
+                string mapsPath = "Assets/Resources/Characters/Lyra/Maps/";
+                var skinTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mapsPath + "lyra_skin_diffuse_mpfb.png");
+                var hairTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mapsPath + "lyra_hair_diffuse_mpfb.png");
+                var clothingTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mapsPath + "lyra_clothing_diffuse_mpfb.png");
+                var eyesTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mapsPath + "lyra_eyes_diffuse_mpfb.png");
+                var teethTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mapsPath + "lyra_teeth_diffuse_mpfb.png");
+                var tongueTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mapsPath + "lyra_tongue_diffuse_mpfb.png");
+                var browsTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mapsPath + "lyra_brows_diffuse_mpfb.png");
+                var lashesTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mapsPath + "lyra_lashes_diffuse_mpfb.png");
+
+                // Create materials at runtime
+                var shader = Shader.Find("Standard");
+                Material MakeMat(Texture2D tex, Color fallback, float gloss)
+                {
+                    var m = new Material(shader);
+                    if (tex) m.SetTexture("_MainTex", tex);
+                    else m.SetColor("_Color", fallback);
+                    m.SetFloat("_Glossiness", gloss);
+                    m.SetFloat("_Metallic", 0f);
+                    return m;
+                }
+
+                var materialMap = new Dictionary<string, Material>
+                {
+                    { "Lyra", MakeMat(skinTex, new Color(0.8f, 0.6f, 0.5f), 0.3f) },
+                    { "Lyra.long01", MakeMat(hairTex, new Color(0.3f, 0.2f, 0.1f), 0.4f) },
+                    { "Lyra.female_casualsuit01", MakeMat(clothingTex, new Color(0.2f, 0.4f, 0.6f), 0.7f) },
+                    { "Lyra.low-poly", MakeMat(eyesTex, new Color(0.3f, 0.5f, 0.3f), 0.2f) },
+                    { "Lyra.teeth_base", MakeMat(teethTex, new Color(0.9f, 0.9f, 0.8f), 0.25f) },
+                    { "Lyra.tongue01", MakeMat(tongueTex, new Color(0.7f, 0.3f, 0.3f), 0.4f) },
+                    { "Lyra.eyebrow001", MakeMat(browsTex, new Color(0.2f, 0.1f, 0.05f), 0.5f) },
+                    { "Lyra.eyelashes01", MakeMat(lashesTex, new Color(0.1f, 0.05f, 0.03f), 0.5f) },
+                };
+
+                // Load FBX - EXACTLY like the working test
+                var fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Characters/Lyra/LyraMpfb.fbx");
+                var instance = UnityEngine.Object.Instantiate(fbx);  // NO parent!
+                instance.transform.SetParent(root.transform, false);  // Set parent AFTER
+                instance.transform.localPosition = Vector3.zero;
+                instance.transform.localRotation = Quaternion.identity;
+                instance.transform.localScale = Vector3.one;
+
+                // Assign materials
+                foreach (var sm in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (materialMap.TryGetValue(sm.name, out var mappedMat) && mappedMat)
+                        sm.sharedMaterial = mappedMat;
+                    else
+                    {
+                        var fallbackMat = new Material(shader);
+                        fallbackMat.SetColor("_Color", new Color(0.8f, 0.6f, 0.5f));
+                        fallbackMat.SetFloat("_Glossiness", 0.3f);
+                        sm.sharedMaterial = fallbackMat;
+                    }
+                }
+
+                // Disable runtime components
+                foreach (var comp in instance.GetComponentsInChildren<MonoBehaviour>(true))
                     if (comp is LyraCharacterRuntime || comp is LyraLocomotionController ||
                         comp is LyraHairPhysics || comp is LyraClothController)
                         comp.enabled = false;
 
-                DirLight(root.transform, "Key", new Vector3(35, -28, 0), new Color(1f, .92f, .82f), 3.2f);
-                DirLight(root.transform, "Fill", new Vector3(18, 135, 0), new Color(.58f, .70f, 1f), 1.6f);
-                DirLight(root.transform, "Rim", new Vector3(55, 35, 0), new Color(.68f, .80f, 1f), 2.1f);
-                DirLight(root.transform, "Top", new Vector3(90, 0, 0), new Color(.85f, .92f, 1f), .9f);
-                RenderSettings.ambientLight = new Color(.11f, .13f, .16f);
+                // BRIGHT lighting - verified working
+                var lightObj = new GameObject("Bright light");
+                lightObj.transform.SetParent(root.transform, false);
+                lightObj.transform.rotation = Quaternion.Euler(45, 30, 0);
+                var light = lightObj.AddComponent<Light>();
+                light.type = LightType.Directional;
+                light.intensity = 10f;
+                light.color = Color.white;
+
+                RenderSettings.ambientLight = Color.white * 0.5f;
                 RenderSettings.ambientMode = AmbientMode.Flat;
 
                 MethodInfo capture = typeof(ProjectBuilder).GetMethod("CaptureView",
@@ -109,16 +150,19 @@ namespace Aetherfall.Editor
                     string view = kv.Key;
                     Vector3 target = kv.Value.target;
                     float dist = kv.Value.dist;
-                    // Align lyra so its bounds center matches the Blender target.
-                    // Use the ryhthm of the rig root at origin; target is in world.
                     Vector3 dir = ViewDirs[view];
                     Vector3 pos = target + dir * dist;
+
+                    // Position camera in scene
+                    camObj.transform.position = pos;
+                    camObj.transform.LookAt(target);
+
                     string path = Path.Combine(outDir, $"Lyra_{view}.png");
                     capture.Invoke(null, new object[] { cam, pos, target, path, null, false, 3840, 2160 });
                     rows.Add(string.Format(CultureInfo.InvariantCulture,
-                        "lyra,{0},{1:R},{2:R},{3:R},{4:R},{5:R},{6:R},{7:R},{8:R}",
-                        view, target.x, target.y, target.z, dist, pos.x, pos.y, pos.z, 0f));
-                    Debug.Log($"LYRA_UNITY_CAPTURED {view} {pos} -> {target}");
+                        "lyra,{0},{1:R},{2:R},{3:R},{4:R},{5:R},{6:R},{7:R},{8:R},{9:R}",
+                        view, target.x, target.y, target.z, dist, pos.x, pos.y, pos.z, 0f, 0f));
+                    Debug.Log($"LYRA_UNITY_CAPTURED {view} -> {path}");
                 }
                 File.WriteAllLines(Path.Combine(outDir, "unity-camera.csv"), rows);
                 Debug.Log("LYRA_UNITY_CAPTURE_DONE " + outDir);
