@@ -100,6 +100,24 @@ def install(project: Path, check_only: bool) -> None:
 
     atlas = world_path.read_text(encoding="utf-8")
     shader = shader_path.read_text(encoding="utf-8")
+    # The merged world uses UV2/UV3/UV4 for nine material channels.
+    # Never apply the historical UV or vertex-alpha rewrite to this layout.
+    if "uv4_MaterialWeights" in shader:
+        required = ("_Soil", "_Sand", "_Grass", "_Forest", "_Mud", "_Gravel", "_Rock")
+        for material in required:
+            for suffix in ("Albedo", "Maps"):
+                prop = material + suffix
+                if f'SetGroundTexture(material, "{prop}",' not in atlas or prop not in shader:
+                    raise RuntimeError(f"Merged world is missing PBR binding {prop}.")
+        for channel in (1, 2, 3):
+            if f"SetUVs({channel}," not in atlas and f"SetUVs({channel}, " not in atlas:
+                raise RuntimeError(f"Merged world is missing UV channel {channel}.")
+        if not importer_path.is_file() or importer_path.read_bytes() != (PAYLOAD / "GroundPbrTexturePostprocessor.cs").read_bytes():
+            raise RuntimeError("Merged world texture import hook is missing or differs from payload.")
+        if not importer_meta_path.is_file() or "6b9e8d0f66c647d6b602bc4dc7b8f017" not in importer_meta_path.read_text(encoding="utf-8"):
+            raise RuntimeError("Merged world texture importer metadata is invalid.")
+        print(f"Merged nine-channel ground PBR integration is installed in {project}; legacy patch skipped.")
+        return
     if MARKER in shader:
         if NEW_MATERIAL in atlas and TEXTURE_HELPER in atlas and NEW_HEIGHT_UV in atlas:
             if shader != (PAYLOAD / "GroundSurface.shader").read_text(encoding="utf-8"):
