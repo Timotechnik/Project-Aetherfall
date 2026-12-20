@@ -1,0 +1,26 @@
+{
+  "size": 4096,
+  "margin": 16,
+  "maps": [
+    {
+      "type": "DIFFUSE",
+      "file": "Artifacts/Lyra/maps/lyra_skin_diffuse_4k.png",
+      "sha256": "777855bc471d5971db1e6d60c2bcb04f887056879d0bc1d404fd523afd92421c"
+    },
+    {
+      "type": "NORMAL",
+      "file": "Artifacts/Lyra/maps/lyra_skin_normal_4k.png",
+      "sha256": "6376ee76925960dab0a1bb793d05fcbcee13ecfa86a2fc7809de366096693e27"
+    },
+    {
+      "type": "ROUGHNESS",
+      "file": "Artifacts/Lyra/maps/lyra_skin_roughness_4k.png",
+      "sha256": "a7f2819e43c3766a2522684805d9943cdb91f410be23a352f3630beb10fdeb71"
+    },
+    {
+      "type": "AO",
+      "file": "Artifacts/Lyra/maps/lyra_skin_ao_4k.png",
+      "sha256": "24ab5f24d1a0fb87e603d6552bbcc72a08b8587f6b6c3c5215d192cf1382bfe2"
+    }
+  ]
+}

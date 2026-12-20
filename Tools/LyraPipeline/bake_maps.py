@@ -52,6 +52,13 @@ def main():
     mat.use_nodes = True
     nt = mat.node_tree
 
+    # Bake context: body must be active, selected, in object mode.
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    if bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
