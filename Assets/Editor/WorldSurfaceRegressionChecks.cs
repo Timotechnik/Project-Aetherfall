@@ -560,9 +560,14 @@ namespace Aetherfall.Editor
                         WorldSurfaceSampler.Finite(vertices[i].z),name+" finite vertices");
             for(int i=0;i<indices.Length;i+=3)
             {
-                Vector3 area=Vector3.Cross(vertices[indices[i+1]]-vertices[indices[i]],
-                    vertices[indices[i+2]]-vertices[indices[i]]);
-                Require(area.sqrMagnitude>1e-10f,name+" nondegenerate triangles");
+                int ia=indices[i],ib=indices[i+1],ic=indices[i+2];
+                Require(ia>=0&&ib>=0&&ic>=0&&ia<vertices.Length&&ib<vertices.Length&&ic<vertices.Length,
+                    name+" valid triangle indices");
+                Vector3 ab=vertices[ib]-vertices[ia],ac=vertices[ic]-vertices[ia];
+                float edgeProduct=ab.sqrMagnitude*ac.sqrMagnitude;
+                float areaSquared=Vector3.Cross(ab,ac).sqrMagnitude;
+                Require(edgeProduct>0f&&WorldSurfaceSampler.Finite(areaSquared)&&
+                    areaSquared>edgeProduct*1e-10f,name+" nondegenerate triangles");
             }
         }
 
