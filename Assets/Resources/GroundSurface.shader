@@ -340,11 +340,27 @@ Shader "Aetherfall/GroundSurface"
             half4 map_forest = SAMPLE_GROUND(_ForestMaps, pbrCoords);
             half w_forest = forestMask;
             half pbrTotal = w_soil + w_sand + w_grass + w_rock + w_mud + w_gravel + w_forest;
+            half pbrCoverage = saturate(pbrTotal)*(1.0h-asphaltMask)*(1.0h-mossMask);
+            half h_soil=w_soil>0.0h?w_soil+pbr_soil.a*.19h:-2.0h;
+            half h_sand=w_sand>0.0h?w_sand+pbr_sand.a*.19h:-2.0h;
+            half h_grass=w_grass>0.0h?w_grass+pbr_grass.a*.19h:-2.0h;
+            half h_rock=w_rock>0.0h?w_rock+pbr_rock.a*.19h:-2.0h;
+            half h_mud=w_mud>0.0h?w_mud+pbr_mud.a*.19h:-2.0h;
+            half h_gravel=w_gravel>0.0h?w_gravel+pbr_gravel.a*.19h:-2.0h;
+            half h_forest=w_forest>0.0h?w_forest+pbr_forest.a*.19h:-2.0h;
+            half highest=max(max(max(max(max(max(h_soil,h_sand),h_grass),h_rock),h_mud),h_gravel),h_forest);
+            w_soil*=saturate((h_soil-highest+.22h)/.22h);
+            w_sand*=saturate((h_sand-highest+.22h)/.22h);
+            w_grass*=saturate((h_grass-highest+.22h)/.22h);
+            w_rock*=saturate((h_rock-highest+.22h)/.22h);
+            w_mud*=saturate((h_mud-highest+.22h)/.22h);
+            w_gravel*=saturate((h_gravel-highest+.22h)/.22h);
+            w_forest*=saturate((h_forest-highest+.22h)/.22h);
+            pbrTotal=w_soil+w_sand+w_grass+w_rock+w_mud+w_gravel+w_forest;
             half invPbr = rcp(max(pbrTotal,.0001h));
             half3 pbrColor = (pbr_soil.rgb*w_soil + pbr_sand.rgb*w_sand + pbr_grass.rgb*w_grass + pbr_rock.rgb*w_rock + pbr_mud.rgb*w_mud + pbr_gravel.rgb*w_gravel + pbr_forest.rgb*w_forest)*invPbr;
             half4 pbrMaps = (map_soil*w_soil + map_sand*w_sand + map_grass*w_grass + map_rock*w_rock + map_mud*w_mud + map_gravel*w_gravel + map_forest*w_forest)*invPbr;
             half3 pbrNormal = normalize(half3(0,0,.0001h)+DecodeGroundNormal(map_soil)*w_soil + DecodeGroundNormal(map_sand)*w_sand + DecodeGroundNormal(map_grass)*w_grass + DecodeGroundNormal(map_rock)*w_rock + DecodeGroundNormal(map_mud)*w_mud + DecodeGroundNormal(map_gravel)*w_gravel + DecodeGroundNormal(map_forest)*w_forest);
-            half pbrCoverage = saturate(pbrTotal)*(1.0h-asphaltMask)*(1.0h-mossMask);
             o.Albedo = lerp(o.Albedo,pbrColor*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h),pbrCoverage);
             o.Smoothness = lerp(o.Smoothness,saturate(1.0h-pbrMaps.b+surfaceWetness*.48h),pbrCoverage);
             o.Occlusion = lerp(o.Occlusion,pbrMaps.a,pbrCoverage);
@@ -355,5 +371,5 @@ Shader "Aetherfall/GroundSurface"
         }
         ENDCG
     }
-    Fallback "Standard"
+    Fallback Off
 }
