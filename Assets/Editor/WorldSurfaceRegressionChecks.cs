@@ -12,21 +12,34 @@ namespace Aetherfall.Editor
     {
         public static void Run()
         {
-            CheckWeightNormalization();
-            CheckReferenceSectorGate();
-            CheckConservativeErosion();
-            CheckAnalyticNormal();
-            CheckGridSampling();
-            CheckWaterPhysics();
-            CheckReferenceDeer();
-            CheckAdditionalWildlife();
-            CheckSettlementArchitecture();
-            CheckOrganicVegetation();
-            CheckRoadSpline();
-            CheckWorldShaders();
-            GroundPbrAcceptance.Validate();
-            CheckGroundMaterialBlend();
-            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, reference-only nine-channel blend and compiled shaders.");
+            var failures=new List<string>();
+            int passed=0;
+            void Execute(string name,Action check)
+            {
+                try { check(); passed++; Debug.Log("WORLD_CHECK_PASS: "+name); }
+                catch(Exception error)
+                {
+                    failures.Add(name+": "+error);
+                    Debug.LogError("WORLD_CHECK_FAIL: "+name+": "+error);
+                }
+            }
+            Execute("CheckWeightNormalization",CheckWeightNormalization);
+            Execute("CheckReferenceSectorGate",CheckReferenceSectorGate);
+            Execute("CheckConservativeErosion",CheckConservativeErosion);
+            Execute("CheckAnalyticNormal",CheckAnalyticNormal);
+            Execute("CheckGridSampling",CheckGridSampling);
+            Execute("CheckWaterPhysics",CheckWaterPhysics);
+            Execute("CheckReferenceDeer",CheckReferenceDeer);
+            Execute("CheckAdditionalWildlife",CheckAdditionalWildlife);
+            Execute("CheckSettlementArchitecture",CheckSettlementArchitecture);
+            Execute("CheckOrganicVegetation",CheckOrganicVegetation);
+            Execute("CheckRoadSpline",CheckRoadSpline);
+            Execute("CheckWorldShaders",CheckWorldShaders);
+            Execute("GroundPbrAcceptance.Validate",GroundPbrAcceptance.Validate);
+            Execute("CheckGroundMaterialBlend",CheckGroundMaterialBlend);
+            Debug.Log($"WORLD_CHECK_SUMMARY: {passed} passed, {failures.Count} failed.");
+            if(failures.Count>0)
+                throw new InvalidOperationException("World regression failures:\n"+string.Join("\n",failures));
         }
 
         private static void CheckWeightNormalization()
