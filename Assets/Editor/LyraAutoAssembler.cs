@@ -122,6 +122,16 @@ namespace Aetherfall.Editor
                     var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
                     return go && go.GetComponent<Aetherfall.Campaign.LyraLocomotionController>() != null;
                 }),
+                new Module(5, "LipSync audio analysis (PDF 5)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraLipSyncAudio>() != null;
+                }),
+                new Module(8, "Hand/finger IK + grip (PDF 8)", true, () =>
+                {
+                    var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                    return go && go.GetComponent<Aetherfall.Campaign.LyraHandIK>() != null;
+                }),
                 new Module(22, "Builder/validation (this tool)", true, () => true),
             };
             // Modules 1-10, 13-14, 17, 19-21 are runtime systems (hair/cloth/

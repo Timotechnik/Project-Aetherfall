@@ -4,10 +4,10 @@
   [MISSING]  2 Module 2 (runtime system)
   [MISSING]  3 Module 3 (runtime system)
   [PASS]  4 Eye/head tracking runtime
-  [MISSING]  5 Module 5 (runtime system)
+  [PASS]  5 LipSync audio analysis (PDF 5)
   [PASS]  6 Breathing/posture runtime
   [MISSING]  7 Module 7 (runtime system)
-  [MISSING]  8 Module 8 (runtime system)
+  [PASS]  8 Hand/finger IK + grip (PDF 8)
   [PASS]  9 Footstep contact/audio (PDF 9)
   [MISSING] 10 Module 10 (runtime system)
   [PASS] 11 Face geometry + blendshapes
@@ -23,4 +23,4 @@
   [PASS] 21 Adaptive LOD manager (PDF 21)
   [PASS] 22 Builder/validation (this tool)
 
-RESULT: FAIL-CLOSED (8 mandatory modules missing) — prefab NOT replaced.
+RESULT: FAIL-CLOSED (6 mandatory modules missing) — prefab NOT replaced.
