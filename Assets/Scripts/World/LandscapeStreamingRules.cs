@@ -11,6 +11,14 @@ namespace Aetherfall.World
         internal const float CellReach = 80f;
         internal const float CollisionPrefetch = 100f;
         internal const int MaxSlices = 24;
+        internal const int AtlasColumns = 4, AtlasRows = 3, AtlasTilePixels = 256;
+        internal const float AtlasTileMargin = 80f;
+        internal static float TileCenter(float min,float max,int count,int index) =>
+            min+(max-min)*(index+.5f)/count;
+        internal static bool TileIntersects(float cx,float cz,float tileX,float tileZ,float halfWidth,float halfDepth) =>
+            Math.Abs(cx-tileX)<=halfWidth+CellReach+AtlasTileMargin&&
+            Math.Abs(cz-tileZ)<=halfDepth+CellReach+AtlasTileMargin;
+
         internal static float VisibleRadius(bool legacy) => legacy ? 230f : 480f;
         internal static float LoadRadius(bool legacy) => VisibleRadius(legacy) + 115f;
         // Cover the renderer's existing 65 m visibility hysteresis and avoid allocation churn.

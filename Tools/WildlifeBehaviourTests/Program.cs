@@ -142,6 +142,31 @@ internal static class Program
         Require(!LandscapeStreamingRules.Request(float.NaN,false)&&!LandscapeStreamingRules.Request(float.PositiveInfinity,false),"invalid distances rejected");
         Require(LandscapeStreamingRules.Continue(0,100,4)&&!LandscapeStreamingRules.Continue(1,4,4)&&
             !LandscapeStreamingRules.Continue(LandscapeStreamingRules.MaxSlices,0,4),"dual step/time scheduling cap");
+        int atlasTiles=0,maxTileCells=0;
+        for(int z=0;z<LandscapeStreamingRules.AtlasRows;z++)
+        for(int x=0;x<LandscapeStreamingRules.AtlasColumns;x++)
+        {
+            float cx=LandscapeStreamingRules.TileCenter(-1150,1250,LandscapeStreamingRules.AtlasColumns,x);
+            float cz=LandscapeStreamingRules.TileCenter(-850,950,LandscapeStreamingRules.AtlasRows,z);
+            Require(cx==-850+600*x&&cz==-550+600*z,"map projection fits exact world extents");
+            int tileCells=0;
+            for(int j=0;j<rows;j++)
+            for(int k=0;k<cols;k++)
+            {
+                float cellX=LandscapeStreamingRules.Center(-1150,k),cellZ=LandscapeStreamingRules.Center(-850,j);
+                bool directlyVisible=Math.Abs(cellX-cx)<=300+LandscapeStreamingRules.CellReach&&
+                    Math.Abs(cellZ-cz)<=300+LandscapeStreamingRules.CellReach;
+                bool selected=LandscapeStreamingRules.TileIntersects(cellX,cellZ,cx,cz,300,300);
+                Require(!directlyVisible||selected,"tile cannot omit intersecting cell");
+                if(selected)tileCells++;
+            }
+            maxTileCells=Math.Max(maxTileCells,tileCells);
+            atlasTiles++;
+        }
+        Require(atlasTiles==12&&maxTileCells<cells/4,"limited map capture residency");
+        Require(LandscapeStreamingRules.AtlasColumns*LandscapeStreamingRules.AtlasTilePixels==1024&&
+            LandscapeStreamingRules.AtlasRows*LandscapeStreamingRules.AtlasTilePixels==768,"unchanged map resolution");
+        Console.WriteLine($"ATLAS_TILE_RULES_PASS {atlasTiles} tiles, at most {maxTileCells} candidate cells per capture tile.");
         Console.WriteLine($"LANDSCAPE_RULES_PASS {cells} candidate cells / {sectors.Count} sectors; sampled max eligible retention quality={maximumQuality}, legacy={maximumLegacy}, urgent={maxUrgent}.");
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;

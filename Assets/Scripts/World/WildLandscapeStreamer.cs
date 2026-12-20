@@ -256,7 +256,7 @@ namespace Aetherfall.World
 
         // A temporary residency scope is separate from movement-driven streaming. The map
         // needs actual distant tree/rock silhouettes, but blade-level detail is subpixel at
-        // its 1024x768 overview. Do not retain a second full world after the initial map render.
+        // its 1024x768 overview. At most one map tile's extra solids are loaded at a time.
         private sealed class CaptureScope : IDisposable
         {
             private readonly List<Stage> temporary=new List<Stage>();
@@ -285,7 +285,7 @@ namespace Aetherfall.World
             }
         }
 
-        internal IDisposable PrepareAtlasOverview()
+        internal IDisposable PrepareAtlasTile(Vector3 center,float halfWidth,float halfDepth)
         {
             var scope=new CaptureScope();
             try
@@ -293,6 +293,7 @@ namespace Aetherfall.World
                 foreach(var cell in cells)
                 {
                     scope.HideDetail(cell.Detail);
+                    if(!LandscapeStreamingRules.TileIntersects(cell.CX,cell.CZ,center.x,center.z,halfWidth,halfDepth))continue;
                     scope.Track(cell.Solid);
                     Complete(cell,false);
                 }

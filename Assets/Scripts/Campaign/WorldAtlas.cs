@@ -247,6 +247,7 @@ namespace Aetherfall.Campaign
             Current.BuildRegionalDetails(parent);
             BuildWorldBoundary(parent);
             Physics.SyncTransforms();
+            Current.IndexLandscapeObstacles(parent);
             WildLandscapeStreamer.Install(parent,Current);
             WildlifePopulation.Install(parent,Current);
         }
@@ -263,6 +264,33 @@ namespace Aetherfall.Campaign
         private static readonly Mesh[] landscapeRocks=new Mesh[4];
         private static readonly float[] UndergrowthDensity={.90f,.42f,.28f,.82f,.92f};
         private readonly List<MeshCollider> terrainColliders=new List<MeshCollider>();
+        private readonly Dictionary<Vector2Int,List<Collider>> landscapeObstacles=new Dictionary<Vector2Int,List<Collider>>();
+        private static Vector2Int LandscapeBucket(float x,float z) => new Vector2Int(
+            Mathf.FloorToInt((x-MinX)/LandscapeStreamingRules.SectorSize),
+            Mathf.FloorToInt((z-MinZ)/LandscapeStreamingRules.SectorSize));
+
+        // Preserve the original ground-ray exclusion of fixed roads/access roads and structures.
+        // Snapshot only the immutable atlas collision geometry, before any streamed objects exist.
+        private void IndexLandscapeObstacles(Transform parent)
+        {
+            foreach(var collider in parent.GetComponentsInChildren<Collider>())
+            {
+                if(!collider.enabled||collider.isTrigger||collider.attachedRigidbody||
+                    (Physics.DefaultRaycastLayers&(1<<collider.gameObject.layer))==0||
+                    (collider is MeshCollider mesh&&terrainColliders.Contains(mesh)))continue;
+                Bounds bounds=collider.bounds;
+                Vector2Int min=LandscapeBucket(bounds.min.x,bounds.min.z);
+                Vector2Int max=LandscapeBucket(bounds.max.x,bounds.max.z);
+                for(int z=Mathf.Max(0,min.y);z<=Mathf.Min(7,max.y);z++)
+                for(int x=Mathf.Max(0,min.x);x<=Mathf.Min(9,max.x);x++)
+                {
+                    var key=new Vector2Int(x,z);
+                    if(!landscapeObstacles.TryGetValue(key,out var bucket))
+                        landscapeObstacles.Add(key,bucket=new List<Collider>());
+                    bucket.Add(collider);
+                }
+            }
+        }
         private static Mesh LandscapeRock(int variant)
         {
             int index=variant&3;
@@ -358,6 +386,20 @@ namespace Aetherfall.Campaign
                 if(terrain.Raycast(ray,out RaycastHit candidate,70f)&&(!found||candidate.distance<best))
                 {
                     hit=candidate;best=candidate.distance;found=true;
+                }
+            }
+            if(found&&landscapeObstacles.TryGetValue(LandscapeBucket(x,z),out var obstacles))
+            {
+                foreach(var blocker in obstacles)
+                {
+                    if(!blocker)continue;
+                    Bounds bounds=blocker.bounds;
+                    if(x<bounds.min.x||x>bounds.max.x||z<bounds.min.z||z>bounds.max.z)continue;
+                    if(blocker.Raycast(ray,out var obstruction,best)&&obstruction.distance<best-.001f)
+                    {
+                        hit=default;
+                        return false;
+                    }
                 }
             }
             return found;

@@ -946,7 +946,11 @@ def check_landscape_streaming():
     assert "EnsureSolidsNear(requested)" in bootstrap and bootstrap.index("EnsureSolidsNear(requested)") < bootstrap.index("CheckpointPlacement.TryResolve")
     assert "EnsureSolidsNear(position)" in player
     assert "!streamer.SolidsReadyAt(point)" in wildlife and "FindLiveHabitat(a,out Vector3 position)" in wildlife
-    assert "PrepareAtlasOverview()" in map_source and "scope.HideDetail(cell.Detail);" in stream
+    assert "IndexLandscapeObstacles(parent);" in atlas and "blocker.Raycast(ray,out var obstruction,best)" in atlas
+    assert "PrepareAtlasTile(center,width*.5f,depth*.5f)" in map_source and "scope.HideDetail(cell.Detail);" in stream
+    assert "LandscapeStreamingRules.TileIntersects(" in stream and "lastCaptureFrame==Time.frameCount" in map_source
+    assert "partialOverhead.ReadPixels" in map_source and "captureTile==columns*rows" in map_source
+    assert "RenderTexture.ReleaseTemporary(tile);" in map_source
     assert "VerifyRoundTrip();" in builder and "PrepareCaptureReferences();" in builder
     assert "WILDLAND_STREAMING_ROUNDTRIP_PASS" in stream and "Fingerprint(solid)" in stream
     print("Wildland: 90 m deterministic cells / 240 m ownership, sliced main-thread generation, collider prefetch and temporary capture residency.")
