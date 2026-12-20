@@ -340,6 +340,16 @@ Shader "Aetherfall/GroundSurface"
             half4 pbr_forest = SAMPLE_GROUND(_ForestAlbedo, pbrCoords);
             half4 map_forest = SAMPLE_GROUND(_ForestMaps, pbrCoords);
             half w_forest = forestMask;
+            // Secondary surfaces replace a fraction of the primary coverage.
+            float secondaryTotal=w_mud+w_gravel+w_forest;
+            float secondaryCoverage=saturate(secondaryTotal);
+            float secondaryScale=secondaryCoverage/max(secondaryTotal,1e-6);
+            float primaryTotal=w_soil+w_sand+w_grass+w_rock;
+            float primaryScale=(1.0-secondaryCoverage)/max(primaryTotal,1e-6);
+            w_soil*=primaryScale; w_sand*=primaryScale;
+            w_grass*=primaryScale; w_rock*=primaryScale;
+            w_mud*=secondaryScale; w_gravel*=secondaryScale; w_forest*=secondaryScale;
+            if(primaryTotal<1e-6)w_soil=1.0-secondaryCoverage;
             half pbrTotal = w_soil + w_sand + w_grass + w_rock + w_mud + w_gravel + w_forest;
             half pbrCoverage = saturate(pbrTotal)*(1.0h-asphaltMask)*(1.0h-mossMask);
             half h_soil=w_soil>0.0h?w_soil+pbr_soil.a*.19h:-2.0h;
