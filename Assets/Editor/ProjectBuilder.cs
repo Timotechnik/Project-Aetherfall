@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using Aetherfall.Core;
 using WildlifePopulation = Aetherfall.Campaign.WildlifePopulation;
+using SettlementLife = Aetherfall.Campaign.SettlementLife;
 using Aetherfall.Audio;
 using Aetherfall.Player;
 using Aetherfall.World;
@@ -599,6 +600,16 @@ namespace Aetherfall.Editor
             else CaptureDenseMeadowPreview(camera,output);
             if(!WildLandscapeStreamer.Instance)throw new InvalidOperationException("Wildland streaming is missing from MainWorld.");
             WildLandscapeStreamer.Instance.VerifyRoundTrip();
+            if(!SettlementLife.Instance)throw new InvalidOperationException("The MainWorld civilian population is missing.");
+            SettlementLife.Instance.VerifyCourtyardRoutes();
+            foreach(bool social in new[]{false,true})
+            {
+                using var civic=SettlementLife.Instance.PrepareCourtyardReference(social,out var civicTarget,out var civicCamera);
+                CaptureViewWithoutViewmodel(camera,civicCamera,civicTarget,
+                    Path.Combine(output,social?"settlement-social-reference-4k.png":"settlement-workplace-reference-4k.png"),
+                    includeCulledWorld:true,width:3840,height:2160);
+            }
+
             using var wildReferences=WildLandscapeStreamer.Instance.PrepareCaptureReferences();
             CaptureProceduralTreePreview(camera,output);
             CaptureFacadeCloseup(camera,output);

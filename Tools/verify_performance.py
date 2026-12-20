@@ -958,6 +958,36 @@ def check_landscape_streaming():
 
 
 
+def check_civilian_world():
+    root = Path(__file__).resolve().parents[1]
+    campaign = root / "Assets/Scripts/Campaign"
+    life = (campaign / "SettlementLife.cs").read_text()
+    navigation = (campaign / "CourtyardNavigation.cs").read_text()
+    workplace = (campaign / "ResidentWorkplace.cs").read_text()
+    traffic = (campaign / "CivilianTraffic.cs").read_text()
+    services = (campaign / "WorldLifeServices.cs").read_text()
+    performance = (campaign / "StoryActorPerformance.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "floor.Raycast(" in navigation and "SettlementDefinition town,Collider floor" in navigation
+    assert "ResidentRoutineRules.Route(Edges,start,goal,blocked)" in navigation
+    assert "ReserveFixture(a.day)" in life and "court.FinishFixtures();" in life
+    assert "director.IsMissionComplete(resident.Town.Unlock)&&director.IsMissionComplete(resident.Unlock)" in life
+    assert "ResidentRoutineRules.WeatherHold(DynamicWeatherAndZones.StormAt(" in life
+    assert "ResidentRoutineRules.SpeakingTurn(elapsed,r.Slot)" in life and "Arrived(other)" in life
+    assert "CrowdClear(r,next,player,false)" in life and "r.Court.Clear(position,r.Probe,true,r.Actor)" in life
+    assert "r.DayStation.Root.gameObject.SetActive(true)" in life and "Root.SetPositionAndRotation(anchor" in workplace
+    assert workplace.count("case CivilDuty.") >= 8 and "obj.GetComponent<Collider>().enabled=false;" in workplace
+    assert "SetCivilianPose" in performance and "if(now-lastPerformance>.15f)" in performance
+    assert "RoadSplineMesh.Sample(centerline,s,out var tangent)" in traffic and "j.Route.HalfWidth+Mathf.Abs(offset)" in traffic
+    assert "TryLandscapeGround(p.x,p.z,out var hit)" in traffic and "j.RetryAt=Time.time+5f" in traffic
+    assert "ResidentRoutineRules.TravellerNear(flat*flat,active)" in traffic and "CrowdClear(j,p,player)" in traffic
+    assert "offset*e.Journey.ShoulderSign" in services and "SolidsReadyAt(e.First)" in services
+    assert "VerifyCourtyardRoutes();" in builder and "settlement-workplace-reference-4k.png" in builder
+    assert "settlement-social-reference-4k.png" in builder and "SETTLEMENT_COURTYARD_ROUTES_PASS" in life
+    print("Ziviles Leben: 30 bestehende Bewohner, feste Berufsplätze, Hofwege, Treffzeiten, splinebasierte zivile Reisen und geprüfte Integrationspfade.")
+
+
+
 def check_compiled_wildlife_rules():
     dotnet = shutil.which("dotnet")
     if dotnet is None:
@@ -998,6 +1028,7 @@ if __name__ == "__main__":
     check_story_actor_hand_detail()
     check_natural_habitat_audio()
     check_landscape_streaming()
+    check_civilian_world()
     check_compiled_wildlife_rules()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")

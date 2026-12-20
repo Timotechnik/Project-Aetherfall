@@ -168,6 +168,64 @@ internal static class Program
             LandscapeStreamingRules.AtlasRows*LandscapeStreamingRules.AtlasTilePixels==768,"unchanged map resolution");
         Console.WriteLine($"ATLAS_TILE_RULES_PASS {atlasTiles} tiles, at most {maxTileCells} candidate cells per capture tile.");
         Console.WriteLine($"LANDSCAPE_RULES_PASS {cells} candidate cells / {sectors.Count} sectors; sampled max eligible retention quality={maximumQuality}, legacy={maximumLegacy}, urgent={maxUrgent}.");
+        int routineCases=0;
+        var dutyKinds=new System.Collections.Generic.HashSet<CivilDuty>();
+        for(int chapter=1;chapter<=5;chapter++)
+        for(int slot=0;slot<6;slot++)
+        {
+            Require(ResidentRoutineRules.ValidId($"P{chapter}-{slot+1}",chapter,out int parsed)&&parsed==slot,"stable resident identity");
+            Require(ResidentRoutineRules.Partner(ResidentRoutineRules.Partner(slot))==slot&&ResidentRoutineRules.Partner(slot)!=slot,"reciprocal social pair");
+            dutyKinds.Add(ResidentRoutineRules.Duty(chapter,slot,false));
+            dutyKinds.Add(ResidentRoutineRules.Duty(chapter,slot,true));
+            var phases=new System.Collections.Generic.HashSet<CivilRoutine>();
+            int shift=slot*3;
+            for(int minute=0;minute<1440;minute++)
+            {
+                float hour=(minute+.5f)/60f;
+                bool day=ResidentRoutineRules.OnShift(hour,shift);
+                CivilDuty duty=ResidentRoutineRules.Duty(chapter,slot,!day);
+                CivilRoutine calm=ResidentRoutineRules.Routine(hour,shift,slot,duty,false);
+                CivilRoutine storm=ResidentRoutineRules.Routine(hour,shift,slot,duty,true);
+                phases.Add(calm);
+                Require(calm==ResidentRoutineRules.Routine(hour+24f,shift,slot,duty,false),"daily repeat");
+                Require(calm!=CivilRoutine.DayWork||day,"day task on shift");
+                Require(calm!=CivilRoutine.NightWork||!day,"night task off day shift");
+                Require(storm==CivilRoutine.WeatherPause?
+                    duty==CivilDuty.Carry||duty==CivilDuty.Patrol||duty==CivilDuty.Garden:storm==calm,"weather changes outdoor work only");
+                CivilRoutine other=ResidentRoutineRules.Routine(hour,ResidentRoutineRules.Partner(slot)*3,
+                    ResidentRoutineRules.Partner(slot),CivilDuty.Log,false);
+                Require((calm==CivilRoutine.Social)==(other==CivilRoutine.Social),"shared meeting window");
+                routineCases++;
+            }
+            Require(phases.Contains(CivilRoutine.DayWork)&&phases.Contains(CivilRoutine.NightWork)&&phases.Contains(CivilRoutine.Social),"each authored worker has meaningful daily phases");
+            if(slot!=5)Require(phases.Contains(CivilRoutine.Rest),"rest schedule");
+        }
+        Require(dutyKinds.Count==9,"all nine productive duty types used");
+        Require(!ResidentRoutineRules.ValidId("P6-1",6,out _)&&!ResidentRoutineRules.ValidId("P1-7",1,out _)&&!ResidentRoutineRules.ValidId("P2-1",1,out _),"invalid role identity rejected");
+        Require(ResidentRoutineRules.WeatherHold(.82f,false)&&!ResidentRoutineRules.WeatherHold(.81f,false)&&ResidentRoutineRules.WeatherHold(.59f,true)&&!ResidentRoutineRules.WeatherHold(.57f,true),"storm hysteresis");
+        Require(ResidentRoutineRules.ResidentNear(130f*130f,true)&&!ResidentRoutineRules.ResidentNear(130f*130f,false),"resident retention hysteresis");
+        Require(!ResidentRoutineRules.TravellerNear(1f,false)&&ResidentRoutineRules.TravellerNear(120f*120f,true)&&!ResidentRoutineRules.TravellerNear(120f*120f,false),"traveller spawn separation and retention");
+        Require(ResidentRoutineRules.AlternateLeg(0f,0)!=ResidentRoutineRules.AlternateLeg(45f,0),"mobile duties change route leg");
+        Require(ResidentRoutineRules.SpeakingTurn(5f,0)!=ResidentRoutineRules.SpeakingTurn(5f,1),"paired gestures alternate");
+        Require(ResidentRoutineRules.CrossesFixture(-2,0,2,0,0,0)&&
+            !ResidentRoutineRules.CrossesFixture(-2,1.1f,2,1.1f,0,0)&&
+            !ResidentRoutineRules.CrossesFixture(-.88f,0,-.88f,3,0,0),"logical fixture avoidance");
+        var graph=new float[6,6];
+        void Edge(int a,int b,float cost){graph[a,b]=cost;graph[b,a]=cost;}
+        Edge(0,1,1);Edge(1,2,1);Edge(2,5,1);Edge(0,3,2);Edge(3,4,2);Edge(4,5,2);
+        Require(string.Join(",",ResidentRoutineRules.Route(graph,0,5))=="0,1,2,5","shortest route");
+        var blocked=new bool[6];blocked[1]=true;
+        Require(string.Join(",",ResidentRoutineRules.Route(graph,0,5,blocked))=="0,3,4,5","occupied corridor detour");
+        blocked[4]=true;Require(ResidentRoutineRules.Route(graph,0,5,blocked).Length==0,"fully blocked court safely waits");
+        Require(ResidentRoutineRules.Route(graph,0,0).Length==1&&ResidentRoutineRules.Route(graph,-1,5).Length==0,"path limits");
+        for(int time=0;time<10000;time+=7)
+        {
+            float phase=ResidentRoutineRules.JourneyPhase(time,87.5f,3,1);
+            float d=ResidentRoutineRules.JourneyDistance(phase,87.5f);
+            Require(phase>=0f&&phase<175f&&d>=0f&&d<=87.5f,"bounded out-and-back distance");
+            Require(phase==ResidentRoutineRules.JourneyPhase(time,87.5f,3,1),"traffic resumes deterministic phase");
+        }
+        Console.WriteLine($"CIVILIAN_RULES_PASS 30 resident profiles, {dutyKinds.Count} duty types, {routineCases} minute-level schedule cases, route/fixture/traffic checks.");
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }
