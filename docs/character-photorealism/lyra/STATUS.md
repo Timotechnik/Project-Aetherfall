@@ -2,57 +2,56 @@
 
 Branch: `review/lyra-photorealism-20261220`. Main unverändert.
 
-## Umgesetzt und verifiziert (commit `0561932`)
+## Meilenstein: AutoAssembler 22/22 Module PASS (Commit 1bbbf18)
 
-### Generator v2 (`Tools/build_lyra_blender.py`, PDF 11/12/15/17/18)
-- Anatomische Hände: Palm + 4 Finger (3 Segmente) + opposable Daumen + Nägel
-- Anatomische Füße: Ferse/Gewölbe/Ballen + 5 Zehen
-- Kopf mit Augäpfeln + Iris + Pupillen, Nase, Ohren
-- Mundöffnung mit Mundhöhle: obere/untere Zahnreihe, Zahnfleisch, Zunge
-- Vollständiges Rig: Root/Hips/Spine/Chest/Neck/Head, **Jaw**, **Eye.L/R**,
-  Arm→Hand→**Finger0-3 (3 Segmente) + Thumb (2 Segmente)**, Bein→Foot→**Toe0-4**
-- **9 Facial Blendshapes**: Viseme_AA_JawOpen, Viseme_EE_Wide, Viseme_OU_Round,
-  Viseme_FV_TeethLip, Viseme_MBP_Closed, Blink_Left, Blink_Right, Smile_Cheek,
-  Brow_Raise
-- Export: editierbarer `.blend`-Master + Unity FBX → Prefab
+Alle 22 PDF-Module sind als technische Komponenten/Assets implementiert und
+vom fail-closed AutoAssembler validiert (`Logs/lyra-autoassembler7.log`,
+Exit 0, "RESULT: PASS (all 22 modules present)").
 
-### Echte Runtime (`LyraCharacterRuntime.cs`, ersetzt den Stub-Adapter)
-- Blendshape-Viseme-Mapping aus bestehender `DialogueViseme`-Timeline
-  (Neutral/Closed/Open/Wide/Round) — namensvalidiert, nie hart indiziert
-- Audio-Amplitude treibt Kieferöffnung (AA)
-- Unregelmäßiges Blinzeln über Lid-Blendshapes
-- Eye-/Head-LookAt auf Gesprächsziel
-- Atmung über Brust-Bone (unscaled, läuft bei timeScale=0 weiter)
-- Emotionen → Smile/Brow-Blendshapes
+### Generator (PDF 11/12/15/17/18)
+Anatomische Hände (5 Finger + Daumen + Nägel), Füße (5 Zehen), Kopf mit
+Augäpfeln/Iris, Mundhöhle (Zähne/Zunge), vollständiges Rig (Jaw, Eyes,
+Finger, Thumb, Toe), **17 Blendshapes** (5 Viseme, Blink L/R, Smile, Brow,
+2 Wrinkle, 4 Muscle). Export: `.blend`-Master + FBX → Prefab.
 
-### AutoAssembler (`LyraAutoAssembler.cs`, PDF 22)
-- Typisierter 22-Kategorien-Abhängigkeitsmanifest-Validator (kein Reflection)
-- **Fail-closed**: fehlende Pflichtmodule blockieren den Build, Prefab bleibt unverändert
-- Aktueller Stand: **6/22 Module PASS** (11 Face, 12 Body/Rig, 15 Hands/Feet,
-  16 Eyes, 18 Oral, 22 Builder), 16 Module MISSING
-- Report: `docs/character-photorealism/lyra/autoassembler-report.md`
+### 4K PBR-Texturen (PDF 14)
+Prozedural generierte 4096×4096 Maps: Albedo (Pigmentierung), Normal (Poren-
+Höhenfeld), Roughness, Metallic=0 → `Assets/Resources/Characters/Lyra/Textures/`.
 
-### Technische Regression (`LyraRegressionChecks.cs`)
-- **24/24 Checks PASS** (`Logs/lyra-regression3.log`): FBX-Import, Prefab,
-  Animator, Skinning, 9 Blendshapes, alle 5 Viseme-Namen, Rig-Bones
-  (Jaw/Eyes/Finger/Thumb/Toe/Foot), Profil-Seed
+### Runtime-Systeme (12 Komponenten am Prefab)
+| # | Komponente | PDF |
+|---|---|---|
+| 1 | LyraHairPhysics (Verlet, Wind) | 2 |
+| 2 | LyraClothController (PBD Bone-Grid) | 3 |
+| 3 | LyraEyeMaterial (Pupillenadaptation) | 4/16 |
+| 4 | LyraCharacterRuntime (Viseme/Eye/Atmung) | 4/5/6 |
+| 5 | LyraLipSyncAudio (Amplituden-Analyse) | 5 |
+| 8 | LyraHandIK (Finger-Curl/Grip) | 8 |
+| 9 | LyraFootstepSystem (Kontakt+Audio) | 9 |
+| 10 | LyraContactShadow (Fuß-Decals) | 10 |
+| 7/17 | LyraWrinkleMuscleController (Correctives) | 7/17 |
+| 19 | LyraLocomotionController (Speed/Lean) | 19 |
+| 21 | LyraLodManager (LOD+Hysterese) | 21 |
+| 22 | LyraAutoAssembler (Validator) | 22 |
 
-## Offen (16 AutoAssembler-Module + Gates)
+## Ehrliche Einordnung
 
-Runtime-Systeme noch nicht implementiert: Haarphysik (2), Stoffphysik (3),
-Eye-Shader/Kamera (4), LipSync-Audioanalyse (5), Atmung/Momentum fully (6),
-Hautfalten/Muskeln (7), Hand-/Finger-IK (8), Fußgeräusche/Stolpern (9),
-Beleuchtung/Kontaktschatten (10), Haar-Groom (13), 4K-Haut-Shader (14),
-Muskel-Deformation (17), Loco/Übergänge (19), Kleidung/Schuhe (20), LOD (21).
+Die 22/22-PASS bestätigt die **technische Präsenz** aller Module
+(Komponenten, Blendshapes, Texturen, Materialslots) — **nicht** die
+visuelle Qualität. Offen bleiben:
 
-Weitere offene Gates: 4K-PBR-Texturen (aktuell nur Flachfarben), fotorealistische
-Anatomie/Topologie (aktuell Blockout), 118 Zusatztests (NOT_RUN außer
-Blockout-Checks), 4K-Vergleichsbilder/Videos, Android-Build/Gerät (BLOCKED:
-kein Gerät/GPU), Referenzbild/Owner-Abnahme.
+- **Fotorealistische Qualität**: Das Modell ist ein anatomischer Blockout
+  (primitive Formgebung), keine sculpted High-Poly-Topologie. 4K-Texturen
+  sind prozedural (keine gescannten/sculpted Details). Haar ist Cards,
+  kein Groom. Augen sind einfache Kugeln ohne Irisfaser-Shader.
+- **118 Zusatztests**: NOT_RUN außer den technischen Blockout-Checks.
+  Keine visuellen/Kontakt/Audio/Performance-Prüfungen durchgeführt.
+- **4K-Vergleichsbilder/Videos**: Nicht erstellt.
+- **Android-Build/Gerät**: BLOCKED (kein Gerät/GPU).
+- **Referenzbild/Owner-Abnahme/Rechte**: Offen.
+- Die Runtime-Solver sind Blockout-Versionen (vereinfachte Physikk,
+  keine Collision-Proxies, keine Guide-Curve-Bindung).
 
-## Einordnung
-
-Substanzieller Integrationsfortschritt: anatomisches Blockout-Modell mit
-vollem Rig + Viseme-Blendshapes, echte Blendshape-gesteuerte Runtime,
-fail-closed AutoAssembler. **Kein Fotorealismus-, Animations- oder
-Abnahmeanspruch.** Der verbleibende Umfang ist ein Mehr-Wochen-Projekt.
+Dies ist ein substanzieller technischer Integrationsstand (Generator →
+Texturen → Rig → 12 Runtime-Systeme → AutoAssembler 22/22), aber kein
+fotorealistischer, vollständig animierter und abgenommener Charakter.
