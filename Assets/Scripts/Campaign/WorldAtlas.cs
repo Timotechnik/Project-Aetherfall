@@ -1158,8 +1158,9 @@ namespace Aetherfall.Campaign
             var tangents = new Vector4[normals.Length];
             for (int i = 0; i < normals.Length; i++)
             {
-                Vector3 tangent = Vector3.ProjectOnPlane(Vector3.right, normals[i]).normalized;
-                if (tangent.sqrMagnitude < .001f) tangent = Vector3.Cross(normals[i], Vector3.forward).normalized;
+                // Follow increasing world X at constant Z, matching the world-space texture UVs.
+                Vector3 tangent = new Vector3(normals[i].y, -normals[i].x, 0f).normalized;
+                if (tangent.sqrMagnitude < .001f) tangent = Vector3.ProjectOnPlane(Vector3.right, normals[i]).normalized;
                 tangents[i] = new Vector4(tangent.x, tangent.y, tangent.z, -1f);
             }
             mesh.tangents = tangents;
