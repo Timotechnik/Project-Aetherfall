@@ -305,3 +305,5 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
 - **Haarvolumen**: Strähnenabstand zur Kopfhaut auf 3–5,5 mm erhöht (vorher
   1,5–3,5 mm) – mehr Volumen und Trennung statt flächiger Kappe.
   `FULL_SUITE_PASS`.
+- **Hautrelief**: Normalmap-Stärke der Haut von 0,55 auf 0,85 erhöht –
+  weniger wächsern, mehr Oberflächenstruktur. `FULL_SUITE_PASS`.

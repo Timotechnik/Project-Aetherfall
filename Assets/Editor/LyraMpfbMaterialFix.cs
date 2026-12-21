@@ -120,7 +120,7 @@ namespace Aetherfall.Editor
 
             result["Lyra_Skin_MPFB"] = ConfigureMaterial(
                 "Lyra_Skin_MPFB", shader, skinDiffuse, new Color(0.8f, 0.62f, 0.52f),
-                gloss: 0.25f, normal: skinNormal, bumpScale: 0.55f,
+                gloss: 0.25f, normal: skinNormal, bumpScale: 0.85f,
                 metallicGloss: skinMetallicSmooth, glossMapScale: 1.0f,
                 occlusion: skinAO, occlusionStrength: 0.60f,
                 cutout: false, cutoff: 0.5f);
