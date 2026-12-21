@@ -281,3 +281,5 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
 - **Groom-Clumping**: `_clump` zieht Strähnen zum nächstgelegenen Führungsstrang,
   gewichtet vom Ansatz (0) zur Spitze (0,35) – natürlich gebündelte Spitzen.
   `FULL_SUITE_PASS`.
+- **Augen**: Anatomischer Hornhaut-Bulge über Iris/Pupille (1,2 mm, kosinus-
+  abhängiger Falloff), auf Basis und Shape Keys geschrieben. `FULL_SUITE_PASS`.

@@ -195,6 +195,30 @@ def main():
     if not body or not rig or not eyes:
         raise RuntimeError("body/rig/eyes missing")
 
+    # --- corneal bulge: anatomical curvature over iris and pupil ---------
+    forward = Vector((0, -1, 0))
+    keys = eyes.data.shape_keys.key_blocks if eyes.data.shape_keys else []
+    for sign in (1, -1):
+        group = [v for v in eyes.data.vertices if (v.co.x > 0) == (sign > 0)]
+        if len(group) < 8:
+            continue
+        center = sum((v.co for v in group), Vector()) / len(group)
+        for v in group:
+            d = v.co - center
+            if d.length < 1e-6:
+                continue
+            cosang = d.normalized().dot(forward)
+            if cosang <= 0.2:
+                continue
+            w = ((cosang - 0.2) / 0.8) ** 2
+            delta = d.normalized() * (0.0012 * w)
+            if keys:
+                for kb in keys:
+                    kb.data[v.index].co += delta
+            else:
+                v.co += delta
+    print("CORNEA bulge applied")
+
     # Full evaluated head for ray casting (helpers/masks as they render).
     full_coords = _eval_body_with_masks(body, depsgraph, masks_off=False)
     bm = bmesh.new()
