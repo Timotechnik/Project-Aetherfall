@@ -3,12 +3,12 @@
     {
       "name": "meshes_present",
       "pass": true,
-      "detail": "8 mesh objects"
+      "detail": "9 mesh objects"
     },
     {
       "name": "anatomical_basemesh",
       "pass": true,
-      "detail": "29158 vertices"
+      "detail": "402672 vertices"
     },
     {
       "name": "armature_present",
@@ -28,22 +28,22 @@
     {
       "name": "assets_attached",
       "pass": true,
-      "detail": "8 meshes (body+eyes+hair+teeth+clothes+)"
+      "detail": "9 meshes (body+eyes+hair+teeth+clothes+)"
     },
     {
       "name": "nonmanifold_documented",
       "pass": true,
-      "detail": "784 non-manifold edges on body (openings at mouth/eyes intentional)"
+      "detail": "6424 non-manifold edges on body (openings at mouth/eyes intentional)"
     }
   ],
   "stats": {
-    "mesh_objects": 8,
+    "mesh_objects": 9,
     "armatures": 1,
-    "total_vertices": 29158,
-    "total_faces": 26808,
+    "total_vertices": 402672,
+    "total_faces": 394278,
     "bones": 56,
     "materials": 8,
-    "shape_keys": 1,
-    "nonmanifold_edges_body": 784
+    "shape_keys": 4,
+    "nonmanifold_edges_body": 6424
   }
 }

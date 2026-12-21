@@ -250,3 +250,22 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
 - Verifiziert: `FULL_SUITE_PASS`. Ehrliche Grenze: Die Brauen wirken in 4K
   weiterhin strichartig; echtes Haar-Feeling benötigt Karten/Groom-Guides
   statt Röhrchen, die mit den vorhandenen Offline-Assets nicht erzeugbar sind.
+
+## Issue #32 – Ersatzauftrag: Fortschritt
+
+- **Punkt 1 erledigt**: `compress=True` saß in 10 Skripten fälschlich in
+  `os.path.abspath(...)` und ist jetzt korrekt ein Argument von
+  `bpy.ops.wm.save_as_mainfile`. Die Kette ab `base_refined.blend` wurde frisch
+  ausgeführt (refine_face → retopo → detail → clearance → export) und
+  `validate_master` besteht mit 0 Fehlern.
+- **Stage 1 (Vollstart)**: `create_base` läuft durch, kann aber Haar,
+  Kleidung, Zähne und Augen nicht erzeugen, weil die MPFB-Asset-Pakete unter
+  `/tmp/mpfb/system_assets` auf dieser Maschine fehlen. Ein kompletter Neuaufbau
+  ab Null ist daher aktuell nicht möglich; die vorhandenen Artefakte sind die
+  Arbeitsgrundlage.
+- **Anatomie-Generator**: Bei der Landmarkenanalyse zeigte sich, dass die
+  Körper-Basisgeometrie (max. z ≈ 1,67) nicht dem evaluierten Charakter
+  (Augen z ≈ 2,04) entspricht – MPFB-Identitäts-Shape-Keys skalieren/verformen
+  den Basis-Käfig erheblich. Ein anatomischer Generator muss deshalb auf dem
+  evaluierten Mesh arbeiten und den kompletten Shape-Key-Stack konsistent
+  neu aufbauen; das ist der nächste Konstruktionsschritt.
