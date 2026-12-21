@@ -276,3 +276,5 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   `refine_anatomy.py` formt Stirnwulst, Orbita, Jochbein, Nasenrücken/-flügel,
   Philtrum, Lippen, Kinn, Kiefer und Schlüsselbein mit 0,6–1,2 mm.
   `FULL_SUITE_PASS`, `validate_master` 0 Fehler.
+- **Groom-Haarlinie**: Vorderhaarsträhnen wachsen nur noch einen Schritt (feine
+  Baby Hairs statt langer Stacheln über der Stirn). `FULL_SUITE_PASS`.

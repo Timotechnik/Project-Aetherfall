@@ -8,7 +8,7 @@
     {"id": "BODY_MESH_HIGHRES", "status": "PASS", "detail": "Body vertexCount=47067 (subdivided, helper-free FBX)"},
     {"id": "BLENDSHAPES_41", "status": "PASS", "detail": "blendShapeCount=41"},
     {"id": "BONES_56", "status": "PASS", "detail": "bones=56"},
-    {"id": "HAIR_STRANDS", "status": "PASS", "detail": "Hair strand geometry vertexCount=475210"},
+    {"id": "HAIR_STRANDS", "status": "PASS", "detail": "Hair strand geometry vertexCount=471608"},
     {"id": "EYELIDS_MODELED", "status": "PASS", "detail": "Eyelid rim vertexCount=2844 blinkShapes=2"},
     {"id": "LASHES_GEOMETRIC", "status": "PASS", "detail": "Lash vertexCount=4964 blinkShapes=2"},
     {"id": "GARMENT_RETOPO", "status": "PASS", "detail": "Garment retopo vertexCount=68994"},
