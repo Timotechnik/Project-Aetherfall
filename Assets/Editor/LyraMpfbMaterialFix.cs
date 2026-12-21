@@ -30,6 +30,7 @@ namespace Aetherfall.Editor
                 { "Lyra.eyebrow001", "Lyra_Brows_MPFB" },
                 { "Lyra.eyelashes01", "Lyra_Lashes_MPFB" },
                 { "Lyra.eyelids01", "Lyra_Skin_MPFB" },
+                { "Lyra.cornea", "Lyra_Cornea_MPFB" },
             };
 
         [MenuItem("Aetherfall/Lyra/Fix MPFB materials")]
@@ -196,6 +197,23 @@ namespace Aetherfall.Editor
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
                 cutout: true, cutoff: 0.25f);
+
+            var corneaShader = Shader.Find("Lyra/Cornea");
+            if (corneaShader)
+            {
+                string corneaPath = MatsDir + "Lyra_Cornea_MPFB.mat";
+                Material cornea = AssetDatabase.LoadAssetAtPath<Material>(corneaPath);
+                if (!cornea)
+                {
+                    cornea = new Material(corneaShader) { name = "Lyra_Cornea_MPFB" };
+                    AssetDatabase.CreateAsset(cornea, corneaPath);
+                }
+                cornea.shader = corneaShader;
+                cornea.SetColor("_Color", new Color(1f, 1f, 1f, 0.10f));
+                cornea.SetFloat("_Smoothness", 0.98f);
+                cornea.SetFloat("_SpecIntensity", 2.0f);
+                result["Lyra_Cornea_MPFB"] = cornea;
+            }
 
             AssetDatabase.SaveAssets();
             Debug.Log("[LyraMpfbMaterialFix] All 8 materials configured with verified 4K skin & MPFB textures.");

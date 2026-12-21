@@ -289,3 +289,7 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
 - **Haut-Mikronormalen**: prozedurale, kachelbare Poren-Detailnormalmap
   (`lyra_skin_micronormal.png`) über `_DetailNormalMap` (Skalierung 0,6) am
   Hautmaterial. `FULL_SUITE_PASS`.
+- **Hornhaut/Tränenfilm (erste Stufe)**: Eigener Shader `Lyra/Cornea`
+  (Fresnel + Blinn-Phong-Specular, additive Transparenz) und eine transparente
+  Hornhautschale `Lyra.cornea` über Iris/Pupille, gewichtet auf Eye.Left/Right,
+  gemappt auf `Lyra_Cornea_MPFB`. `FULL_SUITE_PASS`, Export objects=11.

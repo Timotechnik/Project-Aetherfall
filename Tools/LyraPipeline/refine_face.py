@@ -245,6 +245,52 @@ def main():
                 v.co += delta
     print("CORNEA bulge applied")
 
+    # --- transparent corneal shell over the iris/pupil -------------------
+    cap = {}
+    for sign in (1, -1):
+        group = [v for v in eyes.data.vertices if (v.co.x > 0) == (sign > 0)]
+        if len(group) < 8:
+            continue
+        center = sum((v.co for v in group), Vector()) / len(group)
+        bone = "Eye.Left" if sign > 0 else "Eye.Right"
+        for v in group:
+            d = v.co - center
+            if d.length < 1e-6:
+                continue
+            if d.normalized().dot(forward) > 0.55:
+                cap[v.index] = (center, bone)
+    if cap:
+        order = sorted(cap)
+        remap = {vi: k for k, vi in enumerate(order)}
+        cverts = []
+        cweights = []
+        for vi in order:
+            v = eyes.data.vertices[vi]
+            center, bone = cap[vi]
+            cverts.append(v.co + (v.co - center).normalized() * 0.0003)
+            cweights.append(bone)
+        cfaces = []
+        for poly in eyes.data.polygons:
+            if all(vi in cap for vi in poly.vertices):
+                cfaces.append(tuple(remap[vi] for vi in poly.vertices))
+        if cfaces:
+            cme = bpy.data.meshes.new("Lyra.cornea")
+            cme.from_pydata(cverts, [], cfaces)
+            cme.update()
+            cob = bpy.data.objects.new("Lyra.cornea", cme)
+            bpy.context.scene.collection.objects.link(cob)
+            cmat = bpy.data.materials.get("Lyra.cornea") or bpy.data.materials.new("Lyra.cornea")
+            cme.materials.append(cmat)
+            for bone_name in ("Eye.Left", "Eye.Right"):
+                vg = cob.vertex_groups.new(name=bone_name)
+                ids = [i for i, b in enumerate(cweights) if b == bone_name]
+                if ids:
+                    vg.add(ids, 1.0, "REPLACE")
+            mod = cob.modifiers.new("Armature", "ARMATURE")
+            mod.object = rig
+            cob.parent = rig
+            print("CORNEA_SHELL verts", len(cverts), "faces", len(cfaces))
+
     # Full evaluated head for ray casting (helpers/masks as they render).
     full_coords = _eval_body_with_masks(body, depsgraph, masks_off=False)
     bm = bmesh.new()
