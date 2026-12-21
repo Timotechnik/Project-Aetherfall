@@ -335,7 +335,7 @@ def main():
                     nmean += f.normal
             navgs[left] = nmean.normalized() if nmean.length > 1e-6 else Vector((0, -1, 0))
         areas = [f.calc_area() for f in bbm.faces]
-        for _ in range(900):
+        for _ in range(2000):
             f = rng.choices(bbm.faces, weights=areas)[0]
             vs = [v.co for v in f.verts]
             tri = [(vs[0], vs[i], vs[i + 1]) for i in range(1, len(vs) - 1)]
@@ -355,8 +355,11 @@ def main():
             p = p + up_t * rng.uniform(-0.0035, 0.0035)
             along = (p - head_center).dot(axis)
             t_span = min(1.0, max(0.0, (along - 0.012) / 0.048))
+            dens = 0.30 + 0.70 * math.exp(-((t_span - 0.42) / 0.34) ** 2)
+            if rng.random() > dens:
+                continue
             d = (axis * 0.92 + up_t * (0.30 - 0.55 * t_span) + n * 0.03).normalized()
-            length = rng.uniform(0.002, 0.004)
+            length = rng.uniform(0.002, 0.0042) * (0.8 + 0.4 * math.sin(math.pi * t_span))
             pts = [p.copy()]
             cur = p.copy()
             for si in range(5):
