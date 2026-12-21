@@ -286,3 +286,6 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
 - **Brauen als Karten**: `_ribbon` erzeugt flache Haarstreifen mit nach außen
   gerichteter Oberflächennormale statt dunkel schattierender Dreiecksröhrchen.
   `FULL_SUITE_PASS`.
+- **Haut-Mikronormalen**: prozedurale, kachelbare Poren-Detailnormalmap
+  (`lyra_skin_micronormal.png`) über `_DetailNormalMap` (Skalierung 0,6) am
+  Hautmaterial. `FULL_SUITE_PASS`.
