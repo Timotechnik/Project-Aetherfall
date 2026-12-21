@@ -26,7 +26,14 @@ from _common import parse_args
 
 GARMENT = "Lyra.female_casualsuit01"
 BODY = "Lyra"
-TARGET_FACES = 8000
+TARGET_FACES = 28000
+
+
+def _dist_to_segment(p, a, b):
+    ab = b - a
+    denom = ab.length_squared
+    t = 0.0 if denom < 1e-12 else max(0.0, min(1.0, (p - a).dot(ab) / denom))
+    return (p - (a + ab * t)).length
 
 
 def _activate(obj):
@@ -95,7 +102,19 @@ def main():
     bpy.ops.object.datalayout_transfer(modifier=dt_uv.name)
     bpy.ops.object.modifier_apply(modifier=dt_uv.name)
 
-    # 4b. Transfer bone weights from the body.
+    # 4b. Transfer bone weights from the body. The armature must be in its
+    # rest pose: a relaxed/hanging pose puts the hands next to the hips and
+    # the nearest-surface transfer then binds hip vertices to hand bones.
+    pose_saved = {pb.name: pb.matrix_basis.copy() for pb in rig.pose.bones}
+    for pb in rig.pose.bones:
+        pb.matrix_basis.identity()
+    arm_saved = {}
+    for mod in body.modifiers:
+        if mod.type in {"ARMATURE", "MASK"}:
+            arm_saved[mod.name] = mod.show_viewport
+            mod.show_viewport = False
+    bpy.context.view_layer.update()
+
     for bn in rig_bone_names:
         if not work.vertex_groups.get(bn):
             work.vertex_groups.new(name=bn)
@@ -110,17 +129,63 @@ def main():
     _activate(work)
     bpy.ops.object.datalayout_transfer(modifier=dt_w.name)
     bpy.ops.object.modifier_apply(modifier=dt_w.name)
+    for name, state in arm_saved.items():
+        mod = body.modifiers.get(name)
+        if mod:
+            mod.show_viewport = state
+    for pb in rig.pose.bones:
+        if pb.name in pose_saved:
+            pb.matrix_basis = pose_saved[pb.name]
+    bpy.context.view_layer.update()
+
+    # 4c. Sanitise cross-limb weight bleed: a vertex may only be driven by
+    # an arm bone if it actually sits near that bone in rest space.
+    arm_prefixes = ("Shoulder", "UpperArm", "LowerArm", "Hand", "Finger", "Thumb")
+    bones = {b.name: b for b in rig.data.bones}
+    wm = work.matrix_world
+    rm = rig.matrix_world
+    pruned = 0
+    for v in work.data.vertices:
+        p = wm @ v.co
+        for g in list(v.groups):
+            vg = work.vertex_groups[g.group]
+            if not vg.name.startswith(arm_prefixes):
+                continue
+            b = bones.get(vg.name)
+            if b is None:
+                continue
+            d = _dist_to_segment(p, rm @ b.head_local, rm @ b.tail_local)
+            if d > 0.25:
+                vg.remove([v.index])
+                pruned += 1
+    print(f"RETOPO weight sanitation: pruned {pruned} cross-limb influences")
 
     for vg in list(work.vertex_groups):
         if vg.name not in rig_bone_names:
             work.vertex_groups.remove(vg)
     bone_ids = {vg.index for vg in work.vertex_groups}
     fallback = work.vertex_groups.get("Hips") or work.vertex_groups[0]
+    from mathutils.kdtree import KDTree
+    weight_map = {}
+    for v in work.data.vertices:
+        gs = {g.group: g.weight for g in v.groups if g.group in bone_ids and g.weight > 1e-5}
+        if gs:
+            t = sum(gs.values()) or 1.0
+            weight_map[v.index] = {gi: w / t for gi, w in sorted(gs.items(), key=lambda kv: -kv[1])[:4]}
+    valid_kd = KDTree(len(weight_map))
+    for vi, _ in weight_map.items():
+        valid_kd.insert(work.data.vertices[vi].co, vi)
+    valid_kd.balance()
     fixed = 0
     for v in work.data.vertices:
         gs = [(g.group, g.weight) for g in v.groups if g.group in bone_ids and g.weight > 1e-5]
         if not gs:
-            fallback.add([v.index], 1.0, "REPLACE")
+            # Copy the weights of the nearest already-valid vertex instead of
+            # rigidly binding to the hips.
+            co, vi, _ = valid_kd.find(v.co)
+            src = weight_map.get(vi, {fallback.index: 1.0})
+            for gi, w in src.items():
+                work.vertex_groups[gi].add([v.index], w, "REPLACE")
             fixed += 1
             continue
         gs.sort(key=lambda kv: -kv[1])
@@ -148,7 +213,7 @@ def main():
           len(work.data.polygons), "faces, weight fallback", fixed)
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out, compress=True))
     print("RETOPO_GARMENT_DONE ->", os.path.abspath(out))
 
 

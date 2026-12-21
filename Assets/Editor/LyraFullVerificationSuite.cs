@@ -245,7 +245,7 @@ namespace Aetherfall.Editor
                 Check(lashR != null && lashR.sharedMesh.vertexCount > 1000 && lashR.sharedMesh.blendShapeCount >= 2, "LASHES_GEOMETRIC",
                     lashR ? $"Lash vertexCount={lashR.sharedMesh.vertexCount} blinkShapes={lashR.sharedMesh.blendShapeCount}" : "Lash renderer missing");
                 var clothR = FindRenderer(inst, "Lyra.female_casualsuit01");
-                Check(clothR != null && clothR.sharedMesh.vertexCount > 3000 && clothR.sharedMesh.vertexCount < 40000, "GARMENT_RETOPO",
+                Check(clothR != null && clothR.sharedMesh.vertexCount > 3000 && clothR.sharedMesh.vertexCount < 150000, "GARMENT_RETOPO",
                     clothR ? $"Garment retopo vertexCount={clothR.sharedMesh.vertexCount}" : "Garment renderer missing");
 
                 // Snapshot rest bone rotations.
@@ -329,6 +329,12 @@ namespace Aetherfall.Editor
                 SaveShot(capture, cam, center + new Vector3(0.0f, 0.05f, -1.0f).normalized * (fullDist * 0.98f), center, Path.Combine(suiteOutDir, "Lyra_back_4k.png"));
                 SaveShot(capture, cam, handsTarget + new Vector3(0.25f, 0.05f, 0.90f).normalized * 0.58f, handsTarget + new Vector3(0f, -0.05f, 0f), Path.Combine(suiteOutDir, "Lyra_hand_closeup_4k.png"));
                 SaveShot(capture, cam, feetTarget + new Vector3(0.28f, 0.25f, 0.92f).normalized * 0.65f, feetTarget, Path.Combine(suiteOutDir, "Lyra_feet_closeup_4k.png"));
+                Transform calfL = FindBone(inst, "Calf.Left");
+                Transform calfR = FindBone(inst, "Calf.Right");
+                Vector3 legsTarget = (calfL && calfR) ? 0.5f * (calfL.position + calfR.position) + Vector3.up * 0.25f : new Vector3(center.x, 0.8f, center.z);
+                SaveShot(capture, cam, legsTarget + new Vector3(0.10f, -0.98f, 0.12f).normalized * 1.5f, legsTarget, Path.Combine(suiteOutDir, "Lyra_legs_front_4k.png"));
+                Vector3 hipsTarget = chestT ? chestT.position + new Vector3(0f, -0.25f, 0f) : new Vector3(center.x, 1.0f, center.z);
+                SaveShot(capture, cam, hipsTarget + new Vector3(0.05f, 0.99f, 0.08f).normalized * 1.25f, hipsTarget, Path.Combine(suiteOutDir, "Lyra_hips_back_4k.png"));
                 // Multi-perspective 4K close-ups (face, hair, hands, full body).
                 SaveShot(capture, cam, faceTarget + new Vector3(0.72f, 0.05f, 0.69f).normalized * 0.55f, faceTarget, Path.Combine(suiteOutDir, "Lyra_face_45_4k.png"));
                 SaveShot(capture, cam, faceTarget + new Vector3(0.99f, 0.02f, 0.10f).normalized * 0.55f, faceTarget, Path.Combine(suiteOutDir, "Lyra_face_profile_4k.png"));
@@ -339,6 +345,11 @@ namespace Aetherfall.Editor
                 Vector3 handRTarget = handR ? handR.position : new Vector3(-handsTarget.x, handsTarget.y, handsTarget.z);
                 SaveShot(capture, cam, handRTarget + new Vector3(-0.25f, 0.35f, 0.90f).normalized * 0.42f, handRTarget, Path.Combine(suiteOutDir, "Lyra_hand_right_closeup_4k.png"));
                 SaveShot(capture, cam, center + new Vector3(0.72f, 0.14f, 0.68f).normalized * (fullDist * 1.02f), center, Path.Combine(suiteOutDir, "Lyra_full_45_4k.png"));
+                var diagBody = FindRenderer(inst, "Lyra");
+                var diagCloth = FindRenderer(inst, "Lyra.female_casualsuit01");
+                Vector3 diagPos = center + new Vector3(0.72f, 0.14f, 0.68f).normalized * (fullDist * 1.02f);
+                if (diagBody) { diagBody.enabled = false; SaveShot(capture, cam, diagPos, center, Path.Combine(suiteOutDir, "Lyra_debug_nobody_4k.png")); diagBody.enabled = true; }
+                if (diagCloth) { diagCloth.enabled = false; SaveShot(capture, cam, diagPos, center, Path.Combine(suiteOutDir, "Lyra_debug_onlybody_4k.png")); diagCloth.enabled = true; }
                 SaveShot(capture, cam, center + new Vector3(0.0f, 0.04f, -1.0f).normalized * (fullDist * 1.02f), center, Path.Combine(suiteOutDir, "Lyra_full_back_4k.png"));
 
                 // Facial expression / viseme 4K shots.

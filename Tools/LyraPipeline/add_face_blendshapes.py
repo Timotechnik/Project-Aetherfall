@@ -229,7 +229,7 @@ def main():
             raise RuntimeError(f"Blendshape {name} moved 0 vertices!")
         print(f"ADDED localized shapekey: {name} moved={moved} max_delta={max_delta*1000:.2f}mm")
 
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out, compress=True))
     print("ADD_FACE_BLENDSHAPES_DONE", os.path.abspath(out))
 
 

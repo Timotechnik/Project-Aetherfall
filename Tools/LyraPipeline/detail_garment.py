@@ -64,12 +64,14 @@ def _apply_folds(obj):
 
 
 def _boundary_loops(bm):
-    edges = [e for e in bm.edges if len(e.link_faces) == 1]
+    """Ordered boundary loops built only from actual boundary edges, so a loop
+    can never jump between disconnected openings."""
+    bedges = [e for e in bm.edges if len(e.link_faces) == 1]
     adj = {}
-    for e in edges:
+    for e in bedges:
         a, b = e.verts[0].index, e.verts[1].index
-        adj.setdefault(a, set()).add(b)
-        adj.setdefault(b, set()).add(a)
+        adj.setdefault(a, []).append(b)
+        adj.setdefault(b, []).append(a)
     seen = set()
     loops = []
     for start in adj:
@@ -77,20 +79,43 @@ def _boundary_loops(bm):
             continue
         loop = [start]
         seen.add(start)
-        cur, prev = start, None
+        prev, cur = None, start
         while True:
-            nxt = [n for n in adj[cur] if n != prev and n not in seen]
+            nxt = [n for n in adj[cur] if n != prev]
             if not nxt:
-                # close the loop if possible
-                if loop and start in adj[loop[-1]] and len(loop) > 3:
-                    loop.append(start)
                 break
-            prev, cur = cur, nxt[0]
-            seen.add(cur)
-            loop.append(cur)
+            n = nxt[0]
+            if n == loop[0]:
+                loop.append(n)
+                break
+            if n in seen:
+                break
+            loop.append(n)
+            seen.add(n)
+            prev, cur = cur, n
         if len(loop) > 4:
             loops.append(loop)
     return loops
+
+
+def _smooth_loop(obj, loop, iterations=3):
+    closed = loop[0] == loop[-1]
+    idxs = loop[:-1] if closed else loop
+    n = len(idxs)
+    if n < 5:
+        return
+    for _ in range(iterations):
+        new = []
+        for i in range(n):
+            if not closed and (i == 0 or i == n - 1):
+                new.append(obj.data.vertices[idxs[i]].co.copy())
+                continue
+            a = obj.data.vertices[idxs[(i - 1) % n]].co
+            b = obj.data.vertices[idxs[(i + 1) % n]].co
+            new.append(obj.data.vertices[idxs[i]].co * 0.5 + (a + b) * 0.25)
+        for i, co in zip(idxs, new):
+            obj.data.vertices[i].co = co
+    obj.data.update()
 
 
 def _vertex_uv(obj, vi):
@@ -109,6 +134,14 @@ def _add_seams(obj, rig):
     bm.free()
     if not loops:
         return 0
+    clean = []
+    for loop in loops:
+        pts = [obj.data.vertices[i].co for i in loop]
+        if max((pts[i] - pts[i + 1]).length for i in range(len(pts) - 1)) > 0.035:
+            continue
+        _smooth_loop(obj, loop)
+        clean.append(loop)
+    loops = clean
 
     kd = KDTree(len(obj.data.vertices))
     for i, v in enumerate(obj.data.vertices):
@@ -141,7 +174,7 @@ def _add_seams(obj, rig):
             ref = Vector((0, 0, 1)) if abs(tang.z) < 0.9 else Vector((0, 1, 0))
             nn = tang.cross(ref).normalized()
             bb = tang.cross(nn).normalized()
-            co, vi, _ = kd.find(p)
+            vi = loop[i]
             uv = _vertex_uv(obj, vi)
             for k in range(SEAM_RING):
                 a = math.tau * k / SEAM_RING
@@ -204,7 +237,7 @@ def main():
     print(f"GARMENT_DETAIL folds applied, seam faces={seam_faces}, verts={len(garment.data.vertices)}")
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out, compress=True))
     print("DETAIL_GARMENT_DONE ->", os.path.abspath(out))
 
 

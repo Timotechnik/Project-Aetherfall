@@ -12,7 +12,7 @@ enable_mpfb()
 S = get_services()
 human = S["HumanService"].create_human()
 human.name = "SmokeTest"
-bpy.ops.wm.save_as_mainfile(filepath="/tmp/lyra_smoke.blend")
+bpy.ops.wm.save_as_mainfile(filepath="/tmp/lyra_smoke.blend", compress=True)
 bpy.ops.wm.open_mainfile(filepath="/tmp/lyra_smoke.blend")
 assert bpy.data.objects.get("SmokeTest") is not None
 print("SMOKE_OK")

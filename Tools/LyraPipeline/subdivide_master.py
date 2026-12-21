@@ -123,7 +123,7 @@ def main():
           f"shape_keys={len(names)}")
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out, compress=True))
     print("SUBDIV_MASTER_DONE", os.path.abspath(out))
 
 

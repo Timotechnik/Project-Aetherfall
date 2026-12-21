@@ -81,7 +81,7 @@ def main():
                 print("ADDED bone:", name)
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out, compress=True))
     print("RENAME_BONES_DONE", os.path.abspath(out))
 
 

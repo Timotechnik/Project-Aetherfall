@@ -203,7 +203,7 @@ def main():
         if unweighted > 0:
             raise RuntimeError(f"Asset {obj.name} still has {unweighted} unweighted vertices!")
 
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out, compress=True))
     print("SKIN_ASSETS_DONE bound:", bound, "->", os.path.abspath(out))
 
 

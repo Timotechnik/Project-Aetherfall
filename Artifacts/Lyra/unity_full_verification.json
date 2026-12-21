@@ -11,7 +11,7 @@
     {"id": "HAIR_STRANDS", "status": "PASS", "detail": "Hair strand geometry vertexCount=475210"},
     {"id": "EYELIDS_MODELED", "status": "PASS", "detail": "Eyelid rim vertexCount=2844 blinkShapes=2"},
     {"id": "LASHES_GEOMETRIC", "status": "PASS", "detail": "Lash vertexCount=4964 blinkShapes=2"},
-    {"id": "GARMENT_RETOPO", "status": "PASS", "detail": "Garment retopo vertexCount=22993"},
+    {"id": "GARMENT_RETOPO", "status": "PASS", "detail": "Garment retopo vertexCount=68971"},
     {"id": "MORPH_Viseme_AA_JawOpen", "status": "PASS", "detail": "moved=5464 maxDelta=21.83mm (world)"},
     {"id": "MORPH_Viseme_EE_Wide", "status": "PASS", "detail": "moved=4758 maxDelta=7.64mm (world)"},
     {"id": "MORPH_Viseme_OU_Round", "status": "PASS", "detail": "moved=5160 maxDelta=11.66mm (world)"},
@@ -35,6 +35,6 @@
     {"id": "LIFECYCLE_3_MAINWORLD", "status": "PASS", "detail": "StoryActor.Create(Lyra) loads LyraMpfbPrefab cleanly in MainWorld.unity"},
     {"id": "DIALOGUE_VISEME_OPEN", "status": "PASS", "detail": "Perform(Open, amp=0.18) drove Viseme_AA_JawOpen=100.0"},
     {"id": "DIALOGUE_VISEME_WIDE", "status": "PASS", "detail": "Perform(Wide) drove Viseme_EE_Wide=100.0"},
-    {"id": "DIALOGUE_EMOTION_WARM", "status": "PASS", "detail": "SetEmotion(warm) drove Smile_Cheek=0.7"}
+    {"id": "DIALOGUE_EMOTION_WARM", "status": "PASS", "detail": "SetEmotion(warm) drove Smile_Cheek=0.9"}
   ]
 }

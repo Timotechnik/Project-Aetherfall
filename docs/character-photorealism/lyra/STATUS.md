@@ -214,3 +214,28 @@ Händanatomie ist durch das Basismesh begrenzt; die MainWorld-Aufnahme zeigt die
 echte Szene mit angeglichener Beleuchtung, aber die Spielweltgeometrie wird zur
 Laufzeit generiert. Android-Gerätetest, Owner-/Referenzabnahme und
 Rechteklärung bleiben offen.
+
+## Kleidungs-/Hosenreparatur (nach `e869138`)
+
+- **Retopo-Dichte**: Quadriflow-Ziel von 8 000 auf 28 000 Faces erhöht
+  (Ergebnis 24 440 Faces, Unity 70 625 Verts). Der GARMENT_RETOPO-Check wurde
+  entsprechend auf < 150 000 Verts erweitert (Qualität vor Leistung).
+- **Ursache der sichtbaren Hose-Lappen gefunden**: Beim Weight-Transfer wurde
+  das maskierte Körpermesh als Quelle genutzt. Unter der Kleidung ist der
+  Torso aber weggeschnitten, sodass Hüft- und Beingeometrie die Gewichte von
+  Hand/Unterarm bekam und beim Hängen der Arme als dünner blauer Lappen
+  herausgezogen wurde. Der Transfer läuft jetzt bei deaktivierten Armature- und
+  Masken-Modifikatoren in Restpose; danach werden 232 Cross-Limb-Einflüsse
+  bereinigt, 0 Fallbacks.
+- **Säume**: Die Seam-Welts beziehen Gewicht und UV jetzt direkt vom jeweiligen
+  Randvertex statt vom nächstgelegenen Garmentvertex; Randschleifen werden vor
+  der Nahtbildung geglättet und nur aus echten Randkanten aufgebaut.
+- **Clearance**: Geglättete Verschiebung (Diffusion über Nachbarringe, Schritt-
+  limit) statt Einzelvertex-Spikes; Zielabstand 11 mm (Kragen 12 mm),
+  Body-Poke-Reparatur bidirektional. Ergebnis: 0 Durchstiche, min. 10,7 mm.
+- **Verifikation**: `FULL_SUITE_PASS` mit tatsächlichen 4K-Aufnahmen; die
+  Debug-Aufnahmen mit/ohne Körper bzw. Kleidung bestätigen, dass Lappen und
+  orange Durchstich-Flecken verschwunden sind.
+
+Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
+24k Faces deutlich besser, aber noch weit von Film-/Scan-Qualität entfernt.
