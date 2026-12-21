@@ -239,3 +239,14 @@ Rechteklärung bleiben offen.
 
 Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
 24k Faces deutlich besser, aber noch weit von Film-/Scan-Qualität entfernt.
+
+## Brauen-/Artefakt-Nachpass
+
+- Geometrische Brauen auf 900 Härchen je Seite verdichtet und feiner
+  tapert; Brauenmaterial nutzt jetzt die Haarstrang-Textur ohne Cutout mit
+  dunklerer Tönung statt der transparenten Brauenkarte.
+- Veraltete `Lyra.seams`-Objekte werden vor der Nahtbildung entfernt.
+- `.blend`-Artefakte werden komprimiert gespeichert (GitHub-Limit 100 MB).
+- Verifiziert: `FULL_SUITE_PASS`. Ehrliche Grenze: Die Brauen wirken in 4K
+  weiterhin strichartig; echtes Haar-Feeling benötigt Karten/Groom-Guides
+  statt Röhrchen, die mit den vorhandenen Offline-Assets nicht erzeugbar sind.

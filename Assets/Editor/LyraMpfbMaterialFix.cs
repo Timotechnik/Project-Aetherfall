@@ -184,8 +184,8 @@ namespace Aetherfall.Editor
                 cutout: false, cutoff: 0.5f);
 
             result["Lyra_Brows_MPFB"] = ConfigureMaterial(
-                "Lyra_Brows_MPFB", shader, browsDiffuse, new Color(0.18f, 0.10f, 0.06f),
-                gloss: 0.25f, normal: null, bumpScale: 1f,
+                "Lyra_Brows_MPFB", shader, hairDiffuse, new Color(0.10f, 0.07f, 0.05f),
+                gloss: 0.30f, normal: null, bumpScale: 1f,
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
                 cutout: true, cutoff: 0.25f);

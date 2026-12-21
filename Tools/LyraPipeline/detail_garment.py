@@ -233,6 +233,8 @@ def main():
         raise RuntimeError("garment/rig missing")
 
     _apply_folds(garment)
+    for stale in [o for o in bpy.data.objects if o.name.startswith("Lyra.seams")]:
+        bpy.data.objects.remove(stale, do_unlink=True)
     seam_faces = _add_seams(garment, rig)
     print(f"GARMENT_DETAIL folds applied, seam faces={seam_faces}, verts={len(garment.data.vertices)}")
 
