@@ -220,7 +220,7 @@ def main():
             f"full={after_full} masked={after_mask}"
         )
 
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out, compress=True))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out), compress=True)
     print("FIX_GARMENT_CLEARANCE_DONE ->", os.path.abspath(out))
 
 

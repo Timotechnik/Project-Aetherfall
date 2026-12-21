@@ -433,7 +433,7 @@ def main():
 
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out, compress=True))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out), compress=True)
     print("REFINE_HAIR_DONE ->", os.path.abspath(out))
 
 

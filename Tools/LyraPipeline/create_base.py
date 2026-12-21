@@ -77,7 +77,7 @@ def main():
 
     # Save master.
     os.makedirs(os.path.dirname(args.output), exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.output, compress=True))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.output), compress=True)
     print("CREATE_BASE_DONE", os.path.abspath(args.output))
 
 
