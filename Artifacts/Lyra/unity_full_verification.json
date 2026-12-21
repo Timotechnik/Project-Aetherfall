@@ -35,6 +35,6 @@
     {"id": "LIFECYCLE_3_MAINWORLD", "status": "PASS", "detail": "StoryActor.Create(Lyra) loads LyraMpfbPrefab cleanly in MainWorld.unity"},
     {"id": "DIALOGUE_VISEME_OPEN", "status": "PASS", "detail": "Perform(Open, amp=0.18) drove Viseme_AA_JawOpen=100.0"},
     {"id": "DIALOGUE_VISEME_WIDE", "status": "PASS", "detail": "Perform(Wide) drove Viseme_EE_Wide=100.0"},
-    {"id": "DIALOGUE_EMOTION_WARM", "status": "PASS", "detail": "SetEmotion(warm) drove Smile_Cheek=1.0"}
+    {"id": "DIALOGUE_EMOTION_WARM", "status": "PASS", "detail": "SetEmotion(warm) drove Smile_Cheek=0.7"}
   ]
 }

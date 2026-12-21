@@ -108,7 +108,9 @@ namespace Aetherfall.Editor
                 eyesDiffuse = LoadConfiguredTexture("lyra_eyes_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             Texture2D teethDiffuse = LoadConfiguredTexture("lyra_teeth_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
             Texture2D tongueDiffuse = LoadConfiguredTexture("lyra_tongue_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
-            Texture2D browsDiffuse = LoadConfiguredTexture("lyra_brows_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: true);
+            Texture2D browsDiffuse = LoadConfiguredTexture("lyra_brows_cards.png", isNormal: false, sRGB: true, alphaIsTransparency: false);
+            if (!browsDiffuse)
+                browsDiffuse = LoadConfiguredTexture("lyra_brows_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: true);
             Texture2D lashesDiffuse = LoadConfiguredTexture("lyra_lashes_diffuse_mpfb.png", isNormal: false, sRGB: true, alphaIsTransparency: true);
 
             Shader shader = Shader.Find("Standard");
@@ -187,7 +189,7 @@ namespace Aetherfall.Editor
                 cutout: false, cutoff: 0.5f);
 
             result["Lyra_Brows_MPFB"] = ConfigureMaterial(
-                "Lyra_Brows_MPFB", shader, hairDiffuse, new Color(0.10f, 0.07f, 0.05f),
+                "Lyra_Brows_MPFB", shader, browsDiffuse, new Color(0.52f, 0.40f, 0.31f),
                 gloss: 0.30f, normal: null, bumpScale: 1f,
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
