@@ -192,7 +192,7 @@ def _add_seams(obj, rig):
                               start + j * SEAM_RING + k))
 
     if not verts:
-        return 0
+        return 0, loops
     me = bpy.data.meshes.new("Lyra.seams")
     me.from_pydata(verts, [], faces)
     me.update()
@@ -221,6 +221,104 @@ def _add_seams(obj, rig):
     seam_obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.join()
+    return len(faces), loops
+
+
+STITCH_PERIOD = 0.011
+STITCH_LENGTH = 0.005
+STITCH_RADIUS = 0.00035
+
+
+def _sample_polyline(pts, closed, distance):
+    n = len(pts)
+    segs = n if closed else n - 1
+    total = sum((pts[(i + 1) % n] - pts[i]).length for i in range(segs))
+    if total <= 0:
+        return None, None
+    d = distance % total
+    acc = 0.0
+    for i in range(segs):
+        a, b = pts[i], pts[(i + 1) % n]
+        seg = (b - a).length
+        if acc + seg >= d:
+            t = (d - acc) / seg if seg > 1e-9 else 0.0
+            return a.lerp(b, t), (b - a).normalized()
+        acc += seg
+    return pts[0], (pts[1] - pts[0]).normalized()
+
+
+def _add_stitches(obj, rig, loops):
+    kd = KDTree(len(obj.data.vertices))
+    for i, v in enumerate(obj.data.vertices):
+        kd.insert(v.co, i)
+    kd.balance()
+    verts, faces, srcs, uvs = [], [], [], []
+    for loop in loops:
+        pts = [obj.data.vertices[i].co.copy() for i in loop]
+        if len(pts) < 5:
+            continue
+        closed = loop[0] == loop[-1]
+        if closed:
+            pts = pts[:-1]
+        n = len(pts)
+        segs = n if closed else n - 1
+        total = sum((pts[(i + 1) % n] - pts[i]).length for i in range(segs))
+        dist = 0.0
+        while dist + STITCH_LENGTH < total:
+            start = _sample_polyline(pts, closed, dist + STITCH_LENGTH * 0.5)
+            dist += STITCH_PERIOD
+            if start[0] is None:
+                break
+            mid, tang = start
+            _, vi, _ = kd.find(mid)
+            base = obj.data.vertices[vi]
+            nrm = base.normal.copy()
+            p = mid + nrm * 0.0006
+            half = tang * (STITCH_LENGTH * 0.5)
+            sp = [p - half, p, p + half]
+            uv = _vertex_uv(obj, vi)
+            start_i = len(verts)
+            for k, q in enumerate(sp):
+                for ring in range(3):
+                    a = math.tau * ring / 3
+                    ref = Vector((0, 0, 1)) if abs(tang.z) < 0.9 else Vector((0, 1, 0))
+                    nn = tang.cross(ref).normalized()
+                    bb = tang.cross(nn).normalized()
+                    verts.append(q + (nn * math.cos(a) + bb * math.sin(a)) * STITCH_RADIUS)
+                    srcs.append(vi)
+                    uvs.append(uv)
+            for k in range(2):
+                for ring in range(3):
+                    r2 = (ring + 1) % 3
+                    faces.append((start_i + k * 3 + ring, start_i + k * 3 + r2,
+                                  start_i + (k + 1) * 3 + r2, start_i + (k + 1) * 3 + ring))
+    if not verts:
+        return 0
+    me = bpy.data.meshes.new("Lyra.stitches")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    mat = bpy.data.materials.get("Lyra.stitches") or bpy.data.materials.new("Lyra.stitches")
+    me.materials.append(mat)
+    uvlay = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            uvlay.data[li].uv = uvs[me.loops[li].vertex_index]
+    stitch_obj = bpy.data.objects.new("Lyra.stitches", me)
+    bpy.context.scene.collection.objects.link(stitch_obj)
+    groups = {}
+    for vi, src in enumerate(srcs):
+        for g in obj.data.vertices[src].groups:
+            vg = groups.get(g.group)
+            if vg is None:
+                vg = stitch_obj.vertex_groups.new(name=obj.vertex_groups[g.group].name)
+                groups[g.group] = vg
+            vg.add([vi], g.weight, "REPLACE")
+    arm = stitch_obj.modifiers.new("Armature", "ARMATURE")
+    arm.object = rig
+    stitch_obj.parent = rig
+    stitch_obj.matrix_parent_inverse = rig.matrix_world.inverted()
     return len(faces)
 
 
@@ -235,8 +333,9 @@ def main():
     _apply_folds(garment)
     for stale in [o for o in bpy.data.objects if o.name.startswith("Lyra.seams")]:
         bpy.data.objects.remove(stale, do_unlink=True)
-    seam_faces = _add_seams(garment, rig)
-    print(f"GARMENT_DETAIL folds applied, seam faces={seam_faces}, verts={len(garment.data.vertices)}")
+    seam_faces, seam_loops = _add_seams(garment, rig)
+    stitch_faces = _add_stitches(garment, rig, seam_loops)
+    print(f"GARMENT_DETAIL folds applied, seam faces={seam_faces}, stitch faces={stitch_faces}, verts={len(garment.data.vertices)}")
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out), compress=True)

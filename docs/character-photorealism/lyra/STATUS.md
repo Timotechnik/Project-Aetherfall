@@ -297,3 +297,8 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   der Lidkante, mit Körpergewichten und Blink-Shape-Keys vom Lidrand
   (deformiert korrekt bei Lidschluss), eigenes Material `Lyra_Meniscus_MPFB`
   auf Basis des Cornea-Shaders. `FULL_SUITE_PASS`, Export objects=12.
+- **Stichgeometrie**: `_add_stitches` legt gestrichelte Fadenstiche entlang der
+  Nahtschleifen auf die Stoffoberfläche (Normalen-Offset, Körpergewichte,
+  UVs). Eigenes Rendererobjekt `Lyra.stitches` mit Material
+  `Lyra_Stitches_MPFB` (dunkler Faden), damit der Materialindex in Unity
+  erhalten bleibt. 2232 Stich-Faces. `FULL_SUITE_PASS`, Export objects=13.

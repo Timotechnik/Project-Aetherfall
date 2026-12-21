@@ -32,6 +32,7 @@ namespace Aetherfall.Editor
                 { "Lyra.eyelids01", "Lyra_Skin_MPFB" },
                 { "Lyra.cornea", "Lyra_Cornea_MPFB" },
                 { "Lyra.meniscus", "Lyra_Meniscus_MPFB" },
+                { "Lyra.stitches", "Lyra_Stitches_MPFB" },
             };
 
         [MenuItem("Aetherfall/Lyra/Fix MPFB materials")]
@@ -228,6 +229,13 @@ namespace Aetherfall.Editor
                 meniscus.SetFloat("_SpecIntensity", 1.6f);
                 result["Lyra_Meniscus_MPFB"] = meniscus;
             }
+
+            result["Lyra_Stitches_MPFB"] = ConfigureMaterial(
+                "Lyra_Stitches_MPFB", shader, null, new Color(0.16f, 0.20f, 0.30f),
+                gloss: 0.20f, normal: null, bumpScale: 1f,
+                metallicGloss: null, glossMapScale: 1f,
+                occlusion: null, occlusionStrength: 0f,
+                cutout: false, cutoff: 0.5f);
 
             AssetDatabase.SaveAssets();
             Debug.Log("[LyraMpfbMaterialFix] All 8 materials configured with verified 4K skin & MPFB textures.");
