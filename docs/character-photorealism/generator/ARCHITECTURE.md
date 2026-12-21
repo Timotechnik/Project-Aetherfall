@@ -61,6 +61,12 @@ into `docs/character-photorealism/lyra/verification-4k/`. `validate_master.py`
 adds mesh-level checks in Blender. A change is only accepted after
 `FULL_SUITE_PASS`.
 
+The 4K matrix covers full body, face 45/profile, back, collar, hands, feet,
+legs, hips, hair side/back, the three lighting conditions (daylight,
+overcast, dark+rim), facial expressions/visemes (AA/EE/OU/Blink/Smile+Brow)
+and motion poses (walk, arms raised, dialogue), so deformation and rigging are
+inspected in motion, not only in rest pose.
+
 ## Reproducibility
 
 All saves use `bpy.ops.wm.save_as_mainfile(filepath=..., compress=True)`.
