@@ -302,3 +302,6 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   UVs). Eigenes Rendererobjekt `Lyra.stitches` mit Material
   `Lyra_Stitches_MPFB` (dunkler Faden), damit der Materialindex in Unity
   erhalten bleibt. 2232 Stich-Faces. `FULL_SUITE_PASS`, Export objects=13.
+- **Haarvolumen**: Strähnenabstand zur Kopfhaut auf 3–5,5 mm erhöht (vorher
+  1,5–3,5 mm) – mehr Volumen und Trennung statt flächiger Kappe.
+  `FULL_SUITE_PASS`.

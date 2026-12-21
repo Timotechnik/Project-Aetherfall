@@ -125,7 +125,7 @@ def _trace_strands(bm, bvh, scalp_kd, rng, head_bvh, head_center):
                             break
                         if nor.dot(loc - head_center) < 0:
                             nor = -nor
-                        loc = loc + nor * rng.uniform(0.0015, 0.0035)
+                        loc = loc + nor * rng.uniform(0.0030, 0.0055)
                         step = loc - p
                         if step.length < 1e-5:
                             break
