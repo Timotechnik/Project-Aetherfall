@@ -269,3 +269,10 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   den Basis-Käfig erheblich. Ein anatomischer Generator muss deshalb auf dem
   evaluierten Mesh arbeiten und den kompletten Shape-Key-Stack konsistent
   neu aufbauen; das ist der nächste Konstruktionsschritt.
+- **Anatomischer Generator (erste Stufe)**: `Tools/LyraPipeline/anatomy_lib.py`
+  arbeitet auf dem evaluierten Mesh (Shape Keys aktiv, Masken/Armature
+  deaktiviert) und schreibt die Verschiebung kohärent in Basis und alle 41
+  Shape Keys, sodass Mimik und Animation exakt erhalten bleiben.
+  `refine_anatomy.py` formt Stirnwulst, Orbita, Jochbein, Nasenrücken/-flügel,
+  Philtrum, Lippen, Kinn, Kiefer und Schlüsselbein mit 0,6–1,2 mm.
+  `FULL_SUITE_PASS`, `validate_master` 0 Fehler.

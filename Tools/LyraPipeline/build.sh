@@ -55,6 +55,10 @@ echo "== Stage 4e: refine_face (eyelid rims + geometric lashes) =="
 "$BLENDER" -b "$ARTIFACTS/base_refined.blend" --python-exit-code 1 --python "$HERE/refine_face.py" -- \
   --output "$ARTIFACTS/base_refined_face.blend"
 
+echo "== Stage 4e2: refine_anatomy (structural face/body fields) =="
+"$BLENDER" -b "$ARTIFACTS/base_refined_face.blend" --python-exit-code 1 --python "$HERE/refine_anatomy.py" -- \
+  --output "$ARTIFACTS/base_refined_face.blend"
+
 echo "== Stage 4f: retopo_garment (quad retopology) =="
 "$BLENDER" -b "$ARTIFACTS/base_refined_face.blend" --python-exit-code 1 --python "$HERE/retopo_garment.py" -- \
   --output "$ARTIFACTS/base_refined_retopo.blend"
