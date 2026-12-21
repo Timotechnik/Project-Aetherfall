@@ -215,6 +215,28 @@ def _trace_strands(bm, bvh, scalp_kd, rng, head_bvh, head_center):
     return all_strands
 
 
+def _clump(strands, guide_spacing=6, strength=0.35):
+    """Pull strands toward nearby guide strands, ramping from root to tip."""
+    guides = [s for i, s in enumerate(strands) if i % guide_spacing == 0 and len(s) >= 3]
+    if not guides:
+        return strands
+    out = []
+    for s in strands:
+        if len(s) < 3:
+            out.append(s)
+            continue
+        root = s[0]
+        guide = min(guides, key=lambda g: (g[0] - root).length_squared)
+        n, m = len(s), len(guide)
+        clumped = []
+        for k, p in enumerate(s):
+            t = k / (n - 1)
+            gi = min(m - 1, int(round(t * (m - 1))))
+            clumped.append(p.lerp(guide[gi], strength * t))
+        out.append(clumped)
+    return out
+
+
 def _smooth_and_resample(pts, spacing=0.007):
     if len(pts) < 3:
         return pts
@@ -338,6 +360,8 @@ def main():
     rng = random.Random(20261220)
     strands = _trace_strands(bm, bvh, scalp_kd, rng, head_bvh, head_center)
     print("TRACED strands:", len(strands), "avg pts:", sum(len(s) for s in strands) / max(1, len(strands)))
+    strands = _clump(strands)
+    print("CLUMPED strands:", len(strands))
     bm.free()
     if len(strands) < 50:
         raise RuntimeError(f"too few strands traced ({len(strands)})")

@@ -278,3 +278,6 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   `FULL_SUITE_PASS`, `validate_master` 0 Fehler.
 - **Groom-Haarlinie**: Vorderhaarsträhnen wachsen nur noch einen Schritt (feine
   Baby Hairs statt langer Stacheln über der Stirn). `FULL_SUITE_PASS`.
+- **Groom-Clumping**: `_clump` zieht Strähnen zum nächstgelegenen Führungsstrang,
+  gewichtet vom Ansatz (0) zur Spitze (0,35) – natürlich gebündelte Spitzen.
+  `FULL_SUITE_PASS`.
