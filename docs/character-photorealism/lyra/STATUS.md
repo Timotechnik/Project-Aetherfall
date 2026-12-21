@@ -283,3 +283,6 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   `FULL_SUITE_PASS`.
 - **Augen**: Anatomischer Hornhaut-Bulge über Iris/Pupille (1,2 mm, kosinus-
   abhängiger Falloff), auf Basis und Shape Keys geschrieben. `FULL_SUITE_PASS`.
+- **Brauen als Karten**: `_ribbon` erzeugt flache Haarstreifen mit nach außen
+  gerichteter Oberflächennormale statt dunkel schattierender Dreiecksröhrchen.
+  `FULL_SUITE_PASS`.

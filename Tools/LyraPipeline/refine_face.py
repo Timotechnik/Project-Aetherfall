@@ -176,6 +176,32 @@ def _tube(points, radii, ring, closed, base_index):
     return verts, faces
 
 
+def _ribbon(points, radii, normal, base_index):
+    """Flat hair card strip: two verts per point, normal facing outward."""
+    verts, faces = [], []
+    nrm = normal.normalized()
+    for i, p in enumerate(points):
+        if i == 0:
+            tangent = points[1] - points[0]
+        elif i == len(points) - 1:
+            tangent = points[-1] - points[-2]
+        else:
+            tangent = points[i + 1] - points[i - 1]
+        if tangent.length < 1e-9:
+            tangent = Vector((0, 0, 1))
+        side = tangent.cross(nrm)
+        if side.length < 1e-9:
+            side = Vector((1, 0, 0))
+        side.normalize()
+        r = radii[i]
+        verts.append(p - side * r)
+        verts.append(p + side * r)
+    for i in range(len(points) - 1):
+        a = base_index + i * 2
+        faces.append((a, a + 1, a + 3, a + 2))
+    return verts, faces
+
+
 def _nearest(kd, p):
     _, idx, _ = kd.find(p)
     return idx
@@ -393,8 +419,8 @@ def main():
                 pts.append(cur.copy())
             radii = [0.000085 * (1 - i / len(pts)) ** 0.6 + 0.000008 for i in range(len(pts))]
             src = [_nearest(kd, q) for q in pts]
-            v, ff = _tube(pts, radii, 3, False, 0)
-            add_geom(brow_verts, brow_faces, brow_src, v, ff, src * 3)
+            v, ff = _ribbon(pts, radii, navgs[p.x > 0], 0)
+            add_geom(brow_verts, brow_faces, brow_src, v, ff, src * 2)
         bbm.free()
         print("BROWS verts", len(brow_verts), "faces", len(brow_faces))
 
