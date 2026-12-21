@@ -31,6 +31,7 @@ namespace Aetherfall.Editor
                 { "Lyra.eyelashes01", "Lyra_Lashes_MPFB" },
                 { "Lyra.eyelids01", "Lyra_Skin_MPFB" },
                 { "Lyra.cornea", "Lyra_Cornea_MPFB" },
+                { "Lyra.meniscus", "Lyra_Meniscus_MPFB" },
             };
 
         [MenuItem("Aetherfall/Lyra/Fix MPFB materials")]
@@ -213,6 +214,19 @@ namespace Aetherfall.Editor
                 cornea.SetFloat("_Smoothness", 0.98f);
                 cornea.SetFloat("_SpecIntensity", 2.0f);
                 result["Lyra_Cornea_MPFB"] = cornea;
+
+                string meniscusPath = MatsDir + "Lyra_Meniscus_MPFB.mat";
+                Material meniscus = AssetDatabase.LoadAssetAtPath<Material>(meniscusPath);
+                if (!meniscus)
+                {
+                    meniscus = new Material(corneaShader) { name = "Lyra_Meniscus_MPFB" };
+                    AssetDatabase.CreateAsset(meniscus, meniscusPath);
+                }
+                meniscus.shader = corneaShader;
+                meniscus.SetColor("_Color", new Color(1f, 1f, 1f, 0.30f));
+                meniscus.SetFloat("_Smoothness", 0.98f);
+                meniscus.SetFloat("_SpecIntensity", 1.6f);
+                result["Lyra_Meniscus_MPFB"] = meniscus;
             }
 
             AssetDatabase.SaveAssets();

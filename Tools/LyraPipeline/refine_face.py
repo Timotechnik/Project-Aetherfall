@@ -328,6 +328,7 @@ def main():
     lash_verts, lash_faces = [], []
     brow_verts, brow_faces = [], []
     lid_src, lash_src, brow_src = [], [], []
+    men_verts, men_faces, men_src = [], [], []
     brow_old = bpy.data.objects.get("Lyra.eyebrow001")
     brow_mats = list(brow_old.data.materials) if brow_old else []
     head_center = Vector((0.0, -0.05, 1.989))
@@ -352,6 +353,11 @@ def main():
 
         v, f = _tube(rim_pts, [RIM_RADIUS] * len(rim_pts), RING, True, 0)
         add_geom(lid_verts, lid_faces, lid_src, v, f, src * RING)
+
+        # Tear meniscus: thin wet line just inside the lid margin.
+        men_pts = [p - (p - center).normalized() * 0.0008 for p in rim_pts]
+        mv, mf = _tube(men_pts, [0.00035] * len(men_pts), 4, True, 0)
+        add_geom(men_verts, men_faces, men_src, mv, mf, src * 4)
 
         # Upper lid crease: project a contour lifted upwards onto the skin.
         crease = []
@@ -514,6 +520,10 @@ def main():
 
     lids = make_object(EYELIDS_NAME, lid_verts, lid_faces, lid_src, [skin_mat] if skin_mat else [])
     print("EYELIDS verts", len(lid_verts), "faces", len(lid_faces))
+    if men_faces:
+        men_mat = bpy.data.materials.get("Lyra.meniscus") or bpy.data.materials.new("Lyra.meniscus")
+        make_object("Lyra.meniscus", men_verts, men_faces, men_src, [men_mat])
+        print("MENISCUS verts", len(men_verts), "faces", len(men_faces))
     if old_lashes:
         lash_obj = make_object(LASHES, lash_verts, lash_faces, lash_src, lash_mats)
         bpy.data.objects.remove(old_lashes, do_unlink=True)

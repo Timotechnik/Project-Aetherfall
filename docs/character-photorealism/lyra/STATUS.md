@@ -293,3 +293,7 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   (Fresnel + Blinn-Phong-Specular, additive Transparenz) und eine transparente
   Hornhautschale `Lyra.cornea` über Iris/Pupille, gewichtet auf Eye.Left/Right,
   gemappt auf `Lyra_Cornea_MPFB`. `FULL_SUITE_PASS`, Export objects=11.
+- **Lidrandmeniskus**: `Lyra.meniscus` als dünner Nassstreifen knapp innerhalb
+  der Lidkante, mit Körpergewichten und Blink-Shape-Keys vom Lidrand
+  (deformiert korrekt bei Lidschluss), eigenes Material `Lyra_Meniscus_MPFB`
+  auf Basis des Cornea-Shaders. `FULL_SUITE_PASS`, Export objects=12.
