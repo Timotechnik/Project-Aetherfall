@@ -391,7 +391,7 @@ def main():
                 dd = (d + up_t * 0.10 * t).normalized()
                 cur = cur + dd * (length / 5)
                 pts.append(cur.copy())
-            radii = [0.000055 * (1 - i / len(pts)) ** 0.6 + 0.000006 for i in range(len(pts))]
+            radii = [0.000085 * (1 - i / len(pts)) ** 0.6 + 0.000008 for i in range(len(pts))]
             src = [_nearest(kd, q) for q in pts]
             v, ff = _tube(pts, radii, 3, False, 0)
             add_geom(brow_verts, brow_faces, brow_src, v, ff, src * 3)
