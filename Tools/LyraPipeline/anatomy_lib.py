@@ -7,6 +7,8 @@ while edits are written into every shape key so the visible displacement is
 exactly the requested delta regardless of key values.
 """
 
+import math
+
 import bpy
 from mathutils import Matrix, Vector
 
@@ -43,12 +45,69 @@ def _direction(vertex, spec):
     return Vector(spec)
 
 
-def apply_anatomy(obj, ops, report=None):
-    """Apply ellipsoidal falloff displacements to Basis and all shape keys.
+def _weight(point, op, ring_basis):
+    if op.get("kind") == "ring":
+        center, axis, u, v = ring_basis
+        rel = point - center
+        axial = op.get("axial", 0.0018)
+        a = rel.dot(axis) / axial
+        if abs(a) >= 1.0:
+            return 0.0
+        ru, rv = op["radii"][0], op["radii"][1]
+        rho = math.hypot(rel.dot(u) / ru, rel.dot(v) / rv)
+        tube = op.get("tube", 0.0014)
+        d = (rho - 1.0) * min(ru, rv) / tube
+        if abs(d) >= 1.0:
+            return 0.0
+        return (1.0 - a * a) ** 2 * (1.0 - d * d) ** 2
+    center = Vector(op["center"])
+    radii = op["radii"]
+    frame = op.get("frame")
+    if frame is not None:
+        u, v, w = frame
+        rel = point - center
+        q = Vector(
+            (
+                rel.dot(u) / radii[0],
+                rel.dot(v) / radii[1],
+                rel.dot(w) / radii[2],
+            )
+        )
+    else:
+        q = Vector(
+            (
+                (point.x - center.x) / radii[0],
+                (point.y - center.y) / radii[1],
+                (point.z - center.z) / radii[2],
+            )
+        )
+    d2 = q.length_squared
+    if d2 >= 1.0:
+        return 0.0
+    return (1.0 - d2) ** 2
 
-    Each op: {center, radii, amount, direction='normal'|(x,y,z)}.
-    Weight is (1 - d^2)^2 inside the ellipsoid, which is C1-continuous at
-    the boundary. The same delta is added to every key so relative key
+
+def _ring_basis(op):
+    axis = Vector(op["axis"])
+    if axis.length < 1e-9:
+        return None
+    axis.normalize()
+    u = Vector(op["u"])
+    u = u - axis * u.dot(axis)
+    if u.length < 1e-9:
+        return None
+    u.normalize()
+    v = axis.cross(u).normalized()
+    return Vector(op["center"]), axis, u, v
+
+
+def apply_anatomy(obj, ops, report=None):
+    """Apply ellipsoidal and ring-falloff displacements to Basis and all keys.
+
+    Each op: {center, radii, amount, direction='normal'|(x,y,z)} for an
+    ellipsoid, or {kind='ring', center, axis, u, radii=(ru,rv), tube, axial,
+    amount, direction} for a raised/indented fold. Weight is C1-continuous
+    at the boundary. The same delta is added to every key so relative key
     deltas (expressions) are preserved exactly.
     """
     if not obj.data.shape_keys:
@@ -58,21 +117,14 @@ def apply_anatomy(obj, ops, report=None):
     touched_total = 0
     for op in ops:
         center = Vector(op["center"])
-        radii = Vector(op["radii"])
         amount = float(op["amount"])
         spec = op.get("direction", "normal")
+        ring_basis = _ring_basis(op) if op.get("kind") == "ring" else None
         candidates = []
         for index, point in enumerate(coords):
-            q = Vector(
-                (
-                    (point.x - center.x) / radii.x,
-                    (point.y - center.y) / radii.y,
-                    (point.z - center.z) / radii.z,
-                )
-            )
-            d2 = q.length_squared
-            if d2 < 1.0:
-                candidates.append((index, (1.0 - d2) ** 2))
+            weight = _weight(point, op, ring_basis)
+            if weight > 0.0:
+                candidates.append((index, weight))
         for index, weight in candidates:
             vertex = obj.data.vertices[index]
             direction = _direction(vertex, spec)

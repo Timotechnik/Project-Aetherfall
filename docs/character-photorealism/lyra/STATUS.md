@@ -327,3 +327,14 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   4K-Vergleich (identischer Hand-Closeup-Crop, gleicher Shader nur
   SSS-Skala umgeschaltet): SSS an 130997 rote Pixel, SSS aus 1648; nach
   Fix 649 im selben Crop (vorher 24230). `FULL_SUITE_PASS`.
+- **Hand-Feindetails & Greifposen**: `anatomy_lib.py` unterstützt jetzt
+  orientierte Ellipsoide und Ring-Falloffs; `refine_anatomy.py` läuft vor
+  `refine_face.py`, damit Nagelplatten auf dem Nagelfalz sitzen. Neue Felder
+  aus den echten Finger-/Daumen-Bones: Nagelfalz, Eponychium, Fingergelenk-
+  Falten/Pads, MCP-Falz, Extensorsehnen, Thenar-Polster (8188 verschobene
+  Verts, 42 Shape Keys). `validate_master` 0 Fehler; Export 14 Objekte/56
+  Bones. `validate_grip.py` prüft Relaxed/Fist/Grip: Nagel-Signed-Clearance
+  0,23–0,40 mm (Faust minimal -0,18 mm Kontakt), `GRIP_VALIDATION_PASS`.
+  Unity-Suite ergänzt um 4K-Aufnahmen `Lyra_pose_grip_4k.png` und
+  `Lyra_pose_weapon_grip_4k.png` plus Checks `GRIP_FINGER_FLEXION` (78,0°)
+  und `GRIP_NAILS_FOLLOW` (Rest 1,299 m / Grip 1,285 m), `FULL_SUITE_PASS`.

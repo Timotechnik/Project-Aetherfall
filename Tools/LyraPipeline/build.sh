@@ -51,12 +51,12 @@ echo "== Stage 4d: refine_hair (geometric strands) =="
 "$BLENDER" -b "$ARTIFACTS/base_highres.blend" --python-exit-code 1 --python "$HERE/refine_hair.py" -- \
   --output "$ARTIFACTS/base_refined.blend"
 
-echo "== Stage 4e: refine_face (eyelid rims + geometric lashes) =="
-"$BLENDER" -b "$ARTIFACTS/base_refined.blend" --python-exit-code 1 --python "$HERE/refine_face.py" -- \
+echo "== Stage 4e: refine_anatomy (structural face/body fields) =="
+"$BLENDER" -b "$ARTIFACTS/base_refined.blend" --python-exit-code 1 --python "$HERE/refine_anatomy.py" -- \
   --output "$ARTIFACTS/base_refined_face.blend"
 
-echo "== Stage 4e2: refine_anatomy (structural face/body fields) =="
-"$BLENDER" -b "$ARTIFACTS/base_refined_face.blend" --python-exit-code 1 --python "$HERE/refine_anatomy.py" -- \
+echo "== Stage 4e2: refine_face (eyelid rims + geometric lashes + nails) =="
+"$BLENDER" -b "$ARTIFACTS/base_refined_face.blend" --python-exit-code 1 --python "$HERE/refine_face.py" -- \
   --output "$ARTIFACTS/base_refined_face.blend"
 
 echo "== Stage 4f: retopo_garment (quad retopology) =="

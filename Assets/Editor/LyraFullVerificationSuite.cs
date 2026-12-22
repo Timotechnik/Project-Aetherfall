@@ -127,6 +127,16 @@ namespace Aetherfall.Editor
             }
         }
 
+        private static void RefreshAllSkin(GameObject root)
+        {
+            if (!root) return;
+            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                r.enabled = false;
+                r.enabled = true;
+            }
+        }
+
         private static void RestoreBoneRotations(Dictionary<Transform, Quaternion> rest)
         {
             foreach (var kv in rest)
@@ -460,6 +470,48 @@ namespace Aetherfall.Editor
                 body.SetBlendShapeWeight(body.sharedMesh.GetBlendShapeIndex("Viseme_AA_JawOpen"), 55f);
                 RefreshSkin(body);
                 SaveShot(capture, cam, faceTarget + new Vector3(0.32f, 0.06f, 0.94f).normalized * 1.15f, faceTarget + new Vector3(0f, -0.14f, 0f), Path.Combine(suiteOutDir, "Lyra_pose_dialogue.png"), 1920, 1080);
+
+                void PoseGripFingers(string side, float a1, float a2, float a3, float t1, float t1y, float t2)
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        RotateLocal($"Finger{i}_1.{side}", new Vector3(a1, 0f, 0f));
+                        RotateLocal($"Finger{i}_2.{side}", new Vector3(a2, 0f, 0f));
+                        RotateLocal($"Finger{i}_3.{side}", new Vector3(a3, 0f, 0f));
+                    }
+                    RotateLocal($"Thumb_1.{side}", new Vector3(t1, t1y, 0f));
+                    RotateLocal($"Thumb_2.{side}", new Vector3(t2, 0f, 0f));
+                }
+
+                RestoreBoneRotations(restRot);
+                RefreshAllSkin(inst);
+                var nailRenderer = FindRenderer(inst, "Lyra.nails");
+                float nailsRestSize = nailRenderer ? nailRenderer.bounds.size.magnitude : 0f;
+                PoseGripFingers("Left", 58f, 78f, 62f, 24f, 26f, 42f);
+                PoseGripFingers("Right", 58f, 78f, 62f, 24f, 26f, 42f);
+                RefreshAllSkin(inst);
+                Transform gripHand = FindBone(inst, "Hand.Right");
+                Vector3 gripTarget = gripHand ? gripHand.position : handRTarget;
+                SaveShot(capture, cam, gripTarget + new Vector3(-0.25f, 0.35f, 0.90f).normalized * 0.42f, gripTarget, Path.Combine(suiteOutDir, "Lyra_pose_grip_4k.png"), 3840, 2160);
+                Transform fingerFlex = FindBone(inst, "Finger1_2.Left");
+                float flexAngle = fingerFlex ? Quaternion.Angle(restRot[fingerFlex], fingerFlex.localRotation) : 0f;
+                Check(flexAngle > 60f, "GRIP_FINGER_FLEXION", $"Finger1_2.Left local flexion={flexAngle:F1} deg in grip pose");
+                float nailsGripSize = nailRenderer ? nailRenderer.bounds.size.magnitude : 0f;
+                Check(nailRenderer != null && nailsRestSize > 0.05f && Mathf.Abs(nailsGripSize - nailsRestSize) < 0.35f,
+                    "GRIP_NAILS_FOLLOW", $"Lyra.nails bounds rest={nailsRestSize:F3}m grip={nailsGripSize:F3}m");
+
+                RestoreBoneRotations(restRot);
+                RotateLocal("UpperArm.Left", new Vector3(25f, 0f, -18f));
+                RotateLocal("UpperArm.Right", new Vector3(25f, 0f, 18f));
+                RotateLocal("LowerArm.Left", new Vector3(-55f, 0f, 0f));
+                RotateLocal("LowerArm.Right", new Vector3(-55f, 0f, 0f));
+                PoseGripFingers("Left", 44f, 66f, 52f, 18f, 30f, 34f);
+                PoseGripFingers("Right", 44f, 66f, 52f, 18f, 30f, 34f);
+                RefreshAllSkin(inst);
+                Transform wHandL = FindBone(inst, "Hand.Left");
+                Transform wHandR = FindBone(inst, "Hand.Right");
+                Vector3 weaponHands = (wHandL && wHandR) ? 0.5f * (wHandL.position + wHandR.position) : center;
+                SaveShot(capture, cam, weaponHands + new Vector3(0.35f, 0.20f, 0.92f).normalized * 0.85f, weaponHands, Path.Combine(suiteOutDir, "Lyra_pose_weapon_grip_4k.png"), 3840, 2160);
 
                 ResetAllShapes(body);
                 RestoreBoneRotations(restRot);
