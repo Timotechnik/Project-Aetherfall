@@ -47,6 +47,9 @@ namespace Aetherfall.Campaign
                 restDist[i] = b.parent ? Vector3.Distance(b.position, b.parent.position) : 0f;
             }
             if (head) lastHeadPos = head.position;
+            Shader.SetGlobalFloat("_LyraHairSwayScale", 1f);
+            Shader.SetGlobalVector("_LyraWindDir", new Vector4(0.7f, 0f, 0.3f, 0f));
+            Shader.SetGlobalFloat("_LyraWindStrength", 0.5f);
         }
 
         private void LateUpdate()
@@ -72,6 +75,7 @@ namespace Aetherfall.Campaign
         {
             Vector3 wind = ReadWind();
             Vector3 inertia = Vector3.ClampMagnitude(-headVelocity / Mathf.Max(dt, 1e-4f), 40f) * 0.02f;
+            Shader.SetGlobalVector("_LyraHairInertia", new Vector4(inertia.x, inertia.y, inertia.z, 0f));
             for (int i = 0; i < hairBones.Length; i++)
             {
                 var b = hairBones[i];

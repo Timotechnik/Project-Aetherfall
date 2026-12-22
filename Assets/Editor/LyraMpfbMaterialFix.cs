@@ -173,6 +173,8 @@ namespace Aetherfall.Editor
                 hair.SetColor("_Color", new Color(0.45f, 0.33f, 0.24f));
                 hair.SetFloat("_Translucency", 0.35f);
                 hair.SetFloat("_Cutoff", 0.30f);
+                hair.SetFloat("_SwayStrength", 0.012f);
+                hair.SetFloat("_SwaySpeed", 1.6f);
             }
 
             result["Lyra_Clothing_MPFB"] = ConfigureMaterial(
@@ -181,6 +183,17 @@ namespace Aetherfall.Editor
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
                 cutout: false, cutoff: 0.5f);
+            var clothShader = Shader.Find("Aetherfall/LyraCloth");
+            if (clothShader)
+            {
+                var cloth = result["Lyra_Clothing_MPFB"];
+                cloth.shader = clothShader;
+                cloth.SetFloat("_SwayStrength", 0.006f);
+                cloth.SetFloat("_SwaySpeed", 1.3f);
+                cloth.SetFloat("_SwayRootY", 0.55f);
+                cloth.SetFloat("_SwayFalloff", 0.45f);
+                cloth.SetFloat("_Glossiness", 0.12f);
+            }
 
             result["Lyra_Eyes_MPFB"] = ConfigureMaterial(
                 "Lyra_Eyes_MPFB", shader, eyesDiffuse, new Color(0.34f, 0.55f, 0.41f),

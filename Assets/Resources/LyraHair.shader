@@ -23,13 +23,15 @@ Shader "Aetherfall/LyraHair"
         _SpecIntensity ("Spec Intensity", Range(0,4)) = 1.15
         _SpecTint ("Spec Tint", Color) = (0.85,0.80,0.72,1)
         _Translucency ("Back Scatter", Range(0,2)) = 0.35
+        _SwayStrength ("Sway Strength", Float) = 0.010
+        _SwaySpeed ("Sway Speed", Float) = 1.6
     }
     SubShader
     {
         Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
         LOD 300
         CGPROGRAM
-        #pragma surface surf LyraHair fullforwardshadows addshadow alphatest:_Cutoff
+        #pragma surface surf LyraHair fullforwardshadows addshadow alphatest:_Cutoff vertex:vert
         #pragma target 3.0
 
         sampler2D _MainTex;
@@ -48,6 +50,12 @@ Shader "Aetherfall/LyraHair"
         half _SpecWeight2;
         half _SpecIntensity;
         half _Translucency;
+        half _SwayStrength;
+        half _SwaySpeed;
+        float4 _LyraWindDir;
+        float _LyraWindStrength;
+        float3 _LyraHairInertia;
+        float _LyraHairSwayScale;
 
         struct Input
         {
@@ -68,6 +76,16 @@ Shader "Aetherfall/LyraHair"
             fixed Alpha;
             half3 Tangent;
         };
+
+        void vert (inout appdata_full v)
+        {
+            float weight = saturate(v.texcoord.y);
+            weight *= weight;
+            float phase = _Time.y * _SwaySpeed + v.vertex.x * 5.0 + v.vertex.z * 4.0;
+            float3 wind = _LyraWindDir.xyz * (0.5 + 0.5 * sin(phase)) * _LyraWindStrength;
+            float3 sway = (wind + _LyraHairInertia) * (_SwayStrength * weight * _LyraHairSwayScale);
+            v.vertex.xyz += mul(unity_WorldToObject, float4(sway, 0.0)).xyz;
+        }
 
         void surf (Input IN, inout SurfaceOutputHair o)
         {

@@ -166,7 +166,7 @@ def _repair_body_pokes(body, cloth, target=0.0025, iterations=2):
 
 def _push_target(w):
     is_collar = (1.74 <= w.z <= 1.90) and (abs(w.x) < 0.16)
-    return 0.0120 if is_collar else 0.0110
+    return 0.0160 if is_collar else 0.0140
 
 
 def main():

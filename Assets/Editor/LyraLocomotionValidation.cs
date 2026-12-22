@@ -139,8 +139,19 @@ namespace Aetherfall.Editor
                     $"LOD0 renderers={levels[0].renderers.Length}/{totalRenderers}");
                 Check(levels[1].renderers.Length < levels[0].renderers.Length, "LOD1_REDUCED",
                     $"LOD1 renderers={levels[1].renderers.Length} < LOD0={levels[0].renderers.Length}");
-                Check(levels[3].renderers.Length == 1, "LOD3_BODY_ONLY",
-                    $"LOD3 renderers={levels[3].renderers.Length}");
+                bool keepsHairCloth = true;
+                foreach (var lodLevel in levels)
+                {
+                    bool hair = false, cloth = false;
+                    foreach (var r in lodLevel.renderers)
+                    {
+                        if (!r) continue;
+                        if (r.gameObject.name.Contains("long01")) hair = true;
+                        if (r.gameObject.name.Contains("casualsuit")) cloth = true;
+                    }
+                    keepsHairCloth &= hair && cloth;
+                }
+                Check(keepsHairCloth, "LOD_KEEPS_HAIR_CLOTH", "hair and clothing renderers exist in every LOD level");
                 Check(lod.EvaluateAtDistance(2f) == 0 && lod.EvaluateAtDistance(5f) == 1 &&
                       lod.EvaluateAtDistance(12f) == 2 && lod.EvaluateAtDistance(25f) == 3,
                     "LOD_DISTANCE_MAPPING", "2m->0, 5m->1, 12m->2, 25m->3");

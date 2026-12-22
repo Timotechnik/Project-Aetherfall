@@ -93,7 +93,13 @@ namespace Aetherfall.Editor
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             var prevActive = RenderTexture.active;
 
+            float swayScale = EnvFloat("LYRA_SWAY_SCALE", 1f);
+            Shader.SetGlobalFloat("_LyraHairSwayScale", swayScale);
+            Shader.SetGlobalFloat("_LyraClothSwayScale", swayScale);
+            Shader.SetGlobalVector("_LyraWindDir", new Vector4(0.7f, 0f, 0.3f, 0f));
+            Shader.SetGlobalFloat("_LyraWindStrength", 0.5f);
             Vector3 camPos = Vector3.zero;
+            Vector3 prevCharPos = inst.transform.position;
             float dist = Mathf.Max(2.6f, (heightM * 0.56f) / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
             dist = Mathf.Min(dist, 3.3f);
 
@@ -112,10 +118,16 @@ namespace Aetherfall.Editor
                 anim.Step(1f / fps);
 
                 Vector3 charPos = inst.transform.position;
+                Vector3 charVel = (charPos - prevCharPos) / (1f / fps);
+                prevCharPos = charPos;
+                Shader.SetGlobalVector("_LyraHairInertia", new Vector4(-charVel.x * 0.02f, 0f, -charVel.z * 0.02f, 0f));
+                Shader.SetGlobalVector("_LyraClothInertia", new Vector4(-charVel.x * 0.01f, 0f, -charVel.z * 0.01f, 0f));
                 Vector3 fwd = inst.transform.forward;
-                Vector3 target = charPos + Vector3.up * (heightM * 0.52f) + fwd * 0.25f;
-                Vector3 desired = charPos - fwd * dist + Vector3.up * (heightM * 0.62f);
-                camPos = frame == 0 ? desired : Vector3.Lerp(camPos, desired, 0.18f);
+                Vector3 lat = inst.transform.right;
+                Vector3 target = charPos + Vector3.up * (heightM * 0.62f) + fwd * 0.45f;
+                Vector3 desired = charPos - fwd * 3.6f + Vector3.up * (heightM * 0.82f) + lat * 0.22f;
+                desired.y = Mathf.Max(desired.y, b.min.y + 0.35f);
+                camPos = frame == 0 ? desired : Vector3.Lerp(camPos, desired, 0.12f);
                 cam.transform.position = camPos;
                 cam.transform.LookAt(target);
 
@@ -135,6 +147,13 @@ namespace Aetherfall.Editor
             Debug.Log("[LyraVideo3P] FFPROBE " + probe);
             if (!File.Exists(outMp4) || new FileInfo(outMp4).Length < 1000)
                 throw new Exception("Video missing or too small");
+        }
+
+        private static float EnvFloat(string name, float fallback)
+        {
+            string v = Environment.GetEnvironmentVariable(name);
+            return float.TryParse(v, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float f) ? f : fallback;
         }
 
         private static int EnvInt(string name, int fallback)

@@ -50,6 +50,9 @@ namespace Aetherfall.Campaign
                 restDist[i] = b.parent ? Vector3.Distance(b.position, b.parent.position) : 0f;
             }
             if (hips) lastHipsPos = hips.position;
+            Shader.SetGlobalFloat("_LyraClothSwayScale", 1f);
+            Shader.SetGlobalVector("_LyraWindDir", new Vector4(0.7f, 0f, 0.3f, 0f));
+            Shader.SetGlobalFloat("_LyraWindStrength", 0.5f);
         }
 
         private void LateUpdate()
@@ -74,6 +77,7 @@ namespace Aetherfall.Campaign
         {
             Vector3 wind = ReadWind();
             Vector3 inertia = Vector3.ClampMagnitude(-hipsVelocity / Mathf.Max(dt, 1e-4f), 30f) * 0.015f;
+            Shader.SetGlobalVector("_LyraClothInertia", new Vector4(inertia.x, inertia.y, inertia.z, 0f));
             Vector3 center = hips ? hips.position + Vector3.up * 0.3f : transform.position + Vector3.up;
             for (int i = 0; i < clothBones.Length; i++)
             {

@@ -37,7 +37,9 @@ namespace Aetherfall.Campaign
         private int currentLevel = -1;
         private bool inDialog;
         private float simAccumulator;
-        private Transform[] hairBones;
+        private readonly Dictionary<Renderer, Material> originalMaterials = new Dictionary<Renderer, Material>();
+        private readonly Dictionary<Material, Material> farMaterials = new Dictionary<Material, Material>();
+        private int appliedLevel = -2;
 
         internal void SetInDialog(bool value) => inDialog = value;
 
@@ -54,6 +56,8 @@ namespace Aetherfall.Campaign
             footsteps = GetComponent<LyraFootstepSystem>();
             mainCamera = Camera.main;
             ConfigureLods();
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+                originalMaterials[r] = r.sharedMaterial;
         }
 
         public void RebuildLods()
@@ -97,7 +101,8 @@ namespace Aetherfall.Campaign
             }
             var l2 = new List<Renderer>();
             l2.AddRange(body); l2.AddRange(garment); l2.AddRange(hairR);
-            var l3 = new List<Renderer>(body);
+            var l3 = new List<Renderer>();
+            l3.AddRange(body); l3.AddRange(garment); l3.AddRange(hairR);
             var lods = new[]
             {
                 new LOD(0.30f, l0.ToArray()),
@@ -123,6 +128,11 @@ namespace Aetherfall.Campaign
                 float boundary = currentLevel == 0 ? nearDistance : currentLevel == 1 ? midDistance : farDistance;
                 if (Mathf.Abs(dist - boundary) < hysteresis) level = currentLevel;
             }
+            if (level != appliedLevel)
+            {
+                ApplyQuality(level);
+                appliedLevel = level;
+            }
             currentLevel = level;
             CurrentLevel = level;
             lodGroup.ForceLOD(level);
@@ -136,6 +146,58 @@ namespace Aetherfall.Campaign
             simAccumulator += Time.unscaledDeltaTime;
             float interval = level >= 2 ? 0.1f : level >= 1 ? 0.05f : 0.016f;
             if (simAccumulator >= interval) simAccumulator = 0f;
+        }
+
+        private void ApplyQuality(int level)
+        {
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is SkinnedMeshRenderer skin)
+                {
+                    skin.quality = level == 0 ? SkinQuality.Auto : level == 1 ? SkinQuality.Bone4 : SkinQuality.Bone2;
+                    skin.updateWhenOffscreen = level == 0;
+                    skin.forceMatrixRecalculationPerRender = level == 0;
+                }
+                string n = r.gameObject.name;
+                bool important = n == "Lyra" || n.Contains("casualsuit") || n.Contains("long01");
+                r.shadowCastingMode = level <= 1 || important
+                    ? UnityEngine.Rendering.ShadowCastingMode.On
+                    : UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (originalMaterials.TryGetValue(r, out var original) && original)
+                {
+                    if (level >= 2)
+                    {
+                        if (!farMaterials.TryGetValue(original, out var far) || !far)
+                        {
+                            far = BuildFarMaterial(original, n);
+                            farMaterials[original] = far;
+                        }
+                        r.sharedMaterial = far;
+                    }
+                    else
+                    {
+                        r.sharedMaterial = original;
+                    }
+                }
+            }
+        }
+
+        private static Material BuildFarMaterial(Material original, string rendererName)
+        {
+            bool cutout = rendererName.Contains("long01") || rendererName.Contains("eyebrow") ||
+                          rendererName.Contains("eyelashes");
+            Shader shader = Shader.Find(cutout ? "Legacy Shaders/Transparent/Cutout/Diffuse" : "Legacy Shaders/Diffuse");
+            if (!shader) return original;
+            var far = new Material(original) { shader = shader };
+            if (cutout && far.HasProperty("_Cutoff")) far.SetFloat("_Cutoff", 0.3f);
+            return far;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var m in farMaterials.Values)
+                if (m) Destroy(m);
+            farMaterials.Clear();
         }
     }
 }
