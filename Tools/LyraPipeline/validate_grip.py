@@ -27,6 +27,15 @@ POSES = {
         "Finger": {"_1": (44.0, 0.0, 0.0), "_2": (66.0, 0.0, 0.0), "_3": (52.0, 0.0, 0.0)},
         "Thumb": {"_1": (18.0, 30.0, 0.0), "_2": (34.0, 0.0, 0.0)},
     },
+    "stride": {
+        "Body": {
+            "Thigh.Left": (-32.0, 0.0, 0.0), "Calf.Left": (18.0, 0.0, 0.0),
+            "Thigh.Right": (26.0, 0.0, 0.0), "Calf.Right": (8.0, 0.0, 0.0),
+            "UpperArm.Left": (22.0, 0.0, 0.0), "UpperArm.Right": (-24.0, 0.0, 0.0),
+            "LowerArm.Left": (-18.0, 0.0, 0.0), "LowerArm.Right": (-24.0, 0.0, 0.0),
+            "Spine": (3.0, 4.0, 0.0),
+        },
+    },
 }
 MAX_NAIL_GAP = 0.0022
 MIN_NAIL_SIGNED = -0.0009
@@ -61,6 +70,9 @@ def apply_pose(rig, pose):
                         pb.rotation_euler = Euler(tuple(math.radians(a) for a in rot), "XYZ")
             elif spec is not None:
                 pb.rotation_euler = Euler(tuple(math.radians(a) for a in spec), "XYZ")
+        body_spec = pose.get("Body")
+        if isinstance(body_spec, dict) and name in body_spec:
+            pb.rotation_euler = Euler(tuple(math.radians(a) for a in body_spec[name]), "XYZ")
     bpy.context.view_layer.update()
 
 
@@ -133,7 +145,7 @@ def main():
             gcoords, _ = evaluated_mesh(garment)
             mbvh = bvh
             gpen = 0
-            gmin = 0.0
+            gmin = 1e9
             for p in gcoords:
                 loc, nor, _idx, _dist = mbvh.find_nearest(p)
                 if loc is None:
@@ -142,6 +154,8 @@ def main():
                 gmin = min(gmin, sd)
                 if sd < -0.002:
                     gpen += 1
+            if gmin == 1e9:
+                gmin = 0.0
             entry["garment_penetration_verts"] = gpen
             entry["garment_min_signed"] = round(gmin, 5)
             if pose_name == "relaxed":

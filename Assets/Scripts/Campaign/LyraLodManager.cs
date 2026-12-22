@@ -39,6 +39,7 @@ namespace Aetherfall.Campaign
         private float simAccumulator;
         private readonly Dictionary<Renderer, Material> originalMaterials = new Dictionary<Renderer, Material>();
         private readonly Dictionary<Material, Material> farMaterials = new Dictionary<Material, Material>();
+        private readonly HashSet<Texture> touchedTextures = new HashSet<Texture>();
         private int appliedLevel = -2;
 
         internal void SetInDialog(bool value) => inDialog = value;
@@ -163,6 +164,7 @@ namespace Aetherfall.Campaign
                 r.shadowCastingMode = level <= 1 || important
                     ? UnityEngine.Rendering.ShadowCastingMode.On
                     : UnityEngine.Rendering.ShadowCastingMode.Off;
+                ApplyTextureMipLevel(r, level);
                 if (originalMaterials.TryGetValue(r, out var original) && original)
                 {
                     if (level >= 2)
@@ -177,6 +179,24 @@ namespace Aetherfall.Campaign
                     else
                     {
                         r.sharedMaterial = original;
+                    }
+                }
+            }
+        }
+
+        private void ApplyTextureMipLevel(Renderer r, int level)
+        {
+            int mip = level >= 3 ? 2 : level >= 2 ? 1 : 0;
+            foreach (var mat in r.sharedMaterials)
+            {
+                if (!mat) continue;
+                foreach (string prop in new[] { "_MainTex", "_BumpMap", "_MetallicGlossMap", "_OcclusionMap" })
+                {
+                    if (!mat.HasProperty(prop)) continue;
+                    if (mat.GetTexture(prop) is Texture2D t2)
+                    {
+                        touchedTextures.Add(t2);
+                        t2.requestedMipmapLevel = mip;
                     }
                 }
             }
@@ -198,6 +218,8 @@ namespace Aetherfall.Campaign
             foreach (var m in farMaterials.Values)
                 if (m) Destroy(m);
             farMaterials.Clear();
+            foreach (var t in touchedTextures)
+                if (t) t.requestedMipmapLevel = 0;
         }
     }
 }
