@@ -574,13 +574,13 @@ namespace Aetherfall.Campaign
             }
         }
 
-        internal IEnumerator BuildWildUndergrowth(Transform root,int cellX,int cellZ,List<Mesh> ownedMeshes)
+        internal IEnumerator BuildWildUndergrowth(Transform root,int cellX,int cellZ,List<Mesh> ownedMeshes,int detailTier=LandscapeStreamingRules.FullDetail)
         {
             if(!TryWildCell(cellX,cellZ,out float px,out float pz,out int cellRegion))yield break;
             const int candidates=192;
             const int MaxVerticesPerMesh=60000;
             var random=new System.Random(unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791));
-            var geometry=new VegetationGeometry();
+            var geometry=new VegetationGeometry(0f,detailTier);
             var footprints=new List<Vector3>(candidates);
             for(int i=0;i<candidates;i++)
             {
@@ -627,7 +627,7 @@ namespace Aetherfall.Campaign
                 {
                     FinishBatch(geometry);
                     yield return null;
-                    geometry=new VegetationGeometry();
+                    geometry=new VegetationGeometry(0f,detailTier);
                 }
                 footprints.Add(new Vector3(sx,radius,sz));
             }
@@ -667,7 +667,7 @@ namespace Aetherfall.Campaign
                 {
                     FinishBatch(geometry);
                     yield return null;
-                    geometry=new VegetationGeometry();
+                    geometry=new VegetationGeometry(0f,detailTier);
                 }
             }
             if(geometry.VertexCount>0)FinishBatch(geometry);

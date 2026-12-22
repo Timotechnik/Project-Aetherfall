@@ -14,6 +14,7 @@ namespace Aetherfall.World
         private readonly List<Vector2> surfaceMask = new List<Vector2>();
         private readonly List<Vector2Int> seamPairs = new List<Vector2Int>();
         private readonly float referenceMaterialBlend;
+        private readonly int undergrowthTier;
         private static readonly Dictionary<int, Mesh[]> models = new Dictionary<int, Mesh[]>();
         private static readonly Color[] RegionalBark =
         {
@@ -32,8 +33,12 @@ namespace Aetherfall.World
         private static Material material;
         internal int VertexCount => vertices.Count;
         internal VegetationGeometry() : this(0f) { }
-        internal VegetationGeometry(float referenceMaterialBlend=0f)
+        internal VegetationGeometry(float referenceMaterialBlend=0f) : this(referenceMaterialBlend,LandscapeStreamingRules.FullDetail) { }
+        internal VegetationGeometry(float referenceMaterialBlend,int undergrowthTier)
         {
+            if(undergrowthTier<LandscapeStreamingRules.FullDetail||undergrowthTier>LandscapeStreamingRules.FarDetail)
+                throw new ArgumentOutOfRangeException(nameof(undergrowthTier));
+            this.undergrowthTier=undergrowthTier;
             this.referenceMaterialBlend=Mathf.Clamp01(referenceMaterialBlend);
         }
         internal static Material Material
@@ -105,6 +110,7 @@ namespace Aetherfall.World
             if(segments<3||segments>128||axis.sqrMagnitude<1e-8f||halfWidth.sqrMagnitude<1e-8f||
                !WorldSurfaceSampler.Finite(serration)||serration<0f||serration>.2f)
                 throw new ArgumentOutOfRangeException(nameof(segments));
+            segments=LandscapeStreamingRules.LeafSegments(segments,undergrowthTier);
             int start=vertices.Count;
             Vector3 tangent=axis.normalized;
             Vector3 side=Vector3.ProjectOnPlane(halfWidth,tangent).normalized;
@@ -168,7 +174,7 @@ namespace Aetherfall.World
 
         internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)
         {
-            const int sections=5;
+            int sections=LandscapeStreamingRules.GrassSections(undergrowthTier);
             if(axis.y<=0f||halfWidth.sqrMagnitude<1e-8f)return;
             int start=vertices.Count;
             Vector3 lean=new Vector3(axis.x,0f,axis.z);
@@ -224,6 +230,7 @@ namespace Aetherfall.World
         {
             if(points==null||radii==null||points.Count<2||points.Count!=radii.Count||sides<3||sides>128)
                 throw new ArgumentException("Invalid organic sweep profile.");
+            sides=LandscapeStreamingRules.StemSides(sides,undergrowthTier);
             float length=0f;
             for(int i=0;i<points.Count;i++)
             {

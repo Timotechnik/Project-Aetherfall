@@ -642,7 +642,13 @@ def check_regional_meadow_variants():
     assert 'geometry.GrassBlade(basePoint+direction*.05f,axis,' in meadow
     assert 'float bladeWidth=.018f+Next()*.010f' in meadow
     assert 'internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)' in geometry
-    assert 'const int sections=5;' in geometry
+    rules = (root / "Assets/Scripts/World/LandscapeStreamingRules.cs").read_text()
+    assert 'int sections=LandscapeStreamingRules.GrassSections(undergrowthTier);' in geometry
+    assert 'tier==FullDetail?5:tier==MediumDetail?3:2;' in rules
+    assert 'new VegetationGeometry(0f,detailTier)' in meadow
+    assert 'segments=LandscapeStreamingRules.LeafSegments(segments,undergrowthTier);' in geometry
+    assert 'sides=LandscapeStreamingRules.StemSides(sides,undergrowthTier);' in geometry
+    assert 'distance tiers preserve anchored wind endpoints' in regression
     assert 'float t=ring/(float)sections;' in geometry
     assert 'float halfWidthAtT=width*Mathf.Pow(1f-t,.8f);' in geometry
     assert 'Vector3 tangent=(Vector3.up*axis.y+lean*(2f*t)).normalized;' in geometry
@@ -973,6 +979,16 @@ def check_landscape_streaming():
     assert "RenderTexture.ReleaseTemporary(tile);" in map_source
     assert "VerifyRoundTrip();" in builder and "PrepareCaptureReferences();" in builder
     assert "WILDLAND_STREAMING_ROUNDTRIP_PASS" in stream and "Fingerprint(solid)" in stream
+    assert atlas.count("new VegetationGeometry(0f,detailTier)") == 3
+    assert "atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes,tier)" in stream
+    assert "LandscapeStreamingRules.UndergrowthTier(viewDistance,current,legacy)" in stream
+    assert "Step(cell,true,replacement,cell.WantedTier,false)" in stream
+    assert stream.index("try{Activate(replacement);}") < stream.index("Release(previous,immediate);")
+    assert "Release(cell.PendingDetail)" in stream and "LandscapeStreamingRules.PreemptUndergrowth" in stream
+    assert "CaptureFullDetail(cell,scope)" in stream and "Step(cell,true,full,LandscapeStreamingRules.FullDetail,false)" in stream
+    assert "VerifyDetailTransition(cell,LandscapeStreamingRules.MediumDetail,nearVertices)" in stream
+    assert "VerifyDetailTransition(cell,LandscapeStreamingRules.FarDetail,mediumVertices)" in stream
+    assert "Fingerprint(cell.Detail)!=detailHash" in stream
     print("Wildland: 90 m deterministic cells / 240 m ownership, sliced main-thread generation, collider prefetch and temporary capture residency.")
 
 

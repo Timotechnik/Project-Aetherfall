@@ -99,6 +99,83 @@ internal static class Program
         Console.WriteLine($"REGIONAL_WEATHER_RULES_PASS {checkedCount-prior} assertions for precipitation, wetting/drying, replay and bounded transition.");
     }
 
+    private static void CheckUndergrowthTessellation()
+    {
+        int prior=checkedCount,positions=0;
+        const int full=LandscapeStreamingRules.FullDetail,mid=LandscapeStreamingRules.MediumDetail,far=LandscapeStreamingRules.FarDetail;
+        float Square(float d)=>d*d;
+        foreach(bool legacy in new[]{false,true})
+        {
+            float nearEnter=legacy?50f:70f,nearExit=legacy?75f:100f;
+            float midEnter=legacy?120f:180f,midExit=legacy?160f:225f;
+            int Tier(float d,int current)=>LandscapeStreamingRules.UndergrowthTier(Square(d),current,legacy);
+            Require(Tier(nearEnter,-1)==full&&Tier(nearEnter+.01f,-1)==mid,"initial near boundary");
+            Require(Tier(nearExit,full)==full&&Tier(nearExit+.01f,full)==mid,"retain full tier until exit");
+            Require(Tier(nearEnter+.01f,mid)==mid&&Tier(nearEnter,mid)==full,"near upgrade hysteresis");
+            Require(Tier(midEnter,far)==mid&&Tier(midEnter+.01f,far)==far,"medium upgrade threshold");
+            Require(Tier(midExit,mid)==mid&&Tier(midExit+.01f,mid)==far,"medium exit threshold");
+            Require(Tier(0f,far)==full&&Tier(2000f,full)==far,"teleport chooses appropriate tier directly");
+            Require(LandscapeStreamingRules.UndergrowthTier(float.NaN,full,legacy)==far&&
+                    LandscapeStreamingRules.UndergrowthTier(float.PositiveInfinity,full,legacy)==far&&
+                    LandscapeStreamingRules.UndergrowthTier(-1f,full,legacy)==far,"invalid squared distance does not request full geometry");
+            int tier=full,changes=0;
+            for(int step=0;step<600;step++)
+            {
+                float distance=nearEnter+(nearExit-nearEnter)*.5f+(step%2==0?1f:-1f);
+                int next=Tier(distance,tier);
+                if(next!=tier)changes++;
+                tier=next;
+            }
+            Require(changes==0,"camera motion inside hysteresis does not rebuild");
+            // Eligibility and collision lattice remain unchanged. Count theoretical blade
+            // triangle budgets for identical instance counts, not real GPU measurements.
+            for(int pz=-850;pz<=950;pz+=180)
+            for(int px=-1150;px<=1250;px+=180)
+            {
+                int cells=0,near=0,triangles=0,oldTriangles=0;
+                for(int z=0;z<20;z++)
+                for(int x=0;x<27;x++)
+                {
+                    float d=LandscapeStreamingRules.DistanceSquared(px,pz,LandscapeStreamingRules.Center(-1150,x),
+                        LandscapeStreamingRules.Center(-850,z));
+                    if(!LandscapeStreamingRules.Request(d,legacy))continue;
+                    int level=LandscapeStreamingRules.UndergrowthTier(d,-1,legacy);
+                    if(level==full)near++;
+                    cells++;
+                    oldTriangles+=9;
+                    triangles+=2*LandscapeStreamingRules.GrassSections(level)-1;
+                }
+                Require(near>0&&near<cells&&triangles<oldTriangles,"local full detail and distant tessellation savings across atlas");
+                positions++;
+            }
+        }
+        Require(LandscapeStreamingRules.GrassSections(full)==5&&LandscapeStreamingRules.GrassSections(mid)==3&&
+                LandscapeStreamingRules.GrassSections(far)==2,"authored near blade, reduced middle and far segment counts");
+        for(int requested=3;requested<=128;requested++)
+        {
+            int leafMid=LandscapeStreamingRules.LeafSegments(requested,mid);
+            int leafFar=LandscapeStreamingRules.LeafSegments(requested,far);
+            int stemMid=LandscapeStreamingRules.StemSides(requested,mid);
+            int stemFar=LandscapeStreamingRules.StemSides(requested,far);
+            Require(LandscapeStreamingRules.LeafSegments(requested,full)==requested&&
+                LandscapeStreamingRules.StemSides(requested,full)==requested,"near tessellation exact identity");
+            Require(3<=leafFar&&leafFar<=leafMid&&leafMid<=requested&&3<=stemFar&&stemFar<=stemMid&&stemMid<=requested,
+                "all supported leaf and stem profiles remain bounded and monotonic");
+        }
+        for(int have=0;have<=2;have++)
+        for(int want=0;want<=2;want++)
+        {
+            Require(LandscapeStreamingRules.NeedsUndergrowth(false,true,have,want),"unbuilt cell needs a generation");
+            Require(!LandscapeStreamingRules.NeedsUndergrowth(true,true,have,want),"empty cells never rebuild for detail");
+            Require(LandscapeStreamingRules.NeedsUndergrowth(true,false,have,want)==(have!=want),"only a differing ready tier needs replacement");
+        }
+        Require(LandscapeStreamingRules.PreemptUndergrowth(Square(161),Square(80))&&
+            !LandscapeStreamingRules.PreemptUndergrowth(Square(160),Square(80))&&
+            !LandscapeStreamingRules.PreemptUndergrowth(Square(161),Square(81))&&
+            !LandscapeStreamingRules.PreemptUndergrowth(float.NaN,0f),"preempt distant jobs only for close work");
+        Console.WriteLine($"UNDERGROWTH_LOD_RULES_PASS {checkedCount-prior} assertions, {positions} atlas/profile samples; shared blade geometry triangles 9/5/3.");
+    }
+
     private static int Main()
     {
         Require(WildlifeBehaviour.SuitableGround(3.1f,.84f,.119f,.13f,true),"safe nursery");
@@ -315,6 +392,7 @@ internal static class Program
         }
         Console.WriteLine($"CIVILIAN_RULES_PASS 30 resident profiles, {dutyKinds.Count} duty types, {routineCases} minute-level schedule cases, route/fixture/traffic checks.");
         CheckRegionalWeather();
+        CheckUndergrowthTessellation();
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }

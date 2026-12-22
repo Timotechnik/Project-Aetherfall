@@ -38,6 +38,34 @@ namespace Aetherfall.World
         internal static bool Request(float distanceSquared, bool legacy) => Within(distanceSquared, LoadRadius(legacy));
         internal static bool Retain(float distanceSquared, bool legacy) => Within(distanceSquared, RetainRadius(legacy));
         internal static bool Urgent(float distanceSquared) => Within(distanceSquared, CollisionPrefetch);
+        // Distances are to the conservative padded cell footprint, not to its centre.
+        // Tier 0 reproduces the authored mesh, 1/2 only reduce tessellation, never instance count.
+        internal const int FullDetail = 0, MediumDetail = 1, FarDetail = 2;
+        internal static int UndergrowthTier(float distanceSquared, int current, bool legacy)
+        {
+            float nearEnter=legacy?50f:70f,nearExit=legacy?75f:100f;
+            float midEnter=legacy?120f:180f,midExit=legacy?160f:225f;
+            if(Within(distanceSquared,current==FullDetail?nearExit:nearEnter))return FullDetail;
+            float midLimit=current==FullDetail||current==MediumDetail?midExit:midEnter;
+            return Within(distanceSquared,midLimit)?MediumDetail:FarDetail;
+        }
+
+        internal static bool NeedsUndergrowth(bool ready,bool empty,int current,int desired) =>
+            !ready||(!empty&&current!=desired);
+
+        internal static bool PreemptUndergrowth(float runningDistance,float nearerDistance) =>
+            !float.IsNaN(runningDistance)&&!float.IsInfinity(runningDistance)&&
+            runningDistance>160f*160f&&Within(nearerDistance,80f);
+
+        internal static int GrassSections(int tier) =>
+            tier==FullDetail?5:tier==MediumDetail?3:2;
+
+        internal static int LeafSegments(int segments,int tier) =>
+            tier==FullDetail?segments:Math.Max(3,tier==MediumDetail?(segments*2+2)/3:(segments+1)/2);
+
+        internal static int StemSides(int sides,int tier) =>
+            tier==FullDetail?sides:Math.Min(sides,Math.Max(3,tier==MediumDetail?Math.Max(4,(sides*2+2)/3):(sides+1)/2));
+
         internal static float Priority(float distanceSquared, bool detail) =>
             (float)Math.Sqrt(distanceSquared) + (detail ? 95f : 0f);
         internal static bool Continue(int slices, double elapsedMs, double budgetMs) =>

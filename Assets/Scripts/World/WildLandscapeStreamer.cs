@@ -18,6 +18,7 @@ namespace Aetherfall.World
             internal IEnumerator Work;
             internal readonly List<Mesh> OwnedMeshes = new List<Mesh>();
             internal bool Ready;
+            internal int Tier=-1;
         }
 
         private sealed class Cell
@@ -26,7 +27,10 @@ namespace Aetherfall.World
             internal float CX, CZ, Distance;
             internal Transform Sector;
             internal readonly Stage Solid = new Stage();
-            internal readonly Stage Detail = new Stage();
+            // The currently visible detail and at most one hidden replacement.
+            internal Stage Detail = new Stage();
+            internal Stage PendingDetail = new Stage();
+            internal int WantedTier=LandscapeStreamingRules.FullDetail;
         }
 
         public static WildLandscapeStreamer Instance { get; private set; }
@@ -40,7 +44,7 @@ namespace Aetherfall.World
             get
             {
                 int count=0;
-                foreach(var cell in cells)if(cell.Solid.Root||cell.Detail.Root)count++;
+                foreach(var cell in cells)if(cell.Solid.Root||cell.Detail.Root||cell.PendingDetail.Root)count++;
                 return count;
             }
         }
@@ -85,16 +89,17 @@ namespace Aetherfall.World
             return true;
         }
 
-        private void Begin(Cell cell,bool detail)
+        private void Begin(Cell cell,bool detail,Stage stage=null,int tier=LandscapeStreamingRules.FullDetail)
         {
-            Stage stage=detail?cell.Detail:cell.Solid;
+            stage=stage??(detail?cell.Detail:cell.Solid);
             if(stage.Ready||stage.Work!=null)return;
             var root=new GameObject($"Wildlandschaft {cell.X}_{cell.Z} "+(detail?"Unterwuchs":"Festkörper"));
             root.SetActive(false);
             root.transform.SetParent(cell.Sector,false);
             stage.Root=root.transform;
+            stage.Tier=tier;
             stage.Work=detail
-                ? atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes)
+                ? atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes,tier)
                 : atlas.BuildWildSolids(stage.Root,cell.X,cell.Z);
         }
 
@@ -104,11 +109,11 @@ namespace Aetherfall.World
             stage.Work=null;
         }
 
-        private bool Step(Cell cell,bool detail)
+        private bool Step(Cell cell,bool detail,Stage stage=null,int tier=LandscapeStreamingRules.FullDetail,bool publish=true)
         {
-            Stage stage=detail?cell.Detail:cell.Solid;
+            stage=stage??(detail?cell.Detail:cell.Solid);
             if(stage.Ready)return true;
-            Begin(cell,detail);
+            Begin(cell,detail,stage,tier);
             try
             {
                 if(stage.Work.MoveNext())return false;
@@ -117,10 +122,10 @@ namespace Aetherfall.World
                 {
                     Release(stage);
                     stage.Ready=true; // Cache empty cells; they require no allocations on later visits.
+                    stage.Tier=tier;
                     return true;
                 }
-                stage.Root.gameObject.SetActive(true);
-                WorldRenderRange.Instance?.Register(stage.Root,LandscapeStreamingRules.VisibleRadius(legacy));
+                if(publish)Activate(stage);
                 stage.Ready=true;
                 return true;
             }
@@ -131,10 +136,35 @@ namespace Aetherfall.World
             }
         }
 
+        private void Activate(Stage stage)
+        {
+            if(!stage.Root)return;
+            stage.Root.gameObject.SetActive(true);
+            WorldRenderRange.Instance?.Register(stage.Root,LandscapeStreamingRules.VisibleRadius(legacy));
+        }
+
+        private bool StepDetail(Cell cell,bool immediate=false)
+        {
+            Stage replacement=cell.PendingDetail;
+            if(!Step(cell,true,replacement,cell.WantedTier,false))return false;
+            // Publish only after all mesh batches are complete. Until then every
+            // renderer in the replacement hierarchy was inactive and unregistered.
+            try{Activate(replacement);}
+            catch{Release(replacement,immediate);throw;}
+            Stage previous=cell.Detail;
+            Release(previous,immediate);
+            cell.Detail=replacement;
+            cell.PendingDetail=previous; // Reuse the cleared stage object.
+            return true;
+        }
+
+        private static bool NeedsDetail(Cell cell) =>
+            LandscapeStreamingRules.NeedsUndergrowth(cell.Detail.Ready,!cell.Detail.Root,
+                cell.Detail.Tier,cell.WantedTier);
+
         private void Complete(Cell cell,bool detail)
         {
             while(!Step(cell,detail)) { }
-            if(detail&&runningDetail==cell)runningDetail=null;
             if(!detail&&runningSolid==cell)runningSolid=null;
         }
 
@@ -142,7 +172,7 @@ namespace Aetherfall.World
         {
             if(!item)return;
 #if UNITY_EDITOR
-            if(immediate){UnityEngine.Object.DestroyImmediate(item);return;}
+            if(immediate||!Application.isPlaying){UnityEngine.Object.DestroyImmediate(item);return;}
 #endif
             UnityEngine.Object.Destroy(item);
         }
@@ -161,6 +191,7 @@ namespace Aetherfall.World
             foreach(var mesh in stage.OwnedMeshes)DisposeObject(mesh,immediate);
             stage.OwnedMeshes.Clear();
             stage.Ready=false;
+            stage.Tier=-1;
         }
 
         // Called before checkpoint collision resolution and before movement after a large relocation.
@@ -181,8 +212,7 @@ namespace Aetherfall.World
             Cell best=null;
             foreach(var cell in cells)
             {
-                Stage stage=detail?cell.Detail:cell.Solid;
-                if(stage.Ready||!LandscapeStreamingRules.Request(cell.Distance,legacy))continue;
+                if((detail?!NeedsDetail(cell):cell.Solid.Ready)||!LandscapeStreamingRules.Request(cell.Distance,legacy))continue;
                 // Detail is only published after solid scenery for the same cell is available.
                 if(detail&&!cell.Solid.Ready)continue;
                 if(best==null||cell.Distance<best.Distance)best=cell;
@@ -195,6 +225,7 @@ namespace Aetherfall.World
             var player=PlayerController.Instance;
             if(!player)return;
             Vector3 position=player.transform.position;
+            Vector3 eye=player.playerCamera?player.playerCamera.transform.position:position;
             EnsureSolidsNear(position);
             foreach(var cell in cells)
             {
@@ -202,8 +233,22 @@ namespace Aetherfall.World
                 if(!LandscapeStreamingRules.Retain(cell.Distance,legacy))
                 {
                     // Empty cells can stay memorised, but no real objects or unique meshes survive eviction.
+                    if(cell.PendingDetail.Root||cell.PendingDetail.Work!=null)Release(cell.PendingDetail);
+                    if(runningDetail==cell)runningDetail=null;
                     if(cell.Detail.Root||cell.Detail.Work!=null)Release(cell.Detail);
                     if(cell.Solid.Root||cell.Solid.Work!=null)Release(cell.Solid);
+                    continue;
+                }
+                // A close camera cannot display a lower tier merely because its player
+                // root is farther away. The collision prefetch remains player-based.
+                float viewDistance=Mathf.Min(cell.Distance,Distance(cell,eye));
+                int current=cell.PendingDetail.Work!=null?cell.PendingDetail.Tier:cell.Detail.Tier;
+                cell.WantedTier=LandscapeStreamingRules.UndergrowthTier(viewDistance,current,legacy);
+                if(cell.Detail.Ready&&!cell.Detail.Root)cell.Detail.Tier=cell.WantedTier;
+                if(cell.PendingDetail.Work!=null&&cell.PendingDetail.Tier!=cell.WantedTier)
+                {
+                    Release(cell.PendingDetail);
+                    if(runningDetail==cell)runningDetail=null;
                 }
             }
             if(runningSolid!=null&&!LandscapeStreamingRules.Request(runningSolid.Distance,legacy))
@@ -211,10 +256,22 @@ namespace Aetherfall.World
                 if(!runningSolid.Solid.Ready)Release(runningSolid.Solid);
                 runningSolid=null;
             }
-            if(runningDetail!=null&&!LandscapeStreamingRules.Request(runningDetail.Distance,legacy))
+            if(runningDetail!=null&&(!LandscapeStreamingRules.Request(runningDetail.Distance,legacy)||!NeedsDetail(runningDetail)))
             {
-                if(!runningDetail.Detail.Ready)Release(runningDetail.Detail);
+                Release(runningDetail.PendingDetail);
                 runningDetail=null;
+            }
+            // Do not wait for a distant mesh rebuild when an urgently close cell
+            // needs its authored tessellation. Keep the distant visible tier.
+            if(runningDetail!=null)
+            {
+                Cell nearer=Next(true);
+                if(nearer!=null&&nearer!=runningDetail&&
+                    LandscapeStreamingRules.PreemptUndergrowth(runningDetail.Distance,nearer.Distance))
+                {
+                    Release(runningDetail.PendingDetail);
+                    runningDetail=nearer;
+                }
             }
 
             // At most one unfinished job per stage. The cap bounds work slices, not indivisible
@@ -232,7 +289,7 @@ namespace Aetherfall.World
                     LandscapeStreamingRules.Priority(runningSolid.Distance,false));
                 if(detail)
                 {
-                    if(Step(runningDetail,true))runningDetail=null;
+                    if(StepDetail(runningDetail))runningDetail=null;
                 }
                 else if(Step(runningSolid,false))
                 {
@@ -247,6 +304,7 @@ namespace Aetherfall.World
         {
             foreach(var cell in cells)
             {
+                Release(cell.PendingDetail);
                 Release(cell.Detail);
                 Release(cell.Solid);
             }
@@ -306,6 +364,18 @@ namespace Aetherfall.World
 #if UNITY_EDITOR
         // Explicit editor-only capture scope. Keep gameplay residency intact, build actual
         // reference cells in the requested region and release them even if capture fails.
+        private Stage CaptureFullDetail(Cell cell,CaptureScope scope)
+        {
+            if(cell.Detail.Ready&&(!cell.Detail.Root||cell.Detail.Tier==LandscapeStreamingRules.FullDetail))
+                return cell.Detail;
+            var full=new Stage();
+            scope.Keep(full);
+            while(!Step(cell,true,full,LandscapeStreamingRules.FullDetail,false)) { }
+            scope.HideDetail(cell.Detail);
+            Activate(full);
+            return full;
+        }
+
         public IDisposable PrepareCaptureAt(Vector3 position,float radius)
         {
             var scope=new CaptureScope(true);
@@ -315,7 +385,7 @@ namespace Aetherfall.World
                 {
                     if(!LandscapeStreamingRules.Within(Distance(cell,position),radius))continue;
                     scope.Track(cell.Solid);Complete(cell,false);
-                    scope.Track(cell.Detail);Complete(cell,true);
+                    CaptureFullDetail(cell,scope);
                 }
                 Physics.SyncTransforms();
                 return scope;
@@ -352,6 +422,32 @@ namespace Aetherfall.World
             return hash;
         }
 
+        private static int Vertices(Stage stage)
+        {
+            int count=0;
+            foreach(Mesh mesh in stage.OwnedMeshes)if(mesh)count+=mesh.vertexCount;
+            return count;
+        }
+
+        private void VerifyDetailTransition(Cell cell,int tier,int previousVertices)
+        {
+            cell.WantedTier=tier;
+            Stage before=cell.Detail;
+            Transform beforeRoot=before.Root;
+            Mesh[] resources=before.OwnedMeshes.ToArray();
+            if(StepDetail(cell,true)||!beforeRoot||!beforeRoot.gameObject.activeSelf||
+                !cell.PendingDetail.Root||cell.PendingDetail.Root.gameObject.activeSelf)
+                throw new InvalidOperationException("Detail replacement must be staged invisibly while the old mesh remains visible.");
+            while(!StepDetail(cell,true)) { }
+            if(beforeRoot||cell.Detail.Tier!=tier||!cell.Detail.Root||!cell.Detail.Root.gameObject.activeSelf||
+                cell.PendingDetail.Work!=null||cell.PendingDetail.OwnedMeshes.Count!=0)
+                throw new InvalidOperationException("Detail swap failed to publish exactly one resident generation.");
+            foreach(Mesh mesh in resources)if(mesh)throw new InvalidOperationException("Superseded detail mesh survived.");
+            int after=Vertices(cell.Detail);
+            if(after<=0||after>=previousVertices)
+                throw new InvalidOperationException("Distant tessellation did not reduce the actual mesh vertex count.");
+        }
+
         public void VerifyRoundTrip()
         {
             int tested=0;
@@ -359,7 +455,8 @@ namespace Aetherfall.World
             {
                 foreach(var cell in cells)
                 {
-                    if(cell.Region!=region||cell.Solid.Ready||cell.Solid.Work!=null||cell.Detail.Ready||cell.Detail.Work!=null)continue;
+                    if(cell.Region!=region||cell.Solid.Ready||cell.Solid.Work!=null||cell.Detail.Ready||
+                        cell.Detail.Work!=null||cell.PendingDetail.Work!=null)continue;
                     Stage solid=cell.Solid,detail=cell.Detail;
                     try
                     {
@@ -383,15 +480,33 @@ namespace Aetherfall.World
                         Complete(cell,true);Complete(cell,false);
                         if(solidHash!=Fingerprint(solid)||detailHash!=Fingerprint(detail))
                             throw new InvalidOperationException($"Wildland reload changed geometry in {cell.X}_{cell.Z}.");
+                        int nearVertices=Vertices(cell.Detail);
+                        VerifyDetailTransition(cell,LandscapeStreamingRules.MediumDetail,nearVertices);
+                        int mediumVertices=Vertices(cell.Detail);
+                        VerifyDetailTransition(cell,LandscapeStreamingRules.FarDetail,mediumVertices);
+                        int farVertices=Vertices(cell.Detail);
+                        // Cancel a requested upgrade after an actual iterator slice.
+                        cell.WantedTier=LandscapeStreamingRules.FullDetail;
+                        ulong farHash=Fingerprint(cell.Detail);
+                        if(StepDetail(cell,true))throw new InvalidOperationException("Upgrade was not sliced.");
+                        Release(cell.PendingDetail,true);
+                        if(Fingerprint(cell.Detail)!=farHash||!cell.Detail.Root.gameObject.activeSelf)
+                            throw new InvalidOperationException("Cancelling an upgrade corrupted the visible mesh.");
+                        while(!StepDetail(cell,true)) { }
+                        if(Fingerprint(cell.Detail)!=detailHash||Vertices(cell.Detail)!=nearVertices)
+                            throw new InvalidOperationException("Returning to the near tier changed the original authored geometry.");
+                        if(Fingerprint(solid)!=solidHash)
+                            throw new InvalidOperationException("Detail tier swap changed solid scenery.");
+                        UnityEngine.Debug.Log($"WILDLAND_DETAIL_LOD Region {region}: {nearVertices}/{mediumVertices}/{farVertices} actual vertices.");
                         tested++;
                         break;
                     }
-                    finally{Release(detail,true);Release(solid,true);}
+                    finally{Release(cell.PendingDetail,true);Release(cell.Detail,true);Release(solid,true);}
                 }
             }
             if(tested!=5)throw new InvalidOperationException($"Wildland round-trip covered only {tested}/5 regions.");
             Physics.SyncTransforms();
-            UnityEngine.Debug.Log("WILDLAND_STREAMING_ROUNDTRIP_PASS: deterministic actual meshes, cancelled stages and owned mesh disposal in 5 regions.");
+            UnityEngine.Debug.Log("WILDLAND_STREAMING_ROUNDTRIP_PASS: deterministic actual meshes, all detail tiers, cancelled stages and owned mesh disposal in 5 regions.");
         }
 
         public IDisposable PrepareCaptureReferences()
@@ -429,11 +544,9 @@ namespace Aetherfall.World
                     foreach(var cell in cells)
                     {
                         if(cell.Region!=region)continue;
-                        bool temporary=!cell.Detail.Ready&&cell.Detail.Work==null;
-                        Complete(cell,true);
-                        if(cell.Detail.Root)
+                        Stage detail=CaptureFullDetail(cell,scope);
+                        if(detail.Root)
                         {
-                            if(temporary)scope.Keep(cell.Detail);
                             found=true;
                             break;
                         }

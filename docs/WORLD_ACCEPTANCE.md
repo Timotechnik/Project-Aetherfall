@@ -66,3 +66,54 @@ Verification in this environment: **8 local targeted Python source integration c
 Unity acceptance must run the same `Aetherfall.Editor.ProjectBuilder.CaptureGameplayViews` path at this committed branch and additionally inspect the actual rain-enabled zones in live gameplay (open sky, shelter, region crossing, save/reload and post-rain drying). Capture real matched camera views at 4K and profile the actual Android target. Report any missing render or runtime gate as blocked, not PASS.
 
 Verified source CI: [run 51146564662 (#448)](https://github.com/Timotechnik/Project-Aetherfall/actions/runs/51146564662) completed successfully against `7a77515bddacd29fbebe409986126115463efe42`. Its actual log contains `REGIONAL_WEATHER_RULES_PASS 31561 assertions` and `WILDLIFE_RULES_PASS 1501045 assertions` (aggregate linked C# rules, including the repeated lattice and schedule cases). The complete checkout source regression, save-crypto/Keystore, asset inventory (572 rows), SBOM (28 components), campaign, combat and mission route checks passed. The runnable Unity assembly, visual/PlayMode rain acceptance and Android target measurements are still NOT_RUN; the source CI is not evidence that these gates passed.
+
+## 22 December — Distance-dependent undergrowth geometry and safe replacement (Issues #20, #24)
+
+Continuation of the integrated weather review HEAD `8115078237acb025facc6cd1204a0a9b42837497`.
+This block changes world undergrowth only: no Lyra/character-model changes, no new
+species/locations, no change to missions, controls, water, terrain relief or rock/tree colliders.
+
+- The existing 90 m habitat cells and 240 m sector ownership, seeds, plant/grass
+  candidates, placement, terrain filters, scale, leaf and blade counts remain unchanged.
+  Near meshes keep precisely the original tessellation. Farther away only the analytic
+  blade/leaf/stem tessellation is reduced; no silhouette cards are substituted.
+- Wild undergrowth now selects full, medium or far geometry using the closer of the
+  player/camera distances to the padded cell footprint. Full-detail enter/exit are
+  70/100 m (50/75 m in the existing legacy mode); medium enter/exit are 180/225 m
+  (120/160 m legacy). These are initial conservative source parameters, not visually
+  approved distances. The existing meadow density tiers also use the corresponding
+  tessellation, keeping the near tier exact.
+- A five-section authored grass blade has 11 vertices and nine triangles;
+  medium has seven vertices/five triangles, far five vertices/three triangles.
+  Each retained blade's base, tip, curve, wind endpoint weights and placement are
+  unchanged. Leaves keep the same petiole/tip and analytic contour function with
+  fewer intermediate samples, stems use fewer radial sides.
+  The triangle ratio is a geometric count, **not an FPS or GPU-time measurement**.
+- A cell keeps its old, visible detail until a complete replacement is ready.
+  Each replacement is created under an inactive root; the existing main-thread
+  work-slice/time budget is used, at most one unfinished detail job globally.
+  If a newer tier is selected, or a distant job delays urgent near work, the hidden
+  job and unique meshes are disposed, not the visible stage. Empty cells stay
+  cached, and eviction/disposal also clears pending work. Solid scenery and its
+  collision-prefetch behavior are untouched. Editor reference capture explicitly
+  builds full tessellation in a temporary scope; player residency is preserved.
+- The standalone .NET production-rule harness tests boundaries, camera-band
+  hysteresis, direct jumps, invalid inputs, profile budgets across the atlas,
+  tessellation monotonicity and pending-build eligibility. Unity regression code
+  additionally checks actual blade/leaf counts, nondegenerate topology, base/tip
+  and wind endpoints; the real-world round-trip gate is extended to exercise
+  near → medium → far → cancelled upgrade → near in all five regions, checking
+  previous-view retention, stale mesh disposal, vertex count decreases and
+  identical full-detail/solid fingerprints on return.
+
+Verification at initial implementation: three local targeted Python source suites
+passed (regional undergrowth, meadow variants, landscape streaming); whitespace
+check passed. A separate analytical equal-density lattice calculation over 308
+sampled player/profile placements produced 40–47% of the former grass-blade
+triangles for initially requested cells. This is a geometric model, not measured
+scene geometry, frame rate or memory. Full repository CI is required against
+this review branch. Unity/Android are not installed locally; the actual Unity
+mesh tests, playable world capture and target device GPU/CPU/RAM quality and
+smoothness gates still require execution. Visual matching and threshold tuning
+must be performed with the same cameras before claiming no visible quality loss.
+No issue closure, no isolated APK, and no merge into main.

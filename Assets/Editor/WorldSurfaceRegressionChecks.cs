@@ -424,6 +424,38 @@ namespace Aetherfall.Editor
             RequireOrganicMesh(leafMesh,35,44,"segmented leaf");
             UnityEngine.Object.DestroyImmediate(leafMesh);
 
+            // The new distance tiers are actual meshes from the same analytic profiles.
+            ConstructorInfo tierConstructor=geometryType.GetConstructor(BindingFlags.Instance|BindingFlags.NonPublic,
+                null,new[]{typeof(float),typeof(int)},null);
+            Require(tierConstructor!=null,"production undergrowth tier constructor");
+            for(int tier=0;tier<=2;tier++)
+            {
+                object tierGrass=tierConstructor.Invoke(new object[]{0f,tier});
+                object tierLeaf=tierConstructor.Invoke(new object[]{0f,tier});
+                grassMethod.Invoke(tierGrass,new object[]{Vector3.zero,new Vector3(0f,.8f,.15f),new Vector3(.035f,0f,0f),Color.green});
+                leafMethod.Invoke(tierLeaf,new object[]{Vector3.zero,new Vector3(0f,.8f,0f),new Vector3(.16f,0f,0f),Color.green,12,oval,.08f});
+                Mesh gm=(Mesh)finishMethod.Invoke(tierGrass,new object[]{"Distance-tier grass"});
+                Mesh lm=(Mesh)finishMethod.Invoke(tierLeaf,new object[]{"Distance-tier leaf"});
+                try
+                {
+                    int sections=tier==0?5:tier==1?3:2,segments=tier==0?12:tier==1?8:6;
+                    RequireOrganicMesh(gm,2*sections+1,2*sections-1,"distance grass");
+                    RequireOrganicMesh(lm,3*(segments-1)+2,4*segments-4,"distance leaf");
+                    Vector3[] gv=gm.vertices,lv=lm.vertices;
+                    Require(Vector3.Distance(gv[0],grassVertices[0])<1e-6f&&
+                        Vector3.Distance(gv[1],grassVertices[1])<1e-6f&&
+                        Vector3.Distance(gv[gv.Length-1],grassVertices[grassVertices.Count-1])<1e-6f,
+                        "blade root width and tip preserved across distance tiers");
+                    Require(Vector3.Distance(lv[0],leafVertices[0])<1e-6f&&
+                        Vector3.Distance(lv[lv.Length-1],leafVertices[leafVertices.Count-1])<1e-6f,
+                        "leaf base and tip preserved across distance tiers");
+                    Require(gm.colors32[0].r==0&&gm.colors32[gv.Length-1].r==255&&
+                        lm.colors32[0].r==0&&lm.colors32[lv.Length-1].r==255,
+                        "distance tiers preserve anchored wind endpoints");
+                }
+                finally{UnityEngine.Object.DestroyImmediate(gm);UnityEngine.Object.DestroyImmediate(lm);}
+            }
+
             object oak=Activator.CreateInstance(geometryType,true);
             object oakProfile=Enum.Parse(leafFormType,"OakLobed");
             leafMethod.Invoke(oak,new object[]{Vector3.zero,new Vector3(0f,.8f,0f),new Vector3(.16f,0f,0f),Color.green,12,oakProfile,.08f});

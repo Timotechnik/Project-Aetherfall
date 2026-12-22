@@ -85,7 +85,7 @@ namespace Aetherfall.World
         {
             uint stream=1u;
             float Next() => MeadowStreamingRules.Next01(ref stream);
-            var geometry = new VegetationGeometry();
+            var geometry = new VegetationGeometry(0f,detailTier);
             bool populated = false;
             int cells = WorldRenderRange.LegacyMode ? MeadowStreamingRules.LegacyCells : MeadowStreamingRules.QualityCells;
             Vector3 origin = new Vector3(key.x*PatchSize,0,key.y*PatchSize);
