@@ -278,6 +278,19 @@ namespace Aetherfall.Editor
                 DynamicWeatherAndZones.RainStrength(.2f,0,false)==0f,"rain muted under roof or clear sky");
             foreach(int zone in new[]{1,2,4,-1,5})
                 Require(DynamicWeatherAndZones.RainStrength(1f,zone,false)==0f,"dust/mist or invalid zone not rain");
+            for(int zone=0;zone<5;zone++)
+            for(int second=0;second<=1440;second+=30)
+            {
+                float wetness=DynamicWeatherAndZones.SurfaceWetnessAt(second,zone);
+                Require(WorldSurfaceSampler.Finite(wetness)&&wetness>=0f&&wetness<=1f&&
+                    wetness==DynamicWeatherAndZones.SurfaceWetnessAt(second,zone),
+                    "actual Perlin-weather replay reconstructs finite local wetness");
+                if(zone==1||zone==2||zone==4)
+                    Require(wetness==DynamicWeatherAndZones.SurfaceWetnessAt(0f,zone),
+                        "mist or dust does not create rainfall film");
+            }
+            Require(DynamicWeatherAndZones.SurfaceWetnessAt(300f,-1)==0f&&
+                DynamicWeatherAndZones.SurfaceWetnessAt(300f,5)==0f,"invalid weather zones are dry");
             Type regionalAudio=typeof(WorldAtlas).Assembly.GetType("Aetherfall.Audio.RegionalSoundscape",true);
             MethodInfo generator=regionalAudio.GetMethod("Nature",BindingFlags.Static|BindingFlags.NonPublic);
             Require(generator!=null,"real natural ambience clip generator");

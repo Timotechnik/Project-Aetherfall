@@ -598,6 +598,10 @@ namespace Aetherfall.Editor
                 Debug.Log($"Regional meadow mesh captured: vertices={meadowMesh.sharedMesh.vertexCount}.");
             }
             else CaptureDenseMeadowPreview(camera,output);
+            var liveWeather=UnityEngine.Object.FindObjectOfType<DynamicWeatherAndZones>();
+            if(!liveWeather)throw new InvalidOperationException("The MainWorld weather service is missing.");
+            liveWeather.VerifyPrecipitationEmitters();
+            Debug.Log("Live weather emitter configuration: separate bounded rain and aerosol systems.");
             if(!WildLandscapeStreamer.Instance)throw new InvalidOperationException("Wildland streaming is missing from MainWorld.");
             WildLandscapeStreamer.Instance.VerifyRoundTrip();
             if(!SettlementLife.Instance)throw new InvalidOperationException("The MainWorld civilian population is missing.");

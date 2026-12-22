@@ -11,6 +11,94 @@ internal static class Program
         checkedCount++;
     }
 
+    private static void CheckRegionalWeather()
+    {
+        int prior=checkedCount;
+        for(int zone=-1;zone<=5;zone++)
+        {
+            bool valid=zone>=0&&zone<5, rain=zone==0||zone==3;
+            Require(RegionalWeatherRules.IsRainZone(zone)==rain,"precipitation zone identity");
+            for(int i=0;i<=100;i++)
+            {
+                float storm=i/100f;
+                foreach(bool roof in new[]{false,true})
+                foreach(bool legacy in new[]{false,true})
+                {
+                    float r=RegionalWeatherRules.RainStrength(storm,zone,roof);
+                    float a=RegionalWeatherRules.AerosolStrength(storm,zone,roof);
+                    Require(r>=0f&&r<=1f&&a>=0f&&a<=1f&&!(r>0f&&a>0f),
+                        "rain and aerosol never share a regional emission");
+                    Require((r>0f)==(valid&&rain&&!roof&&storm>.24f)&&
+                            (a>0f)==(valid&&!rain&&!roof&&storm>.24f),
+                        "precipitation threshold and shelter");
+                    Require(RegionalWeatherRules.RainEmission(storm,zone,roof,legacy)*1.35f<=RegionalWeatherRules.RainParticleCap&&
+                            RegionalWeatherRules.AerosolEmission(storm,zone,roof,legacy)*3.5f<=RegionalWeatherRules.AerosolParticleCap,
+                        "emission lifetime fits particle budgets");
+                }
+            }
+        }
+        Require(RegionalWeatherRules.RainStrength(float.NaN,0,false)==0f&&
+            RegionalWeatherRules.RainStrength(float.PositiveInfinity,0,false)==0f&&
+            RegionalWeatherRules.AerosolStrength(float.NaN,2,false)==0f,"invalid weather input");
+        Require(RegionalWeatherRules.DaylightAt(240f)>.99f&&RegionalWeatherRules.DaylightAt(960f)==0f,
+            "saved campaign noon and midnight");
+
+        float baseline=RegionalWeatherRules.BaselineWetness(.6f);
+        float rainWet=RegionalWeatherRules.StepWetness(baseline,1f,.6f,.2f,.4f,120f);
+        float dryNight=RegionalWeatherRules.StepWetness(rainWet,0f,.6f,0f,.2f,60f);
+        float drySun=RegionalWeatherRules.StepWetness(rainWet,0f,.6f,1f,1f,60f);
+        Require(rainWet>.95f&&dryNight<rainWet&&dryNight>baseline&&drySun<dryNight&&drySun>baseline,
+            "rain accumulates; sun and airflow accelerate drying");
+        float subdivided=baseline;
+        for(int i=0;i<120;i++)subdivided=RegionalWeatherRules.StepWetness(subdivided,1f,.6f,.2f,.4f,1f);
+        Require(Math.Abs(subdivided-rainWet)<.00001f,"frame-rate independent constant forcing");
+        Require(RegionalWeatherRules.StepWetness(.5f,1f,.6f,.2f,.4f,0f)==.5f&&
+            RegionalWeatherRules.StepWetness(.5f,1f,.6f,.2f,.4f,float.NaN)==.5f,"paused/invalid step");
+        Require(RegionalWeatherRules.StepWetness(float.NaN,1f,float.NaN,float.NaN,float.NaN,1f)>=0f,
+            "invalid inputs do not leak NaN");
+
+        float StormThrough300(float t,int zone)=>t<300f?1f:0f;
+        float peak=RegionalWeatherRules.ReconstructWetness(300f,0,.6f,.4f,StormThrough300);
+        float after=RegionalWeatherRules.ReconstructWetness(330f,0,.6f,.4f,StormThrough300);
+        float later=RegionalWeatherRules.ReconstructWetness(600f,0,.6f,.4f,StormThrough300);
+        Require(peak>.98f&&after<peak&&after>baseline&&later<after&&later>=baseline,
+            "wetness survives rain stop and gradually drains");
+        Require(after==RegionalWeatherRules.ReconstructWetness(330f,0,.6f,.4f,StormThrough300),
+            "reload at identical play time reconstructs identical wetness");
+        Require(RegionalWeatherRules.ReconstructWetness(1200f,0,.6f,.4f,StormThrough300)==baseline,
+            "old rain leaves finite history");
+        Require(RegionalWeatherRules.ReconstructWetness(300f,2,.6f,.4f,StormThrough300)==baseline,
+            "dust never creates a rainfall water film");
+        Require(RegionalWeatherRules.ReconstructWetness(0f,0,.6f,.4f,StormThrough300)==baseline&&
+            RegionalWeatherRules.ReconstructWetness(float.NaN,0,.6f,.4f,StormThrough300)==baseline&&
+            RegionalWeatherRules.ReconstructWetness(1f,9,.6f,.4f,StormThrough300)==0f,"save and zone boundaries");
+        for(int second=0;second<1500;second+=7)
+        {
+            for(int zone=0;zone<5;zone++)
+            {
+                int samples=0;
+                float mostRecent=-1f;
+                float value=RegionalWeatherRules.ReconstructWetness(second,zone,.6f,.4f,(t,z)=>{
+                    Require(t>=0f&&t<=second&&t>=mostRecent&&z==zone,"valid deterministic weather history");
+                    mostRecent=t;samples++;return t%100f<50f?.9f:.1f;
+                });
+                Require(RegionalWeatherRules.Finite(value)&&value>=baseline-.0001f&&value<=1f&&samples<=62,
+                    "bounded history work and wetness");
+                Require(RegionalWeatherRules.IsRainZone(zone)||samples==0,"no historical sampling for nonrain zones");
+            }
+        }
+        float blend=RegionalWeatherRules.BlendWetness(.8f,.1f,.02f);
+        Require(blend>.78f&&blend<.8f&&RegionalWeatherRules.BlendWetness(.8f,.1f,0f)==.8f,
+            "no visible wetness jump at region boundary");
+        Require(RegionalWeatherRules.BlendWetness(.8f,.1f,20f)<.101f,"render scalar converges");
+        Require(RegionalWeatherRules.NeedsRefresh(-1,0,float.NaN,0f)&&
+            RegionalWeatherRules.NeedsRefresh(0,3,7f,7f)&&
+            RegionalWeatherRules.NeedsRefresh(0,0,9f,8f)&&
+            RegionalWeatherRules.NeedsRefresh(0,0,5f,6f)&&
+            !RegionalWeatherRules.NeedsRefresh(0,0,5f,5.99f),"bounded refresh, load and zone change");
+        Console.WriteLine($"REGIONAL_WEATHER_RULES_PASS {checkedCount-prior} assertions for precipitation, wetting/drying, replay and bounded transition.");
+    }
+
     private static int Main()
     {
         Require(WildlifeBehaviour.SuitableGround(3.1f,.84f,.119f,.13f,true),"safe nursery");
@@ -226,6 +314,7 @@ internal static class Program
             Require(phase==ResidentRoutineRules.JourneyPhase(time,87.5f,3,1),"traffic resumes deterministic phase");
         }
         Console.WriteLine($"CIVILIAN_RULES_PASS 30 resident profiles, {dutyKinds.Count} duty types, {routineCases} minute-level schedule cases, route/fixture/traffic checks.");
+        CheckRegionalWeather();
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }

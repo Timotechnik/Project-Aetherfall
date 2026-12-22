@@ -317,7 +317,14 @@ def check_weather_driven_ground():
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
     assert 'Shader.PropertyToID("_AetherfallWeatherWetness")' in weather
-    assert 'groundWetness=storm*GroundMoisture[currentZone]' in weather
+    rules = (root / "Assets/Scripts/World/RegionalWeatherRules.cs").read_text()
+    assert "RegionalWeatherRules.ReconstructWetness(elapsed,zone,GroundMoisture[zone]" in weather
+    assert "cachedWetness=SurfaceWetnessAt(elapsed,currentZone)" in weather
+    assert "RegionalWeatherRules.NeedsRefresh(wetnessZone,currentZone,lastWetnessElapsed,elapsed)" in weather
+    assert "renderedWetness=RegionalWeatherRules.BlendWetness(renderedWetness,cachedWetness,Time.deltaTime)" in weather
+    assert "float groundWetness=renderedWetness" in weather
+    assert "HistorySeconds = 600f" in rules and "HistoryStep = 10f" in rules
+    assert "wet = StepWetness(wet, rain, humidity, DaylightAt(midpoint), wind, (float)(next - t))" in rules
     assert 'Shader.SetGlobalFloat(GroundWetness,groundWetness)' in weather
     assert 'WorldVisuals.SetAsphaltWetness(groundWetness)' in weather
     assert 'Shader.SetGlobalFloat(GroundWetness,0f)' in weather
@@ -891,7 +898,19 @@ def check_natural_habitat_audio():
     assert "WorldAtlas.SampleSurface(p.x,p.z,out WorldSurfaceSample sample)" in audio
     assert "sample.RoadMask<.15f" in audio and "WaterLandscape.Shore(p.x,p.z)" in audio
     assert "DynamicWeatherAndZones.RainAtListener" in audio
-    assert "RainStrength(storm,currentZone,sheltered)" in weather and "Vertical[zone]>=-.2f" in weather
+    rules = (root / "Assets/Scripts/World/RegionalWeatherRules.cs").read_text()
+    assert "RainStrength(storm,currentZone,sheltered)" in weather
+    assert "RegionalWeatherRules.RainStrength(storm,zone,underRoof)" in weather
+    assert "RegionalWeatherRules.RainEmission(storm,currentZone,sheltered,legacy)" in weather
+    assert "RegionalWeatherRules.AerosolEmission(storm,currentZone,sheltered,legacy)" in weather
+    assert "zone == 0 || zone == 3" in rules and "sheltered ? 0f" in rules
+    assert "rainParticles=CreateWeatherEmitter(" in weather
+    assert "renderer.renderMode=ParticleSystemRenderMode.Stretch" in weather
+    assert "velocity.y=rain?-8.5f:-.3f" in weather
+    assert "rain?RegionalWeatherRules.RainParticleCap:RegionalWeatherRules.AerosolParticleCap" in weather
+    assert "if(sheltered&&!previous)ClearWeatherParticles()" in weather
+    assert "if(rainParticles)Destroy(rainParticles.gameObject)" in weather
+    assert "VerifyPrecipitationEmitters()" in (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert "new AudioSource[3]" in audio and "source.volume=Mathf.MoveTowards" in audio
     assert "if(natureClips[i])Destroy(natureClips[i]);" in audio
     assert "UpdateNaturalAmbience(player.transform.position,playing,mix,dt)" in audio
@@ -1034,7 +1053,7 @@ if __name__ == "__main__":
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; animierte Laufzeitmessung offen.")
-    print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
+    print("Bodenfeuchte: zeitlich rekonstruierter Niederschlagsfilm und geglättete Regionswechsel steuern Terrain-/Fels-/Vegetations- und Straßenmaterialien.")
     print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
     print("Architektur: Fassadenfenster nutzen eine tag-/sturmabhängige Emissionsmaske ohne zusätzliche Lichtquellen.")

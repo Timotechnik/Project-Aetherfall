@@ -10,5 +10,6 @@
     <Compile Include="../../Assets/Scripts/World/MeadowStreamingRules.cs" Link="MeadowStreamingRules.cs" />
     <Compile Include="../../Assets/Scripts/World/LandscapeStreamingRules.cs" Link="LandscapeStreamingRules.cs" />
     <Compile Include="../../Assets/Scripts/Campaign/ResidentRoutineRules.cs" Link="ResidentRoutineRules.cs" />
+    <Compile Include="../../Assets/Scripts/World/RegionalWeatherRules.cs" Link="RegionalWeatherRules.cs" />
   </ItemGroup>
 </Project>
