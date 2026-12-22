@@ -212,6 +212,7 @@ namespace Aetherfall.Campaign
                 renderer.sharedMaterial=WorldVisuals.SplineSurfaceBase;
                 WorldVisuals.ApplySurface(renderer,WorldVisuals.Surface.Asphalt);
                 WorldVisuals.SetColor(renderer,Color.white);
+                WorldVisuals.SetRoadMarkings(renderer,false);
                 junction.AddComponent<MeshCollider>().sharedMesh=junctionMesh;
                 Vector2Int sector=new Vector2Int(Mathf.FloorToInt(center.x/240f),Mathf.FloorToInt(center.z/240f));
                 if(!roadSectors.TryGetValue(sector,out Transform sectorRoot))
@@ -915,6 +916,9 @@ namespace Aetherfall.Campaign
             waterRenderer.sharedMaterial = cachedRelief.WaterMaterial;
             waterRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             parent.gameObject.AddComponent<MeadowRenderer>();
+            var groundDetails=new GameObject("Local ground relief and litter");
+            groundDetails.transform.SetParent(parent,false);
+            groundDetails.AddComponent<GroundMicroDetail>();
             var root = new GameObject("Begehbares Gelände").transform;
             root.SetParent(parent, false);
             foreach (ReliefTile tile in cachedRelief.Tiles)
@@ -1042,12 +1046,24 @@ namespace Aetherfall.Campaign
                 Vector4 groundWeights=new Vector4(inland*(1f-grass),(1f-stone)*sand,inland*grass,stone);
                 baseGrassWeights[i]=groundWeights.z;
                 float transportedSediment=materialTransport[i]*4f;
-                float mud=Mathf.Max(0f,groundWeights.x*moisture*.36f+Mathf.Max(0f,transportedSediment)*.08f);
-                float gravel=Mathf.Max(0f,groundWeights.w*(1f-moisture)*.32f+
-                    Mathf.Max(0f,-transportedSediment)*.04f);
-                float moss=groundWeights.w*moisture*(1f-stone)*.24f;
-                float forestHabitat=(regions[i]==0||regions[i]==3)?.28f:.08f;
-                float forestFloor=groundWeights.z*Mathf.SmoothStep(.35f,.68f,moisture)*forestHabitat;
+                // Trade coverage between families rather than layering every secondary on top of full grass.
+                // All fields are global-coordinate functions and leave the authored heights untouched.
+                float patches=Mathf.PerlinNoise(p.x*.035f+61f,p.z*.035f+83f);
+                float forestHabitat=(regions[i]==0||regions[i]==3)?.95f:.18f;
+                float forestFactor=forestHabitat*Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.42f,.72f,moisture))*
+                    Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.30f,.65f,patches))*(1f-developed[i]);
+                float forestFloor=groundWeights.z*forestFactor;
+                groundWeights.z-=forestFloor;
+                float damp=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.53f,.82f,moisture));
+                float mud=groundWeights.x*Mathf.Clamp01(damp*.86f+Mathf.Max(0f,transportedSediment)*.08f)*
+                    Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.75f,.99f,normals[i].y));
+                groundWeights.x-=mud;
+                float moss=groundWeights.w*damp*(1f-developed[i])*Mathf.Clamp01(patches*1.35f);
+                groundWeights.w-=moss;
+                float gravel=groundWeights.w*Mathf.Clamp01((1f-moisture)*.78f+Mathf.Max(0f,-transportedSediment)*.04f);
+                groundWeights.w-=gravel;
+                float shoulder=groundWeights.x*developed[i]*(1f-roadSurface[i])*.62f;
+                groundWeights.x-=shoulder;gravel+=shoulder;
                 SurfaceMaterialWeights normalized=WorldSurfaceSampler.NormalizeWeights(
                     new SurfaceMaterialWeights(groundWeights,new Vector4(mud,gravel,moss,roadSurface[i]),forestFloor));
                 weights[i]=new Color(normalized.Ground.x,normalized.Ground.y,
@@ -1106,13 +1122,7 @@ namespace Aetherfall.Campaign
             assets.GroundTextures[0] = ground;
             var material = new Material(Resources.Load<Shader>("GroundSurface"));
             material.mainTexture = ground;
-            material.SetTexture("_DetailTex", Resources.Load<Texture2D>("GroundDetail"));
-            var secondary = Resources.Load<Texture2D>("GroundSecondary");
-            var roadForest = Resources.Load<Texture2D>("GroundRoadForest");
-            if (secondary != null) material.SetTexture("_SecondaryTex", secondary);
-            if (roadForest != null) material.SetTexture("_RoadForestTex", roadForest);
-            material.SetFloat("_HasSecondary", secondary != null ? 1f : 0f);
-            material.SetFloat("_HasRoadForest", roadForest != null ? 1f : 0f);
+            GroundMaterialLibrary.Bind(material);
             if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
             assets.Materials[0] = material;
 
@@ -1144,8 +1154,8 @@ namespace Aetherfall.Campaign
                 Vector3 vertex = vertices[index] = baseVertices[source];
                 normals[index] = baseNormals[source];
                 Color materialWeights=baseColors[source];
-                float referenceBlend=WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z);
-                colors[index]=new Color(materialWeights.r,materialWeights.g,materialWeights.b,referenceBlend);
+                // Ground materials apply globally; only erosion and vegetation remain reference-gated.
+                colors[index]=new Color(materialWeights.r,materialWeights.g,materialWeights.b,1f);
                 surfaceData[index]=new Vector2(roadSurface[source],forestFloorWeights[source]);
                 Color secondary=secondaryWeights[source];
                 secondaryFirstData[index]=new Vector2(secondary.r,secondary.g);

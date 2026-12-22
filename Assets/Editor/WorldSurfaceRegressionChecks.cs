@@ -25,7 +25,7 @@ namespace Aetherfall.Editor
             CheckRoadSpline();
             CheckWorldShaders();
             CheckGroundMaterialBlend();
-            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, reference-only nine-channel blend and compiled shaders.");
+            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, global nine-channel blend and compiled shaders.");
         }
 
         private static void CheckWeightNormalization()
@@ -135,11 +135,11 @@ namespace Aetherfall.Editor
             Require(Mathf.Abs(sample.Height-1.125f)<1e-6f,"mesh-triangle height interpolation");
             Require(Vector3.Distance(sample.Normal,new Vector3(-.25f,1f,-.5f).normalized)<1e-5f,
                 "central-difference normal on an analytic ramp");
-            Require(Mathf.Abs(sample.Materials.Sum-1f)<1e-6f&&Mathf.Abs(sample.Materials.Ground.x-1f/3f)<1e-6f&&
-                    Mathf.Abs(sample.Materials.Ground.y-2f/3f)<1e-6f&&
-                    Mathf.Abs(sample.Materials.Secondary.x+sample.Materials.Secondary.y+
-                        sample.Materials.Secondary.z+sample.Materials.Secondary.w)<1e-6f&&
-                    sample.Materials.ForestFloor==0f,"outside reference sector retains legacy ground weights");
+            Require(Mathf.Abs(sample.Materials.Sum-1f)<1e-6f&&Mathf.Abs(sample.Materials.Ground.x-.12f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Ground.y-.24f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Secondary.z-.12f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Secondary.w-.4f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.ForestFloor-.12f)<1e-6f,"all nine material weights apply beyond the reference sector");
             Require(Mathf.Abs(sample.Moisture-.375f)<1e-6f&&Mathf.Abs(sample.RoadMask-.4f)<1e-6f&&
                     Mathf.Abs(sample.VegetationDensity-.375f)<1e-6f,"sampled moisture, road and meadow fields");
 
@@ -153,9 +153,9 @@ namespace Aetherfall.Editor
             Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
                 width,rows,grid,referenceMinX,referenceMinZ,169.5f,709.5f,out WorldSurfaceSample reference),
                 "positive-coordinate reference-sector sample");
-            Require(Mathf.Abs(reference.Materials.Sum-1f)<1e-6f&&Mathf.Abs(reference.Materials.Ground.y-2f/7f)<1e-6f&&
-                    Mathf.Abs(reference.Materials.Secondary.z-1f/7f)<1e-6f&&Mathf.Abs(reference.Materials.Secondary.w-2f/7f)<1e-6f&&
-                    Mathf.Abs(reference.Materials.ForestFloor-1f/7f)<1e-6f,
+            Require(Mathf.Abs(reference.Materials.Sum-1f)<1e-6f&&Mathf.Abs(reference.Materials.Ground.y-.24f)<1e-6f&&
+                    Mathf.Abs(reference.Materials.Secondary.z-.12f)<1e-6f&&Mathf.Abs(reference.Materials.Secondary.w-.4f)<1e-6f&&
+                    Mathf.Abs(reference.Materials.ForestFloor-.12f)<1e-6f,
                 "reference sector blends all nine material weights");
 
             Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
@@ -591,12 +591,11 @@ namespace Aetherfall.Editor
                 mesh.RecalculateNormals();
                 plane.AddComponent<MeshFilter>().sharedMesh=mesh;
                 plane.AddComponent<MeshRenderer>().sharedMaterial=material;
-                material.SetTexture("_MainTex",Resources.Load<Texture2D>("GroundDetail"));
-                material.SetTexture("_DetailTex",Resources.Load<Texture2D>("GroundDetail"));
-                Texture2D secondary=Resources.Load<Texture2D>("GroundSecondary");
-                if(secondary)material.SetTexture("_SecondaryTex",secondary);
-                material.SetFloat("_HasSecondary",secondary?1f:0f);
-                material.SetFloat("_HasRoadForest",0f);
+                material.mainTexture=Texture2D.whiteTexture;
+                GroundMaterialLibrary.Bind(material);
+                material.EnableKeyword("GROUND_BUMP");
+                mesh.tangents=new[]{new Vector4(1,0,0,-1),new Vector4(1,0,0,-1),
+                    new Vector4(1,0,0,-1),new Vector4(1,0,0,-1)};
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 camera=new GameObject("Temporary ground blend camera").AddComponent<Camera>();
                 camera.clearFlags=CameraClearFlags.SolidColor;

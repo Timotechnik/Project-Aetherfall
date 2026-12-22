@@ -250,9 +250,9 @@ def check_terrain_resolution():
     assert 'float scarpWidth=Mathf.Min(.34f,1f-rockLine)' in atlas
     assert 'rockLine + scarpWidth, bank' in atlas
     assert 'float talus=Mathf.SmoothStep(rockLine-.18f,rockLine,bank)*(1f-cliff)' in atlas
-    assert 'half duneColor=.80h+.40h*smoothstep(.28h,.76h,macro.r)' in ground_shader
-    assert 'sand*legacyTone.g*ripple*duneColor' in ground_shader
-    assert 'sand*advancedTone.g*ripple*duneColor' in ground_shader
+    baker=(root / "Tools/bake_ground_materials.py").read_text()
+    assert "21*y+2*x+.52*broad+.21*mid" in baker
+    assert "h=.36+.33*wave" in baker and "GroundLayer(IN.worldPos,n,layer" in ground_shader
 
     def peak_slope(rock_line, width):
         steps = 12000
@@ -328,7 +328,7 @@ def check_weather_driven_ground():
     assert 'Shader.SetGlobalFloat(GroundWetness,groundWetness)' in weather
     assert 'WorldVisuals.SetAsphaltWetness(groundWetness)' in weather
     assert 'Shader.SetGlobalFloat(GroundWetness,0f)' in weather
-    assert 'half _AetherfallWeatherWetness;' in ground
+    assert 'half _AetherfallWeatherWetness;' in (root / 'Assets/Resources/GroundPbr.cginc').read_text()
     assert '_AetherfallWeatherWetness (' not in ground.split("SubShader", 1)[0]
     assert 'saturate(_AetherfallWeatherWetness)*moistureResponse' in ground
     assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
@@ -336,11 +336,10 @@ def check_weather_driven_ground():
     assert 'half _AetherfallReferenceMaterialBlend;' in ground
     assert 'saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend)' in ground
     assert 'primaryRock=saturate(1.0h-dot(primaryRgb,half3(1,1,1))-' in ground
-    assert 'half strataPhase=sin(IN.worldPos.y*(.88h+macro.g*.52h)+macro.b*3.0h)' in ground
-    assert 'half strataNoise=saturate(.5h+.5h*strataPhase+(macro.r-.5h)*.7h)' in ground
-    assert 'half rockStrata=lerp(1.0h,.88h+.14h*strataNoise,smoothstep(.12h,.64h,weights.a))' in ground
-    assert 'legacyTone.a*(.87h+.26h*macro.a)*rockStrata' in ground
-    assert 'advancedTone.a*(.87h+.26h*macro.a)*rockStrata' in ground
+    baker=(root / "Tools/bake_ground_materials.py").read_text()
+    assert "7*y+broad*.65+mid*.28" in baker and "h+=.16*strata" in baker
+    assert "GroundLayer(IN.worldPos,n,layer" in ground
+    assert "half puddle=smoothstep" in ground and "o.Occlusion=lerp(ao,1,puddle)" in ground
     assert 'public static bool Height(float x,float z,out float height)' in atlas
     assert 'public static bool SampleSurface(float x,float z,out WorldSurfaceSample sample)' in atlas
     assert 'WorldSurfaceSampler.TrySample(land.Vertices,land.GroundWeights' in atlas
@@ -357,15 +356,15 @@ def check_weather_driven_ground():
     assert 'RoadSplineMesh.Sample(centerline,distance,out Vector3 tangent)' in atlas
     assert 'public const float ReferenceSectorMinX=50f,ReferenceSectorMinZ=590f,ReferenceSectorSize=240f;' in sampler
     assert 'Mathf.SmoothStep(0f,1f,edge/ReferenceSectorFade)' in sampler
-    assert 'WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z)' in atlas
+    assert 'colors[index]=new Color(materialWeights.r,materialWeights.g,materialWeights.b,1f)' in atlas
     assert 'weights[i]=new Color(normalized.Ground.x,normalized.Ground.y,' in atlas
     assert 'secondaryWeights[i]=new Color(normalized.Secondary.x,normalized.Secondary.y,' in atlas
     assert 'erosionProtection[index]=roadSurface[index]>.02f||developed[index]>.12f||shore[index]<8f?1f:0f' in atlas
     assert 'WorldSurfaceSampler.ApplyConservativeErosion(erosionHeights,erosionProtection,erosionBlend,' in atlas
     assert 'transportDelta[first]-=signed;' in sampler and 'transportDelta[second]+=signed;' in sampler
     assert 'Mathf.Max(0f,transportedSediment)*.08f' in atlas
-    assert 'float materialBlend=ReferenceBlend(x,z);' in sampler
-    assert 'Vector4.Lerp(legacyGround,advanced.Ground,materialBlend)' in sampler
+    assert 'float asphalt=Mathf.Max(Mathf.Clamp01(road),advanced.Secondary.w)' in sampler
+    assert 'advanced.Ground*scale' in sampler and 'advanced.ForestFloor*scale' in sampler
     population = (root / "Assets/Scripts/Campaign/WildlifePopulation.cs").read_text()
     behaviour = (root / "Assets/Scripts/Campaign/WildlifeBehaviour.cs").read_text()
     assert "MaxActive = 12" in behaviour and "LegacyMaxActive = 6" in behaviour
@@ -443,15 +442,39 @@ def check_weather_driven_ground():
     assert 'half referenceBlend=saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend)' in ground
     assert 'forestFloorWeight=advancedForest*referenceBlend;' in ground
     assert 'half3 primaryRgb=saturate(IN.color.rgb)' in ground and 'half4 advancedWeights=half4(primaryRgb,primaryRock)' in ground
-    assert 'half legacyMudMask=legacyWeights.r*smoothstep' in ground
-    assert 'half3 surface=lerp(legacySurface,advancedSurface,referenceBlend)' in ground
-    assert 'half3(.11h,.075h,.05h)*secondaryWeights.r' in ground
-    assert 'half3(.58h,.53h,.45h)*secondaryWeights.g' in ground
+    assert "half coverage[9]" in ground and "for(int layer=0;layer<9;layer++)" in ground
+    assert "color+=s.color*w;rough+=s.rough*w;ao+=s.ao*w" in ground
+    assert "weights*=invNatural;secondaryWeights*=invNatural;forestFloorWeight*=invNatural" in ground
+    assert "GroundMaterialLibrary.Bind(material)" in atlas
     assert 'CheckGroundMaterialBlend();' in regression
     assert 'changed>32' in regression and 'material.SetFloat("_AetherfallReferenceMaterialBlend",0f)' in regression
-    assert 'half asphaltWeight=secondaryWeights.a;' in ground
-    assert 'dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h' in ground
+    assert 'half asphaltWeight=max(roadMask,secondaryWeights.a)' in ground
+    assert 'dot(secondaryWeights,half4(.90h,.42h,.78h,0))+forestFloorWeight*.58h+asphaltWeight*.74h' in ground
     assert 'Aetherfall.Campaign.WorldAtlas.SampleSurface(groundHit.point.x,groundHit.point.z' in player
+
+
+def check_production_ground_assets():
+    from verify_ground_assets import verify
+    verify()
+    root=Path(__file__).resolve().parents[1]
+    terrain=(root/"Assets/Resources/GroundSurface.shader").read_text()
+    shared=(root/"Assets/Resources/GroundPbr.cginc").read_text()
+    importer=(root/"Assets/Editor/GroundProductionImporter.cs").read_text()
+    builder=(root/"Assets/Editor/ProjectBuilder.cs").read_text()
+    library=(root/"Assets/Scripts/World/GroundMaterialLibrary.cs").read_text()
+    micro=(root/"Assets/Scripts/World/GroundMicroDetail.cs").read_text()
+    assert "m.masterSize!=4096" in importer and "Hash(data)!=entry.sha256" in importer
+    assert "array.Apply(true,true)" in importer and "array.SetPixels32" in importer
+    assert builder.count("GroundProductionImporter.Prepare();")>=3
+    assert 'Resources.Load<Texture2DArray>("GeneratedGround/ColorRough")' in library
+    assert "detail>.001h" in shared and "bump>.001h" in shared
+    assert "smoothstep(42,95" in terrain and "smoothstep(14,32" in terrain
+    assert "pow(abs(n),4)" in shared and "GroundLayer" in terrain
+    assert "Candidates=12" in micro and "WorldRenderRange.LegacyMode?2:3" in micro
+    assert "s.RoadMask>.12f" in micro and "s.ShoreDistance<1.5f" in micro
+    assert "GroundMicroDetail.RefreshForCamera(position)" in builder
+    assert "GroundMicroDetail.RefreshForCamera(previousPosition)" in builder
+    assert "mesh.SetTriangles(indices,0)" in micro and "MeshCollider" not in micro
 
 
 def check_weathered_rock_pbr():
@@ -499,7 +522,7 @@ def check_weathered_asphalt():
     assert 'WorldVisuals.Surface.Asphalt' in atlas
     assert 'new Vector2(roadSurface[source],forestFloorWeights[source])' in atlas
     assert 'float2 uv2_SurfaceData;' in ground and 'roadMask=saturate(IN.uv2_SurfaceData.x)' in ground
-    assert 'half aggregate=saturate(roadForest.g*.70h+macro.a*.30h)' in ground
+    assert 'GroundLayer(IN.worldPos,n,7,detail,bump,qx,qy)' in (root / 'Assets/Resources/GroundRoad.shader').read_text()
     assert 'tex2D(_DetailTex,uv*2.7' not in ground
     assert 'CaptureRoadWeatherComparison' in builder
     assert 'road-weather-dry.png' in builder and 'road-weather-wet.png' in builder
@@ -1047,6 +1070,7 @@ if __name__ == "__main__":
     check_regional_detail_integration()
     check_weather_driven_foliage()
     check_weather_driven_ground()
+    check_production_ground_assets()
     check_weathered_rock_pbr()
     check_weathered_asphalt()
     check_procedural_facades()

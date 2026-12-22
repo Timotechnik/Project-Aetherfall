@@ -213,6 +213,7 @@ namespace Aetherfall.Editor
 
         private static void GenerateScene()
         {
+            GroundProductionImporter.Prepare();
             Directory.CreateDirectory("Assets/Scenes");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var bootstrap = new GameObject("GameBootstrap").AddComponent<GameBootstrap>();
@@ -228,10 +229,11 @@ namespace Aetherfall.Editor
 
         public static void BuildFromCI()
         {
+            GroundProductionImporter.Prepare();
             VerifyAndroidJdkSecurity();
             TouchInputRegressionChecks.Run();
             DialogueVoice.ValidatePackagedVoices();
-            foreach (string shaderName in new[] { "GroundSurface", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
+            foreach (string shaderName in new[] { "GroundSurface", "GroundRoad", "GroundClutter", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
             {
                 var shader = Resources.Load<Shader>(shaderName);
                 if (!shader)
@@ -340,6 +342,7 @@ namespace Aetherfall.Editor
         [MenuItem("Aetherfall/2. Capture rendered gameplay views")]
         public static void CaptureGameplayViews()
         {
+            GroundProductionImporter.Prepare();
             if (!File.Exists(ScenePath)) throw new FileNotFoundException("Die Startszene fehlt.", ScenePath);
             CaptureEvidence.Clear();
             CaptureFailures.Clear();
@@ -356,7 +359,7 @@ namespace Aetherfall.Editor
 
         private static void VerifyCaptureShaders()
         {
-            foreach(string name in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            foreach(string name in new[]{"GroundSurface","GroundRoad","GroundClutter","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
             {
                 Shader shader=Resources.Load<Shader>(name);
                 if(!shader||ShaderUtil.ShaderHasError(shader))
@@ -438,7 +441,7 @@ namespace Aetherfall.Editor
                 return;
             }
 
-            foreach(string shaderName in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            foreach(string shaderName in new[]{"GroundSurface","GroundRoad","GroundClutter","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
             {
                 Shader shader=Resources.Load<Shader>(shaderName);
                 if(shader&& !ShaderUtil.ShaderHasError(shader))continue;
@@ -623,6 +626,7 @@ namespace Aetherfall.Editor
             CaptureRockWeatherComparison(camera,output);
             CaptureRoadWeatherComparison(camera,output);
             CaptureOptional(()=>CaptureTerrainReferenceSector(camera,output),"240 m terrain reference");
+            CaptureGroundMaterialViews(camera,output);
             CaptureOptional(()=>CaptureWildlifeReference(camera,output),"integrated deer habitat");
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
@@ -1630,6 +1634,56 @@ namespace Aetherfall.Editor
             }
         }
 
+        // A real MainWorld location for every material. No swatches or substitute plane renders.
+        private static void CaptureGroundMaterialViews(Camera camera,string output)
+        {
+            for(int layer=0;layer<GroundMaterialLibrary.LayerCount;layer++)
+            {
+                int index=layer;
+                CaptureOptional(()=>CaptureGroundMaterialView(camera,output,index),
+                    "global ground "+GroundMaterialLibrary.Names[index]);
+            }
+        }
+        private static void CaptureGroundMaterialView(Camera camera,string output,int layer)
+        {
+            var candidates=new List<(float score,float weight,Vector3 point)>();
+            for(float z=Aetherfall.Campaign.WorldAtlas.MinZ+9f;z<Aetherfall.Campaign.WorldAtlas.MaxZ;z+=18f)
+            for(float x=Aetherfall.Campaign.WorldAtlas.MinX+9f;x<Aetherfall.Campaign.WorldAtlas.MaxX;x+=18f)
+            {
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var sample)||sample.ShoreDistance<1.5f||
+                   sample.Normal.y<.65f||(layer!=7&&sample.RoadMask>.12f))continue;
+                SurfaceMaterialWeights m=sample.Materials;
+                float weight=layer<4?m.Ground[layer]:layer==8?m.ForestFloor:m.Secondary[layer-4];
+                if(weight<.08f)continue;
+                float score=weight-(layer==2?0f:sample.VegetationDensity*.08f);
+                if(candidates.Count==16&&score<=candidates[15].score)continue;
+                candidates.Add((score,weight,new Vector3(x,sample.Height+.05f,z)));
+                candidates.Sort((a,b)=>b.score.CompareTo(a.score));
+                if(candidates.Count>16)candidates.RemoveAt(16);
+            }
+            foreach(var candidate in candidates)
+            {
+                Vector3 point=candidate.point;
+                foreach(Vector3 offset in new[]{Vector3.back,Vector3.right,Vector3.forward,Vector3.left})
+                {
+                    Vector3 position=point+offset*2.7f;
+                    if(!Aetherfall.Campaign.WorldAtlas.Height(position.x,position.z,out float ground))continue;
+                    position.y=ground+1.7f;
+                    if(!Physics.Raycast(position,(point-position).normalized,out var hit,5f,
+                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    Renderer renderer=hit.collider.GetComponent<Renderer>();
+                    if(!renderer||!renderer.sharedMaterial||!renderer.sharedMaterial.shader)continue;
+                    string shader=renderer.sharedMaterial.shader.name;
+                    if(shader!="Aetherfall/GroundSurface"&&shader!="Aetherfall/GroundRoad")continue;
+                    string path=Path.Combine(output,"ground-"+GroundMaterialLibrary.Names[layer]+"-4k.png");
+                    CaptureViewWithoutViewmodel(camera,position,point,path,includeCulledWorld:true,width:3840,height:2160);
+                    Debug.Log($"GROUND_WORLD_CAPTURE {GroundMaterialLibrary.Names[layer]} weight={candidate.weight:F3} point={point} shader={shader} sha256={FileSha256(path)}");
+                    return;
+                }
+            }
+            throw new InvalidOperationException("No visible authored terrain sample for "+GroundMaterialLibrary.Names[layer]);
+        }
+
         private static void ValidateTerrainCaptureTarget(Vector3 position,Vector3 target)
         {
             Vector3 direction=(target-position).normalized;
@@ -2488,6 +2542,7 @@ namespace Aetherfall.Editor
             try
             {
                 camera.transform.position = position;
+                GroundMicroDetail.RefreshForCamera(position);
                 Vector3 lookDirection=(target-position).normalized;
                 camera.transform.rotation = Quaternion.LookRotation(lookDirection,viewUp??Vector3.up);
                 Light light=null;
@@ -2531,6 +2586,7 @@ namespace Aetherfall.Editor
             {
                 camera.targetTexture = previousTarget;
                 camera.transform.position = previousPosition;
+                GroundMicroDetail.RefreshForCamera(previousPosition);
                 camera.transform.rotation = previousRotation;
                 RenderTexture.active = previousActive;
                 capture.Release();

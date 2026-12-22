@@ -72,6 +72,22 @@ def asset_rows():
             "rights_attribution_status": rights_status,
         })
 
+    # Committed generated ground maps are outside Assets to avoid packaging duplicate PNGs.
+    # The checked editor importer produces two ignored arrays from these exact hashed files.
+    from verify_ground_assets import verify as verify_ground_assets
+    ground_manifest=verify_ground_assets(ROOT)
+    ground_source="Tools/bake_ground_materials.py SHA-256 "+ground_manifest["sourceSha256"]
+    for relative in ["Tools/bake_ground_materials.py","GroundMaterials/Runtime/manifest.json"]+[
+        "GroundMaterials/Runtime/"+entry["name"] for entry in ground_manifest["files"]]:
+        rows.append({
+            "path": relative,
+            "evidence_sha256": sha256(ROOT/relative),
+            "evidence_type": "file-bytes-sha256",
+            "content_type": "Original procedural ground texture" if relative.endswith(".png") else "Ground generation/provenance",
+            "source_evidence": ground_source+"; deterministic procedural pigments, relief and geometry-derived normals, no third-party images",
+            "rights_attribution_status": "Original procedural generation documented; owner confirmation of authorship and redistribution scope remains required",
+        })
+
     package_manifest = ROOT / "Packages/manifest.json"
     rows.append({
         "path": "Packages/manifest.json (declared runtime dependencies)",

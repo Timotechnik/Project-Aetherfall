@@ -17,3 +17,7 @@
 *.jks
 # Generated locally before export; sources and deterministic generation are versioned.
 /Assets/Resources/Voice/
+# Reproducible, validated import products; committed PNG derivatives live outside Assets.
+/Assets/Resources/GeneratedGround/
+/Assets/Resources/GeneratedGround.meta
+/GroundMasters/

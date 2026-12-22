@@ -106,7 +106,7 @@ public static class GroundMasterBaker
             }
         } finally { Object.DestroyImmediate(tex); }
     }
-    [MenuItem("Aetherfall/Export Portable Ground Masters")]
+    [MenuItem("Aetherfall/Legacy/Export old packed-height masters")]
     public static void BakePortableMasters() { ValidateProfiles(); ExportMasters(); Bake(); }
     public static void ValidateProfiles()
     {
@@ -117,7 +117,7 @@ public static class GroundMasterBaker
                 throw new System.InvalidOperationException("Invalid periodic ground profile "+c);
         }
     }
-    [MenuItem("Aetherfall/Bake 4K Ground Master")]
+    [MenuItem("Aetherfall/Legacy/Bake old packed-height textures")]
     public static void Bake()
     {
         BakePacked("Assets/Resources/GroundDetail.png",0,1,2,3);
