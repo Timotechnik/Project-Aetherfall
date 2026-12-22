@@ -41,6 +41,8 @@ namespace Aetherfall.Campaign
 
         internal void SetInDialog(bool value) => inDialog = value;
 
+        public void SetInDialogForValidation(bool value) => inDialog = value;
+
         private void Awake()
         {
             lodGroup = GetComponent<LODGroup>();
@@ -52,6 +54,19 @@ namespace Aetherfall.Campaign
             footsteps = GetComponent<LyraFootstepSystem>();
             mainCamera = Camera.main;
             ConfigureLods();
+        }
+
+        public void RebuildLods()
+        {
+            if (!lodGroup) lodGroup = GetComponent<LODGroup>();
+            ConfigureLods();
+        }
+
+        public int EvaluateAtDistance(float dist)
+        {
+            int level = dist < nearDistance ? 0 : dist < midDistance ? 1 : dist < farDistance ? 2 : 3;
+            if (inDialog && dialogFloor) level = Mathf.Min(level, 1);
+            return level;
         }
 
         private void ConfigureLods()
@@ -102,8 +117,7 @@ namespace Aetherfall.Campaign
             if (!mainCamera) mainCamera = Camera.main;
             if (!mainCamera) return;
             float dist = Vector3.Distance(transform.position, mainCamera.transform.position);
-            int level = dist < nearDistance ? 0 : dist < midDistance ? 1 : dist < farDistance ? 2 : 3;
-            if (inDialog && dialogFloor) level = Mathf.Min(level, 1);
+            int level = EvaluateAtDistance(dist);
             if (currentLevel >= 0 && Mathf.Abs(level - currentLevel) <= 0 && hysteresis > 0f)
             {
                 float boundary = currentLevel == 0 ? nearDistance : currentLevel == 1 ? midDistance : farDistance;

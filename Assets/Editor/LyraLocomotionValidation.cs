@@ -127,6 +127,28 @@ namespace Aetherfall.Editor
             bool finite = !float.IsNaN(footL.position.x) && !float.IsNaN(footR.position.x);
             Check(yawDelta > 30f && finite, "TURN_IN_PLACE", $"yaw delta={yawDelta:F1} deg, rig finite={finite}");
 
+            var lod = inst.GetComponent<Aetherfall.Campaign.LyraLodManager>();
+            var lodGroup = inst.GetComponent<LODGroup>();
+            if (lod && lodGroup)
+            {
+                lod.RebuildLods();
+                var levels = lodGroup.GetLODs();
+                int totalRenderers = inst.GetComponentsInChildren<Renderer>(true).Length;
+                Check(levels.Length == 4, "LOD_LEVELS", $"LODGroup has {levels.Length} levels");
+                Check(levels[0].renderers.Length == totalRenderers, "LOD0_FULL_DETAIL",
+                    $"LOD0 renderers={levels[0].renderers.Length}/{totalRenderers}");
+                Check(levels[1].renderers.Length < levels[0].renderers.Length, "LOD1_REDUCED",
+                    $"LOD1 renderers={levels[1].renderers.Length} < LOD0={levels[0].renderers.Length}");
+                Check(levels[3].renderers.Length == 1, "LOD3_BODY_ONLY",
+                    $"LOD3 renderers={levels[3].renderers.Length}");
+                Check(lod.EvaluateAtDistance(2f) == 0 && lod.EvaluateAtDistance(5f) == 1 &&
+                      lod.EvaluateAtDistance(12f) == 2 && lod.EvaluateAtDistance(25f) == 3,
+                    "LOD_DISTANCE_MAPPING", "2m->0, 5m->1, 12m->2, 25m->3");
+                lod.SetInDialogForValidation(true);
+                Check(lod.EvaluateAtDistance(25f) == 1, "LOD_DIALOG_FLOOR", "dialog keeps level <= 1 at 25 m");
+                lod.SetInDialogForValidation(false);
+            }
+
             UnityEngine.Object.DestroyImmediate(inst);
             Debug.Log(failures == 0 ? "[LyraMotion] LOCOMOTION_VALIDATION_PASS" :
                 $"[LyraMotion] LOCOMOTION_VALIDATION_FAIL failures={failures}");
