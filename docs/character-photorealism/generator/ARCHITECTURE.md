@@ -11,8 +11,8 @@ being accepted. Stages never depend on each other's in-memory state.
 | 1 | `create_base.py` | MPFB base mesh, rig, identity, materials |
 | 2 | `enhance_materials.py` | 4K skin, hair, eye, clothing maps |
 | 3 | `refine_hair.py` | Groom: strand tracing, clumping, hairline |
-| 4 | `refine_face.py` | Lids, lashes, brows, corneal bulge |
-| 5 | `refine_anatomy.py` | Structural face/body fields |
+| 4 | `refine_anatomy.py` | Structural face/body/hand fields |
+| 5 | `refine_face.py` | Lids, lashes, brows, corneal bulge, nail plates |
 | 6 | `retopo_garment.py` | Quad retopology, weights, seams |
 | 7 | `detail_garment.py` | Folds, seam loops, stitch-free detailing |
 | 8 | `fix_garment_clearance.py` | Collision-free garment offset |
@@ -27,12 +27,20 @@ the **evaluated** mesh (`evaluated_coords`, masks/armature disabled), while
 edits are written into **Basis and every shape key** with the same delta. This
 keeps all relative keys (expressions) exactly intact:
 
-- `apply_anatomy(obj, ops)` – ellipsoidal `(1 - d²)²` falloff displacements.
+- `apply_anatomy(obj, ops)` – ellipsoidal and ring `(1 - d²)²` falloff
+  displacements, written identically into Basis and every shape key.
 - `symmetric(center, radii, amount, direction)` – mirrored op pair.
+- An ellipsoid op accepts an optional orthonormal `frame` so ridges (tendons,
+  pads) follow bone axes instead of world axes.
+- A `kind="ring"` op takes `axis`, `u`, `radii=(ru, rv)`, `tube` and `axial`
+  to raise or indent nail folds and joint creases.
 - Directions are either `"normal"` (per-vertex normal) or a fixed vector.
 
-New anatomical regions are added as data in `refine_anatomy.py`; the library
-itself stays domain-agnostic and reusable for other characters.
+`hand_ops` snaps every landmark onto the evaluated hand surface (KD tree) and
+derives dorsal/palmar orientation from the real finger bones; running anatomy
+before `refine_face.py` makes the nail plates conform to the sculpted nail
+fold. New anatomical regions are added as data in `refine_anatomy.py`; the
+library itself stays domain-agnostic and reusable for other characters.
 
 ## Groom
 
@@ -56,16 +64,20 @@ Skin uses a 4K pore normal plus a tiled micro-normal detail layer.
 ## Verification
 
 `Assets/Editor/LyraFullVerificationSuite.cs` runs structural checks
-(bones, blendshapes, counts, clearance, retopo limits) and captures 4K views
-into `docs/character-photorealism/lyra/verification-4k/`. `validate_master.py`
-adds mesh-level checks in Blender. A change is only accepted after
-`FULL_SUITE_PASS`.
+(bones, blendshapes, counts, clearance, retopo limits, grip flexion and nail
+deformation) and captures 4K views into
+`docs/character-photorealism/lyra/verification-4k/`. `validate_master.py`
+and `validate_grip.py` add mesh-level checks in Blender (nail-to-skin signed
+clearance and garment penetration in relaxed/fist/grip poses). The validator
+respects the render masks (`Hide helpers` active, only `Delete.*` disabled),
+so hidden helper geometry is not mistaken for a visible poke-through. A change is
+only accepted after `GRIP_VALIDATION_PASS` and `FULL_SUITE_PASS`.
 
 The 4K matrix covers full body, face 45/profile, back, collar, hands, feet,
 legs, hips, hair side/back, the three lighting conditions (daylight,
 overcast, dark+rim), facial expressions/visemes (AA/EE/OU/Blink/Smile+Brow)
-and motion poses (walk, arms raised, dialogue), so deformation and rigging are
-inspected in motion, not only in rest pose.
+and motion poses (walk, arms raised, dialogue, grip, weapon grip), so
+deformation and rigging are inspected in motion, not only in rest pose.
 
 ## Reproducibility
 

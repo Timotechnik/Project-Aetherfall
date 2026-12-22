@@ -338,3 +338,11 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   Unity-Suite ergänzt um 4K-Aufnahmen `Lyra_pose_grip_4k.png` und
   `Lyra_pose_weapon_grip_4k.png` plus Checks `GRIP_FINGER_FLEXION` (78,0°)
   und `GRIP_NAILS_FOLLOW` (Rest 1,299 m / Grip 1,285 m), `FULL_SUITE_PASS`.
+- **Reproduzierbarer Neubau**: Die committeten Zwischen-`.blend` (`base_skinned`
+  bis `base_refined_retopo`) waren gegenüber `build.sh` veraltet. Kette ab
+  `base.blend` frisch durchgebaut, Digests von `base_renamed`/`base_face`
+  stimmen exakt, neue Artefakte übernommen (`EXPORT_FBX_DONE
+  objects=14 bones=56`); `validate_master` 0 Fehler, `GRIP_VALIDATION_PASS`,
+  `FULL_SUITE_PASS`. `validate_grip.py` respektiert jetzt die Render-Masken
+  (`Hide helpers` aktiv, nur `Delete.*` aus): Kleidungsdurchstiche 0 Verts in
+  allen drei Posen, Nagel-Clearance 0,23–0,40 mm.

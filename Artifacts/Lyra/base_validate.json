@@ -8,7 +8,7 @@
     {
       "name": "anatomical_basemesh",
       "pass": true,
-      "detail": "392945 vertices"
+      "detail": "392587 vertices"
     },
     {
       "name": "armature_present",
@@ -39,8 +39,8 @@
   "stats": {
     "mesh_objects": 13,
     "armatures": 1,
-    "total_vertices": 392945,
-    "total_faces": 379925,
+    "total_vertices": 392587,
+    "total_faces": 379512,
     "bones": 56,
     "materials": 12,
     "shape_keys": 6,

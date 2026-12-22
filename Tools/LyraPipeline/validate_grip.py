@@ -35,6 +35,10 @@ MAX_NAIL_SIGNED = 0.0015
 
 def apply_pose(rig, pose):
     for pb in rig.pose.bones:
+        name = pb.name
+        if not ((name.startswith("Finger") or name.startswith("Thumb"))
+                and (name.endswith(".Left") or name.endswith(".Right"))):
+            continue
         pb.rotation_mode = "XYZ"
         pb.rotation_euler = Euler((0.0, 0.0, 0.0), "XYZ")
     for pb in rig.pose.bones:
@@ -60,11 +64,11 @@ def apply_pose(rig, pose):
     bpy.context.view_layer.update()
 
 
-def evaluated_mesh(obj, armature_on=True):
+def evaluated_mesh(obj, armature_on=True, masks_off=True, delete_only=True):
     saved = []
     for m in obj.modifiers:
         saved.append((m, m.show_viewport))
-        if m.type == "MASK":
+        if m.type == "MASK" and masks_off and (not delete_only or m.name.startswith("Delete.")):
             m.show_viewport = False
         if m.type == "ARMATURE":
             m.show_viewport = armature_on
@@ -107,11 +111,13 @@ def main():
     for pose_name, pose in POSES.items():
         apply_pose(rig, pose)
         bcoords, btris = evaluated_mesh(body)
+        nbcoords, nbtris = evaluated_mesh(body, delete_only=False)
         ncoords, _ = evaluated_mesh(nails)
         bvh = BVHTree.FromPolygons(bcoords, btris, all_triangles=True)
+        nbvh = BVHTree.FromPolygons(nbcoords, nbtris, all_triangles=True)
         signed = []
         for p in ncoords:
-            loc, nor, _idx, dist = bvh.find_nearest(p)
+            loc, nor, _idx, dist = nbvh.find_nearest(p)
             if loc is None:
                 failures.append("%s: nail vertex outside body BVH" % pose_name)
                 continue
@@ -125,10 +131,11 @@ def main():
             failures.append("%s: nail clearance out of range [%s, %s]" % (pose_name, mn, mx))
         if garment:
             gcoords, _ = evaluated_mesh(garment)
+            mbvh = bvh
             gpen = 0
             gmin = 0.0
             for p in gcoords:
-                loc, nor, _idx, _dist = bvh.find_nearest(p)
+                loc, nor, _idx, _dist = mbvh.find_nearest(p)
                 if loc is None:
                     continue
                 sd = (p - loc).dot(nor)
