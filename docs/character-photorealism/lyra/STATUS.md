@@ -350,3 +350,4 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   ergibt identischen Master-Digest (`f9118abb...`, Verts/Faces/UVs/42 Shape
   Keys) und semantisch identisches FBX (`06ea1d45...`; MD5 weicht nur durch
   FBX-Export-Metadaten ab).
+- **Vorher/Nachher-Handvergleich**: `comparisons-4k-mpfb/Lyra_hand_closeup_before_after.png` (links Baseline `verification-4k/before`, rechts aktuell). Rote Pixel gesamt 44022 → 7728, im Hand-Crop 24230 → 649; Crimson-Artefakte 0.
