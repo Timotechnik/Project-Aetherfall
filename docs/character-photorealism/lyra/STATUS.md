@@ -315,3 +315,11 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   Fingerkuppe projiziert (Dorsalseite aus der Gelenkbeugung abgeleitet), mit
   Körpergewichten, Material `Lyra_Nails_MPFB`. `FULL_SUITE_PASS`, objects=14.
   Rötliche Kuppenartefakte und Greif-/Waffenposen bleiben offen.
+- **Normalen-Audit (Fingerkuppen/ganzer Körper)**: globales
+  `normals_make_consistent` beschädigte den Unity-FBX-Import (BODY_MESH
+  fehlte) trotz identischer UV-/Shape-Key-/Weight-Digests → verworfen.
+  Evaluierte Körpergeometrie (Masks aus): 73944 Faces, 0 gegenüber
+  `recalc_face_normals` abweichende Flächen. Fingernagel-Placement/UVs/
+  Gewichte/Normalen korrigiert, Nail-Material ohne Haut-SSS; SSS-4K-Vergleich
+  zeigt keine messbare Reduktion des roten Kuppenpixels im selben Closeup-Crop
+  (Artefaktquelle bleibt offen).

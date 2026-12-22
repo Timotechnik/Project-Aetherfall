@@ -73,6 +73,20 @@ namespace Aetherfall.Editor
             }
 
             AssetDatabase.Refresh();
+            foreach (var f in bakedFiles)
+            {
+                string dst = MapsDir + f;
+                if (File.Exists(dst))
+                    AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceUpdate);
+            }
+            // Force-reimport skin maps so on-disk repairs are picked up even when
+            // importer settings are unchanged.
+            foreach (var guid in AssetDatabase.FindAssets("lyra_skin t:Texture2D", new[] { "Assets/Resources/Characters/Lyra/Maps" }))
+            {
+                string pth = AssetDatabase.GUIDToAssetPath(guid);
+                if (!string.IsNullOrEmpty(pth))
+                    AssetDatabase.ImportAsset(pth, ImportAssetOptions.ForceUpdate);
+            }
 
             // Configure FBX ModelImporter cleanly (preserve blendshapes, normals,
             // MikkTSpace tangents, 1:1 metre scale, max 4 bone influences).
@@ -240,10 +254,11 @@ namespace Aetherfall.Editor
                 occlusion: null, occlusionStrength: 0f,
                 cutout: false, cutoff: 0.5f);
 
+            // Nails: painted keratin look, no skin SSS (avoids red fingertip bleed).
             result["Lyra_Nails_MPFB"] = ConfigureMaterial(
-                "Lyra_Nails_MPFB", shader, null, new Color(0.86f, 0.70f, 0.66f),
-                gloss: 0.45f, normal: null, bumpScale: 1f,
-                metallicGloss: null, glossMapScale: 1f,
+                "Lyra_Nails_MPFB", shader, null, new Color(0.93f, 0.82f, 0.78f),
+                gloss: 0.55f, normal: null, bumpScale: 0.2f,
+                metallicGloss: null, glossMapScale: 0.8f,
                 occlusion: null, occlusionStrength: 0f,
                 cutout: false, cutoff: 0.5f);
 

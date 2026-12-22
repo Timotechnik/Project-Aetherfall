@@ -294,13 +294,6 @@ def main():
 
 
     # Full evaluated head for ray casting (helpers/masks as they render).
-    full_coords = _eval_body_with_masks(body, depsgraph, masks_off=False)
-    bm = bmesh.new()
-    for co in full_coords:
-        bm.verts.new(co)
-    bm.verts.ensure_lookup_table()
-    # Rebuild faces from the evaluated body mesh for a real BVH.
-    bm.free()
     eo = body.evaluated_get(depsgraph)
     emesh = eo.to_mesh()
     bm = bmesh.new()
@@ -532,19 +525,40 @@ def main():
         print("MENISCUS verts", len(men_verts), "faces", len(men_faces))
 
     # --- fingernail plates conformed to the fingertips --------------------
-    nail_verts, nail_faces, nail_src = [], [], []
-    tips = []
+    # Nails are placed from the evaluated (armature-on, masks-off) body so
+    # they sit on the posed fingertip, but UV/weight sources come from the
+    # basis-order KD tree (`kd`) used by the rest of the pipeline.
+    saved_mods = [(m, m.show_viewport) for m in body.modifiers]
+    for m in body.modifiers:
+        if m.type == "MASK":
+            m.show_viewport = False
+        if m.type == "ARMATURE":
+            m.show_viewport = True
+    bpy.context.view_layer.update()
+    dg_eval = bpy.context.evaluated_depsgraph_get()
+    ev_body = body.evaluated_get(dg_eval)
+    ev_me = ev_body.to_mesh()
+    ev_bm = bmesh.new()
+    ev_bm.from_mesh(ev_me)
+    ev_bm.transform(body.matrix_world)
+    ev_bvh = BVHTree.FromBMesh(ev_bm)
+    ev_bm.free()
+    ev_body.to_mesh_clear()
+    for m, st in saved_mods:
+        m.show_viewport = st
+    bpy.context.view_layer.update()
+
+    nail_verts, nail_faces, nail_src, nail_bone = [], [], [], []
     for bone in rig.data.bones:
         if not bone.name.startswith("Finger") or not bone.name.endswith(("_3.Left", "_3.Right")):
             continue
-        head = rig.matrix_world @ bone.head_local
-        tail = rig.matrix_world @ bone.tail_local
-        parent = bone.parent
-        if parent is None:
+        pb = rig.pose.bones.get(bone.name)
+        head = rig.matrix_world @ (pb.head if pb else bone.head_local)
+        tail = rig.matrix_world @ (pb.tail if pb else bone.tail_local)
+        parent_pb = pb.parent if pb else None
+        if parent_pb is None:
             continue
-        prev = rig.matrix_world @ parent.head_local
-        tips.append((head, tail, prev))
-    for head, tail, prev in tips:
+        prev = rig.matrix_world @ parent_pb.head
         axis = (tail - head)
         if axis.length < 1e-6:
             continue
@@ -559,40 +573,85 @@ def main():
             continue
         palm = bend.normalized()
         dorsal = -palm
-        center = tail - axis * 0.006 + dorsal * 0.002
+        center = tail - axis * 0.005 + dorsal * 0.0025
         u = axis
         v = u.cross(dorsal)
         if v.length < 1e-6:
             continue
         v.normalize()
-        nrm = u.cross(v).normalized()
-        if nrm.dot(dorsal) < 0:
-            nrm = -nrm
-        rings = [(0.0, 1.0), (0.5, 0.9), (1.0, 0.0)]
-        start_i = len(nail_verts)
-        for ri, (rr, _s) in enumerate(rings):
+        rings = [(0.0, 1.0), (0.45, 0.92), (1.0, 0.15)]
+        ring_ids = []
+        for rr, _s in rings:
+            ids = []
             count = 1 if rr == 0 else 8
             for k in range(count):
                 a = math.tau * k / count
-                q = center + u * (0.0035 * rr * math.cos(a)) + v * (0.0055 * rr * math.sin(a))
-                hit = bvh.find_nearest(q, 0.03)
-                if hit[0] is None:
-                    q = q
-                else:
-                    q = hit[0] + hit[1] * 0.0005
-                nail_verts.append(q)
-                nail_src.append(_nearest(kd, q))
+                q = center + u * (0.0032 * rr * math.cos(a)) + v * (0.0050 * rr * math.sin(a))
+                hit = ev_bvh.find_nearest(q, 0.03)
+                if hit[0] is not None:
+                    q = hit[0] + hit[1] * 0.00035
+                ids.append(len(nail_verts))
+                nail_verts.append(q)  # rest pose == evaluated pose
+                _, bi, _ = kd.find(q)
+                nail_src.append(bi)
+                nail_bone.append(bone.name)
+            ring_ids.append(ids)
+        center_i = ring_ids[0][0]
+        mid = ring_ids[1]
+        outer = ring_ids[2]
         for k in range(8):
-            a = start_i + 1 + k
-            b = start_i + 1 + (k + 1) % 8
-            nail_faces.append((start_i, a, b))
+            nail_faces.append((center_i, mid[k], mid[(k + 1) % 8]))
         for k in range(8):
-            a = start_i + 1 + k
-            b = start_i + 1 + (k + 1) % 8
-            nail_faces.append((a, start_i + 9 + k, start_i + 9 + (k + 1) % 8, b))
+            a = mid[k]
+            b = mid[(k + 1) % 8]
+            c = outer[(k + 1) % 8]
+            d = outer[k]
+            nail_faces.append((a, d, c, b))
     if nail_faces:
         nail_mat = bpy.data.materials.get("Lyra.nails") or bpy.data.materials.new("Lyra.nails")
         make_object("Lyra.nails", nail_verts, nail_faces, nail_src, [nail_mat])
+        nail_obj = bpy.data.objects.get("Lyra.nails")
+        if nail_obj:
+            # Pin to the distal bone only (avoid mixed finger weights).
+            for vg in list(nail_obj.vertex_groups):
+                nail_obj.vertex_groups.remove(vg)
+            for bi, bname in enumerate(nail_bone):
+                vg = nail_obj.vertex_groups.get(bname) or nail_obj.vertex_groups.new(name=bname)
+                vg.add([bi], 1.0, "REPLACE")
+            if body.data.uv_layers.active:
+                body_uv = body.data.uv_layers.active.data
+                body_loop_uv = {}
+                for poly in body.data.polygons:
+                    for li in poly.loop_indices:
+                        vi = body.data.loops[li].vertex_index
+                        body_loop_uv.setdefault(vi, body_uv[li].uv.copy())
+                uv_layer = nail_obj.data.uv_layers.new(name="UVMap")
+                for poly in nail_obj.data.polygons:
+                    for li in poly.loop_indices:
+                        src_vi = nail_src[nail_obj.data.loops[li].vertex_index]
+                        uv_layer.data[li].uv = body_loop_uv.get(src_vi, (0.5, 0.5))
+            # Orient normals to agree with nearest posed body surface normal.
+            saved2=[(m,m.show_viewport) for m in body.modifiers]
+            for m in body.modifiers:
+                if m.type=='MASK': m.show_viewport=False
+                if m.type=='ARMATURE': m.show_viewport=True
+            bpy.context.view_layer.update(); dg2=bpy.context.evaluated_depsgraph_get(); ev2=body.evaluated_get(dg2); me2=ev2.to_mesh()
+            bm2=bmesh.new(); bm2.from_mesh(me2); bm2.transform(body.matrix_world); bvh2=BVHTree.FromBMesh(bm2)
+            bm2.free(); ev2.to_mesh_clear()
+            for m,st in saved2: m.show_viewport=st
+            bpy.context.view_layer.update()
+            bm_n=bmesh.new(); bm_n.from_mesh(nail_obj.data); bm_n.normal_update()
+            agree=0
+            for f in bm_n.faces:
+                p=f.calc_center_median()
+                loc,nor,idx,dist=bvh2.find_nearest(p)
+                if loc and nor and f.normal.dot(nor) > 0:
+                    agree += 1
+            if agree < len(bm_n.faces) / 2:
+                for f in bm_n.faces:
+                    f.normal_flip()
+            bm_n.normal_update(); bm_n.to_mesh(nail_obj.data); bm_n.free()
+            nail_obj.data.update()
         print("NAILS verts", len(nail_verts), "faces", len(nail_faces))
     if old_lashes:
         lash_obj = make_object(LASHES, lash_verts, lash_faces, lash_src, lash_mats)
