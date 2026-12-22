@@ -117,3 +117,5 @@ mesh tests, playable world capture and target device GPU/CPU/RAM quality and
 smoothness gates still require execution. Visual matching and threshold tuning
 must be performed with the same cameras before claiming no visible quality loss.
 No issue closure, no isolated APK, and no merge into main.
+
+Verified CI: [run 51153430463](https://github.com/Timotechnik/Project-Aetherfall/actions/runs/51153430463) completed successfully against `c040b8d04c415af8d93ce1b4de99bc7c3382669a`. The real job log reports `UNDERGROWTH_LOD_RULES_PASS 605 assertions, 308 atlas/profile samples` and `WILDLIFE_RULES_PASS 1501650 assertions` (aggregate linked C# rules), alongside all source regression, campaign, combat, route, release-guardrail, AES-GCM/Keystore, asset-inventory (572 rows) and SBOM (28 components) checks. Initial run 51153246692 stopped on six stale source-byte inventory hashes; the following commit refreshed exactly those hashes while preserving all rights/owner-review flags. No Unity rendering/assembly or Android device benchmark was performed by this CI; these gates remain NOT_RUN.
