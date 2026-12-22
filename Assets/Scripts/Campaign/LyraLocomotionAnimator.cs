@@ -1,0 +1,270 @@
+using UnityEngine;
+
+namespace Aetherfall.Campaign
+{
+    /// <summary>
+    /// Procedural locomotion for Lyra: relaxed idle, walk, run and turn with
+    /// pelvis weight shift, counter-rotating torso, contralateral arm swing,
+    /// heel-to-toe foot roll and two-bone leg IK with world-space foot planting.
+    /// Drives the imported MPFB rig directly; no animation clips required.
+    /// </summary>
+    [DefaultExecutionOrder(50)]
+    public sealed class LyraLocomotionAnimator : MonoBehaviour
+    {
+        public float walkSpeed = 1.4f;
+        public float runSpeed = 4.2f;
+        public float turnRate = 120f;
+        public bool grounding = true;
+        public LayerMask groundMask = ~0;
+        public float strideWalk = 0.62f;
+        public float strideRun = 1.18f;
+        [Range(0f, 1f)] public float weight = 1f;
+
+        private Transform hips, spine, chest, neck, head;
+        private Transform thighL, calfL, footL, toeL, thighR, calfR, footR, toeR;
+        private Transform upperArmL, upperArmR, lowerArmL, lowerArmR, handL, handR;
+
+        private Quaternion restHips, restSpine, restChest, restNeck, restHead;
+        private Quaternion restThighL, restCalfL, restFootL, restToeL;
+        private Quaternion restThighR, restCalfR, restFootR, restToeR;
+        private Quaternion restUpperArmL, restUpperArmR, restLowerArmL, restLowerArmR;
+        private Quaternion restHandL, restHandR;
+        private Vector3 restHipsPos;
+
+        private float legL1, legL2, legR1, legR2;
+        private float phase;
+        private float speedSmooth;
+        private float turnSmooth;
+        private float idleTime;
+        private Vector3 plantL, plantR;
+        private bool stanceL, stanceR;
+        private Vector3 characterForward = Vector3.forward;
+        private Vector3 characterLateral = Vector3.right;
+        private float ankleHeight;
+        private float facingSign = 1f;
+        private Vector3 bodyForward = Vector3.forward;
+
+        public Transform FootLeft => footL;
+        public Transform FootRight => footR;
+        public bool StanceLeft => stanceL;
+        public bool StanceRight => stanceR;
+        public float Phase => phase;
+        public float CurrentSpeed => speedSmooth;
+
+        private bool cached;
+
+        private void Awake() => CacheRig();
+
+        public void CacheRig()
+        {
+            if (cached) return;
+            hips = Find("Hips"); spine = Find("Spine"); chest = Find("Chest");
+            neck = Find("Neck"); head = Find("Head");
+            thighL = Find("Thigh.Left"); calfL = Find("Calf.Left"); footL = Find("Foot.Left"); toeL = Find("Toe0.Left");
+            thighR = Find("Thigh.Right"); calfR = Find("Calf.Right"); footR = Find("Foot.Right"); toeR = Find("Toe0.Right");
+            upperArmL = Find("UpperArm.Left"); upperArmR = Find("UpperArm.Right");
+            lowerArmL = Find("LowerArm.Left"); lowerArmR = Find("LowerArm.Right");
+            handL = Find("Hand.Left"); handR = Find("Hand.Right");
+            if (hips) restHipsPos = hips.localPosition;
+            restHips = Rest(hips); restSpine = Rest(spine); restChest = Rest(chest);
+            restNeck = Rest(neck); restHead = Rest(head);
+            restThighL = Rest(thighL); restCalfL = Rest(calfL); restFootL = Rest(footL); restToeL = Rest(toeL);
+            restThighR = Rest(thighR); restCalfR = Rest(calfR); restFootR = Rest(footR); restToeR = Rest(toeR);
+            restUpperArmL = Rest(upperArmL); restUpperArmR = Rest(upperArmR);
+            restLowerArmL = Rest(lowerArmL); restLowerArmR = Rest(lowerArmR);
+            restHandL = Rest(handL); restHandR = Rest(handR);
+            if (thighL && calfL && footL)
+            {
+                legL1 = Vector3.Distance(thighL.position, calfL.position);
+                legL2 = Vector3.Distance(calfL.position, footL.position);
+                ankleHeight = footL.position.y - transform.position.y;
+            }
+            if (thighR && calfR && footR)
+            {
+                legR1 = Vector3.Distance(thighR.position, calfR.position);
+                legR2 = Vector3.Distance(calfR.position, footR.position);
+            }
+            if (footL && footR && toeL)
+            {
+                characterLateral = Vector3.ProjectOnPlane(footL.position - footR.position, Vector3.up).normalized;
+                if (characterLateral.sqrMagnitude < 0.1f) characterLateral = Vector3.right;
+                characterForward = Vector3.ProjectOnPlane(toeL.position - footL.position, Vector3.up).normalized;
+                if (characterForward.sqrMagnitude < 0.1f) characterForward = Vector3.forward;
+                facingSign = Vector3.Dot(characterForward, transform.forward) < 0f ? -1f : 1f;
+            }
+            cached = true;
+        }
+
+        public void SetMotion(float forwardSpeed, float turnDegrees)
+        {
+            speedSmooth = forwardSpeed;
+            turnSmooth = turnDegrees;
+        }
+
+        private void LateUpdate() => Step(Mathf.Max(Time.deltaTime, 1e-4f));
+
+        public void Step(float dt)
+        {
+            if (!cached) CacheRig();
+            if (!hips || !thighL || !footL || !thighR || !footR) return;
+            dt = Mathf.Max(dt, 1e-4f);
+            float speed = speedSmooth;
+            float turn = turnSmooth;
+            float runBlend = Mathf.InverseLerp(walkSpeed, runSpeed, speed);
+            float stride = Mathf.Lerp(strideWalk, strideRun, runBlend);
+            float cadence = speed > 0.05f ? speed / stride : 0f;
+            if (Mathf.Abs(turn) > 12f) cadence = Mathf.Max(cadence, 0.85f);
+            idleTime += dt;
+            phase = Mathf.Repeat(phase + cadence * dt, 1f);
+
+            if (Mathf.Abs(turn) > 0.01f)
+                transform.Rotate(0f, turn * facingSign * dt, 0f, Space.World);
+            Vector3 fwd = transform.forward * facingSign;
+            bodyForward = fwd;
+            Vector3 lat = Vector3.Cross(Vector3.up, fwd).normalized;
+            if (speed > 0.001f)
+                transform.position += fwd * (speed * dt);
+            float stanceFraction = Mathf.Lerp(0.62f, 0.40f, runBlend);
+            float activity = Mathf.Clamp01(speed / 0.4f);
+            float crouch = Mathf.Lerp(0.012f, 0.06f, activity) + Mathf.Lerp(0f, 0.03f, runBlend) * activity;
+            float bob = Mathf.Sin(phase * Mathf.PI * 4f) * Mathf.Lerp(0.012f, 0.03f, runBlend);
+            float sway = Mathf.Sin(phase * Mathf.PI * 2f) * Mathf.Lerp(0.012f, 0.02f, runBlend);
+            Vector3 hipsWorldOffset = new Vector3(0f, bob - crouch, 0f);
+            hips.localPosition = restHipsPos + (hips.parent ? hips.parent.InverseTransformVector(hipsWorldOffset) : hipsWorldOffset);
+            hips.localRotation = restHips * Quaternion.Euler(
+                Mathf.Lerp(-1f, 7f, runBlend) * Mathf.Clamp01(speed),
+                Mathf.Sin(phase * Mathf.PI * 2f) * Mathf.Lerp(5f, 9f, runBlend),
+                -sway * 120f);
+            if (spine) spine.localRotation = restSpine * Quaternion.Euler(
+                Mathf.Lerp(2f, 6f, runBlend) * Mathf.Clamp01(speed),
+                -Mathf.Sin(phase * Mathf.PI * 2f) * Mathf.Lerp(3f, 5f, runBlend), sway * 60f);
+            if (chest) chest.localRotation = restChest * Quaternion.Euler(
+                Mathf.Lerp(-1f, -3f, runBlend) * Mathf.Clamp01(speed),
+                -Mathf.Sin(phase * Mathf.PI * 2f) * Mathf.Lerp(3f, 6f, runBlend), 0f);
+            if (neck) neck.localRotation = restNeck * Quaternion.Euler(0f, Mathf.Sin(phase * Mathf.PI * 2f) * 1.5f, 0f);
+            if (head) head.localRotation = restHead * Quaternion.Euler(
+                1.2f * Mathf.Sin(idleTime * 1.7f) - Mathf.Lerp(0f, 4f, runBlend) * Mathf.Clamp01(speed),
+                -Mathf.Sin(phase * Mathf.PI * 2f) * Mathf.Lerp(1f, 3f, runBlend), 0f);
+
+            AnimateArms(speed, runBlend, phase, dt);
+            AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat);
+            AnimateLeg(".Right", thighR, calfR, footR, toeR, legR1, legR2, Mathf.Repeat(phase + 0.5f, 1f), stride, stanceFraction, runBlend, dt, ref plantR, ref stanceR, fwd, lat);
+        }
+
+        private void AnimateArms(float speed, float runBlend, float p, float dt)
+        {
+            float moving = Mathf.Clamp01(speed / walkSpeed);
+            float swing = Mathf.Sin(p * Mathf.PI * 2f) * Mathf.Lerp(16f, 34f, runBlend) * moving;
+            float idleSway = Mathf.Sin(idleTime * 1.3f) * 1.5f * (1f - moving);
+            float wave = Mathf.Sin(idleTime * 2.1f) * 2.5f * (1f - moving);
+            if (upperArmL)
+                upperArmL.localRotation = restUpperArmL * Quaternion.Euler(-swing + idleSway, 0f, 48f + wave);
+            if (upperArmR)
+                upperArmR.localRotation = restUpperArmR * Quaternion.Euler(swing + idleSway, 0f, -48f - wave);
+            float elbow = Mathf.Lerp(10f, 32f, runBlend) + Mathf.Abs(swing) * 0.6f;
+            if (lowerArmL)
+                lowerArmL.localRotation = restLowerArmL * Quaternion.Euler(-elbow, 0f, 0f);
+            if (lowerArmR)
+                lowerArmR.localRotation = restLowerArmR * Quaternion.Euler(-elbow, 0f, 0f);
+            if (handL) handL.localRotation = restHandL * Quaternion.Euler(0f, 0f, Mathf.Sin(p * Mathf.PI * 4f) * 3f);
+            if (handR) handR.localRotation = restHandR * Quaternion.Euler(0f, 0f, -Mathf.Sin(p * Mathf.PI * 4f) * 3f);
+        }
+
+        private void AnimateLeg(string side, Transform thigh, Transform calf, Transform foot, Transform toe,
+            float l1, float l2, float legPhase, float stride, float stanceFraction, float runBlend, float dt,
+            ref Vector3 plant, ref bool wasStance, Vector3 fwd, Vector3 lat)
+        {
+            if (!thigh || !calf || !foot || l1 <= 1e-4f || l2 <= 1e-4f) return;
+            float lateral = Mathf.Sign(Vector3.Dot(foot.position - hips.position, transform.right) + 1e-5f) * 0.09f;
+            bool stance = legPhase < stanceFraction;
+            float lift = 0f;
+            float roll = 0f;
+            float toeBend = 0f;
+            Vector3 target;
+            if (stance)
+            {
+                if (!wasStance)
+                {
+                    float u0 = legPhase / stanceFraction;
+                    float reach = Mathf.Min(stride * 0.32f, Mathf.Lerp(0.20f, 0.30f, runBlend));
+                    Vector3 local = new Vector3(lateral, 0f, Mathf.Lerp(reach, -stride * 0.5f, u0));
+                    plant = transform.position + fwd * local.z + lat * local.x;
+                }
+                float u = legPhase / stanceFraction;
+                roll = u < 0.18f ? Mathf.Lerp(-16f, 0f, u / 0.18f) : (u > 0.72f ? Mathf.Lerp(0f, 22f, (u - 0.72f) / 0.28f) : 0f);
+                toeBend = u > 0.78f ? Mathf.Lerp(0f, 28f, (u - 0.78f) / 0.22f) : 0f;
+                target = new Vector3(plant.x, groundY(plant) + ankleHeight, plant.z);
+            }
+            else
+            {
+                float u = (legPhase - stanceFraction) / (1f - stanceFraction);
+                float reach = Mathf.Min(stride * 0.32f, Mathf.Lerp(0.20f, 0.30f, runBlend));
+                float zStart = reach - stride * stanceFraction;
+                float z = Mathf.Lerp(zStart, reach, u * u * (3f - 2f * u));
+                lift = Mathf.Sin(u * Mathf.PI) * Mathf.Lerp(0.075f, 0.17f, runBlend);
+                roll = Mathf.Lerp(18f, -12f, u);
+                Vector3 local = new Vector3(lateral, 0f, z);
+                Vector3 guess = transform.position + fwd * local.z + lat * local.x;
+                target = new Vector3(guess.x, groundY(guess) + ankleHeight + lift, guess.z);
+            }
+            wasStance = stance;
+            SolveLeg(thigh, calf, foot, target);
+            if (foot)
+            {
+                foot.localRotation = Rest(foot) * Quaternion.Euler(roll, 0f, 0f);
+                Vector3 up = foot.up;
+                Vector3 groundUp = GroundNormal(foot.position);
+                foot.rotation = Quaternion.FromToRotation(up, groundUp) * foot.rotation;
+            }
+            if (toe) toe.localRotation = Rest(toe) * Quaternion.Euler(toeBend, 0f, 0f);
+        }
+
+        private void SolveLeg(Transform thigh, Transform calf, Transform foot, Vector3 target)
+        {
+            Vector3 hip = thigh.position;
+            float l1 = Vector3.Distance(hip, calf.position);
+            float l2 = Vector3.Distance(calf.position, foot.position);
+            Vector3 toTarget = target - hip;
+            float maxReach = l1 + l2 - 0.004f;
+            if (toTarget.magnitude > maxReach) target = hip + toTarget.normalized * maxReach;
+            toTarget = target - hip;
+            float d = Mathf.Clamp(toTarget.magnitude, 1e-3f, maxReach);
+            Vector3 dir = toTarget.normalized;
+            float a = (l1 * l1 - l2 * l2 + d * d) / (2f * d);
+            float h = Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - a * a));
+            Vector3 pole = Vector3.ProjectOnPlane(bodyForward, dir).normalized;
+            if (pole.sqrMagnitude < 0.01f) pole = transform.up;
+            Vector3 knee = hip + dir * a + pole * h;
+            Vector3 cur1 = (calf.position - thigh.position).normalized;
+            Vector3 tgt1 = (knee - thigh.position).normalized;
+            thigh.rotation = Quaternion.FromToRotation(cur1, tgt1) * thigh.rotation;
+            Vector3 cur2 = (foot.position - calf.position).normalized;
+            Vector3 tgt2 = (target - calf.position).normalized;
+            calf.rotation = Quaternion.FromToRotation(cur2, tgt2) * calf.rotation;
+        }
+
+        private float groundY(Vector3 p)
+        {
+            if (!grounding) return transform.position.y;
+            if (Physics.Raycast(new Vector3(p.x, p.y + 1f, p.z), Vector3.down, out RaycastHit hit, 5f, groundMask, QueryTriggerInteraction.Ignore))
+                return hit.point.y;
+            return transform.position.y;
+        }
+
+        private Vector3 GroundNormal(Vector3 p)
+        {
+            if (grounding && Physics.Raycast(new Vector3(p.x, p.y + 1f, p.z), Vector3.down, out RaycastHit hit, 5f, groundMask, QueryTriggerInteraction.Ignore))
+                return hit.normal;
+            return Vector3.up;
+        }
+
+        private Transform Find(string n)
+        {
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+                if (t.name == n || t.name.EndsWith("." + n)) return t;
+            return null;
+        }
+
+        private static Quaternion Rest(Transform t) => t ? t.localRotation : Quaternion.identity;
+    }
+}

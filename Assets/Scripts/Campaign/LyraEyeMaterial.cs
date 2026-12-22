@@ -4,11 +4,9 @@ namespace Aetherfall.Campaign
 {
     /// <summary>
     /// Eye material controller for Lyra (PDF parts 4/16). Drives pupil dilation
-    /// in response to local light level and cornea/iris material response using
-    /// MaterialPropertyBlock (no shared material mutation, no per-frame material
-    /// instantiation). Blockout: pupil scale via a shader property if present;
-    /// otherwise scales the pupil blendshape/mesh subtly. Full photorealistic
-    /// eye shader (iris fibers, limbal ring, tear film) remains an open gate.
+    /// from the cached light level and fixes layering artifacts: eyeball,
+    /// cornea and tear meniscus stop casting/receiving shadows and render in
+    /// explicit transparent order so they cannot z-fight or darken.
     /// </summary>
     public sealed class LyraEyeMaterial : MonoBehaviour
     {
@@ -18,38 +16,45 @@ namespace Aetherfall.Campaign
 
         private MaterialPropertyBlock block;
         private Renderer eyeRenderer;
+        private Light[] lights;
         private float currentPupil = 1f;
         private static readonly int PupilRadiusId = Shader.PropertyToID("_PupilRadius");
 
         private void Awake()
         {
             block = new MaterialPropertyBlock();
-            // Find eye renderer (material named Lyra_Iris or Eye).
+            lights = FindObjectsByType<Light>(FindObjectsSortMode.None);
             foreach (var r in GetComponentsInChildren<Renderer>(true))
             {
-                if (r.sharedMaterial && (r.sharedMaterial.name.Contains("Iris") || r.sharedMaterial.name.Contains("Eye")))
+                string n = r.gameObject.name;
+                bool isEye = n.Contains("low-poly") || n.Contains("Eye") || n.Contains("cornea") ||
+                             n.Contains("meniscus") || n.Contains("eyelid") || n.Contains("eyelash");
+                if (!isEye) continue;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                foreach (var mat in r.sharedMaterials)
                 {
-                    eyeRenderer = r;
-                    break;
+                    if (!mat) continue;
+                    if (n.Contains("cornea")) mat.renderQueue = 3100;
+                    else if (n.Contains("meniscus")) mat.renderQueue = 3050;
                 }
+                if (!eyeRenderer && r.sharedMaterial &&
+                    (r.sharedMaterial.name.Contains("Iris") || r.sharedMaterial.name.Contains("Eyes")))
+                    eyeRenderer = r;
             }
         }
 
         private void LateUpdate()
         {
             if (!eyeRenderer) return;
-            // Estimate local light: sample the brightest directional light.
             float lightLevel = 0.5f;
-            foreach (var l in FindObjectsOfType<Light>())
-            {
-                if (l.type == LightType.Directional)
-                    lightLevel = Mathf.Max(lightLevel, l.intensity * 0.5f);
-            }
+            if (lights != null)
+                foreach (var l in lights)
+                    if (l && l.type == LightType.Directional)
+                        lightLevel = Mathf.Max(lightLevel, l.intensity * 0.5f);
             lightLevel = Mathf.Clamp01(lightLevel);
-            // Pupil constricts in bright light, dilates in dim light.
             float targetPupil = Mathf.Lerp(pupilMax, pupilMin, lightLevel);
             currentPupil = Mathf.MoveTowards(currentPupil, targetPupil, Time.deltaTime * adaptationSpeed);
-
             eyeRenderer.GetPropertyBlock(block);
             block.SetFloat(PupilRadiusId, currentPupil);
             eyeRenderer.SetPropertyBlock(block);

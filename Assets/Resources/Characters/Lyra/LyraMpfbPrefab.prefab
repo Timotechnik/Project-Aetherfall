@@ -2161,6 +2161,7 @@ GameObject:
   - component: {fileID: 7964861603293822538}
   - component: {fileID: 3911591761018573744}
   - component: {fileID: 4972144214276155285}
+  - component: {fileID: 5088468377418292479}
   - component: {fileID: 5753063249958891538}
   - component: {fileID: 4121000184892059241}
   - component: {fileID: 8324315946015633597}
@@ -2297,10 +2298,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a67dab939ac40a5bba46bb99cfde7cd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraHairPhysics
-  damping: 0.14
+  damping: 0.16
   gravity: -9.81
   windStrength: 1
-  iterations: 3
+  iterations: 4
+  maxStretch: 1.08
 --- !u!114 &3911591761018573744
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2334,6 +2336,28 @@ MonoBehaviour:
   runSpeed: 3.5
   turnSpeed: 120
   accelLeanMax: 6
+--- !u!114 &5088468377418292479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4574911017531041745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8850d144ca7ae7ec9e50866371eeb25, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraLocomotionAnimator
+  walkSpeed: 1.4
+  runSpeed: 4.2
+  turnRate: 120
+  grounding: 1
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  strideWalk: 0.62
+  strideRun: 1.18
+  weight: 1
 --- !u!114 &5753063249958891538
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2377,11 +2401,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraContactShadow
   maxHeight: 0.85
-  baseSize: 0.34
-  maxOpacity: 0.68
+  baseSize: 0.3
+  maxOpacity: 0.62
   groundMask:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 4294967295
 --- !u!114 &915175718042718382
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2409,11 +2433,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ab66f00276e248beb9c4db1ab2f97418, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Aetherfall.Campaign.LyraClothController
-  damping: 0.18
+  damping: 0.2
   gravity: -9.81
   windStrength: 1
-  iterations: 3
-  collisionRadius: 0.22
+  iterations: 4
+  collisionRadius: 0.18
+  maxStretch: 1.1
 --- !u!114 &848966761564928434
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace Aetherfall.Editor
+{
+    /// <summary>
+    /// Quantitative locomotion validation: foot-plant drift during stance,
+    /// ground penetration, knee direction, step length, arm-swing amplitude
+    /// and relaxed-idle arm distance. Renders nothing.
+    /// </summary>
+    public static class LyraLocomotionValidation
+    {
+        [MenuItem("Aetherfall/Lyra/Validate locomotion")]
+        public static void Run()
+        {
+            int failures = 0;
+            void Check(bool ok, string id, string detail)
+            {
+                if (ok) Debug.Log($"[LyraMotion] PASS {id}: {detail}");
+                else { failures++; Debug.LogError($"[LyraMotion] FAIL {id}: {detail}"); }
+            }
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Resources/Characters/Lyra/LyraMpfbPrefab.prefab");
+            if (prefab == null) throw new Exception("Missing LyraMpfbPrefab");
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            inst.transform.position = Vector3.zero;
+            inst.transform.rotation = Quaternion.identity;
+            foreach (var c in inst.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (c is Aetherfall.Campaign.LyraLocomotionController ||
+                    c is Aetherfall.Campaign.LyraHandIK ||
+                    c is Aetherfall.Campaign.LyraHairPhysics ||
+                    c is Aetherfall.Campaign.LyraClothController ||
+                    c is Aetherfall.Campaign.LyraLodManager)
+                    c.enabled = false;
+            }
+            var anim = inst.GetComponent<Aetherfall.Campaign.LyraLocomotionAnimator>();
+            if (anim == null) anim = inst.AddComponent<Aetherfall.Campaign.LyraLocomotionAnimator>();
+            anim.CacheRig();
+
+            Transform footL = Find(inst, "Foot.Left");
+            Transform footR = Find(inst, "Foot.Right");
+            Transform kneeL = Find(inst, "Calf.Left");
+            Transform hipL = Find(inst, "Thigh.Left");
+            Transform handL = Find(inst, "Hand.Left");
+            Transform handR = Find(inst, "Hand.Right");
+            Transform chest = Find(inst, "Chest");
+            Transform hips = Find(inst, "Hips");
+
+            const float dt = 1f / 60f;
+
+            // Idle: relaxed arms must be near the body, not an A-pose.
+            anim.SetMotion(0f, 0f);
+            for (int i = 0; i < 30; i++) anim.Step(dt);
+            float idleArmL = LateralDistance(handL, hips);
+            float idleArmR = LateralDistance(handR, hips);
+            Check(idleArmL < 0.30f && idleArmR < 0.30f, "IDLE_ARMS_RELAXED",
+                $"hand-to-hips lateral L={idleArmL:F3} m R={idleArmR:F3} m (A-pose would be larger)");
+
+            // Walk: 4 s at 1.35 m/s.
+            anim.SetMotion(1.35f, 0f);
+            var footLPos = new List<Vector3>();
+            var footRPos = new List<Vector3>();
+            var stanceLFlags = new List<bool>();
+            var stanceRFlags = new List<bool>();
+            var handLVals = new List<float>();
+            var handRVals = new List<float>();
+            bool kneeForward = true;
+            float minSole = 999f;
+            for (int i = 0; i < 240; i++)
+            {
+                anim.Step(dt);
+                footLPos.Add(footL.position);
+                footRPos.Add(footR.position);
+                stanceLFlags.Add(anim.StanceLeft);
+                stanceRFlags.Add(anim.StanceRight);
+                handLVals.Add(SignedForward(handL, chest));
+                handRVals.Add(SignedForward(handR, chest));
+                if (kneeL && hipL)
+                    kneeForward &= Vector3.Dot(kneeL.position - hipL.position, inst.transform.forward) > 0f;
+                minSole = Mathf.Min(minSole, Mathf.Min(footL.position.y, footR.position.y));
+            }
+            float driftL = MaxStanceDrift(footLPos, stanceLFlags);
+            float driftR = MaxStanceDrift(footRPos, stanceRFlags);
+            Check(driftL < 0.012f && driftR < 0.012f, "STANCE_FOOT_PLANT",
+                $"max horizontal drift in stance L={driftL:F4} m R={driftR:F4} m");
+            Check(kneeForward, "KNEE_BENDS_FORWARD", "calf stays forward of the hip line through the gait");
+            float armL = Range(handLVals), armR = Range(handRVals);
+            Check(armL > 0.10f && armR > 0.10f, "ARM_SWING",
+                $"forward/back hand travel L={armL:F3} m R={armR:F3} m");
+            float stepL = StepLength(footLPos, stanceLFlags);
+            Check(stepL > 0.30f && stepL < 1.05f, "STEP_LENGTH", $"walk step length={stepL:F3} m");
+            Check(minSole > -0.03f, "GROUND_PENETRATION", $"lowest foot joint y={minSole:F3} m");
+
+            // Run: faster cadence, longer steps and a real flight phase.
+            anim.SetMotion(3.4f, 0f);
+            var runL = new List<Vector3>();
+            var runR = new List<Vector3>();
+            var runStL = new List<bool>();
+            var runStR = new List<bool>();
+            bool flight = false;
+            float groundLimit = 0.087f + 0.03f;
+            for (int i = 0; i < 240; i++)
+            {
+                anim.Step(dt);
+                runL.Add(footL.position); runR.Add(footR.position);
+                runStL.Add(anim.StanceLeft); runStR.Add(anim.StanceRight);
+                if (!anim.StanceLeft && !anim.StanceRight) flight = true;
+            }
+            float runDriftL = MaxStanceDrift(runL, runStL);
+            float runDriftR = MaxStanceDrift(runR, runStR);
+            float runStep = StepLength(runL, runStL);
+            Check(runDriftL < 0.02f && runDriftR < 0.02f, "RUN_STANCE_FOOT_PLANT",
+                $"run stance drift L={runDriftL:F4} m R={runDriftR:F4} m");
+            Check(runStep > stepL * 1.1f, "RUN_LONGER_STEP", $"run step={runStep:F3} m vs walk={stepL:F3} m");
+            Check(flight, "RUN_FLIGHT_PHASE", "both feet leave the ground during the run cycle");
+
+            // Turn in place: yaw must change and the rig must stay finite.
+            float yaw0 = inst.transform.eulerAngles.y;
+            anim.SetMotion(0.6f, 95f);
+            for (int i = 0; i < 90; i++) anim.Step(dt);
+            float yawDelta = Mathf.Abs(Mathf.DeltaAngle(yaw0, inst.transform.eulerAngles.y));
+            bool finite = !float.IsNaN(footL.position.x) && !float.IsNaN(footR.position.x);
+            Check(yawDelta > 30f && finite, "TURN_IN_PLACE", $"yaw delta={yawDelta:F1} deg, rig finite={finite}");
+
+            UnityEngine.Object.DestroyImmediate(inst);
+            Debug.Log(failures == 0 ? "[LyraMotion] LOCOMOTION_VALIDATION_PASS" :
+                $"[LyraMotion] LOCOMOTION_VALIDATION_FAIL failures={failures}");
+            if (failures > 0) throw new Exception("Locomotion validation failed: " + failures);
+        }
+
+        private static float LateralDistance(Transform hand, Transform hips)
+        {
+            if (!hand || !hips) return 999f;
+            Vector3 d = hand.position - hips.position;
+            d.y = 0f;
+            return d.magnitude;
+        }
+
+        private static float SignedForward(Transform bone, Transform chest)
+        {
+            if (!bone || !chest) return 0f;
+            return Vector3.Dot(bone.position - chest.position, chest.forward);
+        }
+
+        private static float Range(List<float> values)
+        {
+            float mn = 999f, mx = -999f;
+            foreach (float v in values) { mn = Mathf.Min(mn, v); mx = Mathf.Max(mx, v); }
+            return mx - mn;
+        }
+
+        private static float MaxStanceDrift(List<Vector3> positions, List<bool> stance)
+        {
+            float worst = 0f;
+            Vector3 anchor = Vector3.zero;
+            bool active = false;
+            for (int i = 0; i < positions.Count; i++)
+            {
+                if (stance[i])
+                {
+                    if (!active) { anchor = positions[i]; active = true; }
+                    Vector3 d = positions[i] - anchor; d.y = 0f;
+                    worst = Mathf.Max(worst, d.magnitude);
+                }
+                else active = false;
+            }
+            return worst;
+        }
+
+        private static float StepLength(List<Vector3> positions, List<bool> stance)
+        {
+            var plants = new List<Vector3>();
+            bool active = false;
+            for (int i = 0; i < positions.Count; i++)
+            {
+                if (stance[i] && !active) { plants.Add(positions[i]); active = true; }
+                else if (!stance[i]) active = false;
+            }
+            if (plants.Count < 2) return 0f;
+            float sum = 0f;
+            for (int i = 1; i < plants.Count; i++)
+            {
+                Vector3 d = plants[i] - plants[i - 1]; d.y = 0f;
+                sum += d.magnitude;
+            }
+            return sum / (plants.Count - 1);
+        }
+
+        private static Transform Find(GameObject root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
+        }
+    }
+}

@@ -3,49 +3,65 @@ using UnityEngine;
 namespace Aetherfall.Campaign
 {
     /// <summary>
-    /// Simplified position-based hair solver (PDF part 2) for Lyra's hair
-    /// bone chains. Verlet integration with fixed timestep, damping, gravity,
-    /// wind from the existing weather adapter, and root anchoring. Operates
-    /// on bones whose names contain "Hair". Blockout-level; production needs
-    /// guide-curve binding and collision proxies.
+    /// Position-based hair solver for Lyra's hair bone chains. Verlet
+    /// integration with head-motion inertia, gravity, wind from the existing
+    /// weather adapter, damping, root anchoring and parent-distance
+    /// constraints so chains stay attached while tips follow the head.
     /// </summary>
     public sealed class LyraHairPhysics : MonoBehaviour
     {
-        [Range(0f, 1f)] public float damping = 0.14f;
+        [Range(0f, 1f)] public float damping = 0.16f;
         public float gravity = -9.81f;
         public float windStrength = 1f;
-        public int iterations = 3;
+        public int iterations = 4;
+        public float maxStretch = 1.08f;
 
         private Transform[] hairBones;
+        private float[] restDist;
         private Vector3[] prevPos;
         private Vector3[] restLocal;
+        private bool[] isRoot;
         private float accumulator;
+        private Transform head;
+        private Vector3 lastHeadPos;
+        private Vector3 headVelocity;
         private const float FixedDt = 1f / 60f;
 
         private void Awake()
         {
+            head = Find("Head");
             var list = new System.Collections.Generic.List<Transform>();
-            foreach (var t in GetComponentsInChildren<Transform>(true))
-                if (t.name.Contains("Hair") && t.parent != null && t.parent.name.Contains("Head") == false)
-                    list.Add(t);
-            // Also include bones directly under Head that look like hair chains.
             foreach (var t in GetComponentsInChildren<Transform>(true))
                 if (t.name.StartsWith("Hair") && !list.Contains(t)) list.Add(t);
             hairBones = list.ToArray();
             prevPos = new Vector3[hairBones.Length];
             restLocal = new Vector3[hairBones.Length];
+            restDist = new float[hairBones.Length];
+            isRoot = new bool[hairBones.Length];
             for (int i = 0; i < hairBones.Length; i++)
             {
-                prevPos[i] = hairBones[i].position;
-                restLocal[i] = hairBones[i].localPosition;
+                var b = hairBones[i];
+                prevPos[i] = b.position;
+                restLocal[i] = b.localPosition;
+                isRoot[i] = b.parent != null && (b.parent.name == "Head" || b.parent.name == "Neck" || b.parent.name.Contains("Head"));
+                restDist[i] = b.parent ? Vector3.Distance(b.position, b.parent.position) : 0f;
             }
+            if (head) lastHeadPos = head.position;
         }
 
         private void LateUpdate()
         {
             if (hairBones == null || hairBones.Length == 0) return;
-            accumulator += Time.deltaTime;
-            while (accumulator >= FixedDt)
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            if (head)
+            {
+                Vector3 hp = head.position;
+                headVelocity = (hp - lastHeadPos) / Mathf.Max(dt, 1e-4f);
+                lastHeadPos = hp;
+            }
+            accumulator += dt;
+            int guard = 0;
+            while (accumulator >= FixedDt && guard++ < 6)
             {
                 Solve(FixedDt);
                 accumulator -= FixedDt;
@@ -55,43 +71,50 @@ namespace Aetherfall.Campaign
         private void Solve(float dt)
         {
             Vector3 wind = ReadWind();
+            Vector3 inertia = Vector3.ClampMagnitude(-headVelocity / Mathf.Max(dt, 1e-4f), 40f) * 0.02f;
             for (int i = 0; i < hairBones.Length; i++)
             {
                 var b = hairBones[i];
                 if (!b) continue;
+                if (isRoot[i])
+                {
+                    b.localPosition = restLocal[i];
+                    prevPos[i] = b.position;
+                    continue;
+                }
                 Vector3 pos = b.position;
                 Vector3 vel = (pos - prevPos[i]) * (1f - damping);
                 prevPos[i] = pos;
-                Vector3 acc = Vector3.up * gravity + wind * windStrength;
-                Vector3 next = pos + vel + acc * dt * dt;
-                b.position = next;
+                Vector3 acc = Vector3.up * gravity + wind * windStrength + inertia;
+                b.position = pos + vel + acc * dt * dt;
             }
-            // Constraint iterations: keep roots anchored (bones parented to Head
-            // are not moved; only free chain bones simulate).
             for (int it = 0; it < iterations; it++)
             {
                 for (int i = 0; i < hairBones.Length; i++)
                 {
                     var b = hairBones[i];
-                    if (!b || b.parent == null) continue;
-                    // Anchor: if parent is Head/Neck, reset to rest local position.
-                    if (b.parent.name == "Head" || b.parent.name == "Neck")
-                    {
-                        b.localPosition = restLocal[i];
-                        prevPos[i] = b.position;
-                    }
+                    if (!b || isRoot[i] || b.parent == null) continue;
+                    float target = Mathf.Min(restDist[i] * maxStretch, Mathf.Max(restDist[i] * 0.85f,
+                        Vector3.Distance(b.position, b.parent.position)));
+                    Vector3 dir = b.position - b.parent.position;
+                    if (dir.sqrMagnitude < 1e-8f) continue;
+                    b.position = b.parent.position + dir.normalized * target;
                 }
             }
         }
 
         private Vector3 ReadWind()
         {
-            // Read existing weather wind if available via Shader global
-            // _AetherfallWind (x/z dir, z strength) set by DynamicWeatherAndZones.
             Vector4 w = Shader.GetGlobalVector("_AetherfallWind");
-            if (w.z > 0.001f)
-                return new Vector3(w.x, 0f, w.y).normalized * w.z * 2f;
-            return Vector3.zero;
+            if (w.z > 0.001f) return new Vector3(w.x, 0f, w.y).normalized * w.z * 2f;
+            return new Vector3(0.15f, 0f, 0.05f);
+        }
+
+        private Transform Find(string n)
+        {
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+                if (t.name == n || t.name.EndsWith("." + n)) return t;
+            return null;
         }
     }
 }

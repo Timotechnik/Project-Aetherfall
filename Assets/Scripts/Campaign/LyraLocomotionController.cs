@@ -22,6 +22,8 @@ namespace Aetherfall.Campaign
         private float speedSmooth;
         private float turnSmooth;
         private int speedHash, dirHash;
+        private LyraLocomotionAnimator animatorDriver;
+        private float lastYaw;
 
         private void Awake()
         {
@@ -29,6 +31,8 @@ namespace Aetherfall.Campaign
             lastPos = transform.position;
             speedHash = Animator.StringToHash("Speed");
             dirHash = Animator.StringToHash("Direction");
+            animatorDriver = GetComponent<LyraLocomotionAnimator>();
+            lastYaw = transform.eulerAngles.y;
         }
 
         private void LateUpdate()
@@ -40,6 +44,9 @@ namespace Aetherfall.Campaign
             float instSpeed = delta.magnitude / Mathf.Max(Time.deltaTime, 1e-4f);
             speedSmooth = Mathf.SmoothDamp(speedSmooth, instSpeed, ref speedSmooth, 0.15f);
             float normSpeed = Mathf.Clamp01(speedSmooth / runSpeed);
+            float yawRate = Mathf.DeltaAngle(lastYaw, transform.eulerAngles.y) / Mathf.Max(Time.deltaTime, 1e-4f);
+            lastYaw = transform.eulerAngles.y;
+            if (animatorDriver) animatorDriver.SetMotion(Mathf.Sqrt(delta.x * delta.x + delta.z * delta.z) / Mathf.Max(Time.deltaTime, 1e-4f), yawRate);
 
             if (animator)
             {

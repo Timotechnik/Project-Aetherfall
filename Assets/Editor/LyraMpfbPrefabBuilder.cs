@@ -79,6 +79,7 @@ namespace Aetherfall.Editor
                 typeof(Aetherfall.Campaign.LyraHairPhysics),
                 typeof(Aetherfall.Campaign.LyraFootstepSystem),
                 typeof(Aetherfall.Campaign.LyraLocomotionController),
+                typeof(Aetherfall.Campaign.LyraLocomotionAnimator),
                 typeof(Aetherfall.Campaign.LyraLipSyncAudio),
                 typeof(Aetherfall.Campaign.LyraHandIK),
                 typeof(Aetherfall.Campaign.LyraContactShadow),
