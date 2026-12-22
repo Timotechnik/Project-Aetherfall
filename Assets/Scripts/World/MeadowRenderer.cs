@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Aetherfall.World
 {
-    internal sealed class MeadowRenderer : MonoBehaviour
+    public sealed class MeadowRenderer : MonoBehaviour
     {
         private const int PatchSize = 12;
         private static readonly Color[] GrassBase =
@@ -167,6 +167,53 @@ namespace Aetherfall.World
             renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             return patch;
         }
+
+#if UNITY_EDITOR
+        private sealed class CameraScope : System.IDisposable
+        {
+            internal readonly List<GameObject> Created=new List<GameObject>();
+            internal readonly List<GameObject> Hidden=new List<GameObject>();
+            public void Dispose()
+            {
+                foreach(var patch in Created)
+                {
+                    if(!patch)continue;
+                    patch.SetActive(false);
+                    var mesh=patch.GetComponent<MeshFilter>().sharedMesh;
+                    UnityEngine.Object.DestroyImmediate(patch);
+                    if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
+                }
+                foreach(var patch in Hidden)if(patch)patch.SetActive(true);
+                Created.Clear();Hidden.Clear();
+            }
+        }
+
+        // Use the same runtime patch generator for a moved inspection camera.
+        public static System.IDisposable PrepareWorldCamera(Vector3 position)
+        {
+            var meadow=FindFirstObjectByType<MeadowRenderer>();
+            if(!meadow)throw new System.InvalidOperationException("MainWorld meadow renderer absent.");
+            var scope=new CameraScope();
+            try
+            {
+                foreach(var patch in meadow.patches.Values)
+                    if(patch&&patch.activeSelf){scope.Hidden.Add(patch);patch.SetActive(false);}
+                var center=new Vector2Int(Mathf.FloorToInt(position.x/PatchSize),Mathf.FloorToInt(position.z/PatchSize));
+                bool legacy=WorldRenderRange.LegacyMode;
+                int radius=legacy?MeadowStreamingRules.LegacyRadius:MeadowStreamingRules.QualityRadius;
+                for(int z=-radius;z<=radius;z++)
+                for(int x=-radius;x<=radius;x++)
+                {
+                    int ring=Mathf.Max(Mathf.Abs(x),Mathf.Abs(z));
+                    int tier=MeadowStreamingRules.Tier(ring,-1,legacy);
+                    var patch=meadow.BuildTiered(center+new Vector2Int(x,z),tier);
+                    if(patch)scope.Created.Add(patch);
+                }
+                return scope;
+            }
+            catch{scope.Dispose();throw;}
+        }
+#endif
 
         private static void Release(GameObject patch)
         {

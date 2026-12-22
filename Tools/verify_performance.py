@@ -1004,7 +1004,7 @@ def check_landscape_streaming():
     assert "VerifyRoundTrip();" in builder and "PrepareCaptureReferences();" in builder
     assert "WILDLAND_STREAMING_ROUNDTRIP_PASS" in stream and "Fingerprint(solid)" in stream
     assert atlas.count("new VegetationGeometry(0f,detailTier)") == 3
-    assert "atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes,tier)" in stream
+    assert "atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes,tier,stage.Counts)" in stream
     assert "LandscapeStreamingRules.UndergrowthTier(viewDistance,current,legacy)" in stream
     assert "LandscapeStreamingRules.RequestDetail(cell.ViewDistance,legacy)" in stream
     assert "LandscapeStreamingRules.RetainDetail(viewDistance,legacy)" in stream
@@ -1017,6 +1017,14 @@ def check_landscape_streaming():
     assert "VerifyDetailTransition(cell,LandscapeStreamingRules.MediumDetail,nearVertices)" in stream
     assert "VerifyDetailTransition(cell,LandscapeStreamingRules.FarDetail,mediumVertices)" in stream
     assert "Fingerprint(cell.Detail)!=detailHash" in stream
+    assert "AuditCompleteWorld()" in stream and "result.generatedCells!=result.eligibleCells" in stream
+    assert "while(!Step(cell,true,detail,LandscapeStreamingRules.FarDetail,false))" in stream
+    assert "finally{Release(detail,true);Release(solid,true);}" in stream
+    assert "CaptureCompleteWorldCore(camera)" in builder and "WildLandscapeStreamer.Instance.AuditCompleteWorld()" in builder
+    assert "WildLandscapeStreamer.Instance.PrepareWorldCamera(position)" in builder
+    assert "MeadowRenderer.PrepareWorldCamera(position)" in builder
+    assert "RenderInspection(Camera camera)" in render_range and "GeometryUtility.TestPlanesAABB(frustum,group.Bounds)" in render_range
+    assert "width:3840,height:2160,prepareLandscape:false" in builder
     print("Wildland: 90 m deterministic cells / 240 m ownership, sliced main-thread generation, collider prefetch and temporary capture residency.")
 
 
@@ -1092,6 +1100,7 @@ if __name__ == "__main__":
     check_story_actor_hand_detail()
     check_natural_habitat_audio()
     check_landscape_streaming()
+    subprocess.run([__import__("sys").executable, str(Path(__file__).with_name("test_complete_world_preview.py"))], check=True)
     check_civilian_world()
     check_compiled_wildlife_rules()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")

@@ -575,7 +575,15 @@ namespace Aetherfall.Campaign
             }
         }
 
-        internal IEnumerator BuildWildUndergrowth(Transform root,int cellX,int cellZ,List<Mesh> ownedMeshes,int detailTier=LandscapeStreamingRules.FullDetail)
+        internal sealed class UndergrowthCounts
+        {
+            internal int GrassClumps,GrassBlades,Ferns,Shrubs,Flowers;
+            internal readonly int[] GrassByRegion=new int[5];
+            internal readonly Vector3[] FirstGrassByRegion=new Vector3[5];
+        }
+
+        internal IEnumerator BuildWildUndergrowth(Transform root,int cellX,int cellZ,List<Mesh> ownedMeshes,
+            int detailTier=LandscapeStreamingRules.FullDetail,UndergrowthCounts counts=null)
         {
             if(!TryWildCell(cellX,cellZ,out float px,out float pz,out int cellRegion))yield break;
             const int candidates=192;
@@ -624,6 +632,12 @@ namespace Aetherfall.Campaign
                 if(shrub)geometry.Shrub(local,scale,angle,localHabitat>.50f);
                 else if(fern)geometry.Fern(local,scale,angle);
                 else geometry.Flowers(local,scale,angle,((cellX+cellZ+i+region)&1)==0);
+                if(counts!=null)
+                {
+                    if(shrub)counts.Shrubs++;
+                    else if(fern)counts.Ferns++;
+                    else counts.Flowers++;
+                }
                 if(geometry.VertexCount>=MaxVerticesPerMesh)
                 {
                     FinishBatch(geometry);
@@ -668,6 +682,13 @@ namespace Aetherfall.Campaign
                     float height=.12f+(float)random.NextDouble()*.24f;
                     geometry.GrassBlade(local+direction*.06f,Vector3.up*height+direction*height*.32f,
                         Vector3.Cross(Vector3.up,direction)*(.012f+height*.025f),grassColor);
+                }
+                if(counts!=null)
+                {
+                    if(counts.GrassByRegion[region]==0)counts.FirstGrassByRegion[region]=hit.point;
+                    counts.GrassByRegion[region]++;
+                    counts.GrassClumps++;
+                    counts.GrassBlades+=5;
                 }
                 if(geometry.VertexCount>=MaxVerticesPerMesh)
                 {

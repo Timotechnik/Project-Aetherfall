@@ -19,6 +19,7 @@ namespace Aetherfall.World
             internal readonly List<Mesh> OwnedMeshes = new List<Mesh>();
             internal bool Ready;
             internal int Tier=-1;
+            internal WorldAtlas.UndergrowthCounts Counts;
         }
 
         private sealed class Cell
@@ -98,8 +99,11 @@ namespace Aetherfall.World
             root.transform.SetParent(cell.Sector,false);
             stage.Root=root.transform;
             stage.Tier=tier;
+#if UNITY_EDITOR
+            stage.Counts=detail?new WorldAtlas.UndergrowthCounts():null;
+#endif
             stage.Work=detail
-                ? atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes,tier)
+                ? atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes,tier,stage.Counts)
                 : atlas.BuildWildSolids(stage.Root,cell.X,cell.Z);
         }
 
@@ -194,6 +198,7 @@ namespace Aetherfall.World
             stage.OwnedMeshes.Clear();
             stage.Ready=false;
             stage.Tier=-1;
+            stage.Counts=null;
         }
 
         // Called before checkpoint collision resolution and before movement after a large relocation.
@@ -397,6 +402,172 @@ namespace Aetherfall.World
                     if(!LandscapeStreamingRules.Within(Distance(cell,position),radius))continue;
                     scope.Track(cell.Solid);Complete(cell,false);
                     CaptureFullDetail(cell,scope);
+                }
+                Physics.SyncTransforms();
+                return scope;
+            }
+            catch{scope.Dispose();throw;}
+        }
+
+        // Whole-world acceptance walks ALL eligible runtime cells, not a few reference
+        // meshes. Generate one hidden cell at a time; don't inflate live GPU memory or
+        // disturb the normal gameplay residency/collision state.
+        [Serializable] public sealed class SectorCoverage
+        {
+            public int x,z,terrainSamples,waterSamples,eligibleCells,emptyCells,solidMeshes,detailMeshes;
+            public int trees,rocks,grassClumps,grassBlades,ferns,shrubs,flowers;
+            public long solidVertices,detailVertices;
+        }
+
+        [Serializable] public sealed class WorldCoverage
+        {
+            public string mode,worldScene;
+            public int gridCells,eligibleCells,generatedCells,terrainSamples,waterSamples;
+            public int trees,rocks,grassClumps,grassBlades,ferns,shrubs,flowers;
+            public SectorCoverage[] sectors;
+            public Vector3[] regionalGrassPoints=new Vector3[5];
+            public Vector3 treePoint,rockPoint;
+            public bool[] regionalGrassFound=new bool[5];
+            public bool treeFound,rockFound;
+        }
+
+        private static Mesh VerifyCoverageMesh(MeshFilter filter,bool detail)
+        {
+            Mesh mesh=filter.sharedMesh;
+            var renderer=filter.GetComponent<MeshRenderer>();
+            if(!mesh||!renderer||mesh.vertexCount<=0||mesh.subMeshCount<=0||
+                mesh.GetIndexCount(0)==0||!renderer.sharedMaterial||!renderer.sharedMaterial.shader||
+                !renderer.sharedMaterial.shader.isSupported)
+                throw new InvalidOperationException("Missing or unsupported production geometry: "+filter.name);
+            if(detail&&filter.GetComponent<Collider>())
+                throw new InvalidOperationException("Decorative undergrowth must not add collision.");
+            var collider=filter.GetComponent<MeshCollider>();
+            if(collider&&collider.sharedMesh!=mesh)
+                throw new InvalidOperationException("Collision mesh differs from rendered solid: "+filter.name);
+            return mesh;
+        }
+
+        public WorldCoverage AuditCompleteWorld()
+        {
+            const float size=LandscapeStreamingRules.SectorSize;
+            int nx=Mathf.CeilToInt((WorldAtlas.MaxX-WorldAtlas.MinX)/size);
+            int nz=Mathf.CeilToInt((WorldAtlas.MaxZ-WorldAtlas.MinZ)/size);
+            var result=new WorldCoverage
+            {
+                mode=legacy?"legacy":"quality",worldScene=gameObject.scene.name,
+                gridCells=LandscapeStreamingRules.Count(WorldAtlas.MinX,WorldAtlas.MaxX)*
+                    LandscapeStreamingRules.Count(WorldAtlas.MinZ,WorldAtlas.MaxZ),
+                eligibleCells=cells.Count,sectors=new SectorCoverage[nx*nz]
+            };
+            for(int z=0;z<nz;z++)
+            for(int x=0;x<nx;x++)
+            {
+                var sector=new SectorCoverage{x=x,z=z};
+                result.sectors[z*nx+x]=sector;
+                // Include the shortened north-edge row. Sample the authoritative
+                // terrain triangles, including submerged terrain, in every sector.
+                float left=WorldAtlas.MinX+x*size,bottom=WorldAtlas.MinZ+z*size;
+                float right=Mathf.Min(left+size,WorldAtlas.MaxX),top=Mathf.Min(bottom+size,WorldAtlas.MaxZ);
+                for(int sz=0;sz<8;sz++)
+                for(int sx=0;sx<8;sx++)
+                {
+                    float wx=Mathf.Lerp(left,right,(sx+.5f)/8f),wz=Mathf.Lerp(bottom,top,(sz+.5f)/8f);
+                    if(!WorldAtlas.SampleSurface(wx,wz,out var ground)||!WorldSurfaceSampler.Finite(ground.Height)
+                        ||Mathf.Abs(ground.Materials.Sum-1f)>.002f)
+                        throw new InvalidOperationException($"Terrain sample missing/invalid in sector {x}_{z} at {wx},{wz}.");
+                    sector.terrainSamples++;result.terrainSamples++;
+                    if(ground.ShoreDistance<0f){sector.waterSamples++;result.waterSamples++;}
+                }
+            }
+            int[] regionScore=new int[5];
+            foreach(var cell in cells)
+            {
+                int x=Mathf.Clamp(LandscapeStreamingRules.Sector(cell.X),0,nx-1);
+                int z=Mathf.Clamp(LandscapeStreamingRules.Sector(cell.Z),0,nz-1);
+                SectorCoverage sector=result.sectors[z*nx+x];sector.eligibleCells++;
+                var solid=new Stage();var detail=new Stage();
+                try
+                {
+                    while(!Step(cell,false,solid,LandscapeStreamingRules.FullDetail,false)) { }
+                    while(!Step(cell,true,detail,LandscapeStreamingRules.FarDetail,false)) { }
+                    if(!solid.Root&&!detail.Root)sector.emptyCells++;
+                    result.generatedCells++;
+                    if(solid.Root)
+                    {
+                        foreach(var group in solid.Root.GetComponentsInChildren<LODGroup>(true))
+                        {
+                            if(group.name!="Verzweigter Laubbaum")continue;
+                            if(group.GetLODs().Length!=3||!group.GetComponent<CapsuleCollider>())
+                                throw new InvalidOperationException("Tree needs three real LODs and trunk collision.");
+                            sector.trees++;result.trees++;
+                            if(!result.treeFound){result.treeFound=true;result.treePoint=group.transform.position;}
+                        }
+                        foreach(var filter in solid.Root.GetComponentsInChildren<MeshFilter>(true))
+                        {
+                            Mesh mesh=VerifyCoverageMesh(filter,false);
+                            sector.solidMeshes++;sector.solidVertices+=mesh.vertexCount;
+                            if(filter.name!="Verwitterter Fels")continue;
+                            if(!filter.GetComponent<MeshCollider>())throw new InvalidOperationException("Solid rock collision missing.");
+                            sector.rocks++;result.rocks++;
+                            if(!result.rockFound){result.rockFound=true;result.rockPoint=filter.transform.position;}
+                        }
+                    }
+                    if(detail.Root)
+                    {
+                        foreach(var filter in detail.Root.GetComponentsInChildren<MeshFilter>(true))
+                        {
+                            Mesh mesh=VerifyCoverageMesh(filter,true);
+                            sector.detailMeshes++;sector.detailVertices+=mesh.vertexCount;
+                        }
+                        var counts=detail.Counts;
+                        if(counts==null||counts.GrassBlades!=counts.GrassClumps*5||
+                            counts.GrassClumps+counts.Ferns+counts.Shrubs+counts.Flowers<=0)
+                            throw new InvalidOperationException("Undergrowth geometry/count mismatch.");
+                        sector.grassClumps+=counts.GrassClumps;result.grassClumps+=counts.GrassClumps;
+                        sector.grassBlades+=counts.GrassBlades;result.grassBlades+=counts.GrassBlades;
+                        sector.ferns+=counts.Ferns;result.ferns+=counts.Ferns;
+                        sector.shrubs+=counts.Shrubs;result.shrubs+=counts.Shrubs;
+                        sector.flowers+=counts.Flowers;result.flowers+=counts.Flowers;
+                        for(int region=0;region<regionScore.Length;region++)
+                            if(counts.GrassByRegion[region]>regionScore[region])
+                            {
+                                regionScore[region]=counts.GrassByRegion[region];
+                                result.regionalGrassPoints[region]=counts.FirstGrassByRegion[region];
+                                result.regionalGrassFound[region]=true;
+                            }
+                    }
+                }
+                finally{Release(detail,true);Release(solid,true);}
+                if(result.generatedCells%25==0)
+                    UnityEngine.Debug.Log($"WORLD_COVERAGE_PROGRESS {result.generatedCells}/{result.eligibleCells}");
+            }
+            if(result.generatedCells!=result.eligibleCells||!result.treeFound||!result.rockFound||
+                result.grassBlades<=0||result.ferns<=0||result.shrubs<=0||result.flowers<=0||result.waterSamples<=0)
+                throw new InvalidOperationException("World coverage missing a required natural asset family.");
+            foreach(bool found in result.regionalGrassFound)
+                if(!found)throw new InvalidOperationException("At least one world region lacks sampled grass geometry.");
+            return result;
+        }
+
+        // Real view residency for the final world preview: full-range trees and rocks,
+        // distance-tiered undergrowth, no isolated reference meshes or altered lighting.
+        public IDisposable PrepareWorldCamera(Vector3 position)
+        {
+            var scope=new CaptureScope(true);
+            try
+            {
+                foreach(var cell in cells)
+                {
+                    float distance=Distance(cell,position);
+                    if(!LandscapeStreamingRules.Within(distance,LandscapeStreamingRules.VisibleRadius(legacy)))continue;
+                    scope.Track(cell.Solid);Complete(cell,false);
+                    if(!LandscapeStreamingRules.Within(distance,LandscapeStreamingRules.DetailVisibleRadius(legacy)))continue;
+                    int tier=LandscapeStreamingRules.UndergrowthTier(distance,-1,legacy);
+                    if(cell.Detail.Ready&&(!cell.Detail.Root||cell.Detail.Tier==tier))continue;
+                    var staged=new Stage();scope.Keep(staged);
+                    while(!Step(cell,true,staged,tier,false)) { }
+                    scope.HideDetail(cell.Detail);
+                    Activate(staged);
                 }
                 Physics.SyncTransforms();
                 return scope;
