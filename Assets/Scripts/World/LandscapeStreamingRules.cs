@@ -20,6 +20,27 @@ namespace Aetherfall.World
             Math.Abs(cz-tileZ)<=halfDepth+CellReach+AtlasTileMargin;
 
         internal static float VisibleRadius(bool legacy) => legacy ? 230f : 480f;
+        // The terrain texture carries distant grass colour. Blade-sized geometry has its
+        // own shorter residency budget; trees/rocks and collision keep the original range.
+        internal static float DetailVisibleRadius(bool legacy) => legacy ? 100f : 190f;
+        internal static float DetailLoadRadius(bool legacy) => DetailVisibleRadius(legacy)+75f;
+        internal static float DetailRetainRadius(bool legacy) => DetailLoadRadius(legacy)+80f;
+        internal static bool RequestDetail(float distanceSquared,bool legacy) => Within(distanceSquared,DetailLoadRadius(legacy));
+        internal static bool RetainDetail(float distanceSquared,bool legacy) => Within(distanceSquared,DetailRetainRadius(legacy));
+
+        // Half-open, non-overlapping cell strata. Clip the last partial cell to the atlas
+        // edge rather than producing a band of missing or overlapping grass.
+        internal static float StratumPosition(float min,float max,int cell,int strata,int sample,double jitter)
+        {
+            float start=min+cell*CellSize,end=Math.Min(max,start+CellSize);
+            if(cell<0||start>=end||strata<=0||sample<0||sample>=strata||
+               double.IsNaN(jitter)||jitter<0f||jitter>=1f)throw new ArgumentOutOfRangeException(nameof(sample));
+            float upper=start+(end-start)*(sample+1f)/strata;
+            return Math.Min(upper-.001f,(float)(start+(end-start)*(sample+jitter)/strata));
+        }
+
+        internal static bool MeadowGround(float density,float road,float shore,float normalY) =>
+            density>.08f&&density<=1f&&road>=0f&&road<.16f&&shore>2.5f&&normalY>=.76f&&normalY<=1.001f;
         internal static float LoadRadius(bool legacy) => VisibleRadius(legacy) + 115f;
         // Cover the renderer's existing 65 m visibility hysteresis and avoid allocation churn.
         internal static float RetainRadius(bool legacy) => LoadRadius(legacy) + 90f;

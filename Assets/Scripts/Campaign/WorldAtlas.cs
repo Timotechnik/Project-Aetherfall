@@ -639,13 +639,18 @@ namespace Aetherfall.Campaign
             for(int gx=0;gx<meadowGrid;gx++)
             {
                 if(((gz*meadowGrid+gx)&31)==0)yield return null;
-                float sx=px+((gx+(float)random.NextDouble())/meadowGrid-.5f)*82f;
-                float sz=pz+((gz+(float)random.NextDouble())/meadowGrid-.5f)*82f;
-                if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ||WaterLandscape.Shore(sx,sz)<4f)continue;
+                // Only grass uses the exact owned cell footprint. Keep the existing
+                // authored jitter for tree/rock and large-plant placement.
+                float sx=LandscapeStreamingRules.StratumPosition(MinX,MaxX,cellX,meadowGrid,gx,random.NextDouble());
+                float sz=LandscapeStreamingRules.StratumPosition(MinZ,MaxZ,cellZ,meadowGrid,gz,random.NextDouble());
+                if(sx<=MinX||sx>=MaxX||sz<=MinZ||sz>=MaxZ||WaterLandscape.Shore(sx,sz)<4f||
+                   !MeadowSample(sx,sz,out _,out float surfaceDensity))continue;
                 Relief(sx,sz,out _,out int region);
                 float habitat=Mathf.PerlinNoise(sx*.009f+37f,sz*.009f+19f);
                 float patch=Mathf.PerlinNoise(sx*.065f+81f,sz*.065f+31f);
                 float coverage=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.3f,1.8f,habitat)*Mathf.Lerp(.5f,1.3f,patch));
+                // Ground material coverage and geometry share the actual sampled surface.
+                coverage*=Mathf.Lerp(.45f,1f,Mathf.Clamp01(surfaceDensity*1.6f));
                 if(random.NextDouble()>coverage)continue;
                 var q=new Vector2(sx,sz);
                 if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
@@ -850,7 +855,7 @@ namespace Aetherfall.Campaign
             if(!SampleSurface(x,z,out WorldSurfaceSample sample))return false;
             height=sample.Height;
             density=sample.VegetationDensity;
-            return density > .08f;
+            return LandscapeStreamingRules.MeadowGround(density,sample.RoadMask,sample.ShoreDistance,sample.Normal.y);
         }
 
         public static bool Height(float x,float z,out float height)

@@ -491,6 +491,31 @@ namespace Aetherfall.Editor
             for(int i=0;i<oakBlend.Length;i++)Require(oakBlend[i].y==1f,"reference oak alone receives advanced leaf materials");
             UnityEngine.Object.DestroyImmediate(legacyTree);
             UnityEngine.Object.DestroyImmediate(referenceOak);
+            // Check every existing regional form and the material-gated oak against the
+            // real mesh builder, not a budget estimate or an invented preview mesh.
+            for(int region=0;region<5;region++)
+            for(int variant=0;variant<8;variant++)
+            {
+                Mesh near=null,medium=null,far=null;
+                try
+                {
+                    near=(Mesh)buildTree.Invoke(null,new object[]{region,variant,0,false});
+                    medium=(Mesh)buildTree.Invoke(null,new object[]{region,variant,1,false});
+                    far=(Mesh)buildTree.Invoke(null,new object[]{region,variant,2,false});
+                    Require(near.vertexCount>medium.vertexCount&&medium.vertexCount>far.vertexCount&&far.vertexCount>0,
+                        "all trees have strictly decreasing real LOD geometry");
+                    Require(far.bounds.size.y>=near.bounds.size.y*.8f&&far.bounds.size.x>=near.bounds.size.x*.65f&&
+                        far.bounds.size.z>=near.bounds.size.z*.65f,"far canopy preserves substantial tree silhouette");
+                    Require(far.uv2.Length==far.vertexCount&&far.colors32.Length==far.vertexCount,
+                        "far foliage retains material, colour and wind inputs");
+                }
+                finally
+                {
+                    if(near)UnityEngine.Object.DestroyImmediate(near);
+                    if(medium)UnityEngine.Object.DestroyImmediate(medium);
+                    if(far)UnityEngine.Object.DestroyImmediate(far);
+                }
+            }
 
             object stump=Activator.CreateInstance(geometryType,true);
             stumpMethod.Invoke(stump,new object[]{Vector3.zero,.4f,1.2f,3,new Color(.3f,.2f,.1f),new Color(.72f,.55f,.34f)});

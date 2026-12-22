@@ -176,6 +176,45 @@ internal static class Program
         Console.WriteLine($"UNDERGROWTH_LOD_RULES_PASS {checkedCount-prior} assertions, {positions} atlas/profile samples; shared blade geometry triangles 9/5/3.");
     }
 
+    private static void CheckWorldVegetationCoverage()
+    {
+        int prior=checkedCount;
+        foreach(bool legacy in new[]{false,true})
+        {
+            float visible=LandscapeStreamingRules.DetailVisibleRadius(legacy);
+            float load=LandscapeStreamingRules.DetailLoadRadius(legacy);
+            float retain=LandscapeStreamingRules.DetailRetainRadius(legacy);
+            Require(visible+65f<load&&load<retain&&retain<LandscapeStreamingRules.RetainRadius(legacy),
+                "detail residency contains renderer hysteresis, but is shorter than solids");
+            Require(LandscapeStreamingRules.RequestDetail(load*load,legacy)&&!LandscapeStreamingRules.RequestDetail((load+.1f)*(load+.1f),legacy),
+                "detail prefetch boundary");
+            Require(LandscapeStreamingRules.RetainDetail(retain*retain,legacy)&&!LandscapeStreamingRules.RetainDetail((retain+.1f)*(retain+.1f),legacy),
+                "detail retention boundary");
+            Require(!LandscapeStreamingRules.RequestDetail(float.NaN,legacy),"invalid detail distance");
+        }
+        foreach(var bounds in new[]{(-1150f,1250f),(-850f,950f)})
+        {
+            int cells=LandscapeStreamingRules.Count(bounds.Item1,bounds.Item2);
+            float previous=bounds.Item1-1f;
+            for(int cell=0;cell<cells;cell++)
+            for(int sample=0;sample<64;sample++)
+            {
+                float start=bounds.Item1+cell*LandscapeStreamingRules.CellSize;
+                float end=Math.Min(bounds.Item2,start+LandscapeStreamingRules.CellSize);
+                float low=LandscapeStreamingRules.StratumPosition(bounds.Item1,bounds.Item2,cell,64,sample,0d);
+                float high=LandscapeStreamingRules.StratumPosition(bounds.Item1,bounds.Item2,cell,64,sample,.999999999d);
+                Require(low>previous&&high>=low&&high<end,"ordered nonoverlapping positions including shortened edge cell");
+                previous=high;
+            }
+        }
+        Require(LandscapeStreamingRules.MeadowGround(.55f,0f,10f,.98f),"vegetated land");
+        Require(!LandscapeStreamingRules.MeadowGround(.55f,.5f,10f,.98f),"no blades on road");
+        Require(!LandscapeStreamingRules.MeadowGround(.55f,0f,-1f,.98f),"no blades underwater");
+        Require(!LandscapeStreamingRules.MeadowGround(.55f,0f,10f,.6f),"no blades on cliffs");
+        Require(!LandscapeStreamingRules.MeadowGround(float.NaN,0f,10f,.98f),"no invalid ground");
+        Console.WriteLine($"WORLD_VEGETATION_COVERAGE_RULES_PASS {checkedCount-prior} assertions");
+    }
+
     private static int Main()
     {
         Require(WildlifeBehaviour.SuitableGround(3.1f,.84f,.119f,.13f,true),"safe nursery");
@@ -393,6 +432,7 @@ internal static class Program
         Console.WriteLine($"CIVILIAN_RULES_PASS 30 resident profiles, {dutyKinds.Count} duty types, {routineCases} minute-level schedule cases, route/fixture/traffic checks.");
         CheckRegionalWeather();
         CheckUndergrowthTessellation();
+        CheckWorldVegetationCoverage();
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }

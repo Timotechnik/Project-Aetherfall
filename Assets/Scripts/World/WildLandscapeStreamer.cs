@@ -24,7 +24,7 @@ namespace Aetherfall.World
         private sealed class Cell
         {
             internal int X, Z, Region;
-            internal float CX, CZ, Distance;
+            internal float CX, CZ, Distance, ViewDistance;
             internal Transform Sector;
             internal readonly Stage Solid = new Stage();
             // The currently visible detail and at most one hidden replacement.
@@ -140,7 +140,9 @@ namespace Aetherfall.World
         {
             if(!stage.Root)return;
             stage.Root.gameObject.SetActive(true);
-            WorldRenderRange.Instance?.Register(stage.Root,LandscapeStreamingRules.VisibleRadius(legacy));
+            WorldRenderRange.Instance?.Register(stage.Root,stage.OwnedMeshes.Count>0
+                ? LandscapeStreamingRules.DetailVisibleRadius(legacy)
+                : LandscapeStreamingRules.VisibleRadius(legacy));
         }
 
         private bool StepDetail(Cell cell,bool immediate=false)
@@ -212,10 +214,11 @@ namespace Aetherfall.World
             Cell best=null;
             foreach(var cell in cells)
             {
-                if((detail?!NeedsDetail(cell):cell.Solid.Ready)||!LandscapeStreamingRules.Request(cell.Distance,legacy))continue;
+                if(detail ? !NeedsDetail(cell)||!LandscapeStreamingRules.RequestDetail(cell.ViewDistance,legacy)
+                          : cell.Solid.Ready||!LandscapeStreamingRules.Request(cell.Distance,legacy))continue;
                 // Detail is only published after solid scenery for the same cell is available.
                 if(detail&&!cell.Solid.Ready)continue;
-                if(best==null||cell.Distance<best.Distance)best=cell;
+                if(best==null||(detail?cell.ViewDistance<best.ViewDistance:cell.Distance<best.Distance))best=cell;
             }
             return best;
         }
@@ -230,6 +233,7 @@ namespace Aetherfall.World
             foreach(var cell in cells)
             {
                 cell.Distance=Distance(cell,position);
+                cell.ViewDistance=Mathf.Min(cell.Distance,Distance(cell,eye));
                 if(!LandscapeStreamingRules.Retain(cell.Distance,legacy))
                 {
                     // Empty cells can stay memorised, but no real objects or unique meshes survive eviction.
@@ -241,7 +245,14 @@ namespace Aetherfall.World
                 }
                 // A close camera cannot display a lower tier merely because its player
                 // root is farther away. The collision prefetch remains player-based.
-                float viewDistance=Mathf.Min(cell.Distance,Distance(cell,eye));
+                float viewDistance=cell.ViewDistance;
+                if(!LandscapeStreamingRules.RetainDetail(viewDistance,legacy))
+                {
+                    if(cell.PendingDetail.Root||cell.PendingDetail.Work!=null)Release(cell.PendingDetail);
+                    if(cell.Detail.Root||cell.Detail.Work!=null)Release(cell.Detail);
+                    if(runningDetail==cell)runningDetail=null;
+                    continue;
+                }
                 int current=cell.PendingDetail.Work!=null?cell.PendingDetail.Tier:cell.Detail.Tier;
                 cell.WantedTier=LandscapeStreamingRules.UndergrowthTier(viewDistance,current,legacy);
                 if(cell.Detail.Ready&&!cell.Detail.Root)cell.Detail.Tier=cell.WantedTier;
@@ -256,7 +267,7 @@ namespace Aetherfall.World
                 if(!runningSolid.Solid.Ready)Release(runningSolid.Solid);
                 runningSolid=null;
             }
-            if(runningDetail!=null&&(!LandscapeStreamingRules.Request(runningDetail.Distance,legacy)||!NeedsDetail(runningDetail)))
+            if(runningDetail!=null&&(!LandscapeStreamingRules.RequestDetail(runningDetail.ViewDistance,legacy)||!NeedsDetail(runningDetail)))
             {
                 Release(runningDetail.PendingDetail);
                 runningDetail=null;
@@ -267,7 +278,7 @@ namespace Aetherfall.World
             {
                 Cell nearer=Next(true);
                 if(nearer!=null&&nearer!=runningDetail&&
-                    LandscapeStreamingRules.PreemptUndergrowth(runningDetail.Distance,nearer.Distance))
+                    LandscapeStreamingRules.PreemptUndergrowth(runningDetail.ViewDistance,nearer.ViewDistance))
                 {
                     Release(runningDetail.PendingDetail);
                     runningDetail=nearer;
@@ -285,7 +296,7 @@ namespace Aetherfall.World
                 if(runningDetail==null)runningDetail=Next(true);
                 if(runningSolid==null&&runningDetail==null)break;
                 bool detail=runningSolid==null||(runningDetail!=null&&
-                    LandscapeStreamingRules.Priority(runningDetail.Distance,true)<
+                    LandscapeStreamingRules.Priority(runningDetail.ViewDistance,true)<
                     LandscapeStreamingRules.Priority(runningSolid.Distance,false));
                 if(detail)
                 {

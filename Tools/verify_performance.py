@@ -747,12 +747,12 @@ def check_regional_tree_variants():
     assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
     assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
     assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
-    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?7:4' in trees
-    assert 'int leavesPerSpray=detail==0?14:6' in trees and 'outwards*(detail==0?.30f:.39f)' in trees
-    assert 'float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):.095f' in trees
+    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?7:detail==1?4:3' in trees
+    assert 'int leavesPerSpray=detail==0?14:detail==1?6:3' in trees and 'outwards*(detail==0?.30f:detail==1?.39f:.43f)' in trees
+    assert 'float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):detail==1?.095f:.155f' in trees
     assert 'internal void Leaf(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color,int segments=12,' in trees
     assert 'LeafForm form=LeafForm.Oval,float serration=.08f)' in trees
-    assert 'detail==0?12:5' in trees and '2+3*(segments-1)-1' in trees
+    assert 'detail==0?12:detail==1?5:3' in trees and '2+3*(segments-1)-1' in trees
     assert 'bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;' in trees
     assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
     assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
@@ -770,7 +770,8 @@ def check_regional_tree_variants():
     assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
     assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
     assert 'BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)' in trees
-    assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]})' in trees
+    assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.025f,new[] {renderers[1]})' in trees
+    assert 'BuildTreeMesh(region,variant,2,referenceOak)' in trees and 'new LOD(.008f,new[] {renderers[2]})' in trees
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
     assert 'float foliage=saturate(v.color.r)' in vegetation
     assert 'half referenceLeaf=saturate(IN.uv2_BarkTex.y)' in vegetation
@@ -1005,6 +1006,10 @@ def check_landscape_streaming():
     assert atlas.count("new VegetationGeometry(0f,detailTier)") == 3
     assert "atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes,tier)" in stream
     assert "LandscapeStreamingRules.UndergrowthTier(viewDistance,current,legacy)" in stream
+    assert "LandscapeStreamingRules.RequestDetail(cell.ViewDistance,legacy)" in stream
+    assert "LandscapeStreamingRules.RetainDetail(viewDistance,legacy)" in stream
+    assert "LandscapeStreamingRules.StratumPosition(MinX,MaxX,cellX,meadowGrid,gx," in wild
+    assert "LandscapeStreamingRules.MeadowGround(density,sample.RoadMask,sample.ShoreDistance,sample.Normal.y)" in atlas
     assert "Step(cell,true,replacement,cell.WantedTier,false)" in stream
     assert stream.index("try{Activate(replacement);}") < stream.index("Release(previous,immediate);")
     assert "Release(cell.PendingDetail)" in stream and "LandscapeStreamingRules.PreemptUndergrowth" in stream
