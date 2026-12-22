@@ -291,6 +291,8 @@ def main():
             cob.parent = rig
             print("CORNEA_SHELL verts", len(cverts), "faces", len(cfaces))
 
+
+
     # Full evaluated head for ray casting (helpers/masks as they render).
     full_coords = _eval_body_with_masks(body, depsgraph, masks_off=False)
     bm = bmesh.new()
@@ -308,6 +310,8 @@ def main():
     bm.free()
     eo.to_mesh_clear()
 
+
+
     # Evaluated space with masks off preserves raw vertex order for mapping.
     mapped = _eval_body_with_masks(body, depsgraph, masks_off=True)
     if len(mapped) != len(body.data.vertices):
@@ -316,6 +320,8 @@ def main():
     for i, co in enumerate(mapped):
         kd.insert(co, i)
     kd.balance()
+
+
 
     centers = _eye_centers()
 
@@ -524,6 +530,70 @@ def main():
         men_mat = bpy.data.materials.get("Lyra.meniscus") or bpy.data.materials.new("Lyra.meniscus")
         make_object("Lyra.meniscus", men_verts, men_faces, men_src, [men_mat])
         print("MENISCUS verts", len(men_verts), "faces", len(men_faces))
+
+    # --- fingernail plates conformed to the fingertips --------------------
+    nail_verts, nail_faces, nail_src = [], [], []
+    tips = []
+    for bone in rig.data.bones:
+        if not bone.name.startswith("Finger") or not bone.name.endswith(("_3.Left", "_3.Right")):
+            continue
+        head = rig.matrix_world @ bone.head_local
+        tail = rig.matrix_world @ bone.tail_local
+        parent = bone.parent
+        if parent is None:
+            continue
+        prev = rig.matrix_world @ parent.head_local
+        tips.append((head, tail, prev))
+    for head, tail, prev in tips:
+        axis = (tail - head)
+        if axis.length < 1e-6:
+            continue
+        axis.normalize()
+        incoming = (head - prev)
+        if incoming.length < 1e-6:
+            continue
+        incoming.normalize()
+        bend = axis - incoming
+        bend = bend - axis * bend.dot(axis)
+        if bend.length < 1e-6:
+            continue
+        palm = bend.normalized()
+        dorsal = -palm
+        center = tail - axis * 0.006 + dorsal * 0.002
+        u = axis
+        v = u.cross(dorsal)
+        if v.length < 1e-6:
+            continue
+        v.normalize()
+        nrm = u.cross(v).normalized()
+        if nrm.dot(dorsal) < 0:
+            nrm = -nrm
+        rings = [(0.0, 1.0), (0.5, 0.9), (1.0, 0.0)]
+        start_i = len(nail_verts)
+        for ri, (rr, _s) in enumerate(rings):
+            count = 1 if rr == 0 else 8
+            for k in range(count):
+                a = math.tau * k / count
+                q = center + u * (0.0035 * rr * math.cos(a)) + v * (0.0055 * rr * math.sin(a))
+                hit = bvh.find_nearest(q, 0.03)
+                if hit[0] is None:
+                    q = q
+                else:
+                    q = hit[0] + hit[1] * 0.0005
+                nail_verts.append(q)
+                nail_src.append(_nearest(kd, q))
+        for k in range(8):
+            a = start_i + 1 + k
+            b = start_i + 1 + (k + 1) % 8
+            nail_faces.append((start_i, a, b))
+        for k in range(8):
+            a = start_i + 1 + k
+            b = start_i + 1 + (k + 1) % 8
+            nail_faces.append((a, start_i + 9 + k, start_i + 9 + (k + 1) % 8, b))
+    if nail_faces:
+        nail_mat = bpy.data.materials.get("Lyra.nails") or bpy.data.materials.new("Lyra.nails")
+        make_object("Lyra.nails", nail_verts, nail_faces, nail_src, [nail_mat])
+        print("NAILS verts", len(nail_verts), "faces", len(nail_faces))
     if old_lashes:
         lash_obj = make_object(LASHES, lash_verts, lash_faces, lash_src, lash_mats)
         bpy.data.objects.remove(old_lashes, do_unlink=True)

@@ -33,6 +33,7 @@ namespace Aetherfall.Editor
                 { "Lyra.cornea", "Lyra_Cornea_MPFB" },
                 { "Lyra.meniscus", "Lyra_Meniscus_MPFB" },
                 { "Lyra.stitches", "Lyra_Stitches_MPFB" },
+                { "Lyra.nails", "Lyra_Nails_MPFB" },
             };
 
         [MenuItem("Aetherfall/Lyra/Fix MPFB materials")]
@@ -235,6 +236,13 @@ namespace Aetherfall.Editor
             result["Lyra_Stitches_MPFB"] = ConfigureMaterial(
                 "Lyra_Stitches_MPFB", shader, null, new Color(0.16f, 0.20f, 0.30f),
                 gloss: 0.20f, normal: null, bumpScale: 1f,
+                metallicGloss: null, glossMapScale: 1f,
+                occlusion: null, occlusionStrength: 0f,
+                cutout: false, cutoff: 0.5f);
+
+            result["Lyra_Nails_MPFB"] = ConfigureMaterial(
+                "Lyra_Nails_MPFB", shader, null, new Color(0.86f, 0.70f, 0.66f),
+                gloss: 0.45f, normal: null, bumpScale: 1f,
                 metallicGloss: null, glossMapScale: 1f,
                 occlusion: null, occlusionStrength: 0f,
                 cutout: false, cutoff: 0.5f);

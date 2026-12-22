@@ -311,3 +311,7 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   Finger- und Daumen-Bones (9 mm Radius, 0,7 mm); 7737 verschobene Verts.
   `FULL_SUITE_PASS`. Nagelplatten, Nagelfalz, Artefakt an der Fingerkuppe und
   Greif-/Waffenposen bleiben offen.
+- **Fingernägel**: `Lyra.nails` – Nagelplatten je distalem Phalanx auf die
+  Fingerkuppe projiziert (Dorsalseite aus der Gelenkbeugung abgeleitet), mit
+  Körpergewichten, Material `Lyra_Nails_MPFB`. `FULL_SUITE_PASS`, objects=14.
+  Rötliche Kuppenartefakte und Greif-/Waffenposen bleiben offen.
