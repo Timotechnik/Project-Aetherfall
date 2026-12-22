@@ -346,3 +346,7 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   `FULL_SUITE_PASS`. `validate_grip.py` respektiert jetzt die Render-Masken
   (`Hide helpers` aktiv, nur `Delete.*` aus): Kleidungsdurchstiche 0 Verts in
   allen drei Posen, Nagel-Clearance 0,23–0,40 mm.
+- **Reproduzierbarkeitsnachweis**: Zweiter unabhängiger Neubau ab `base.blend`
+  ergibt identischen Master-Digest (`f9118abb...`, Verts/Faces/UVs/42 Shape
+  Keys) und semantisch identisches FBX (`06ea1d45...`; MD5 weicht nur durch
+  FBX-Export-Metadaten ab).
