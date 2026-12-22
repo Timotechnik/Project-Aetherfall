@@ -38,13 +38,31 @@ def anatomy_ops():
     return ops
 
 
+def hand_ops(rig):
+    """Knuckle and joint definition driven by the actual finger bones."""
+    ops = []
+    if rig is None:
+        return ops
+    for bone in rig.data.bones:
+        name = bone.name
+        if not name.startswith(("Finger", "Thumb")):
+            continue
+        if not (name.endswith(".Left") or name.endswith(".Right")):
+            continue
+        head = rig.matrix_world @ bone.head_local
+        ops.append(dict(center=tuple(head), radii=(0.009, 0.009, 0.009),
+                        amount=0.0007, direction="normal", label="knuckle"))
+    return ops
+
+
 def main():
     args = parse_args()
     body = bpy.data.objects.get("Lyra")
     if not body or not body.data.shape_keys:
         raise RuntimeError("Lyra body with shape keys not found")
+    rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
     report = []
-    total = apply_anatomy(body, anatomy_ops(), report=report)
+    total = apply_anatomy(body, anatomy_ops() + hand_ops(rig), report=report)
     for label, count in report:
         print("ANATOMY %s verts=%d" % (label, count))
     print("ANATOMY_DONE displaced_vertices=%d keys=%d" % (total, len(body.data.shape_keys.key_blocks)))

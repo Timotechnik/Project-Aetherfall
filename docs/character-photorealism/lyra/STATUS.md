@@ -307,3 +307,7 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   `FULL_SUITE_PASS`.
 - **Hautrelief**: Normalmap-Stärke der Haut von 0,55 auf 0,85 erhöht –
   weniger wächsern, mehr Oberflächenstruktur. `FULL_SUITE_PASS`.
+- **Hände (Zwischenstand)**: `hand_ops` setzt Knöchel-/Gelenkfelder an allen
+  Finger- und Daumen-Bones (9 mm Radius, 0,7 mm); 7737 verschobene Verts.
+  `FULL_SUITE_PASS`. Nagelplatten, Nagelfalz, Artefakt an der Fingerkuppe und
+  Greif-/Waffenposen bleiben offen.
