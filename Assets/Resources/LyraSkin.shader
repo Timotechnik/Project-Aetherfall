@@ -72,11 +72,11 @@ Shader "Aetherfall/LyraSkin"
             half NdotH = saturate(dot(s.Normal, h));
             half fresnel = 0.03h + 0.97h * pow(1.0h - saturate(dot(h, viewDir)), 5.0h);
             half spec = pow(NdotH, _SpecularPower) * fresnel * s.Gloss * 1.0h;
-            // Light that travelled through the skin: strongest just past the
-            // terminator, tinted by the subsurface color and scaled by albedo
-            // so bright specular highlights are not tinted red.
-            half terminator = saturate(1.0h - NdotL);
-            half trans = pow(terminator, _SubsurfacePower) * _SubsurfaceScale;
+            // Warm transmission only in a narrow terminator band (real skin SSS),
+            // not on fully backlit/shadowed surfaces where it reads as red paint.
+            half NdotLBack = saturate(-NdotL);
+            half terminator = saturate(1.0h - abs(NdotL));
+            half trans = pow(terminator, _SubsurfacePower) * _SubsurfaceScale * (0.25h + 0.75h * NdotLBack);
             half3 c = s.Albedo * _LightColor0.rgb * wrap;
             c += _SubsurfaceColor.rgb * _LightColor0.rgb * trans * lerp(0.35h, 1.0h, s.Albedo.r);
             c += _LightColor0.rgb * spec;

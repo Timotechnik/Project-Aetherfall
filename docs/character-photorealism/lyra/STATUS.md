@@ -319,7 +319,11 @@ Grenzen: Das MPFB-Basismesh bleibt anatomisch limitiert; die Hose ist mit
   `normals_make_consistent` beschädigte den Unity-FBX-Import (BODY_MESH
   fehlte) trotz identischer UV-/Shape-Key-/Weight-Digests → verworfen.
   Evaluierte Körpergeometrie (Masks aus): 73944 Faces, 0 gegenüber
-  `recalc_face_normals` abweichende Flächen. Fingernagel-Placement/UVs/
-  Gewichte/Normalen korrigiert, Nail-Material ohne Haut-SSS; SSS-4K-Vergleich
-  zeigt keine messbare Reduktion des roten Kuppenpixels im selben Closeup-Crop
-  (Artefaktquelle bleibt offen).
+  `recalc_face_normals` abweichende Flächen (alle Meshes geprüft).
+- **Fingerkuppen-Rotartefakt (SSS)**: Ursache war der SSS-Term in
+  `Assets/Resources/LyraSkin.shader` (Transmission auch auf voll
+  rückbeleuchteten/beschatteten Flächen). Fix: Transmission auf schmales
+  Terminator-Band begrenzt (`abs(NdotL)`, gedämpfter Backlight-Anteil).
+  4K-Vergleich (identischer Hand-Closeup-Crop, gleicher Shader nur
+  SSS-Skala umgeschaltet): SSS an 130997 rote Pixel, SSS aus 1648; nach
+  Fix 649 im selben Crop (vorher 24230). `FULL_SUITE_PASS`.
