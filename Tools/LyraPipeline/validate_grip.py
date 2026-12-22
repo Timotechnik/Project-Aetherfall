@@ -97,11 +97,13 @@ def main():
     args = parse_args()
     body = bpy.data.objects.get("Lyra")
     nails = bpy.data.objects.get("Lyra.nails")
+    garment = bpy.data.objects.get("Lyra.female_casualsuit01")
     rig = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
     if not (body and nails and rig):
         raise RuntimeError("Lyra body, Lyra.nails and armature required")
     report = {}
     failures = []
+    baseline_penetration = None
     for pose_name, pose in POSES.items():
         apply_pose(rig, pose)
         bcoords, btris = evaluated_mesh(body)
@@ -121,6 +123,24 @@ def main():
                      nail_signed_max=round(mx, 6), nails=len(ncoords))
         if mn < MIN_NAIL_SIGNED or mx > MAX_NAIL_SIGNED:
             failures.append("%s: nail clearance out of range [%s, %s]" % (pose_name, mn, mx))
+        if garment:
+            gcoords, _ = evaluated_mesh(garment)
+            gpen = 0
+            gmin = 0.0
+            for p in gcoords:
+                loc, nor, _idx, _dist = bvh.find_nearest(p)
+                if loc is None:
+                    continue
+                sd = (p - loc).dot(nor)
+                gmin = min(gmin, sd)
+                if sd < -0.002:
+                    gpen += 1
+            entry["garment_penetration_verts"] = gpen
+            entry["garment_min_signed"] = round(gmin, 5)
+            if pose_name == "relaxed":
+                baseline_penetration = gpen
+            elif baseline_penetration is not None and (gpen > baseline_penetration + 80 or gmin < -0.012):
+                failures.append("%s: garment poke-through verts=%d min=%s" % (pose_name, gpen, gmin))
         if pose_name != "relaxed":
             metrics = [grip_metrics(rig, s) for s in (".Left", ".Right")]
             entry["tip_span"] = round(sum(m["tip_span"] for m in metrics) / len(metrics), 5)
@@ -128,8 +148,9 @@ def main():
             if entry["palm_gap"] > 0.15:
                 failures.append("%s: fingers did not close toward palm" % pose_name)
         report[pose_name] = entry
-        print("GRIP_CHECK pose=%s nail_min=%.6f nail_med=%.6f nail_max=%.6f span=%s palm_gap=%s"
-              % (pose_name, mn, med, mx, entry.get("tip_span"), entry.get("palm_gap")))
+        print("GRIP_CHECK pose=%s nail_min=%.6f nail_med=%.6f nail_max=%.6f span=%s palm_gap=%s garment_pen=%s garment_min=%s"
+              % (pose_name, mn, med, mx, entry.get("tip_span"), entry.get("palm_gap"),
+                 entry.get("garment_penetration_verts"), entry.get("garment_min_signed")))
     output = args.output
     if output:
         with open(os.path.abspath(output), "w", encoding="utf-8") as f:
