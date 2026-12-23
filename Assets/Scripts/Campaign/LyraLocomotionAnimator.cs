@@ -64,6 +64,8 @@ namespace Aetherfall.Campaign
         private Vector3 climbGripL, climbGripR;
         private bool climbGripValidL, climbGripValidR;
         private float climbCycle;
+        private Vector3 climbFootL, climbFootR;
+        private bool climbFootValidL, climbFootValidR;
         private readonly Transform[] gripFingers = new Transform[12];
         private readonly Quaternion[] gripRest = new Quaternion[12];
         private readonly Transform[] thumb = new Transform[3];
@@ -217,7 +219,7 @@ namespace Aetherfall.Campaign
             bool swimming = player && player.IsSwimming;
             bool climbing = player && (player.IsClimbing || player.IsMantling);
             bool rolling = player && player.IsRolling;
-            if (!climbing) { climbGripValidL = climbGripValidR = false; climbCycle = 0f; }
+            if (!climbing) { climbGripValidL = climbGripValidR = climbFootValidL = climbFootValidR = false; climbCycle = 0f; }
             bool recovering = player && player.IsMotionLocked && !rolling && !climbing && !swimming;
             bool special = airborne || swimming || climbing || rolling || recovering;
             specialBlend = Mathf.MoveTowards(specialBlend, special ? 1f : 0f, dt * 8f);
@@ -284,8 +286,8 @@ namespace Aetherfall.Campaign
                 if (normal.sqrMagnitude < .01f) normal = -fwd;
                 Vector3 leftFoot = contact - tangent * .15f - Vector3.up * .65f;
                 Vector3 rightFoot = contact + tangent * .15f - Vector3.up * .85f;
-                if (thighL && calfL && footL && Physics.Raycast(leftFoot + normal * .4f, -normal, out RaycastHit lf, .8f, groundMask, QueryTriggerInteraction.Ignore) && !lf.collider.transform.IsChildOf(transform)) SolveLeg(thighL, calfL, footL, lf.point + normal * .09f);
-                if (thighR && calfR && footR && Physics.Raycast(rightFoot + normal * .4f, -normal, out RaycastHit rf, .8f, groundMask, QueryTriggerInteraction.Ignore) && !rf.collider.transform.IsChildOf(transform)) SolveLeg(thighR, calfR, footR, rf.point + normal * .09f);
+                UpdateClimbFoot(thighL, calfL, footL, leftFoot, normal, climbCycle >= .5f && climbCycle < .85f, ref climbFootL, ref climbFootValidL, dt);
+                UpdateClimbFoot(thighR, calfR, footR, rightFoot, normal, climbCycle < .35f, ref climbFootR, ref climbFootValidR, dt);
                 Vector3 leftHand = contact - tangent * .23f + Vector3.up * .32f;
                 Vector3 rightHand = contact + tangent * .23f + Vector3.up * .45f;
                 climbCycle = Mathf.Repeat(climbCycle + dt * 1.6f, 1f);
@@ -318,6 +320,23 @@ namespace Aetherfall.Campaign
             thigh.localRotation = rt * Quaternion.Euler(-angle, 0f, 0f);
             calf.localRotation = rc * Quaternion.Euler(roll ? 95f : climb ? 55f : swim ? 18f : 40f, 0f, 0f);
             foot.localRotation = rf;
+        }
+
+        private void UpdateClimbFoot(Transform thigh, Transform calf, Transform foot, Vector3 desired, Vector3 normal, bool swing, ref Vector3 anchor, ref bool valid, float dt)
+        {
+            if (!thigh || !calf || !foot) return;
+            float reach = Vector3.Distance(thigh.position, calf.position) + Vector3.Distance(calf.position, foot.position);
+            if (valid && Vector3.Distance(thigh.position, anchor) > reach * .98f) valid = false;
+            if ((!valid || swing) && TryWallContact(desired, normal, out Vector3 next))
+            {
+                next += normal * .055f;
+                if (Vector3.Distance(thigh.position, next) < reach * .98f)
+                {
+                    anchor = valid ? Vector3.MoveTowards(anchor, next, dt * 2f) : next;
+                    valid = true;
+                }
+            }
+            if (valid) SolveLeg(thigh, calf, foot, anchor);
         }
 
         private void UpdateClimbGrip(Transform upper, Transform lower, Transform hand, Vector3 desired, Vector3 normal, Vector3 pole, bool swing, ref Vector3 grip, ref bool valid, float dt)
