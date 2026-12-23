@@ -39,7 +39,7 @@ namespace Aetherfall.Player
         private Vector3 rollDirection;
         private bool previouslyGrounded,haveGroundContact;
         private float cameraActionDrop,cameraActionLean;
-        public bool IsMotionLocked => bodyMotion.Locked;
+        public bool IsMotionLocked => bodyMotion.Locked || IsClimbing || IsMantling;
         public bool IsRolling => bodyMotion.Rolling;
         public float RollPhase => bodyMotion.RollPhase;
         public float LandingStrength => bodyMotion.ImpactStrength;
@@ -284,7 +284,7 @@ namespace Aetherfall.Player
             bool groundedBefore=Controller.isGrounded;
             bodyMotion.Advance(Time.deltaTime);
             if(bodyMotion.Rolling&&(!groundedBefore||waterState!=WaterTraversalState.Dry))bodyMotion.EndRoll();
-            bool requestRoll=HumanMotionRules.CanRoll(groundedBefore,waterState==WaterTraversalState.Dry,
+            bool requestRoll=!IsMantling&&!IsClimbing&&HumanMotionRules.CanRoll(groundedBefore,waterState==WaterTraversalState.Dry,
                 input.Boost,input.Crouch,input.Aim,kineticGlove&&kineticGlove.IsHoldingObject,movement.sqrMagnitude,suitEnergy);
             if(requestRoll&&!bodyMotion.Recovering&&bodyMotion.BeginRoll())
             {
@@ -420,6 +420,8 @@ namespace Aetherfall.Player
             else if(bodyMotion.Recovering)travel*=1f-.76f*compression;
             float downwardSpeed=Mathf.Max(0f,-verticalSpeed);
             var collisions=Controller.Move((travel+Vector3.up*verticalSpeed)*Time.deltaTime);
+            if(mantling&&((collisions&CollisionFlags.Above)!=0||((collisions&CollisionFlags.Sides)!=0&&travel.sqrMagnitude>.01f)))
+                mantleRemaining=0f;
             // Discard blocked vertical momentum rather than accumulating it against geometry.
             if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
             if((collisions&CollisionFlags.Below)!=0&&verticalSpeed<0f)
