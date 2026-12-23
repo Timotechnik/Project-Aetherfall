@@ -101,6 +101,7 @@ namespace Aetherfall.Editor
             // production geometry are broken. No extra camera capture here.
             ProjectBuilder.VerifyWorldCodeAndAssets();
             SessionState.SetBool(Key, true);
+            SessionState.SetString(Key + ".mode", Environment.GetEnvironmentVariable("LYRA_VIDEO_MODE") ?? "landscape");
             SessionState.SetInt(Key + ".w", EnvInt("LYRA_VIDEO_WIDTH", 3840));
             SessionState.SetInt(Key + ".h", EnvInt("LYRA_VIDEO_HEIGHT", 2160));
             SessionState.SetInt(Key + ".n", EnvInt("LYRA_VIDEO_FRAMES", 3600));
@@ -184,13 +185,17 @@ namespace Aetherfall.Editor
             if (Directory.Exists(frameDir)) Directory.Delete(frameDir, true);
             Directory.CreateDirectory(frameDir);
 
+            string mode = SessionState.GetString(Key + ".mode", "landscape");
             Vector3 spawn = FindOpenGround();
+            if (mode == "water") spawn = FindWaterApproach();
+            else if (mode != "landscape") throw new Exception("Unsupported capture mode: " + mode);
             // The first-person camera owns the rifle and glove. Never reuse
             // that transform for an external character camera.
             cam = new GameObject("Lyra third-person gameplay camera").AddComponent<Camera>();
             if (!player.enabled || !player.Controller || !player.Controller.enabled)
                 throw new Exception("Live player controller is disabled.");
             player.SetGameplayCaptureSpawn(spawn);
+            if (mode == "water") player.transform.rotation = Quaternion.identity;
             if (!player.AttachLyraBody()) throw new Exception("Missing live Lyra body.");
             anim = player.BodyAnimator;
             actor = anim.gameObject;
@@ -295,6 +300,14 @@ namespace Aetherfall.Editor
             int simulationFrame = Time.frameCount - replayStartFrame;
             Timeline((simulationFrame % (30 * Fps)) / (float)Fps, out float speed, out float turn);
             var frame = new TouchFrameInput();
+            if (SessionState.GetString(Key + ".mode", "landscape") == "water")
+            {
+                int waterStep = simulationFrame % (30 * Fps);
+                frame.Move = Vector2.up * .6f;
+                frame.Actions.Crouch = waterStep == 10 * Fps;
+                frame.Actions.Jump = waterStep == 20 * Fps;
+                return frame;
+            }
             frame.Move = new Vector2(0f, Mathf.Clamp01(speed / 6.5f));
             frame.Look = new Vector2(turn / Fps, 0f);
             frame.Actions.Boost = speed > 3f;
@@ -360,6 +373,20 @@ namespace Aetherfall.Editor
             }
             Debug.Log($"[LyraTerrain] spawn={best} score={bestScore:F2}");
             return best;
+        }
+
+        private static Vector3 FindWaterApproach()
+        {
+            for (float x = WorldAtlas.MinX + 20f; x < WorldAtlas.MaxX - 20f; x += 10f)
+            for (float z = WorldAtlas.MinZ + 20f; z < WorldAtlas.MaxZ - 20f; z += 10f)
+            {
+                if (!WorldAtlas.SampleSurface(x, z, out var surface) || surface.Normal.y < .85f) continue;
+                if (!TryGround(x,z,out var hit) || IsWater(hit)) continue;
+                if (!WaterAhead(hit.point, Vector3.forward, 8f)) continue;
+                if (Physics.CheckCapsule(hit.point + Vector3.up * .6f, hit.point + Vector3.up * 1.8f, .4f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                return hit.point;
+            }
+            throw new Exception("No verified water approach found in MainWorld.");
         }
 
         private static bool WaterAhead(Vector3 p, Vector3 fwd, float dist)
