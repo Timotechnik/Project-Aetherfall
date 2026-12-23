@@ -251,6 +251,7 @@ namespace Aetherfall.Campaign
             Current.IndexLandscapeObstacles(parent);
             WildLandscapeStreamer.Install(parent,Current);
             WildlifePopulation.Install(parent,Current);
+            AerialFauna.Install(parent,Current);
         }
 
         private static float RoadTerrainHeight(float x,float z) =>

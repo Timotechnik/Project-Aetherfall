@@ -261,6 +261,34 @@ internal static class Program
         Console.WriteLine($"EUROPEAN_TREE_RULES_PASS {checkedCount-prior} assertions; seven species, three ages, two forms.");
     }
 
+    private static void CheckAerialFauna()
+    {
+        int prior=checkedCount;
+        foreach(bool insect in new[]{false,true})
+        {
+            Require(AerialFaunaRules.Limit(insect,true)<AerialFaunaRules.Limit(insect,false),"legacy aerial budget");
+            Require(AerialFaunaRules.SpawnMin(insect)<AerialFaunaRules.SpawnMax(insect)&&
+                AerialFaunaRules.SpawnMax(insect)+AerialFaunaRules.PathRadius(insect)<AerialFaunaRules.RetireDistance(insect),
+                "aerial spawn/retire hysteresis");
+            Require(AerialFaunaRules.ActiveWeather(insect,12f,.1f)&&!AerialFaunaRules.ActiveWeather(insect,0f,.1f)&&
+                !AerialFaunaRules.ActiveWeather(insect,12f,.95f),"day and storm activity gates");
+            Require(AerialFaunaRules.Habitat(insect,.65f,.01f,12f,.95f,.05f),"open vegetation habitat");
+            Require(!AerialFaunaRules.Habitat(insect,.65f,.3f,12f,.95f,.05f)&&
+                !AerialFaunaRules.Habitat(insect,.65f,.01f,-1f,.95f,.05f)&&
+                !AerialFaunaRules.Habitat(insect,.65f,.01f,12f,.6f,.05f)&&
+                !AerialFaunaRules.Habitat(insect,.65f,.01f,12f,.95f,.8f),"roads, water, cliffs, dense forest excluded");
+            Require(AerialFaunaRules.Height(0f,insect)==0&&AerialFaunaRules.Height(1f,insect)<1e-5f,"grounded takeoff and landing");
+            float max=AerialFaunaRules.Height(.5f,insect);
+            for(int i=0;i<=100;i++)
+            {
+                var t=i*.01f;float h=AerialFaunaRules.Height(t,insect);
+                Require(h>=0f&&h<=max+1e-5f,"bounded flight height");
+                Require(Math.Abs(h-AerialFaunaRules.Height(1f-t,insect))<1e-5f,"continuous symmetric takeoff/landing");
+            }
+        }
+        Console.WriteLine($"AERIAL_FAUNA_RULES_PASS {checkedCount-prior} assertions");
+    }
+
     private static int Main()
     {
         Require(WildlifeBehaviour.SuitableGround(3.1f,.84f,.119f,.13f,true),"safe nursery");
@@ -480,6 +508,7 @@ internal static class Program
         CheckUndergrowthTessellation();
         CheckWorldVegetationCoverage();
         CheckEuropeanTrees();
+        CheckAerialFauna();
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }

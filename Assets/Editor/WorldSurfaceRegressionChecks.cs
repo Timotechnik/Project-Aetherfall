@@ -19,6 +19,7 @@ namespace Aetherfall.Editor
             CheckGridSampling();
             CheckWaterPhysics();
             CheckReferenceDeer();
+            AerialFauna.VerifyProductionMeshes();
             CheckWildlifeBehaviour();
             CheckNaturalAmbience();
             CheckOrganicVegetation();

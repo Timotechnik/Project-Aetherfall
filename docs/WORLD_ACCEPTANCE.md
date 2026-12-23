@@ -195,3 +195,31 @@ this test. The evidence parser and six fixture tests (including preservation of
 total counts while dropping a species) exercise the report contract. Actual
 Unity coverage and collision/visual checks remain for the existing Unity build
 machine. No video or screenshots have been rendered in this task.
+
+### Ambient native aerial fauna
+
+Commit c20a4f3 passed the complete source regression in GitHub run 51223071947.
+New original procedural blackbird and peacock butterfly bodies use closed,
+smoothly tessellated mesh profiles, feather strips, patterned curved wing
+geometry, eyes, beak, legs and paired articulated wings. A single shared
+vertex-colour material, with no imported models or image textures, supplies
+both species. Four birds and ten butterflies maximum (two/four legacy)
+are pooled near the active player; distant animals have no active update.
+At most one successful activation per 0.45 seconds. Candidate paths must
+pass the actual meadow, dry-ground, slope, road, fixed obstruction and
+resident-collision gates. Birds fly, glide, land and fold their wings;
+butterflies flutter and close their wings at rest. Nearby player movement
+interrupts rest; storms and nighttime suppress activity. The runtime
+checks motion against scenery through a swept central body volume.
+These are ambient, non-colliding creatures: no changes to quests, saves,
+controls, combat or the existing deer population.
+
+The world installation uses the same WorldAtlas; the real editor regression
+constructs and validates the six actual body/wing meshes and the mandatory
+shader is checked by the existing build entry point. Production-linked
+C# rules cover habitat/weather exclusions, population caps, residency
+hysteresis, bounded flight and grounded endpoints. These meshes are original
+procedural additions, not externally supplied species templates or
+photorealistic art-approval evidence. The remaining boar/fox/hare and other
+terrestrial species have no supplied approved templates. No Unity rendering,
+build, video, device FPS or full masterplan acceptance is claimed here.

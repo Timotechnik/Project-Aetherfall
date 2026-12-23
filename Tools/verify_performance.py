@@ -1078,6 +1078,25 @@ def check_civilian_world():
 
 
 
+def check_aerial_fauna_integration():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    fauna = (root / "Assets/Scripts/World/AerialFauna.cs").read_text()
+    shader = (root / "Assets/Resources/AerialFauna.shader").read_text()
+    editor = (root / "Assets/Editor/WorldSurfaceRegressionChecks.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "AerialFauna.Install(parent,Current)" in atlas
+    assert "AerialFauna.VerifyProductionMeshes()" in editor
+    assert "FindFirstObjectByType<AerialFauna>()" in builder
+    assert "AerialFaunaRules.Habitat(insect" in fauna and "AerialFaunaRules.ActiveWeather" in fauna
+    assert "SolidsReadyAt(p)" in fauna and "Physics.CheckSphere(q" in fauna
+    assert "AerialFaunaRules.Limit(false,legacy)" in fauna and "AerialFaunaRules.Limit(true,legacy)" in fauna
+    assert "Root.gameObject.SetActive(false)" in fauna and "renderer.sharedMaterial=material" in fauna
+    assert "g.Feather(" in fauna and "g.WingLobe(" in fauna and "body.Oval(" in fauna
+    assert "PrimitiveType" not in fauna and "CreatePrimitive" not in fauna
+    assert "AERIAL_FAUNA_MESH_PASS" in fauna and "#pragma multi_compile_instancing" in shader
+
+
 def check_compiled_wildlife_rules():
     dotnet = shutil.which("dotnet")
     if dotnet is None:
@@ -1121,6 +1140,7 @@ if __name__ == "__main__":
     check_landscape_streaming()
     subprocess.run([__import__("sys").executable, str(Path(__file__).with_name("test_complete_world_preview.py"))], check=True)
     check_civilian_world()
+    check_aerial_fauna_integration()
     check_compiled_wildlife_rules()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")

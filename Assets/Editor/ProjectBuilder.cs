@@ -234,7 +234,7 @@ namespace Aetherfall.Editor
             VerifyAndroidJdkSecurity();
             TouchInputRegressionChecks.Run();
             DialogueVoice.ValidatePackagedVoices();
-            foreach (string shaderName in new[] { "GroundSurface", "GroundRoad", "GroundClutter", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
+            foreach (string shaderName in new[] { "GroundSurface", "GroundRoad", "GroundClutter", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky", "AerialFauna" })
             {
                 var shader = Resources.Load<Shader>(shaderName);
                 if (!shader)
@@ -242,6 +242,7 @@ namespace Aetherfall.Editor
                 if (ShaderUtil.ShaderHasError(shader))
                     throw new InvalidOperationException($"Shader-Importfehler: {shaderName}");
             }
+            AerialFauna.VerifyProductionMeshes();
             // The one combined build must never reuse another branch's generated scene.
             GenerateScene();
 
@@ -2778,7 +2779,8 @@ namespace Aetherfall.Editor
         {
             if(SceneManager.GetActiveScene().name!="MainWorld"||!WildLandscapeStreamer.Instance||
                 !UnityEngine.Object.FindFirstObjectByType<MeadowRenderer>()||
-                !UnityEngine.Object.FindFirstObjectByType<WildlifePopulation>()||!SettlementLife.Instance)
+                !UnityEngine.Object.FindFirstObjectByType<WildlifePopulation>()||
+                !UnityEngine.Object.FindFirstObjectByType<AerialFauna>()||!SettlementLife.Instance)
                 throw new InvalidOperationException("The generated MainWorld is missing an integrated world subsystem.");
 
             var evidence=new CompleteWorldPreviewEvidence
