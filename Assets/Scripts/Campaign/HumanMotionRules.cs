@@ -39,6 +39,15 @@ namespace Aetherfall.Campaign
         public static float GripAmount(float t) => Smooth((t-.18f)/.08f)*Smooth((.88f-t)/.10f);
         public static float CarryAmount(float t) => Smooth((t-.27f)/.15f)*Smooth((.78f-t)/.18f);
         public static bool Contact(float t) => t>=.26f&&t<=.78f;
+        // Physical two-handed lifts are distinct from the kinetic glove.
+        public const float MaxPhysicalCarryMass = 25f;
+        public static bool CanPhysicalCarry(float mass) => !float.IsNaN(mass)&&mass>0f&&mass<=MaxPhysicalCarryMass;
+        public static float LiftDuration(float mass) => .85f+1.15f*Unit(mass/MaxPhysicalCarryMass);
+        public static float LiftSquat(float phase,float mass) => Envelope(phase,.32f,.48f)*(.55f+.45f*Unit(mass/MaxPhysicalCarryMass));
+        public static float LiftHeight(float phase) => Smooth((phase-.35f)/.65f);
+        public static float PhysicalCarrySpeed(float mass) => 1f-.45f*Unit(mass/MaxPhysicalCarryMass);
+        public static float PhysicalGrip(float phase) => Smooth((phase-.20f)/.15f);
+
     }
 
     // One finite timeline; no accumulating physics or pose drift. A bump or a
