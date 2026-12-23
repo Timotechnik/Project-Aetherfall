@@ -53,7 +53,20 @@ namespace Aetherfall.Player
             if(Physics.Raycast(cam.transform.position,cam.transform.forward,out var obstacle,holdDistance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&obstacle.rigidbody!=heldObject)
                 distance=Mathf.Max(.3f,obstacle.distance-.6f);
             Vector3 target = cam.transform.position + cam.transform.forward * distance;
-            heldObject.velocity = Vector3.ClampMagnitude((target - heldObject.position) * pullSpeed, 26f);
+            // Sweep the actual rigidbody shape before moving toward the hold point.
+            Vector3 desiredVelocity = Vector3.ClampMagnitude((target - heldObject.position) * pullSpeed, 26f);
+            float step = desiredVelocity.magnitude * Time.fixedDeltaTime;
+            if (step > .0001f && heldObject.SweepTest(desiredVelocity.normalized, out var obstruction,
+                step + .05f, QueryTriggerInteraction.Ignore))
+            {
+                float safeSpeed = Mathf.Max(0f, obstruction.distance - .05f) / Mathf.Max(.0001f, Time.fixedDeltaTime);
+                desiredVelocity = Vector3.ClampMagnitude(desiredVelocity, safeSpeed);
+            }
+            // Limit acceleration without teleporting the held body.
+            Vector3 nextVelocity = Vector3.MoveTowards(heldObject.velocity, desiredVelocity, 65f * Time.fixedDeltaTime);
+            if (step > .0001f && nextVelocity.sqrMagnitude > desiredVelocity.sqrMagnitude)
+                nextVelocity = Vector3.ClampMagnitude(nextVelocity, desiredVelocity.magnitude);
+            heldObject.velocity = nextVelocity;
         }
 
         private void TryGrabObject()
