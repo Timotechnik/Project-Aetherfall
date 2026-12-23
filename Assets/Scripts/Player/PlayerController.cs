@@ -46,6 +46,8 @@ namespace Aetherfall.Player
         public float LandingPhase => bodyMotion.RecoveryPhase;
         public bool IsAirborne => haveGroundContact&&!previouslyGrounded&&!IsInVehicle&&waterState==WaterTraversalState.Dry;
         private WaterTraversalState waterState;
+        private bool diving;
+        public bool IsDiving => diving && waterState==WaterTraversalState.Swimming;
         private Vector3 lastWaterStatePosition;
         private bool hasWaterStatePosition;
         private float standingHeight;
@@ -215,7 +217,7 @@ namespace Aetherfall.Player
                 if(currentHealth<=0f)
                 {
                     bodyMotion.Reset();haveGroundContact=false;
-                    waterState=WaterTraversalState.Dry;
+                    waterState=WaterTraversalState.Dry;diving=false;
                     hasWaterStatePosition=false;
                     waterStepDistance=0f;
                 }
@@ -233,7 +235,7 @@ namespace Aetherfall.Player
             {
                 bodyMotion.Reset();haveGroundContact=false;
                 cameraActionDrop=cameraActionLean=0f;
-                waterState=WaterTraversalState.Dry;
+                waterState=WaterTraversalState.Dry;diving=false;
                 hasWaterStatePosition=false;
                 Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero);
                 waterStepDistance=0f;
@@ -247,7 +249,7 @@ namespace Aetherfall.Player
             if(hasWaterStatePosition&&(transform.position-lastWaterStatePosition).sqrMagnitude>100f)
             {
                 bodyMotion.Reset();haveGroundContact=false;
-                waterState=WaterTraversalState.Dry;
+                waterState=WaterTraversalState.Dry;diving=false;
                 waterStepDistance=0f;
             }
             lastWaterStatePosition=transform.position;
@@ -267,6 +269,9 @@ namespace Aetherfall.Player
             bool inWater=waterArea&&footPosition.y<waterSurface+.08f;
             waterState=WaterLandscape.AdvanceTraversalState(waterState,inWater,immersion);
             bool swimming=waterState==WaterTraversalState.Swimming;
+            if(!swimming)diving=false;
+            else if(input.Jump)diving=false;
+            else if(input.Crouch)diving=true;
             bool groundedBefore=Controller.isGrounded;
             bodyMotion.Advance(Time.deltaTime);
             if(bodyMotion.Rolling&&(!groundedBefore||waterState!=WaterTraversalState.Dry))bodyMotion.EndRoll();
@@ -307,9 +312,14 @@ namespace Aetherfall.Player
                 float cameraAboveFeet=Mathf.Max(.1f,playerCamera.transform.position.y-footPosition.y);
                 float targetFootHeight=waterSurface-cameraAboveFeet+.18f;
                 float buoyancy=Mathf.Clamp(4.5f*(targetFootHeight-footPosition.y)-2.5f*verticalSpeed,-8f,8f);
-                verticalSpeed=Mathf.Clamp(verticalSpeed+buoyancy*Time.deltaTime,-2.5f,2.5f);
+                if(!diving)verticalSpeed=Mathf.Clamp(verticalSpeed+buoyancy*Time.deltaTime,-2.5f,2.5f);
                 // Crouch acts as a dive request in deep water; jump returns to the surface.
-                if(input.Crouch)verticalSpeed=Mathf.Min(verticalSpeed,-1.8f);
+                if(diving)
+                {
+                    float bedClearance=Mathf.Max(0f,waterBedDepth-waterDepth);
+                    float descent=-Mathf.Min(1.8f,Mathf.Max(0f,bedClearance-.35f)*3f);
+                    verticalSpeed=Mathf.MoveTowards(verticalSpeed,descent,6f*Time.deltaTime);
+                }
                 else if(input.Jump)verticalSpeed=Mathf.Max(verticalSpeed,1.3f);
             }
             else if (Controller.isGrounded)
