@@ -88,6 +88,7 @@ namespace Aetherfall.Editor
             {
                 EditorApplication.update -= Tick;
                 Camera.onPostRender -= OnCameraRendered;
+                if (GameInput.Current) GameInput.Current.EditorReplayInput = null;
                 Time.captureFramerate = 0;
                 meshIntegrity?.Dispose();
                 meshIntegrity = null;
@@ -141,28 +142,17 @@ namespace Aetherfall.Editor
             // The first-person camera owns the rifle and glove. Never reuse
             // that transform for an external character camera.
             cam = new GameObject("Lyra third-person gameplay camera").AddComponent<Camera>();
-            cam.CopyFrom(originalCamera);
-            originalCamera.gameObject.tag = "Untagged";
-            originalCamera.gameObject.SetActive(false);
-            cam.gameObject.tag = "MainCamera";
-            cam.enabled = false;
-            player.enabled = false;
-            if (player.Controller) player.Controller.enabled = false;
-            player.playerCamera = cam;
-            player.transform.position = spawn;
-            var storyActorType = Type.GetType("Aetherfall.Campaign.StoryActor, Assembly-CSharp");
-            var createMethod = storyActorType?.GetMethod("Create",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
-            if (createMethod == null) throw new MissingMethodException("StoryActor.Create unavailable");
-            var tr = (Transform)createMethod.Invoke(null, new object[] { null, "Lyra", spawn, true });
-            if (!tr) throw new Exception("StoryActor did not create Lyra.");
-            actor = tr.gameObject;
-            actor.transform.rotation = Quaternion.Euler(0f, 20f, 0f);
-            var controller = actor.GetComponentInChildren<LyraLocomotionController>(true);
-            if (controller) controller.enabled = false;
-            anim = actor.GetComponentInChildren<LyraLocomotionAnimator>(true) ?? actor.AddComponent<LyraLocomotionAnimator>();
-            anim.manualStep = true;
-            anim.CacheRig();
+            if (!player.enabled || !player.Controller || !player.Controller.enabled)
+                throw new Exception("Live player controller is disabled.");
+            player.ReturnToWorld(spawn);
+            if (!player.AttachLyraBody()) throw new Exception("Missing live Lyra body.");
+            anim = player.BodyAnimator;
+            actor = anim.gameObject;
+            anim.manualStep = false;
+            var follow = cam.gameObject.AddComponent<LiveGameplayCamera>();
+            if (!follow.Bind(player)) throw new Exception("Live camera binding failed.");
+            if (!GameInput.Current) throw new Exception("Missing live input.");
+            GameInput.Current.EditorReplayInput = ReplayInput;
             lod = actor.GetComponentInChildren<LyraLodManager>(true);
             if (!lod) throw new Exception("Missing integrated Lyra LOD manager.");
             meshIntegrity = new LyraMeshIntegrity(actor);
@@ -198,39 +188,9 @@ namespace Aetherfall.Editor
 
         private static void PrepareFrame()
         {
-            float t = framesDone / (float)Fps;
-            Timeline(t, out float speed, out float turn);
-            Vector3 ahead = anim.FacingForward;
-            Vector3 probe = actor.transform.position + Vector3.up * 1.0f;
-            if (speed > 0.2f && (Physics.Raycast(probe, ahead, 3.5f, ~0, QueryTriggerInteraction.Ignore) ||
-                WaterAhead(actor.transform.position, ahead, 4f)))
-                turn = 55f;
-            anim.SetMotion(speed, turn);
-            anim.Step(1f / Fps);
-
-            Vector3 pos = actor.transform.position;
-            // Do not move the root after the feet have been planted.
-            player.transform.position = pos;
-            Vector3 vel = (pos - prevPos) * Fps;
-            prevPos = pos;
-            Shader.SetGlobalVector("_LyraHairInertia", new Vector4(-vel.x * 0.02f, 0f, -vel.z * 0.02f, 0f));
-            Shader.SetGlobalVector("_LyraClothInertia", new Vector4(-vel.x * 0.01f, 0f, -vel.z * 0.01f, 0f));
-
-            Vector3 fwd = anim.FacingForward;
-            Vector3 target = pos + Vector3.up * 1.12f + fwd * 0.35f;
-            Vector3 desired = pos - fwd * 4.5f + Vector3.up * 1.95f + Vector3.Cross(Vector3.up, fwd) * 0.30f;
-            camPos = framesDone == 0 ? desired : Vector3.Lerp(camPos, desired, 0.12f);
-            float camGround = GroundAt(camPos.x, camPos.z, camPos.y);
-            camPos.y = Mathf.Max(camPos.y, camGround + 0.45f);
-            Vector3 camDir = camPos - target;
-            if (Physics.SphereCast(target, 0.25f, camDir.normalized, out RaycastHit camHit, camDir.magnitude, ~0, QueryTriggerInteraction.Ignore))
-                camPos = target + camDir.normalized * Mathf.Max(0.05f, camHit.distance - 0.2f);
-            cam.transform.position = camPos;
-            cam.transform.LookAt(target);
-
-            lod.ApplyDistance(Vector3.Distance(pos, camPos));
-            // No renderer toggling, no manually re-entrant Camera.Render.
-            // Unity evaluates the actual animation/skin in its normal frame.
+            if (!player.enabled || !player.Controller.enabled || anim.manualStep)
+                throw new Exception("Live gameplay simulation interrupted.");
+            lod.ApplyDistance(Vector3.Distance(actor.transform.position, cam.transform.position));
             pendingFrame = Time.frameCount;
             capturePending = true;
         }
@@ -277,6 +237,17 @@ namespace Aetherfall.Editor
             SessionState.SetBool(Key, false);
             Debug.LogException(e);
             EditorApplication.Exit(1);
+        }
+
+        private static TouchFrameInput ReplayInput()
+        {
+            if (!initialized || Time.frameCount < readyFrame || finished) return default;
+            Timeline(framesDone / (float)Fps, out float speed, out float turn);
+            var frame = new TouchFrameInput();
+            frame.Move = new Vector2(0f, Mathf.Clamp01(speed / 6.5f));
+            frame.Look = new Vector2(turn / Fps, 0f);
+            frame.Actions.Boost = speed > 3f;
+            return frame;
         }
 
         private static void Timeline(float t, out float speed, out float turn)
