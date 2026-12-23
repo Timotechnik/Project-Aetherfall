@@ -175,6 +175,13 @@ namespace Aetherfall.Player
 
         private void Start()
         {
+            if (AttachLyraBody())
+            {
+                foreach (var renderer in BodyAnimator.transform.root.GetComponentsInChildren<Renderer>(true))
+                    if (renderer.transform.IsChildOf(BodyAnimator.transform))
+                        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            }
+            else Debug.LogWarning("[Player] Anatomical Lyra body unavailable; full-body movement verification blocked.", this);
             waterAudio=gameObject.AddComponent<AudioSource>();
             waterAudio.playOnAwake=false;
             waterAudio.spatialBlend=0f;
