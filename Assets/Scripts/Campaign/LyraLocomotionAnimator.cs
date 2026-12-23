@@ -77,6 +77,7 @@ namespace Aetherfall.Campaign
         private float swimBlend;
         private float swimPitch;
         private float shoreBlend;
+        private float crouchBlend;
         private Vector3 climbFootL, climbFootR;
         private bool climbFootValidL, climbFootValidR;
         private readonly Transform[] gripFingers = new Transform[12];
@@ -308,6 +309,14 @@ namespace Aetherfall.Campaign
                 hips.localRotation = Quaternion.Slerp(hips.localRotation, restHips * Quaternion.Euler(25f, 0f, 0f), shoreBlend);
                 hips.localPosition += hips.parent.InverseTransformVector(Vector3.down * (.10f * shoreBlend));
                 if (spine) spine.localRotation *= Quaternion.Euler(12f * shoreBlend, 0f, 0f);
+            }
+            crouchBlend = Mathf.MoveTowards(crouchBlend, player && player.IsCrouched ? 1f : 0f, dt * 5f);
+            if (crouchBlend > .001f)
+            {
+                hips.localPosition += hips.parent.InverseTransformVector(Vector3.down * (.32f * crouchBlend) - fwd * (.08f * crouchBlend));
+                hips.localRotation *= Quaternion.Euler(12f * crouchBlend, 0f, 0f);
+                if (spine) spine.localRotation *= Quaternion.Euler(18f * crouchBlend, 0f, 0f);
+                if (head) head.localRotation *= Quaternion.Euler(-20f * crouchBlend, 0f, 0f);
             }
             AnimateArms(speed, runBlend, phase, dt);
             if (player && !glove) glove = player.GetComponentInChildren<Aetherfall.Player.KineticGlove>(true);
