@@ -321,7 +321,11 @@ namespace Aetherfall.Player
                 if(diving)
                 {
                     float bedClearance=Mathf.Max(0f,footPosition.y-waterBedElevation);
-                    float descent=Mathf.Clamp((.35f-bedClearance)*3f,-1.8f,1.3f);
+                    // Forward/backward input follows camera pitch while submerged.
+                    float pitchDrive=playerCamera.transform.forward.y*input.Move.y*walkSpeed*.48f;
+                    float desiredDiveSpeed=input.Move.sqrMagnitude>.01f?pitchDrive:-.65f;
+                    float minimumVerticalSpeed=Mathf.Clamp((.35f-bedClearance)*3f,-1.8f,1.3f);
+                    float descent=Mathf.Clamp(Mathf.Max(desiredDiveSpeed,minimumVerticalSpeed),-1.8f,1.3f);
                     verticalSpeed=Mathf.MoveTowards(verticalSpeed,descent,6f*Time.deltaTime);
                 }
                 else if(input.Jump)verticalSpeed=Mathf.Max(verticalSpeed,1.3f);
