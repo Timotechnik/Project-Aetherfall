@@ -220,7 +220,7 @@ namespace Aetherfall.Campaign
             bool climbing = player && (player.IsClimbing || player.IsMantling);
             bool rolling = player && player.IsRolling;
             if (!climbing) { climbGripValidL = climbGripValidR = climbFootValidL = climbFootValidR = false; climbCycle = 0f; }
-            bool recovering = player && player.IsMotionLocked && !rolling && !climbing && !swimming;
+            bool recovering = player && player.LandingPhase < 1f && player.LandingStrength > 0f && !rolling && !climbing && !swimming && !airborne;
             bool special = airborne || swimming || climbing || rolling || recovering;
             specialBlend = Mathf.MoveTowards(specialBlend, special ? 1f : 0f, dt * 8f);
             if (special)
@@ -321,12 +321,36 @@ namespace Aetherfall.Campaign
         private void AnimateRecovery(Vector3 fwd, Vector3 lat)
         {
             float t = Mathf.Clamp01(player.LandingPhase);
-            float compression = Mathf.Sin(t * Mathf.PI) * Mathf.Clamp01(player.LandingStrength);
-            hips.localPosition = restHipsPos + hips.parent.InverseTransformVector(Vector3.down * (.22f * compression));
-            hips.localRotation = restHips * Quaternion.Euler(35f * compression, 0f, 0f);
-            if (spine) spine.localRotation = restSpine * Quaternion.Euler(25f * compression, 0f, 0f);
-            if (upperArmL) ReachArm(upperArmL, lowerArmL, handL, upperArmL.position + fwd * .3f - lat * .18f - Vector3.up * .35f, -lat);
-            if (upperArmR) ReachArm(upperArmR, lowerArmR, handR, upperArmR.position + fwd * .3f + lat * .18f - Vector3.up * .35f, lat);
+            float impact = Mathf.Clamp01(player.LandingStrength);
+            float compression = HumanMotionRules.LandingCompression(t, impact);
+            float depth = HumanMotionRules.FallDepth(t, impact);
+            float support = HumanMotionRules.GetUpSupport(t, impact);
+            hips.localPosition = restHipsPos + hips.parent.InverseTransformVector(Vector3.down * (.18f * compression + .36f * depth) + fwd * (.08f * depth));
+            hips.localRotation = restHips * Quaternion.Euler(25f * compression + 35f * depth, 0f, 0f);
+            if (spine) spine.localRotation = restSpine * Quaternion.Euler(20f * compression + 25f * depth, 0f, 0f);
+            if (thighL && calfL && footL)
+            {
+                thighL.localRotation = restThighL; calfL.localRotation = restCalfL; footL.localRotation = restFootL;
+                Vector3 p = transform.position - lat * .13f + fwd * (.12f * depth);
+                SolveLeg(thighL, calfL, footL, new Vector3(p.x, groundY(p)+ankleHeight,p.z));
+            }
+            if (thighR && calfR && footR)
+            {
+                thighR.localRotation = restThighR; calfR.localRotation = restCalfR; footR.localRotation = restFootR;
+                Vector3 p = transform.position + lat * .13f - fwd * (.20f * depth);
+                SolveLeg(thighR, calfR, footR, new Vector3(p.x, groundY(p)+ankleHeight,p.z));
+            }
+            if (support > .01f)
+            {
+                SupportHand(upperArmL, lowerArmL, handL, transform.position + fwd * .45f - lat * .28f, -lat, support);
+                SupportHand(upperArmR, lowerArmR, handR, transform.position + fwd * .45f + lat * .28f, lat, support);
+            }
+        }
+
+        private void SupportHand(Transform upper, Transform lower, Transform hand, Vector3 point, Vector3 pole, float blend)
+        {
+            if (!upper || !lower || !hand || !TrySupport(point, out RaycastHit hit)) return;
+            ReachArm(upper, lower, hand, Vector3.Lerp(hand.position, hit.point + hit.normal * .045f, blend), pole);
         }
 
         private void PoseSpecialLeg(Transform thigh, Transform calf, Transform foot, Quaternion rt, Quaternion rc, Quaternion rf, float p, bool swim, bool climb, bool roll)
