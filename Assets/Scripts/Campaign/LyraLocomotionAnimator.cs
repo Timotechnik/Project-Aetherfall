@@ -360,7 +360,21 @@ namespace Aetherfall.Campaign
                 if (spine) spine.localRotation = restSpine * Quaternion.Euler(8f * swimBlend, 0f, -roll * .35f);
                 SwimArm(upperArmL, lowerArmL, handL, fwd, -lat, swimCycle, swimBlend);
                 SwimArm(upperArmR, lowerArmR, handR, fwd, lat, Mathf.Repeat(swimCycle + .5f, 1f), swimBlend);
+                float kick = swimCycle * Mathf.PI * 6f;
+                SwimKick(thighL, calfL, footL, restThighL, restCalfL, restFootL, kick, swimBlend);
+                SwimKick(thighR, calfR, footR, restThighR, restCalfR, restFootR, kick + Mathf.PI, swimBlend);
+                float breathTurn = player.IsDiving ? 0f : Mathf.Pow(Mathf.Max(0f, Mathf.Sin(swimCycle * Mathf.PI * 2f)), 3f) * swimBlend;
+                if (head) head.localRotation = restHead * Quaternion.Euler(-20f * swimBlend, 32f * breathTurn, -12f * breathTurn);
+
             }
+        }
+
+        private static void SwimKick(Transform thigh, Transform calf, Transform foot, Quaternion thighRest, Quaternion calfRest, Quaternion footRest, float phase, float blend)
+        {
+            float wave = Mathf.Sin(phase);
+            if (thigh) thigh.localRotation = thighRest * Quaternion.Euler(Mathf.Lerp(18f, 15f * wave, blend), 0f, 0f);
+            if (calf) calf.localRotation = calfRest * Quaternion.Euler(Mathf.Lerp(35f, 8f + 22f * Mathf.Max(0f, Mathf.Sin(phase - .65f)), blend), 0f, 0f);
+            if (foot) foot.localRotation = footRest * Quaternion.Euler(-18f * blend + 8f * wave * blend, 0f, 0f);
         }
 
         private static void SwimArm(Transform upper, Transform lower, Transform hand, Vector3 forward, Vector3 side, float phase, float blend)
