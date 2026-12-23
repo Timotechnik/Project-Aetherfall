@@ -78,11 +78,21 @@ namespace Aetherfall.Editor
             }
             File.WriteAllLines(outMp4 + ".motion.csv", lines);
             var missing = new System.Collections.Generic.List<string>();
-            foreach (string required in new[] {"moving","running","airborne","crouched","rolling"})
+            string mode = SessionState.GetString(Key + ".mode", "landscape");
+            string[] requiredStates;
+            switch (mode)
+            {
+                case "water": requiredStates = new[] {"swimming","diving"}; break;
+                case "climb": requiredStates = new[] {"climbing","mantling"}; break;
+                case "fall": requiredStates = new[] {"airborne","impact_recovery"}; break;
+                case "carry": requiredStates = new[] {"physical_carry","moving"}; break;
+                default: requiredStates = new[] {"moving","running","airborne","crouched","rolling"}; break;
+            }
+            foreach (string required in requiredStates)
                 if (!motionFrames.TryGetValue(required, out int observed) || observed < 2)
                     missing.Add(required);
             File.WriteAllText(outMp4 + ".acceptance.txt",
-                "Basic motion coverage: " + (missing.Count == 0 ? "OBSERVED" : "INCOMPLETE: " + string.Join(", ", missing)) +
+                "Capture mode: " + mode + "\nScenario motion coverage: " + (missing.Count == 0 ? "OBSERVED" : "INCOMPLETE: " + string.Join(", ", missing)) +
                 "\nFull motion acceptance: NOT_VERIFIED\nVisual acceptance: NOT_VERIFIED\nDevice acceptance: NOT_VERIFIED\n");
             if (missing.Count > 0) Debug.LogWarning("Incomplete basic motion coverage: " + string.Join(", ", missing));
         }
@@ -105,7 +115,7 @@ namespace Aetherfall.Editor
             SessionState.SetInt(Key + ".w", EnvInt("LYRA_VIDEO_WIDTH", 3840));
             SessionState.SetInt(Key + ".h", EnvInt("LYRA_VIDEO_HEIGHT", 2160));
             SessionState.SetInt(Key + ".n", EnvInt("LYRA_VIDEO_FRAMES", 3600));
-            SessionState.SetString(Key + ".out", Environment.GetEnvironmentVariable("LYRA_VIDEO_OUT") ?? "Aetherfall_Gameplay_20261223.mp4");
+            SessionState.SetString(Key + ".out", Environment.GetEnvironmentVariable("LYRA_VIDEO_OUT") ?? ("Aetherfall_Gameplay_20261223_" + SessionState.GetString(Key + ".mode", "landscape") + ".mp4"));
             const string mainScene = "Assets/Scenes/MainWorld.unity";
             if (!File.Exists(mainScene)) throw new Exception("Missing " + mainScene);
             EditorSceneManager.OpenScene(mainScene, OpenSceneMode.Single);
