@@ -464,21 +464,24 @@ namespace Aetherfall.Campaign
             float support = HumanMotionRules.GetUpSupport(t, impact);
             float turnToSide = Mathf.Sin(Mathf.PI * Mathf.Clamp01((t-.35f)/.5f)) * Mathf.Max(0f, recoveryFacingUp);
             float sideBias = Mathf.Clamp(recoveryFacingUp, -1f, 1f);
-            hips.localPosition = restHipsPos + hips.parent.InverseTransformVector(Vector3.down * (.18f * compression + .36f * depth) + fwd * (.08f * depth));
+            float kneel = Mathf.Sin(Mathf.PI * Mathf.Clamp01((t - .35f) / .55f)) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.55f, .9f, impact));
+            float crouchedRecovery = player.IsCrouched ? Mathf.SmoothStep(0f, 1f, t) : 0f;
+            hips.localPosition = restHipsPos + hips.parent.InverseTransformVector(Vector3.down * (.18f * compression + .36f * depth + .12f * kneel + .20f * crouchedRecovery) + fwd * (.08f * depth));
             hips.localRotation = restHips * Quaternion.Euler(25f * compression + 35f * depth, 20f * turnToSide, 40f * turnToSide);
             if (spine) spine.localRotation = restSpine * Quaternion.Euler(20f * compression + 25f * depth, -12f * turnToSide, 20f * turnToSide);
             if (thighL && calfL && footL)
             {
                 thighL.localRotation = restThighL; calfL.localRotation = restCalfL; footL.localRotation = restFootL;
-                Vector3 p = transform.position - lat * .13f + fwd * (.12f * depth);
+                Vector3 p = transform.position - lat * .13f + fwd * (.12f * depth + .18f * kneel);
                 SolveLeg(thighL, calfL, footL, new Vector3(p.x, groundY(p)+ankleHeight,p.z));
             }
             if (thighR && calfR && footR)
             {
                 thighR.localRotation = restThighR; calfR.localRotation = restCalfR; footR.localRotation = restFootR;
-                Vector3 p = transform.position + lat * .13f - fwd * (.20f * depth);
+                Vector3 p = transform.position + lat * .13f - fwd * (.20f * depth + .20f * kneel);
                 SolveLeg(thighR, calfR, footR, new Vector3(p.x, groundY(p)+ankleHeight,p.z));
             }
+            support = Mathf.Max(support, kneel * .65f);
             if (support > .01f)
             {
                 SupportHand(upperArmL, lowerArmL, handL, transform.position + fwd * (.45f - .22f * Mathf.Max(0f, sideBias)) - lat * .28f, -lat, support);
