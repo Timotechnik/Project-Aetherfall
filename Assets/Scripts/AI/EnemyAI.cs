@@ -183,6 +183,19 @@ namespace Aetherfall.AI
                 sees=distance<=detectionRange&&(inView||alerted||distance<2f)&&HasLineOfSight(target);
             }
             if(sees){lastKnownPlayer=target;rememberUntil=Time.time+5f;}
+            else if(state==CombatState.Patrol&&player.Controller&&player.Controller.isGrounded)
+            {
+                Vector3 velocity=player.Controller.velocity;
+                velocity.y=0f;
+                float speed=velocity.magnitude;
+                float audibleRange=speed>7f?15f:speed>2f?6f:0f;
+                if(audibleRange>0f&&distance<=audibleRange)
+                {
+                    lastKnownPlayer=target;
+                    rememberUntil=Time.time+4f;
+                    Enter(CombatState.Investigate);
+                }
+            }
 
             if(!retreatTriggered&&health<=maxHealth*profile.RetreatHealthFraction)
             {
