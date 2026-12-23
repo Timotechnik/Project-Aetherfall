@@ -63,6 +63,8 @@ namespace Aetherfall.Campaign
         private float carryBlend;
         private readonly Transform[] gripFingers = new Transform[12];
         private readonly Quaternion[] gripRest = new Quaternion[12];
+        private readonly Transform[] thumb = new Transform[3];
+        private readonly Quaternion[] thumbRest = new Quaternion[3];
 
         private void Awake() => CacheRig();
 
@@ -124,6 +126,7 @@ namespace Aetherfall.Campaign
                     gripFingers[i] = Find("Finger" + finger + "_" + joint + ".Left");
                     gripRest[i] = Rest(gripFingers[i]);
                 }
+            for (int j = 0; j < 3; j++) { thumb[j] = Find("Finger1_" + (j+1) + ".Left"); thumbRest[j] = Rest(thumb[j]); }
             cached = true;
         }
 
@@ -248,6 +251,8 @@ namespace Aetherfall.Campaign
                 if (chest) chest.localRotation *= Quaternion.Euler(-5f * load * carryBlend, -8f * carryBlend, 3f * load * carryBlend);
                 ReachArm(upperArmL, lowerArmL, handL, target, -lat - Vector3.up * .4f);
             }
+            for (int j = 0; j < thumb.Length; j++)
+                if (thumb[j]) thumb[j].localRotation = thumbRest[j] * Quaternion.Euler((j == 0 ? 12f : 20f) * carryBlend, (j == 0 ? 18f : 0f) * carryBlend, 0f);
             for (int i = 0; i < gripFingers.Length; i++)
             {
                 if (!gripFingers[i]) continue;
@@ -272,6 +277,11 @@ namespace Aetherfall.Campaign
                 Vector3 contact = player.ClimbContactPoint;
                 Vector3 normal = player.ClimbSurfaceNormal;
                 Vector3 tangent = Vector3.Cross(Vector3.up, normal).normalized;
+                if (normal.sqrMagnitude < .01f) normal = -fwd;
+                Vector3 leftFoot = contact - tangent * .15f - Vector3.up * .65f;
+                Vector3 rightFoot = contact + tangent * .15f - Vector3.up * .85f;
+                if (thighL && calfL && footL && Physics.Raycast(leftFoot + normal * .4f, -normal, out RaycastHit lf, .8f, groundMask, QueryTriggerInteraction.Ignore) && !lf.collider.transform.IsChildOf(transform)) SolveLeg(thighL, calfL, footL, lf.point + normal * .09f);
+                if (thighR && calfR && footR && Physics.Raycast(rightFoot + normal * .4f, -normal, out RaycastHit rf, .8f, groundMask, QueryTriggerInteraction.Ignore) && !rf.collider.transform.IsChildOf(transform)) SolveLeg(thighR, calfR, footR, rf.point + normal * .09f);
                 ReachArm(upperArmL, lowerArmL, handL, contact - tangent * .23f + Vector3.up * .32f + normal * .05f, -lat);
                 ReachArm(upperArmR, lowerArmR, handR, contact + tangent * .23f + Vector3.up * .45f + normal * .05f, lat);
             }
