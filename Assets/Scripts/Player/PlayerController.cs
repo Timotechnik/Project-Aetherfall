@@ -335,6 +335,22 @@ namespace Aetherfall.Player
                 if (verticalSpeed < 0f) verticalSpeed = -2f;
                 if (input.Jump&&!crouched&&!bodyMotion.Locked) verticalSpeed = jumpForce;
             }
+            // Assisted wall ascent: require deliberate forward+jump input and a nearby steep surface.
+            bool climbing=false;
+            if(!swimming&&!crouched&&!bodyMotion.Locked&&input.Jump&&input.Move.y>.5f&&
+                !(kineticGlove&&kineticGlove.IsHoldingObject)&&suitEnergy>5f)
+            {
+                Vector3 chest=footPosition+Vector3.up*(Controller.height*.65f);
+                if(Physics.Raycast(chest,transform.forward,out var wall,Controller.radius+.65f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&
+                    Mathf.Abs(wall.normal.y)<.25f&&(!wall.rigidbody||wall.rigidbody.isKinematic)&&
+                    !wall.collider.transform.IsChildOf(transform))
+                {
+                    climbing=true;
+                    verticalSpeed=2.2f;
+                    suitEnergy=Mathf.Max(0f,suitEnergy-22f*Time.deltaTime);
+                }
+            }
             bool headSubmerged=inWater&&playerCamera.transform.position.y<waterSurface-.08f;
             breathRemaining=Mathf.Clamp(breathRemaining+(headSubmerged?-1f:5f)*Time.deltaTime,0f,maxBreathSeconds);
             if(headSubmerged&&breathRemaining<=0f)
@@ -343,7 +359,7 @@ namespace Aetherfall.Player
                 TakeDamage(8f*Time.deltaTime);
                 if(currentHealth<=0f)return;
             }
-            if(!swimming)verticalSpeed += activeGravity * Time.deltaTime;
+            if(!swimming&&!climbing)verticalSpeed += activeGravity * Time.deltaTime;
             Vector3 travel=movement*(swimming?walkSpeed*.48f:(sprinting?sprintSpeed:walkSpeed*(crouched?.48f:input.Aim?.65f:1f))*Mathf.Lerp(1f,.48f,immersion));
             // Carrying a heavy object increases locomotion effort without changing analog input.
             if(kineticGlove && kineticGlove.IsHoldingObject && kineticGlove.HeldBody)
@@ -351,6 +367,7 @@ namespace Aetherfall.Player
                 float load = Mathf.Clamp01(kineticGlove.HeldBody.mass / 150f);
                 travel *= Mathf.Lerp(1f, .55f, load);
             }
+            if(climbing)travel=transform.forward*.35f;
             if(bodyMotion.Rolling)travel=rollDirection*HumanMotionRules.RollSpeed(bodyMotion.RollPhase);
             else if(bodyMotion.Recovering)travel*=1f-.76f*compression;
             float downwardSpeed=Mathf.Max(0f,-verticalSpeed);
