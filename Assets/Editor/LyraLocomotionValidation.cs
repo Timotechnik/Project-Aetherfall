@@ -42,6 +42,21 @@ namespace Aetherfall.Editor
             if (anim == null) anim = inst.AddComponent<Aetherfall.Campaign.LyraLocomotionAnimator>();
             anim.CacheRig();
 
+            // The former studio-only test ran at origin. Exercise the same
+            // imported body/garment/hair at a distant playable world coordinate.
+            using (var integrity = new LyraMeshIntegrity(inst))
+            {
+                Vector3 originalPosition = inst.transform.position;
+                Quaternion originalRotation = inst.transform.rotation;
+                try
+                {
+                    inst.transform.SetPositionAndRotation(new Vector3(980f, 18f, -620f), Quaternion.Euler(0f, 127f, 0f));
+                    integrity.CheckTranslationInvariant();
+                    Check(true, "WORLD_SPACE_SKIN_INVARIANCE", "body, clothing and hair remain unchanged under world translation/yaw");
+                }
+                finally { inst.transform.SetPositionAndRotation(originalPosition, originalRotation); }
+            }
+
             Transform footL = Find(inst, "Foot.Left");
             Transform footR = Find(inst, "Foot.Right");
             Transform kneeL = Find(inst, "Calf.Left");
@@ -56,9 +71,9 @@ namespace Aetherfall.Editor
             // Idle: relaxed arms must be near the body, not an A-pose.
             anim.SetMotion(0f, 0f);
             for (int i = 0; i < 30; i++) anim.Step(dt);
-            float idleArmL = LateralDistance(handL, hips);
-            float idleArmR = LateralDistance(handR, hips);
-            Check(idleArmL < 0.30f && idleArmR < 0.30f, "IDLE_ARMS_RELAXED",
+            float idleArmL = LateralDistance(handL, hips, inst.transform.right);
+            float idleArmR = LateralDistance(handR, hips, inst.transform.right);
+            Check(idleArmL > 0.18f && idleArmL < 0.32f && idleArmR > 0.18f && idleArmR < 0.32f, "IDLE_ARMS_RELAXED",
                 $"hand-to-hips lateral L={idleArmL:F3} m R={idleArmR:F3} m (A-pose would be larger)");
 
             // Walk: 4 s at 1.35 m/s.
@@ -119,6 +134,21 @@ namespace Aetherfall.Editor
             Check(runStep > stepL * 1.1f, "RUN_LONGER_STEP", $"run step={runStep:F3} m vs walk={stepL:F3} m");
             Check(flight, "RUN_FLIGHT_PHASE", "both feet leave the ground during the run cycle");
 
+            // External movement uses pose-only mode rather than moving the
+            // same root again. Repeated idle frames must settle both feet.
+            Vector3 positionBefore = inst.transform.position;
+            Quaternion rotationBefore = inst.transform.rotation;
+            anim.SetMotion(1.35f, 60f);
+            for (int i = 0; i < 30; i++) anim.Step(dt, false);
+            Check(Vector3.Distance(positionBefore, inst.transform.position) < 0.0001f &&
+                  Quaternion.Angle(rotationBefore, inst.transform.rotation) < 0.01f,
+                "NO_DOUBLE_ROOT_MOTION", "external movement is not applied twice");
+            anim.SetMotion(0f, 0f);
+            for (int i = 0; i < 60; i++) anim.Step(dt);
+            Check(anim.StanceLeft && anim.StanceRight &&
+                  Mathf.Abs(footL.position.y - footR.position.y) < 0.035f,
+                "IDLE_BOTH_FEET", "stop settles both feet rather than freezing one in swing");
+
             // Turn in place: yaw must change and the rig must stay finite.
             float yaw0 = inst.transform.eulerAngles.y;
             anim.SetMotion(0.6f, 95f);
@@ -158,6 +188,16 @@ namespace Aetherfall.Editor
                 lod.SetInDialogForValidation(true);
                 Check(lod.EvaluateAtDistance(25f) == 1, "LOD_DIALOG_FLOOR", "dialog keeps level <= 1 at 25 m");
                 lod.SetInDialogForValidation(false);
+                lod.ApplyDistance(2f);
+                lod.ApplyDistance(lod.nearDistance + 0.1f);
+                Check(lod.CurrentLevel == 0, "LOD_HYSTERESIS_OUT", "small outward movement holds level");
+                lod.ApplyDistance(5f);
+                lod.ApplyDistance(lod.nearDistance - 0.1f);
+                Check(lod.CurrentLevel == 1, "LOD_HYSTERESIS_IN", "small inward movement holds level");
+                bool safeSkin = lodGroup.fadeMode == LODFadeMode.None;
+                foreach (var skin in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    safeSkin &= skin.quality == SkinQuality.Bone4 && skin.forceMatrixRecalculationPerRender;
+                Check(safeSkin, "GAMEPLAY_SKINNING_STABLE", "four influences, fresh matrices, no overlapping dither fade");
             }
 
             UnityEngine.Object.DestroyImmediate(inst);
@@ -166,12 +206,10 @@ namespace Aetherfall.Editor
             if (failures > 0) throw new Exception("Locomotion validation failed: " + failures);
         }
 
-        private static float LateralDistance(Transform hand, Transform hips)
+        private static float LateralDistance(Transform hand, Transform hips, Vector3 lateral)
         {
             if (!hand || !hips) return 999f;
-            Vector3 d = hand.position - hips.position;
-            d.y = 0f;
-            return d.magnitude;
+            return Mathf.Abs(Vector3.Dot(hand.position - hips.position, lateral));
         }
 
         private static float SignedForward(Transform bone, Transform chest)

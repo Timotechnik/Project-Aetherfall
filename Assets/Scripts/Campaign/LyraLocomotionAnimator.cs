@@ -31,7 +31,7 @@ namespace Aetherfall.Campaign
         private Quaternion restUpperArmL, restUpperArmR, restLowerArmL, restLowerArmR;
         private Quaternion restHandL, restHandR;
         private Quaternion restFootWorldL, restFootWorldR;
-        private Quaternion restFootFlatL, restFootFlatR;
+        private Quaternion restFootCorrectionL, restFootCorrectionR;
         private Vector3 restHipsPos;
 
         private float legL1, legL2, legR1, legR2;
@@ -42,10 +42,11 @@ namespace Aetherfall.Campaign
         private Vector3 plantL, plantR;
         private bool stanceL, stanceR;
         private Vector3 characterForward = Vector3.forward;
-        private Vector3 characterLateral = Vector3.right;
         private float ankleHeight;
         private float facingSign = 1f;
+        private float lateralL = -0.09f, lateralR = 0.09f;
         private Vector3 bodyForward = Vector3.forward;
+        private Transform lookTarget;
 
         public Transform FootLeft => footL;
         public Transform FootRight => footR;
@@ -53,6 +54,7 @@ namespace Aetherfall.Campaign
         public bool StanceRight => stanceR;
         public float Phase => phase;
         public float CurrentSpeed => speedSmooth;
+        public Vector3 FacingForward => transform.forward * facingSign;
 
         private bool cached;
 
@@ -78,8 +80,6 @@ namespace Aetherfall.Campaign
             restHandL = Rest(handL); restHandR = Rest(handR);
             restFootWorldL = footL ? footL.rotation : Quaternion.identity;
             restFootWorldR = footR ? footR.rotation : Quaternion.identity;
-            restFootFlatL = Flat(restFootWorldL);
-            restFootFlatR = Flat(restFootWorldR);
             if (thighL && calfL && footL)
             {
                 legL1 = Vector3.Distance(thighL.position, calfL.position);
@@ -93,14 +93,28 @@ namespace Aetherfall.Campaign
             }
             if (footL && footR && toeL)
             {
-                characterLateral = Vector3.ProjectOnPlane(footL.position - footR.position, Vector3.up).normalized;
-                if (characterLateral.sqrMagnitude < 0.1f) characterLateral = Vector3.right;
                 characterForward = Vector3.ProjectOnPlane(toeL.position - footL.position, Vector3.up).normalized;
                 if (characterForward.sqrMagnitude < 0.1f) characterForward = Vector3.forward;
                 facingSign = Vector3.Dot(characterForward, transform.forward) < 0f ? -1f : 1f;
             }
+            Vector3 right = Vector3.Cross(Vector3.up, FacingForward).normalized;
+            if (footL && footR)
+            {
+                Vector3 center = (footL.position + footR.position) * 0.5f;
+                float authoredLeft = Vector3.Dot(footL.position - center, right);
+                float authoredRight = Vector3.Dot(footR.position - center, right);
+                // The authored A-pose puts the ankles 45 cm apart. Use
+                // anatomical side but a natural ~20 cm walking stance.
+                lateralL = Mathf.Sign(authoredLeft) * Mathf.Clamp(Mathf.Abs(authoredLeft) * 0.45f, 0.07f, 0.12f);
+                lateralR = Mathf.Sign(authoredRight) * Mathf.Clamp(Mathf.Abs(authoredRight) * 0.45f, 0.07f, 0.12f);
+            }
+            Quaternion frame = Quaternion.LookRotation(FacingForward, Vector3.up);
+            restFootCorrectionL = Quaternion.Inverse(frame) * restFootWorldL;
+            restFootCorrectionR = Quaternion.Inverse(frame) * restFootWorldR;
             cached = true;
         }
+
+        public void SetLookTarget(Transform target) => lookTarget = target;
 
         public void SetMotion(float forwardSpeed, float turnDegrees)
         {
@@ -111,10 +125,10 @@ namespace Aetherfall.Campaign
         private void LateUpdate()
         {
             if (manualStep) return;
-            Step(Mathf.Max(Time.deltaTime, 1e-4f));
+            Step(Mathf.Max(Time.deltaTime, 1e-4f), false);
         }
 
-        public void Step(float dt)
+        public void Step(float dt, bool advanceRoot = true)
         {
             if (!cached) CacheRig();
             if (!hips || !thighL || !footL || !thighR || !footR) return;
@@ -128,18 +142,27 @@ namespace Aetherfall.Campaign
             idleTime += dt;
             phase = Mathf.Repeat(phase + cadence * dt, 1f);
 
-            if (Mathf.Abs(turn) > 0.01f)
-                transform.Rotate(0f, turn * facingSign * dt, 0f, Space.World);
+            if (advanceRoot && Mathf.Abs(turn) > 0.01f)
+                transform.Rotate(0f, turn * dt, 0f, Space.World);
             Vector3 fwd = transform.forward * facingSign;
             bodyForward = fwd;
             Vector3 lat = Vector3.Cross(Vector3.up, fwd).normalized;
-            if (speed > 0.001f)
+            if (advanceRoot && speed > 0.001f)
                 transform.position += fwd * (speed * dt);
+            // Set the root height before solving the feet, not afterwards.
+            if (advanceRoot && grounding)
+            {
+                Vector3 root = transform.position;
+                root.y = groundY(root);
+                transform.position = root;
+            }
+            bool idle = speed <= 0.05f && Mathf.Abs(turn) <= 12f;
+            if (idle) phase = 0f;
             float stanceFraction = Mathf.Lerp(0.62f, 0.40f, runBlend);
             float activity = Mathf.Clamp01(speed / 0.4f);
             float crouch = Mathf.Lerp(0.012f, 0.06f, activity) + Mathf.Lerp(0f, 0.03f, runBlend) * activity;
-            float bob = Mathf.Sin(phase * Mathf.PI * 4f) * Mathf.Lerp(0.012f, 0.03f, runBlend);
-            float sway = Mathf.Sin(phase * Mathf.PI * 2f) * Mathf.Lerp(0.012f, 0.02f, runBlend);
+            float bob = Mathf.Sin(phase * Mathf.PI * 4f) * Mathf.Lerp(0.012f, 0.03f, runBlend) * activity;
+            float sway = Mathf.Sin(phase * Mathf.PI * 2f) * Mathf.Lerp(0.012f, 0.02f, runBlend) * activity;
             Vector3 hipsWorldOffset = new Vector3(0f, bob - crouch, 0f);
             hips.localPosition = restHipsPos + (hips.parent ? hips.parent.InverseTransformVector(hipsWorldOffset) : hipsWorldOffset);
             hips.localRotation = restHips * Quaternion.Euler(
@@ -157,9 +180,22 @@ namespace Aetherfall.Campaign
                 1.2f * Mathf.Sin(idleTime * 1.7f) - Mathf.Lerp(0f, 4f, runBlend) * Mathf.Clamp01(speed),
                 -Mathf.Sin(phase * Mathf.PI * 2f) * Mathf.Lerp(1f, 3f, runBlend), 0f);
 
+            if (head && lookTarget)
+            {
+                Vector3 direction = lookTarget.position - head.position;
+                if (direction.sqrMagnitude > 0.01f && direction.sqrMagnitude < 144f)
+                {
+                    Vector3 local = Quaternion.Inverse(Quaternion.LookRotation(fwd, Vector3.up)) * direction.normalized;
+                    float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -35f, 35f);
+                    float pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(local.y, -1f, 1f)) * Mathf.Rad2Deg, -20f, 20f);
+                    head.rotation = Quaternion.AngleAxis(yaw, Vector3.up) *
+                                    Quaternion.AngleAxis(pitch, lat) * head.rotation;
+                }
+            }
+
             AnimateArms(speed, runBlend, phase, dt);
-            AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat);
-            AnimateLeg(".Right", thighR, calfR, footR, toeR, legR1, legR2, Mathf.Repeat(phase + 0.5f, 1f), stride, stanceFraction, runBlend, dt, ref plantR, ref stanceR, fwd, lat);
+            AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat, idle);
+            AnimateLeg(".Right", thighR, calfR, footR, toeR, legR1, legR2, Mathf.Repeat(phase + 0.5f, 1f), stride, stanceFraction, runBlend, dt, ref plantR, ref stanceR, fwd, lat, idle);
         }
 
         private void AnimateArms(float speed, float runBlend, float p, float dt)
@@ -169,10 +205,10 @@ namespace Aetherfall.Campaign
             float idleSway = Mathf.Sin(idleTime * 1.3f) * 1.5f * (1f - moving);
             float wave = Mathf.Sin(idleTime * 2.1f) * 2.5f * (1f - moving);
             if (upperArmL)
-                upperArmL.localRotation = restUpperArmL * Quaternion.Euler(-swing + idleSway, 0f, 48f + wave);
+                upperArmL.localRotation = restUpperArmL * Quaternion.Euler(-swing + idleSway, 0f, 38f + wave);
             if (upperArmR)
-                upperArmR.localRotation = restUpperArmR * Quaternion.Euler(swing + idleSway, 0f, -48f - wave);
-            float elbow = Mathf.Lerp(10f, 32f, runBlend) + Mathf.Abs(swing) * 0.6f;
+                upperArmR.localRotation = restUpperArmR * Quaternion.Euler(swing + idleSway, 0f, -38f - wave);
+            float elbow = Mathf.Lerp(8f, 32f, runBlend) + Mathf.Abs(swing) * 0.6f;
             if (lowerArmL)
                 lowerArmL.localRotation = restLowerArmL * Quaternion.Euler(-elbow, 0f, 0f);
             if (lowerArmR)
@@ -183,16 +219,26 @@ namespace Aetherfall.Campaign
 
         private void AnimateLeg(string side, Transform thigh, Transform calf, Transform foot, Transform toe,
             float l1, float l2, float legPhase, float stride, float stanceFraction, float runBlend, float dt,
-            ref Vector3 plant, ref bool wasStance, Vector3 fwd, Vector3 lat)
+            ref Vector3 plant, ref bool wasStance, Vector3 fwd, Vector3 lat, bool idle)
         {
             if (!thigh || !calf || !foot || l1 <= 1e-4f || l2 <= 1e-4f) return;
-            float lateral = Mathf.Sign(Vector3.Dot(foot.position - hips.position, lat) + 1e-5f) * 0.09f;
-            bool stance = legPhase < stanceFraction;
+            // Determine sides from the rig, never from a previously twisted foot.
+            float lateral = side == ".Left" ? lateralL : lateralR;
+            bool stance = idle || legPhase < stanceFraction;
             float lift = 0f;
             float roll = 0f;
             float toeBend = 0f;
             Vector3 target;
-            if (stance)
+            if (idle)
+            {
+                // Both feet return underneath the hips on stopping, rather than
+                // retaining a lifted swing pose at a frozen cycle phase.
+                Vector3 rest = transform.position + lat * lateral;
+                Vector3 settled = Vector3.MoveTowards(foot.position, rest + Vector3.up * ankleHeight, dt * 1.4f);
+                plant = new Vector3(settled.x, transform.position.y, settled.z);
+                target = new Vector3(plant.x, groundY(plant) + ankleHeight, plant.z);
+            }
+            else if (stance)
             {
                 if (!wasStance)
                 {
@@ -219,17 +265,25 @@ namespace Aetherfall.Campaign
                 target = new Vector3(guess.x, groundY(guess) + ankleHeight + lift, guess.z);
             }
             wasStance = stance;
+            // Solve from authored rest rotations every frame, not yesterday's
+            // IK twist. This keeps the skin's bind matrices and knee pole stable.
+            bool left = side == ".Left";
+            thigh.localRotation = left ? restThighL : restThighR;
+            calf.localRotation = left ? restCalfL : restCalfR;
+            foot.localRotation = left ? restFootL : restFootR;
             SolveLeg(thigh, calf, foot, target);
             if (foot)
             {
-                Quaternion restWorld = side == ".Left" ? restFootWorldL : restFootWorldR;
-                Quaternion restFlat = side == ".Left" ? restFootFlatL : restFootFlatR;
-                Quaternion corr = restWorld * Quaternion.Inverse(restFlat);
-                Quaternion desired = Quaternion.LookRotation(bodyForward, GroundNormal(foot.position)) * corr;
-                desired *= Quaternion.Euler(roll, 0f, 0f);
-                foot.rotation = Quaternion.Slerp(foot.rotation, desired, 0.85f);
+                Quaternion corr = left ? restFootCorrectionL : restFootCorrectionR;
+                Vector3 normal = GroundNormal(foot.position);
+                Vector3 forwardOnGround = Vector3.ProjectOnPlane(bodyForward, normal).normalized;
+                if (forwardOnGround.sqrMagnitude < 1e-5f) forwardOnGround = bodyForward;
+                // Pitch is expressed in the anatomical facing frame, before
+                // converting to the FBX bone-local basis.
+                foot.rotation = Quaternion.LookRotation(forwardOnGround, normal) *
+                                Quaternion.Euler(roll, 0f, 0f) * corr;
             }
-            if (toe) toe.localRotation = Rest(toe) * Quaternion.Euler(toeBend, 0f, 0f);
+            if (toe) toe.localRotation = (left ? restToeL : restToeR) * Quaternion.Euler(toeBend, 0f, 0f);
         }
 
         private void SolveLeg(Transform thigh, Transform calf, Transform foot, Vector3 target)
@@ -256,17 +310,33 @@ namespace Aetherfall.Campaign
             calf.rotation = Quaternion.FromToRotation(cur2, tgt2) * calf.rotation;
         }
 
+        private readonly RaycastHit[] supportHits = new RaycastHit[16];
+
+        private bool TrySupport(Vector3 p, out RaycastHit support)
+        {
+            int count = Physics.RaycastNonAlloc(new Vector3(p.x, p.y + 1f, p.z), Vector3.down, supportHits, 5f, groundMask, QueryTriggerInteraction.Ignore);
+            support = default;
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = supportHits[i];
+                if (!hit.collider || hit.collider.transform.IsChildOf(transform) || hit.normal.y < 0.55f || hit.distance >= best) continue;
+                best = hit.distance; support = hit;
+            }
+            return support.collider;
+        }
+
         private float groundY(Vector3 p)
         {
             if (!grounding) return transform.position.y;
-            if (Physics.Raycast(new Vector3(p.x, p.y + 1f, p.z), Vector3.down, out RaycastHit hit, 5f, groundMask, QueryTriggerInteraction.Ignore))
+            if (TrySupport(p, out RaycastHit hit))
                 return hit.point.y;
             return transform.position.y;
         }
 
         private Vector3 GroundNormal(Vector3 p)
         {
-            if (grounding && Physics.Raycast(new Vector3(p.x, p.y + 1f, p.z), Vector3.down, out RaycastHit hit, 5f, groundMask, QueryTriggerInteraction.Ignore))
+            if (grounding && TrySupport(p, out RaycastHit hit))
                 return hit.normal;
             return Vector3.up;
         }
@@ -280,11 +350,5 @@ namespace Aetherfall.Campaign
 
         private static Quaternion Rest(Transform t) => t ? t.localRotation : Quaternion.identity;
 
-        private static Quaternion Flat(Quaternion world)
-        {
-            Vector3 f = Vector3.ProjectOnPlane(world * Vector3.forward, Vector3.up);
-            if (f.sqrMagnitude < 1e-6f) f = Vector3.forward;
-            return Quaternion.LookRotation(f.normalized, Vector3.up);
-        }
     }
 }
