@@ -84,6 +84,22 @@ namespace Aetherfall.Player
         private Quaternion[] fingerRest;
         private float launchVisual;
 
+        public bool TryRecoverAt(Vector3 pelvisPosition)
+        {
+            if (!Controller || !Controller.enabled || IsInVehicle || IsSwimming) return false;
+            if (Vector3.Distance(transform.position, pelvisPosition) > 4f) return false;
+            if (!Physics.Raycast(pelvisPosition + Vector3.up * .5f, Vector3.down, out var ground, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            if (ground.normal.y < .65f) return false;
+            float radius = Controller.radius * .95f;
+            float bottom = standingCenter.y - standingHeight * .5f;
+            Vector3 position = ground.point - Vector3.up * bottom + Vector3.up * .04f;
+            Vector3 low = position + transform.rotation * (standingCenter + Vector3.down * (standingHeight * .5f - radius));
+            Vector3 high = position + transform.rotation * (standingCenter + Vector3.up * (standingHeight * .5f - radius));
+            if (Physics.CheckCapsule(low, high, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            ReturnToWorld(position);
+            return true;
+        }
+
         internal void ReturnToWorld(Vector3 position)
         {
             WildLandscapeStreamer.Instance?.EnsureSolidsNear(position);
