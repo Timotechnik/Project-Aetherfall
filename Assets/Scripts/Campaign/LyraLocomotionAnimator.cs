@@ -66,6 +66,8 @@ namespace Aetherfall.Campaign
         private Quaternion[] recoveryRotations;
         private Vector3 recoveryHipPosition;
         private float recoveryPoseBlend;
+        private float recoveryFacingUp;
+        private Vector3 chestLocalForward;
         private Aetherfall.Player.KineticGlove glove;
         private float carryBlend;
         private Vector3 climbGripL, climbGripR;
@@ -97,6 +99,7 @@ namespace Aetherfall.Campaign
             lowerArmL = Find("LowerArm.Left"); lowerArmR = Find("LowerArm.Right");
             handL = Find("Hand.Left"); handR = Find("Hand.Right");
             if (hips) restHipsPos = hips.localPosition;
+            if (chest) chestLocalForward = chest.InverseTransformDirection(transform.forward);
             restHips = Rest(hips); restSpine = Rest(spine); restChest = Rest(chest);
             restNeck = Rest(neck); restHead = Rest(head);
             restThighL = Rest(thighL); restCalfL = Rest(calfL); restFootL = Rest(footL); restToeL = Rest(toeL);
@@ -199,6 +202,7 @@ namespace Aetherfall.Campaign
                     for (int i = 0; i < recoveryBones.Length; i++)
                         if (recoveryBones[i]) recoveryRotations[i] = recoveryBones[i].localRotation;
                     recoveryHipPosition = hips.localPosition;
+                    recoveryFacingUp = chest ? Vector3.Dot(chest.TransformDirection(chestLocalForward), Vector3.up) : 0f;
                     recoveryPoseBlend = 1f;
                     ragdoll.Stop();
                     stanceL = stanceR = false;
@@ -444,9 +448,11 @@ namespace Aetherfall.Campaign
             float compression = HumanMotionRules.LandingCompression(t, impact);
             float depth = HumanMotionRules.FallDepth(t, impact);
             float support = HumanMotionRules.GetUpSupport(t, impact);
+            float turnToSide = Mathf.Sin(Mathf.PI * Mathf.Clamp01((t-.35f)/.5f)) * Mathf.Max(0f, recoveryFacingUp);
+            float sideBias = Mathf.Clamp(recoveryFacingUp, -1f, 1f);
             hips.localPosition = restHipsPos + hips.parent.InverseTransformVector(Vector3.down * (.18f * compression + .36f * depth) + fwd * (.08f * depth));
-            hips.localRotation = restHips * Quaternion.Euler(25f * compression + 35f * depth, 0f, 0f);
-            if (spine) spine.localRotation = restSpine * Quaternion.Euler(20f * compression + 25f * depth, 0f, 0f);
+            hips.localRotation = restHips * Quaternion.Euler(25f * compression + 35f * depth, 20f * turnToSide, 40f * turnToSide);
+            if (spine) spine.localRotation = restSpine * Quaternion.Euler(20f * compression + 25f * depth, -12f * turnToSide, 20f * turnToSide);
             if (thighL && calfL && footL)
             {
                 thighL.localRotation = restThighL; calfL.localRotation = restCalfL; footL.localRotation = restFootL;
@@ -461,8 +467,8 @@ namespace Aetherfall.Campaign
             }
             if (support > .01f)
             {
-                SupportHand(upperArmL, lowerArmL, handL, transform.position + fwd * .45f - lat * .28f, -lat, support);
-                SupportHand(upperArmR, lowerArmR, handR, transform.position + fwd * .45f + lat * .28f, lat, support);
+                SupportHand(upperArmL, lowerArmL, handL, transform.position + fwd * (.45f - .22f * Mathf.Max(0f, sideBias)) - lat * .28f, -lat, support);
+                SupportHand(upperArmR, lowerArmR, handR, transform.position + fwd * (.45f - .22f * Mathf.Max(0f, sideBias)) + lat * .28f, lat, support);
             }
         }
 
