@@ -62,9 +62,8 @@ now runs before the gameplay capture enters play mode. This includes the
 existing generated ground material source maps, meadow streaming, trees,
 regional environment and other world changes in the same project tree.
 
-The asset-rights CSV is a union of existing evidence with actual source
-hashes corrected where locally available; it still has 101 already
-unrecorded asset paths. It is NOT a complete legal or byte-level asset audit.
-Run Tools/update_asset_rights_inventory.py --write against the complete
-checkout and review provenance; do not treat the failed source workflow as
-a PASS. Unity compilation, rendering and performance remain unverified.
+The stale and missing asset inventory records were repaired in commits
+da8c76b and 660cc4b. The complete GitHub source regression run 51220229666
+passed, including 1063 inventory rows, campaign, terrain and compiled C#
+rules. Rights approval, absent generated outputs, Unity compilation,
+rendering and device performance remain separate unverified gates.

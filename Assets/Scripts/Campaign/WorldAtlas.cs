@@ -430,6 +430,17 @@ namespace Aetherfall.Campaign
             float habitat=Mathf.PerlinNoise(px*.009f+37f,pz*.009f+19f);
             int samples=Mathf.Clamp(Mathf.RoundToInt(5f+habitat*11f),5,16);
             // Continuous forest patches span cell boundaries; finer noise creates clearings.
+            var treeTrunks=new List<Vector3>();
+            bool TreeSpacing(float tx,float tz,float size)
+            {
+                foreach(var prior in treeTrunks)
+                {
+                    float dx=tx-prior.x,dz=tz-prior.z,minimum=Mathf.Max(3f,(size+prior.y)*.9f);
+                    if(dx*dx+dz*dz<minimum*minimum)return false;
+                }
+                treeTrunks.Add(new Vector3(tx,size,tz));
+                return true;
+            }
             for(int fz=0;fz<10;fz++)
             for(int fx=0;fx<10;fx++)
             {
@@ -444,7 +455,14 @@ namespace Aetherfall.Campaign
                 float density=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.43f,.68f,broad));
                 if(clearing<.28f||forestRandom.NextDouble()>density*.85f)continue;
                 Relief(tx,tz,out _,out int forestRegion);
-                if(forestRegion!=0&&forestRegion!=3)continue;
+                bool forestHabitat=forestRegion==0||forestRegion==3;
+                // Individual trees beside existing water, not a second forest biome.
+                if(!forestHabitat)
+                {
+                    if(!SampleSurface(tx,tz,out var bank)||bank.Moisture<.53f||
+                        bank.ShoreDistance<15f||bank.ShoreDistance>48f||bank.RoadMask>.08f||
+                        forestRandom.NextDouble()>.28f)continue;
+                }
                 var fp=new Vector2(tx,tz);
                 if(Places.Any(p=>Vector2.Distance(fp,new Vector2(p.Site.Position.x,p.Site.Position.z))<100f)||
                    Settlements.Any(t=>Vector2.Distance(fp,new Vector2(t.Center.x,t.Center.z))<80f)||
@@ -453,7 +471,8 @@ namespace Aetherfall.Campaign
                 if(!TryLandscapeGround(tx,tz,out var forestHit))continue;
                 if(forestHit.normal.y<.78f)continue;
                 float treeSize=1.1f+2.2f*(float)forestRandom.NextDouble();
-                VegetationGeometry.Tree(root,forestHit,treeSize,forestRandom.Next(8),forestRegion);
+                if(TreeSpacing(tx,tz,treeSize))
+                    VegetationGeometry.Tree(root,forestHit,treeSize,forestRandom.Next(8),forestRegion);
             }
             for(int i=0;i<samples;i++)
             {
@@ -534,7 +553,7 @@ namespace Aetherfall.Campaign
                 }
                 if(tree)
                 {
-                    VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region);
+                    if(TreeSpacing(sx,sz,size))VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region);
                 }
                 else if(region==1)
                 {

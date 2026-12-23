@@ -734,29 +734,33 @@ def check_regional_tree_variants():
     world_generator = (root / "Assets/Scripts/World/WorldGenerator.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'VegetationGeometry.Tree(root, hit, size, sampleRandom.Next(8), region)' in atlas
+    assert 'TreeSpacing(tx,tz,treeSize)' in atlas and 'TreeSpacing(sx,sz,size)' in atlas
+    assert 'bank.Moisture<.53f' in atlas and 'bank.ShoreDistance>48f' in atlas
     assert 'float ridgeNoise=1f-Mathf.Abs(2f*Mathf.PerlinNoise(x*.018f+74f,z*.018f+29f)-1f)' in atlas
     assert 'float ruggedness=highland*ridgeNoise*.16f' in atlas
     assert 'floor*(ruggedness+scree)' in atlas and 'if (distance < 66f) return 0' in atlas
-    assert 'int key=(region*8+variant)*2+(referenceOak?1:0);' in trees
-    assert 'RegionalBark[region]' in trees and 'RegionalFoliage[region]' in trees
-    assert 'RegionalLean[region]' in trees and 'RegionalSpread[region]' in trees
-    assert 'RegionalSpread = { 1.34f, .92f, 1.02f, .76f, 1.16f }' in trees
-    assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
-    assert 'Vector3 crown = Vector3.up*(3.45f*stature)' in trees
-    assert 'float spread = (RegionalSpread[region] + (variant%3)*.08f)*1.2f' in trees
-    assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
-    assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
-    assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
-    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?7:detail==1?4:3' in trees
-    assert 'int leavesPerSpray=detail==0?14:detail==1?6:3' in trees and 'outwards*(detail==0?.30f:detail==1?.39f:.43f)' in trees
-    assert 'float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):detail==1?.095f:.155f' in trees
-    assert 'internal void Leaf(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color,int segments=12,' in trees
-    assert 'LeafForm form=LeafForm.Oval,float serration=.08f)' in trees
-    assert 'detail==0?12:detail==1?5:3' in trees and '2+3*(segments-1)-1' in trees
-    assert 'bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;' in trees
-    assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
-    assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
-    assert 'BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)' in trees
+    rules = (root / "Assets/Scripts/World/EuropeanTreeRules.cs").read_text()
+    assert "Oak, Beech, Birch, Spruce, Pine, Willow, Alder" in rules
+    assert "SpeciesCount=7, AgeCount=3, FormCount=2" in rules
+    assert "EuropeanTreeRules.Select(region,moisture,shore,seed,referenceOak)" in trees
+    assert "EuropeanTreeRules.Hash(Mathf.RoundToInt(ground.point.x*10f)" in trees
+    assert "EuropeanTreeRules.CacheKey(species,age,form,referenceOak)" in trees
+    assert "EuropeanTreeRules.AgeHeight(age)" in trees and "EuropeanTreeRules.AgeRadius(age)" in trees
+    assert "EuropeanTreeRules.CrownEnvelope(species,t)" in trees
+    assert "g.SweepPath(spine,radii,detail==0?20:detail==1?10:6,wood)" in trees
+    assert "dir*extent-Vector3.up*extent*.72f" in trees
+    assert "TreeSpine(h,level,phase,p.Lean)" in trees and "PolyPoint(origin,elbow,tip,placement)" in trees
+    assert "g.SweepPath(new[]{origin,elbow,tip}" in trees and "g.SweepPath(new[]{joint,bend,end}" in trees
+    assert "species==EuropeanTreeSpecies.Willow?-length*.42f" in trees
+    assert "treeWindHeight>0f" in trees and "weight=t*t*(.75f+.25f*t)" in trees
+    assert "trunk.radius=profile.TrunkRadius*EuropeanTreeRules.AgeRadius(age)*.82f" in trees
+    assert "internal void Leaf(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color,int segments=12," in trees
+    assert "LeafForm.BirchSerrated" in trees and "LeafForm.WillowLance" in trees and "LeafForm.Needle" in trees
+    assert "2+3*(segments-1)-1" in trees
+    assert "BuildSpeciesTreeMesh(species,age,form,0,referenceOak)" in trees
+    assert "BuildSpeciesTreeMesh(species,age,form,1,referenceOak)" in trees
+    assert "BuildSpeciesTreeMesh(species,age,form,2,referenceOak)" in trees
+    assert "detail==0?(conifer?5:8):detail==1?5:3" in trees
     assert 'float uvWidth=width*2f*6f,uvLength=axis.magnitude*6f;' in trees
     assert 'SweepPath(points,radii,sides,color,woody,stiffness);' in trees
     assert 'new Vector2(woody?1f:0f,referenceMaterialBlend)' in trees
@@ -767,11 +771,18 @@ def check_regional_tree_variants():
     assert '#pragma multi_compile_instancing' in vegetation and 'UNITY_SETUP_INSTANCE_ID(v)' in vegetation
     assert 'enableInstancing = true' in trees
     assert 'bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;' in trees
-    assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
-    assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
-    assert 'BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)' in trees
-    assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.025f,new[] {renderers[1]})' in trees
-    assert 'BuildTreeMesh(region,variant,2,referenceOak)' in trees and 'new LOD(.008f,new[] {renderers[2]})' in trees
+    assert 'if(referenceOak)return EuropeanTreeSpecies.Oak;' in rules
+    assert 'var g=new VegetationGeometry(referenceOak?1f:0f)' in trees
+    assert 'new LOD(.24f,new[] {renderers[0]}),new LOD(.07f,new[] {renderers[1]})' in trees
+    assert 'new LOD(.008f,new[] {renderers[2]})' in trees
+    assert 'renderers[lod].sharedMaterial=lod==2?FarMaterial:Material;' in trees
+    assert 'farMaterial.EnableKeyword("AETHERFALL_FAR_VEGETATION")' in trees
+    assert '#pragma multi_compile_local __ AETHERFALL_FAR_VEGETATION' in vegetation
+    far=vegetation.split('#if defined(AETHERFALL_FAR_VEGETATION)',1)[1].split('#else',1)[0]
+    assert 'tex2D(' not in far and 'o.Albedo=tint' in far
+    mesh_checks=(root / "Assets/Editor/WorldSurfaceRegressionChecks.cs").read_text()
+    assert "checkedTrees==42" in mesh_checks and "EUROPEAN_TREE_MESHES_PASS" in mesh_checks
+    assert "deterministic tree vertex" in mesh_checks and "tree triangle nondegenerate" in mesh_checks
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
     assert 'float foliage=saturate(v.color.r)' in vegetation
     assert 'half referenceLeaf=saturate(IN.uv2_BarkTex.y)' in vegetation

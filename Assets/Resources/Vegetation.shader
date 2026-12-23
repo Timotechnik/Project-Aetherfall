@@ -14,6 +14,7 @@ Shader "Aetherfall/Vegetation"
         CGPROGRAM
         #pragma surface surf Standard addshadow vertex:vert
         #pragma multi_compile_instancing
+        #pragma multi_compile_local __ AETHERFALL_FAR_VEGETATION
         #pragma target 3.0
         sampler2D _BarkTex;
         sampler2D _BarkNormal;
@@ -60,20 +61,27 @@ Shader "Aetherfall/Vegetation"
         {
             half stem = saturate(IN.uv2_BarkTex.x);
             half referenceLeaf=saturate(IN.uv2_BarkTex.y);
+            fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a);
+            half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
+            half faceSign=IN.facing>=0?1.0h:-1.0h;
+            #if defined(AETHERFALL_FAR_VEGETATION)
+            // Beyond the last geometry LOD switch, colour and silhouette are sufficient.
+            // No bark/leaf texture or normal fetches in this shader variant.
+            o.Albedo=tint*lerp(1.0h,.72h,wetness);
+            o.Normal=half3(0,0,faceSign);
+            #else
             fixed3 bark=tex2D(_BarkTex,IN.uv_BarkTex*float2(2,1)).rgb;
             fixed3 leaf=tex2D(_LeafTex,IN.uv_LeafTex).rgb;
-            half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
-            fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a);
             fixed3 leafAlbedo=lerp(tint,leaf,.45h*referenceLeaf);
             fixed3 barkAlbedo=tint*bark;
             fixed3 albedo=lerp(leafAlbedo,barkAlbedo,stem);
             o.Albedo = albedo * lerp(1.0h, .72h, wetness);
             half3 barkNormal=UnpackNormal(tex2D(_BarkNormal,IN.uv_BarkNormal));
             half3 leafNormal=lerp(half3(0,0,1),UnpackNormal(tex2D(_LeafNormal,IN.uv_LeafNormal)),referenceLeaf);
-            half faceSign=IN.facing>=0?1.0h:-1.0h;
             barkNormal.z*=faceSign;
             leafNormal.z*=faceSign;
             o.Normal=normalize(lerp(leafNormal,barkNormal,stem*.65h));
+            #endif
             o.Metallic = 0;
             o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h;
             o.Occlusion = 1;

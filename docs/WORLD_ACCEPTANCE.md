@@ -143,3 +143,34 @@ Base `0971c8564ffd6719bd3da736290e7f33befeeabe` already contains the world integ
 - `Tools/build_complete_world.sh --preview-only` invokes the real Unity editor with a graphics device (Xvfb on Linux), validates the 80-sector report, verifies exactly nine non-empty, SHA-256-pinned 4K PNG data streams and generates SHA256SUMS. Use an isolated test checkout/profile, Unity 6000.3.31f1, the existing offline voice generation dependencies, and a valid Unity license. It emits progress and logs, exits nonzero on any failure, and writes under `build/world-preview/<full Git commit>/`. The optional `--android` flag additionally regenerates the same MainWorld, builds ARM64 Android, and uses the existing approved signing and APK validation path (requires the existing test signing credentials and Android toolchain). No security or artifact-upload guardrail was removed.
 - The previous commit's source verification succeeded ([run 51184640328](https://github.com/Timotechnik/Project-Aetherfall/actions/runs/51184640328)). Local evidence-verifier contract tests exercise valid PNG parsing, malformed/truncated/wrong-size PNG rejection, incomplete coverage and mismatched family counts. Those synthetic test fixtures are not rendered game images.
 - **Open gates:** Unity is not installed/licensed in this coding environment, so actual C# Unity compilation, MainWorld PlayMode execution, picture review, APK creation/installation and Android fps/GPU/RAM are NOT_RUN until the new command succeeds on the Unity machine. The separate Lyra review branch is intentionally not merged while its skinning and movement fixes are in progress. Main is unchanged. No completed masterplan or photorealism/owner acceptance is asserted.
+
+## 23 December — European tree production code and distance budget
+
+On the merged world/Lyra branch, replace the generic regional tree geometry with
+seven habitat-selected original species: oak, beech, birch, spruce, pine, willow
+and alder. Each uses three distinct height/radius/crown age stages and two shared
+geometry variants (42 combinations before the reference-oak material flag).
+The production cell generator selects the species and age from stable coordinate
+hashes, real moisture and shore samples; additional isolated riparian candidates
+use the existing route, structure, mission and water clearances. No story site,
+road or terrain height has changed. Local spacing rejects coincident trunks.
+The existing reference-sector oak stays oak.
+
+A continuous tapered spline trunk, buried buttress-root sweeps, attached main and
+lateral branches, terminal shoots, species foliage contours and drooping willow
+shoots replace the former regional recolouring. All LODs retain main branch
+anchors; only the fine twig and leaf geometry is reduced. Bark/foliage wind
+weights are continuous by tree height, including at the joints. The trunk
+collider follows the species and age radius and length; tree inclination no
+longer follows the full slope normal. High/medium LOD screen heights are
+0.24/0.07, and the final LOD is 0.008, with its own instanced shader variant
+that omits four detail texture fetches and disables shadow casting.
+These are source-level workload changes, not GPU measurements.
+
+The source-linked .NET harness checks the seven profiles, all age stages,
+determinism, bounded cache keys, crown envelopes and habitat selection.
+The Unity geometry regression iterates all 42 species/age/form combinations
+and three actual LOD meshes, checking finite vertices, complete indices,
+nondegenerate triangles, deterministic repeat geometry and root burial.
+These editor checks are authored for the next Unity run; no new screenshot,
+video, Unity compilation, FPS measurement or visual quality acceptance is claimed.

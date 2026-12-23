@@ -215,6 +215,52 @@ internal static class Program
         Console.WriteLine($"WORLD_VEGETATION_COVERAGE_RULES_PASS {checkedCount-prior} assertions");
     }
 
+    private static void CheckEuropeanTrees()
+    {
+        int prior=checkedCount;
+        var keys=new System.Collections.Generic.HashSet<int>();
+        var speciesSeen=new System.Collections.Generic.HashSet<EuropeanTreeSpecies>();
+        var ages=new System.Collections.Generic.HashSet<int>();
+        for(int i=0;i<EuropeanTreeRules.SpeciesCount;i++)
+        {
+            var species=(EuropeanTreeSpecies)i;
+            var p=EuropeanTreeRules.Get(species);
+            Require(p.Height>p.CrownRadius&&p.CrownStart>0f&&p.CrownStart<.7f&&p.TrunkRadius>0f&&
+                p.LeafLength>p.LeafWidth&&p.Branches>=10,"valid authored tree profile");
+            for(int age=0;age<EuropeanTreeRules.AgeCount;age++)
+            for(int form=0;form<EuropeanTreeRules.FormCount;form++)
+            for(int reference=0;reference<2;reference++)
+                Require(keys.Add(EuropeanTreeRules.CacheKey(species,age,form,reference==1)),"no cache alias between species/age/form");
+            for(int k=0;k<=100;k++)
+            {
+                float width=EuropeanTreeRules.CrownEnvelope(species,k*.01f);
+                Require(width>0f&&width<=1.00001f,"bounded positive crown envelope");
+            }
+        }
+        for(int i=0;i<1000;i++)
+        {
+            uint seed=EuropeanTreeRules.Hash(i*13,-i*7,i%8);
+            Require(seed==EuropeanTreeRules.Hash(i*13,-i*7,i%8),"stable per-position seed");
+            int age=EuropeanTreeRules.Age(seed);
+            ages.Add(age);
+            Require(age>=0&&age<3&&EuropeanTreeRules.Form(seed)>=0&&EuropeanTreeRules.Form(seed)<2,"bounded cache coordinates");
+            foreach(int region in new[]{0,3})
+            foreach(float moisture in new[]{.2f,.45f,.68f})
+            foreach(float shore in new[]{15f,100f})
+                speciesSeen.Add(EuropeanTreeRules.Select(region,moisture,shore,seed,false));
+            Require(EuropeanTreeRules.Select(3,.8f,15f,seed,true)==EuropeanTreeSpecies.Oak,"reference oak stays oak");
+            var bank=EuropeanTreeRules.Select(0,.60f,20f,seed,false);
+            Require(bank==EuropeanTreeSpecies.Willow||bank==EuropeanTreeSpecies.Alder||bank==EuropeanTreeSpecies.Birch,"riparian species");
+            var dry=EuropeanTreeRules.Select(0,.2f,100f,seed,false);
+            Require(dry!=EuropeanTreeSpecies.Willow&&dry!=EuropeanTreeSpecies.Alder,"no wetland specialists in dry upland");
+        }
+        Require(speciesSeen.Count==7&&ages.Count==3,"all seven habitat profiles and three ages reached");
+        Require(EuropeanTreeRules.AgeHeight(0)<EuropeanTreeRules.AgeHeight(1)&&EuropeanTreeRules.AgeHeight(1)<EuropeanTreeRules.AgeHeight(2),"height increases by age");
+        Require(EuropeanTreeRules.AgeRadius(0)<EuropeanTreeRules.AgeRadius(1)&&EuropeanTreeRules.AgeRadius(1)<EuropeanTreeRules.AgeRadius(2),"trunk thickens by age");
+        Require(EuropeanTreeRules.CrownEnvelope(EuropeanTreeSpecies.Spruce,0f)>EuropeanTreeRules.CrownEnvelope(EuropeanTreeSpecies.Spruce,1f)*5f,"spruce tapered canopy");
+        Console.WriteLine($"EUROPEAN_TREE_RULES_PASS {checkedCount-prior} assertions; seven species, three ages, two forms.");
+    }
+
     private static int Main()
     {
         Require(WildlifeBehaviour.SuitableGround(3.1f,.84f,.119f,.13f,true),"safe nursery");
@@ -433,6 +479,7 @@ internal static class Program
         CheckRegionalWeather();
         CheckUndergrowthTessellation();
         CheckWorldVegetationCoverage();
+        CheckEuropeanTrees();
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }
