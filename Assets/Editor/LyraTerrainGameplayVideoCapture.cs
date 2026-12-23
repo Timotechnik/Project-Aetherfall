@@ -12,7 +12,7 @@ using Debug = UnityEngine.Debug;
 namespace Aetherfall.Editor
 {
     /// <summary>
-    /// 20 s 4K/30 fps third-person gameplay video on the integrated MainWorld
+    /// 120 s 4K/30 fps third-person gameplay video on the integrated MainWorld
     /// terrain. Runs in play mode so the procedural terrain, roads and
     /// vegetation are the real runtime world; drives the foot-IK locomotion
     /// through walk, run, stop and direction changes.
@@ -180,7 +180,7 @@ namespace Aetherfall.Editor
             cam = new GameObject("Lyra third-person gameplay camera").AddComponent<Camera>();
             if (!player.enabled || !player.Controller || !player.Controller.enabled)
                 throw new Exception("Live player controller is disabled.");
-            player.ReturnToWorld(spawn);
+            player.SetGameplayCaptureSpawn(spawn);
             if (!player.AttachLyraBody()) throw new Exception("Missing live Lyra body.");
             anim = player.BodyAnimator;
             actor = anim.gameObject;
