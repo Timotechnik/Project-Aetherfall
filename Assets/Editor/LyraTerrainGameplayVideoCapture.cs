@@ -77,6 +77,14 @@ namespace Aetherfall.Editor
                 lines.Add(state + "," + count + "," + (count > 0 ? "OBSERVED" : "NOT_OBSERVED"));
             }
             File.WriteAllLines(outMp4 + ".motion.csv", lines);
+            var missing = new System.Collections.Generic.List<string>();
+            foreach (string required in new[] {"moving","running","airborne","crouched","rolling"})
+                if (!motionFrames.TryGetValue(required, out int observed) || observed < 2)
+                    missing.Add(required);
+            File.WriteAllText(outMp4 + ".acceptance.txt",
+                "Basic motion coverage: " + (missing.Count == 0 ? "OBSERVED" : "INCOMPLETE: " + string.Join(", ", missing)) +
+                "\nFull motion acceptance: NOT_VERIFIED\nVisual acceptance: NOT_VERIFIED\nDevice acceptance: NOT_VERIFIED\n");
+            if (missing.Count > 0) Debug.LogWarning("Incomplete basic motion coverage: " + string.Join(", ", missing));
         }
 
 
