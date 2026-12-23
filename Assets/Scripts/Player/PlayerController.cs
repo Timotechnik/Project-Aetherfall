@@ -278,7 +278,7 @@ namespace Aetherfall.Player
                 suitEnergy-=12f;
                 crouched=false;
             }
-            else if(input.Crouch&&!bodyMotion.Rolling&&!bodyMotion.Recovering)
+            else if(input.Crouch&&!swimming&&!bodyMotion.Rolling&&!bodyMotion.Recovering)
             {
                 if(!crouched)crouched=true;
                 else if(ClearToStand())crouched=false;
@@ -308,7 +308,9 @@ namespace Aetherfall.Player
                 float targetFootHeight=waterSurface-cameraAboveFeet+.18f;
                 float buoyancy=Mathf.Clamp(4.5f*(targetFootHeight-footPosition.y)-2.5f*verticalSpeed,-8f,8f);
                 verticalSpeed=Mathf.Clamp(verticalSpeed+buoyancy*Time.deltaTime,-2.5f,2.5f);
-                if(input.Jump&&!crouched)verticalSpeed=Mathf.Max(verticalSpeed,1.3f);
+                // Crouch acts as a dive request in deep water; jump returns to the surface.
+                if(input.Crouch)verticalSpeed=Mathf.Min(verticalSpeed,-1.8f);
+                else if(input.Jump)verticalSpeed=Mathf.Max(verticalSpeed,1.3f);
             }
             else if (Controller.isGrounded)
             {
