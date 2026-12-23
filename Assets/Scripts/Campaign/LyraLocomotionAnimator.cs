@@ -694,16 +694,19 @@ namespace Aetherfall.Campaign
             Vector3 hip = thigh.position;
             float l1 = Vector3.Distance(hip, calf.position);
             float l2 = Vector3.Distance(calf.position, foot.position);
+            if (l1 < .005f || l2 < .005f) return;
             Vector3 toTarget = target - hip;
-            float maxReach = l1 + l2 - 0.004f;
-            if (toTarget.magnitude > maxReach) target = hip + toTarget.normalized * maxReach;
-            toTarget = target - hip;
-            float d = Mathf.Clamp(toTarget.magnitude, 1e-3f, maxReach);
-            Vector3 dir = toTarget.normalized;
+            float maxReach = l1 + l2 - .004f;
+            float minReach = Mathf.Abs(l1 - l2) + .002f;
+            Vector3 dir = toTarget.sqrMagnitude > 1e-8f ? toTarget.normalized : -transform.up;
+            float d = Mathf.Clamp(toTarget.magnitude, minReach, maxReach);
+            target = hip + dir * d;
             float a = (l1 * l1 - l2 * l2 + d * d) / (2f * d);
             float h = Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - a * a));
             Vector3 pole = Vector3.ProjectOnPlane(bodyForward, dir).normalized;
-            if (pole.sqrMagnitude < 0.01f) pole = transform.up;
+            if (pole.sqrMagnitude < .01f) pole = Vector3.ProjectOnPlane(calf.position - hip, dir).normalized;
+            if (pole.sqrMagnitude < .01f) pole = Vector3.ProjectOnPlane(transform.right, dir).normalized;
+            if (pole.sqrMagnitude < .01f) pole = Vector3.ProjectOnPlane(transform.up, dir).normalized;
             Vector3 knee = hip + dir * a + pole * h;
             Vector3 cur1 = (calf.position - thigh.position).normalized;
             Vector3 tgt1 = (knee - thigh.position).normalized;
@@ -723,7 +726,7 @@ namespace Aetherfall.Campaign
             for (int i = 0; i < count; i++)
             {
                 var hit = supportHits[i];
-                if (!hit.collider || hit.collider.transform.IsChildOf(transform) || hit.normal.y < 0.55f || hit.distance >= best) continue;
+                if (!hit.collider || hit.collider.transform.IsChildOf(transform) || (player && hit.collider.transform.IsChildOf(player.transform)) || hit.normal.y < 0.55f || hit.distance >= best) continue;
                 best = hit.distance; support = hit;
             }
             return support.collider;
