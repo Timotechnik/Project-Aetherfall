@@ -66,6 +66,14 @@ namespace Aetherfall.Player
             Vector3 nextVelocity = Vector3.MoveTowards(heldObject.velocity, desiredVelocity, 65f * Time.fixedDeltaTime);
             if (step > .0001f && nextVelocity.sqrMagnitude > desiredVelocity.sqrMagnitude)
                 nextVelocity = Vector3.ClampMagnitude(nextVelocity, desiredVelocity.magnitude);
+            // Acceleration smoothing can change direction: validate the final displacement too.
+            float finalStep = nextVelocity.magnitude * Time.fixedDeltaTime;
+            if (finalStep > .0001f && heldObject.SweepTest(nextVelocity.normalized, out var finalHit,
+                finalStep + .05f, QueryTriggerInteraction.Ignore))
+            {
+                nextVelocity = Vector3.ClampMagnitude(nextVelocity,
+                    Mathf.Max(0f, finalHit.distance - .05f) / Mathf.Max(.0001f, Time.fixedDeltaTime));
+            }
             heldObject.velocity = nextVelocity;
         }
 
@@ -75,7 +83,7 @@ namespace Aetherfall.Player
             if (!Physics.Raycast(ray, out RaycastHit hit, grabRange, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return;
             Rigidbody candidate = hit.rigidbody;
             if (candidate && candidate.GetComponent<Aetherfall.AI.BossProjectile>()) return;
-            if (!candidate || candidate.isKinematic || candidate.mass > 150f) return;
+            if (!candidate || candidate.isKinematic || candidate.mass > 150f || candidate.transform.IsChildOf(player.transform)) return;
 
             Aetherfall.Vehicles.BuggyController.Detach(candidate);
             heldObject = candidate;
@@ -96,6 +104,7 @@ namespace Aetherfall.Player
             heldObject.useGravity = originalGravity;
             heldObject.constraints = originalConstraints;
             heldObject.collisionDetectionMode=originalCollisionMode;
+            if (!launch) heldObject.velocity = Vector3.ClampMagnitude(heldObject.velocity, 2f);
             if (launch && cam)
             {
                 float multiplier = Mathf.Pow(1.35f, Mathf.Clamp(GameManager.Instance.CurrentSave.gloveUpgrades,0,8));
