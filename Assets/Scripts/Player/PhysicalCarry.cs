@@ -38,7 +38,18 @@ namespace Aetherfall.Player
             return true;
         }
 
-        public void BeginLower() { if (Held) Lowering = true; }
+        public void BeginLower()
+        {
+            if (!Held || Lowering) return;
+            if (Phase < .35f) { Release(); return; }
+            Vector3 ahead = transform.position + transform.forward * .65f;
+            if (!Physics.Raycast(ahead + Vector3.up * .8f, Vector3.down, out RaycastHit ground, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                ground.rigidbody == Held || ground.normal.y < .65f || ground.transform.IsChildOf(transform)) return;
+            var shape = Held.GetComponentInChildren<Collider>();
+            float clearance = shape ? Held.worldCenterOfMass.y - shape.bounds.min.y : .15f;
+            startLocal = transform.InverseTransformPoint(ground.point + Vector3.up * (Mathf.Max(.03f, clearance) + .025f));
+            Lowering = true;
+        }
 
         private void FixedUpdate()
         {
@@ -47,7 +58,8 @@ namespace Aetherfall.Player
             { Release(); return; }
             float dt = Time.fixedDeltaTime;
             Phase = Mathf.Clamp01(Phase + (Lowering ? -1f : 1f) * dt / HumanMotionRules.LiftDuration(Held.mass));
-            if (Lowering && Phase <= .25f) { Release(); return; }
+            if (Lowering && Phase <= .35f && Vector3.Distance(Held.worldCenterOfMass, transform.TransformPoint(startLocal)) < .12f) { Release(); return; }
+            if (Lowering) Phase = Mathf.Max(.35f, Phase);
             if (Phase < .35f) return;
             Held.useGravity = false;
             Vector3 target = transform.TransformPoint(Vector3.Lerp(startLocal, new Vector3(0f, .95f, .65f), HumanMotionRules.LiftHeight(Phase)));
