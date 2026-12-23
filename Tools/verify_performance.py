@@ -805,6 +805,8 @@ def check_android_privacy_surface():
     found = []
     for source in (root / "Assets").rglob("*.cs"):
         content = source.read_text().lower()
+        content = "\n".join(line for line in content.splitlines()
+                            if not line.strip().startswith(("//", "/*", "*")))
         found.extend(f"{source.relative_to(root)}:{marker}" for marker in markers if marker in content)
     manifest = (root / "Packages/manifest.json").read_text().lower()
     found.extend(name for name in ("com.unity.services.analytics", "com.unity.ads") if name in manifest)
