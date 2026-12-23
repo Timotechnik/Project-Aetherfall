@@ -186,16 +186,19 @@ namespace Aetherfall.Editor
             Directory.CreateDirectory(frameDir);
 
             string mode = SessionState.GetString(Key + ".mode", "landscape");
-            Vector3 spawn = FindOpenGround();
+            Vector3 spawn;
+            Quaternion spawnRotation = Quaternion.identity;
             if (mode == "water") spawn = FindWaterApproach();
-            else if (mode != "landscape") throw new Exception("Unsupported capture mode: " + mode);
+            else if (mode == "climb") spawn = FindClimbApproach(out spawnRotation);
+            else if (mode == "landscape") spawn = FindOpenGround();
+            else throw new Exception("Unsupported capture mode: " + mode);
             // The first-person camera owns the rifle and glove. Never reuse
             // that transform for an external character camera.
             cam = new GameObject("Lyra third-person gameplay camera").AddComponent<Camera>();
             if (!player.enabled || !player.Controller || !player.Controller.enabled)
                 throw new Exception("Live player controller is disabled.");
             player.SetGameplayCaptureSpawn(spawn);
-            if (mode == "water") player.transform.rotation = Quaternion.identity;
+            if (mode != "landscape") player.transform.rotation = spawnRotation;
             if (!player.AttachLyraBody()) throw new Exception("Missing live Lyra body.");
             anim = player.BodyAnimator;
             actor = anim.gameObject;
@@ -300,6 +303,13 @@ namespace Aetherfall.Editor
             int simulationFrame = Time.frameCount - replayStartFrame;
             Timeline((simulationFrame % (30 * Fps)) / (float)Fps, out float speed, out float turn);
             var frame = new TouchFrameInput();
+            if (SessionState.GetString(Key + ".mode", "landscape") == "climb")
+            {
+                frame.Move = Vector2.up * .8f;
+                frame.Actions.Handbrake = true;
+                frame.Actions.Jump = simulationFrame == 0;
+                return frame;
+            }
             if (SessionState.GetString(Key + ".mode", "landscape") == "water")
             {
                 int waterStep = simulationFrame % (30 * Fps);
@@ -373,6 +383,27 @@ namespace Aetherfall.Editor
             }
             Debug.Log($"[LyraTerrain] spawn={best} score={bestScore:F2}");
             return best;
+        }
+
+        private static Vector3 FindClimbApproach(out Quaternion rotation)
+        {
+            for (float x = WorldAtlas.MinX + 20f; x < WorldAtlas.MaxX - 20f; x += 8f)
+            for (float z = WorldAtlas.MinZ + 20f; z < WorldAtlas.MaxZ - 20f; z += 8f)
+            {
+                if (!TryGround(x,z,out var ground) || IsWater(ground) || ground.normal.y < .8f) continue;
+                Vector3 p = ground.point;
+                if (Physics.CheckCapsule(p + Vector3.up * .55f, p + Vector3.up * 1.65f, .4f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                for (int angle = 0; angle < 360; angle += 45)
+                {
+                    Quaternion facing = Quaternion.Euler(0f,angle,0f);
+                    Vector3 forward = facing * Vector3.forward;
+                    if (!Physics.Raycast(p + Vector3.up * 1.1f, forward, 2.5f, out var wall, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (Mathf.Abs(wall.normal.y) > .25f || (wall.rigidbody && !wall.rigidbody.isKinematic)) continue;
+                    rotation = facing;
+                    return p;
+                }
+            }
+            throw new Exception("No suitable climb approach found in MainWorld.");
         }
 
         private static Vector3 FindWaterApproach()
