@@ -20,10 +20,8 @@ namespace Aetherfall.Campaign
                     lyraPrefab = UnityEngine.Resources.Load<GameObject>("Characters/Lyra/LyraPrefab");
                 if (lyraPrefab)
                 {
-                    var lyraRoot = UnityEngine.Object.Instantiate(lyraPrefab).transform;
+                    var lyraRoot = UnityEngine.Object.Instantiate(lyraPrefab, position, Quaternion.identity, parent).transform;
                     lyraRoot.name = name;
-                    lyraRoot.position = position;
-                    lyraRoot.SetParent(parent, true);
                     lyraRoot.gameObject.AddComponent<TransientCheckpointSurface>();
                     var runtime = lyraRoot.GetComponent<LyraCharacterRuntime>();
                     if (!runtime) runtime = lyraRoot.gameObject.AddComponent<LyraCharacterRuntime>();

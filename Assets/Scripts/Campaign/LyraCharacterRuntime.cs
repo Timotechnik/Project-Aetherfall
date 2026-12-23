@@ -29,7 +29,8 @@ namespace Aetherfall.Campaign
         private Transform lookTarget;
         private float blinkTimer, nextBlink = 2f;
         private float breathPhase;
-        private Vector3 headRestEuler;
+        private Quaternion headRest, chestRest, eyeRestL, eyeRestR;
+        private LyraLocomotionAnimator locomotion;
         private bool initialized;
 
         // DialogueViseme { Neutral=0, Closed=1, Open=2, Wide=3, Round=4 }
@@ -93,7 +94,11 @@ namespace Aetherfall.Campaign
             eyeR = FindBone("Eye.Right");
             head = FindBone("Head");
             chest = FindBone("Chest");
-            if (head) headRestEuler = head.localEulerAngles;
+            if (head) headRest = head.localRotation;
+            if (chest) chestRest = chest.localRotation;
+            if (eyeL) eyeRestL = eyeL.localRotation;
+            if (eyeR) eyeRestR = eyeR.localRotation;
+            locomotion = GetComponent<LyraLocomotionAnimator>();
             breathPhase = transform.position.x * 0.7f + transform.position.z * 0.3f;
             nextBlink = 1.5f + Random.value * 3f;
             initialized = true;
@@ -144,7 +149,11 @@ namespace Aetherfall.Campaign
                 skin.SetBlendShapeWeight(brow, Mathf.MoveTowards(GetWeight(brow), 0f, Time.unscaledDeltaTime * 200f));
         }
 
-        internal void SetLookTarget(Transform target) => lookTarget = target;
+        internal void SetLookTarget(Transform target)
+        {
+            lookTarget = target;
+            if (locomotion) locomotion.SetLookTarget(target);
+        }
 
         internal void ResetPose()
         {
@@ -162,7 +171,7 @@ namespace Aetherfall.Campaign
                 if (blinkSkinL[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinL[i], 0f);
                 if (blinkSkinR[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinR[i], 0f);
             }
-            if (head) head.localEulerAngles = headRestEuler;
+            if (head) head.localRotation = headRest;
         }
 
         private void LateUpdate()
@@ -192,11 +201,11 @@ namespace Aetherfall.Campaign
                     if (blinkSkinBrow[i] >= 0) blinkSkins[i].SetBlendShapeWeight(blinkSkinBrow[i], browWeight);
             }
             // Breathing: subtle chest rotation (PDF 6), unscaled so dialogue continues at timeScale=0.
-            if (chest)
+            if (chest && (!locomotion || !locomotion.enabled))
             {
                 breathPhase += dt * 1.4f;
                 float breath = Mathf.Sin(breathPhase) * 1.5f;
-                chest.localRotation = Quaternion.Euler(breath, chest.localEulerAngles.y, chest.localEulerAngles.z);
+                chest.localRotation = chestRest * Quaternion.Euler(breath, 0f, 0f);
             }
             // Eye/head look-at toward conversation target (PDF 4).
             if (lookTarget)
@@ -204,10 +213,14 @@ namespace Aetherfall.Campaign
                 Vector3 dir = lookTarget.position - (head ? head.position : transform.position);
                 if (dir.sqrMagnitude > 0.01f && dir.sqrMagnitude < 144f)
                 {
-                    Quaternion look = Quaternion.LookRotation(dir, Vector3.up);
-                    if (head) head.localRotation = Quaternion.Slerp(head.localRotation, look, dt * 4f);
-                    if (eyeL) eyeL.localRotation = Quaternion.Slerp(eyeL.localRotation, look, dt * 6f);
-                    if (eyeR) eyeR.localRotation = Quaternion.Slerp(eyeR.localRotation, look, dt * 6f);
+                    Vector3 fwd = locomotion ? locomotion.FacingForward : transform.forward;
+                    Vector3 local = Quaternion.Inverse(Quaternion.LookRotation(fwd, Vector3.up)) * dir.normalized;
+                    float yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -35f, 35f);
+                    float pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(local.y, -1f, 1f)) * Mathf.Rad2Deg, -20f, 20f);
+                    if (head && (!locomotion || !locomotion.enabled))
+                        head.localRotation = Quaternion.Slerp(head.localRotation, headRest * Quaternion.Euler(pitch, yaw, 0f), dt * 4f);
+                    if (eyeL) eyeL.localRotation = Quaternion.Slerp(eyeL.localRotation, eyeRestL * Quaternion.Euler(pitch * 0.4f, yaw * 0.4f, 0f), dt * 6f);
+                    if (eyeR) eyeR.localRotation = Quaternion.Slerp(eyeR.localRotation, eyeRestR * Quaternion.Euler(pitch * 0.4f, yaw * 0.4f, 0f), dt * 6f);
                 }
             }
         }

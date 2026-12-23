@@ -18,10 +18,10 @@ Shader "Aetherfall/LyraCloth"
     }
     SubShader
     {
-        Tags { "RenderType"="Opaque" }
+        Tags { "RenderType"="Opaque" "DisableBatching"="True" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows vertex:vert
+        #pragma surface surf Standard fullforwardshadows addshadow vertex:vert
         #pragma target 3.0
 
         sampler2D _MainTex;
@@ -47,12 +47,16 @@ Shader "Aetherfall/LyraCloth"
 
         void vert (inout appdata_full v)
         {
-            float root = saturate((_SwayRootY - v.vertex.y) / max(_SwayFalloff, 0.001));
+            // Imported renderer has scale=100 and an X rotation of -90 degrees.
+            // Use world-up height relative to the renderer origin, in metres.
+            float3 metres = mul((float3x3)unity_ObjectToWorld, v.vertex.xyz);
+            float root = saturate((_SwayRootY - metres.y) / max(_SwayFalloff, 0.001));
             float weight = root * root;
-            float phase = _Time.y * _SwaySpeed + v.vertex.x * 3.0 + v.vertex.z * 2.0;
+            float phase = _Time.y * _SwaySpeed + metres.x * 3.0 + metres.z * 2.0;
             float3 wind = _LyraWindDir.xyz * (0.5 + 0.5 * sin(phase)) * _LyraWindStrength;
             float3 sway = (wind + _LyraClothInertia) * (_SwayStrength * weight * _LyraClothSwayScale);
-            sway += v.normal * (sin(phase * 0.7) * _SwayStrength * weight * _LyraClothSwayScale * 0.5);
+            sway += UnityObjectToWorldNormal(v.normal) * (sin(phase * 0.7) * _SwayStrength * weight * _LyraClothSwayScale * 0.5);
+            sway *= min(1.0, 0.004 / max(length(sway), 0.00001));
             v.vertex.xyz += mul(unity_WorldToObject, float4(sway, 0.0)).xyz;
         }
 

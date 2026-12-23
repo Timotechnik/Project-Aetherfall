@@ -28,7 +28,7 @@ Shader "Aetherfall/LyraHair"
     }
     SubShader
     {
-        Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
+        Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" "DisableBatching"="True" }
         LOD 300
         CGPROGRAM
         #pragma surface surf LyraHair fullforwardshadows addshadow alphatest:_Cutoff vertex:vert
@@ -84,6 +84,7 @@ Shader "Aetherfall/LyraHair"
             float phase = _Time.y * _SwaySpeed + v.vertex.x * 5.0 + v.vertex.z * 4.0;
             float3 wind = _LyraWindDir.xyz * (0.5 + 0.5 * sin(phase)) * _LyraWindStrength;
             float3 sway = (wind + _LyraHairInertia) * (_SwayStrength * weight * _LyraHairSwayScale);
+            sway *= min(1.0, 0.012 / max(length(sway), 0.00001));
             v.vertex.xyz += mul(unity_WorldToObject, float4(sway, 0.0)).xyz;
         }
 

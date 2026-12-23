@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using Aetherfall.Campaign;
+using Aetherfall.Player;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -26,6 +27,12 @@ namespace Aetherfall.Editor
         private static GameObject actor;
         private static LyraLocomotionAnimator anim;
         private static Camera cam;
+        private static PlayerController player;
+        private static LyraLodManager lod;
+        private static int readyFrame;
+        private static bool capturePending;
+        private static int pendingFrame;
+        private static LyraMeshIntegrity meshIntegrity;
         private static RenderTexture rt;
         private static Texture2D tex;
         private static string frameDir;
@@ -49,7 +56,7 @@ namespace Aetherfall.Editor
             SessionState.SetInt(Key + ".w", EnvInt("LYRA_VIDEO_WIDTH", 3840));
             SessionState.SetInt(Key + ".h", EnvInt("LYRA_VIDEO_HEIGHT", 2160));
             SessionState.SetInt(Key + ".n", EnvInt("LYRA_VIDEO_FRAMES", 600));
-            SessionState.SetString(Key + ".out", Environment.GetEnvironmentVariable("LYRA_VIDEO_OUT") ?? "Lyra_gameplay_terrain_20s.mp4");
+            SessionState.SetString(Key + ".out", Environment.GetEnvironmentVariable("LYRA_VIDEO_OUT") ?? "Lyra_gameplay_terrain_20s_repaired.mp4");
             const string mainScene = "Assets/Scenes/MainWorld.unity";
             if (!File.Exists(mainScene)) throw new Exception("Missing " + mainScene);
             EditorSceneManager.OpenScene(mainScene, OpenSceneMode.Single);
@@ -68,11 +75,18 @@ namespace Aetherfall.Editor
                 actor = null;
                 anim = null;
                 cam = null;
+                capturePending = false;
+                meshIntegrity = null;
+                Camera.onPostRender += OnCameraRendered;
                 EditorApplication.update += Tick;
             }
             else if (state == PlayModeStateChange.ExitingPlayMode)
             {
                 EditorApplication.update -= Tick;
+                Camera.onPostRender -= OnCameraRendered;
+                Time.captureFramerate = 0;
+                meshIntegrity?.Dispose();
+                meshIntegrity = null;
             }
         }
 
@@ -88,7 +102,15 @@ namespace Aetherfall.Editor
                     if (Time.frameCount - startFrame < 20) return;
                     if (!TryInit()) return;
                 }
-                CaptureOne();
+                if (framesDone >= totalFrames) { Finish(); return; }
+                if (capturePending)
+                {
+                    if (Time.frameCount - pendingFrame > 120)
+                        throw new Exception("Gameplay camera did not render the pending frame.");
+                    return;
+                }
+                if (Time.frameCount < readyFrame) return;
+                PrepareFrame();
             }
             catch (Exception e)
             {
@@ -98,12 +120,13 @@ namespace Aetherfall.Editor
 
         private static bool TryInit()
         {
-            cam = Camera.main;
-            if (!cam) return false;
+            var originalCamera = Camera.main;
+            player = PlayerController.Instance;
+            if (!originalCamera || !player) return false;
             width = SessionState.GetInt(Key + ".w", 3840);
             height = SessionState.GetInt(Key + ".h", 2160);
             totalFrames = SessionState.GetInt(Key + ".n", 600);
-            string outName = SessionState.GetString(Key + ".out", "Lyra_gameplay_terrain_20s.mp4");
+            string outName = SessionState.GetString(Key + ".out", "Lyra_gameplay_terrain_20s_repaired.mp4");
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             outMp4 = Path.Combine(projectRoot, outName);
             frameDir = Path.Combine(projectRoot, "Artifacts", "Lyra", "terrain_frames");
@@ -111,12 +134,24 @@ namespace Aetherfall.Editor
             Directory.CreateDirectory(frameDir);
 
             Vector3 spawn = FindOpenGround();
+            // The first-person camera owns the rifle and glove. Never reuse
+            // that transform for an external character camera.
+            cam = new GameObject("Lyra third-person gameplay camera").AddComponent<Camera>();
+            cam.CopyFrom(originalCamera);
+            originalCamera.gameObject.tag = "Untagged";
+            originalCamera.gameObject.SetActive(false);
+            cam.gameObject.tag = "MainCamera";
+            cam.enabled = false;
+            player.enabled = false;
+            if (player.Controller) player.Controller.enabled = false;
+            player.playerCamera = cam;
+            player.transform.position = spawn;
             var storyActorType = Type.GetType("Aetherfall.Campaign.StoryActor, Assembly-CSharp");
             var createMethod = storyActorType?.GetMethod("Create",
                 BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
             if (createMethod == null) throw new MissingMethodException("StoryActor.Create unavailable");
             var tr = (Transform)createMethod.Invoke(null, new object[] { null, "Lyra", spawn, true });
-            if (!tr) return false;
+            if (!tr) throw new Exception("StoryActor did not create Lyra.");
             actor = tr.gameObject;
             actor.transform.rotation = Quaternion.Euler(0f, 20f, 0f);
             var controller = actor.GetComponentInChildren<LyraLocomotionController>(true);
@@ -124,32 +159,44 @@ namespace Aetherfall.Editor
             anim = actor.GetComponentInChildren<LyraLocomotionAnimator>(true) ?? actor.AddComponent<LyraLocomotionAnimator>();
             anim.manualStep = true;
             anim.CacheRig();
+            lod = actor.GetComponentInChildren<LyraLodManager>(true);
+            if (!lod) throw new Exception("Missing integrated Lyra LOD manager.");
+            meshIntegrity = new LyraMeshIntegrity(actor);
+            Physics.SyncTransforms();
 
             cam.fieldOfView = 45f;
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 400f;
-            cam.enabled = false;
+            cam.enabled = true;
+            Time.captureFramerate = Fps;
 
             Shader.SetGlobalFloat("_LyraHairSwayScale", 1f);
             Shader.SetGlobalFloat("_LyraClothSwayScale", 1f);
             Shader.SetGlobalVector("_LyraWindDir", new Vector4(0.7f, 0f, 0.3f, 0f));
             Shader.SetGlobalFloat("_LyraWindStrength", 0.5f);
 
-            rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 2 };
+            rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 1 };
             rt.Create();
             tex = new Texture2D(width, height, TextureFormat.RGB24, false);
-            camPos = Vector3.zero;
+            cam.targetTexture = rt;
+            Vector3 facing = anim.FacingForward;
+            camPos = spawn - facing * 4.5f + Vector3.up * 1.95f;
+            cam.transform.position = camPos;
+            cam.transform.LookAt(spawn + Vector3.up * 1.12f);
+            // MeadowRenderer and range culling are player-relative. Warm all
+            // 7x7 patches (two per frame) at the actual capture location.
+            readyFrame = Time.frameCount + 40;
             prevPos = actor.transform.position;
             initialized = true;
             Debug.Log($"[LyraTerrain] initialized spawn={spawn} frames={totalFrames} {width}x{height}");
             return true;
         }
 
-        private static void CaptureOne()
+        private static void PrepareFrame()
         {
             float t = framesDone / (float)Fps;
             Timeline(t, out float speed, out float turn);
-            Vector3 ahead = actor.transform.forward;
+            Vector3 ahead = anim.FacingForward;
             Vector3 probe = actor.transform.position + Vector3.up * 1.0f;
             if (speed > 0.2f && (Physics.Raycast(probe, ahead, 3.5f, ~0, QueryTriggerInteraction.Ignore) ||
                 WaterAhead(actor.transform.position, ahead, 4f)))
@@ -157,37 +204,56 @@ namespace Aetherfall.Editor
             anim.SetMotion(speed, turn);
             anim.Step(1f / Fps);
 
-            Vector3 p = actor.transform.position;
-            float ground = GroundAt(p.x, p.z, p.y);
-            actor.transform.position = new Vector3(p.x, ground, p.z);
             Vector3 pos = actor.transform.position;
+            // Do not move the root after the feet have been planted.
+            player.transform.position = pos;
             Vector3 vel = (pos - prevPos) * Fps;
             prevPos = pos;
             Shader.SetGlobalVector("_LyraHairInertia", new Vector4(-vel.x * 0.02f, 0f, -vel.z * 0.02f, 0f));
             Shader.SetGlobalVector("_LyraClothInertia", new Vector4(-vel.x * 0.01f, 0f, -vel.z * 0.01f, 0f));
 
-            Vector3 fwd = actor.transform.forward;
-            Vector3 target = pos + Vector3.up * 1.15f + fwd * 0.5f;
-            Vector3 desired = pos - fwd * 4.0f + Vector3.up * 1.85f;
-            Vector3 camDir = desired - target;
-            if (Physics.SphereCast(target, 0.25f, camDir.normalized, out RaycastHit camHit, camDir.magnitude, ~0, QueryTriggerInteraction.Ignore))
-                desired = target + camDir.normalized * Mathf.Max(0.8f, camHit.distance - 0.2f);
-            float camGround = GroundAt(desired.x, desired.z, desired.y);
-            desired.y = Mathf.Max(desired.y, camGround + 0.45f);
+            Vector3 fwd = anim.FacingForward;
+            Vector3 target = pos + Vector3.up * 1.12f + fwd * 0.35f;
+            Vector3 desired = pos - fwd * 4.5f + Vector3.up * 1.95f + Vector3.Cross(Vector3.up, fwd) * 0.30f;
             camPos = framesDone == 0 ? desired : Vector3.Lerp(camPos, desired, 0.12f);
+            float camGround = GroundAt(camPos.x, camPos.z, camPos.y);
+            camPos.y = Mathf.Max(camPos.y, camGround + 0.45f);
+            Vector3 camDir = camPos - target;
+            if (Physics.SphereCast(target, 0.25f, camDir.normalized, out RaycastHit camHit, camDir.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                camPos = target + camDir.normalized * Mathf.Max(0.05f, camHit.distance - 0.2f);
             cam.transform.position = camPos;
             cam.transform.LookAt(target);
 
-            RefreshAll(actor);
-            RenderFrame(Path.Combine(frameDir, $"frame_{framesDone:D4}.png"));
-            framesDone++;
-            if (framesDone >= totalFrames) Finish();
+            lod.ApplyDistance(Vector3.Distance(pos, camPos));
+            // No renderer toggling, no manually re-entrant Camera.Render.
+            // Unity evaluates the actual animation/skin in its normal frame.
+            pendingFrame = Time.frameCount;
+            capturePending = true;
+        }
+
+        private static void OnCameraRendered(Camera rendered)
+        {
+            if (!capturePending || finished || rendered != cam || !initialized) return;
+            try
+            {
+                capturePending = false;
+                if (framesDone % Fps == 0 || framesDone == totalFrames - 1)
+                    meshIntegrity.Check(framesDone);
+                RenderFrame(Path.Combine(frameDir, $"frame_{framesDone:D4}.png"));
+                framesDone++;
+            }
+            catch (Exception e) { Fail(e); }
         }
 
         private static void Finish()
         {
             finished = true;
             EditorApplication.update -= Tick;
+            Camera.onPostRender -= OnCameraRendered;
+            meshIntegrity?.Dispose();
+            meshIntegrity = null;
+            Time.captureFramerate = 0;
+            // A failed/partial capture must not overwrite the existing video.
             Encode(outMp4, frameDir, Fps);
             string probe = Run("ffprobe", $"-v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames,duration -of compact=p=0 \"{outMp4}\"");
             Debug.Log("[LyraTerrain] WROTE " + outMp4);
@@ -200,6 +266,10 @@ namespace Aetherfall.Editor
         {
             finished = true;
             EditorApplication.update -= Tick;
+            Camera.onPostRender -= OnCameraRendered;
+            meshIntegrity?.Dispose();
+            meshIntegrity = null;
+            Time.captureFramerate = 0;
             SessionState.SetBool(Key, false);
             Debug.LogException(e);
             EditorApplication.Exit(1);
@@ -223,16 +293,24 @@ namespace Aetherfall.Editor
         {
             float bestScore = -999f;
             Vector3 best = Vector3.zero;
-            for (float x = Aetherfall.Campaign.WorldAtlas.MinX + 80f; x <= Aetherfall.Campaign.WorldAtlas.MaxX - 80f; x += 60f)
-            for (float z = Aetherfall.Campaign.WorldAtlas.MinZ + 80f; z <= Aetherfall.Campaign.WorldAtlas.MaxZ - 80f; z += 60f)
+            for (float x = Aetherfall.Campaign.WorldAtlas.MinX + 80f; x <= Aetherfall.Campaign.WorldAtlas.MaxX - 80f; x += 40f)
+            for (float z = Aetherfall.Campaign.WorldAtlas.MinZ + 80f; z <= Aetherfall.Campaign.WorldAtlas.MaxZ - 80f; z += 40f)
             {
                 if (!Aetherfall.Campaign.WorldAtlas.SampleSurface(x, z, out Aetherfall.World.WorldSurfaceSample s)) continue;
-                if (s.ShoreDistance < 20f || s.Normal.y < 0.95f) continue;
+                if (s.ShoreDistance < 30f || s.Normal.y < 0.92f || s.VegetationDensity < 0.35f || s.RoadMask > 0.25f) continue;
                 if (!TryGround(x, z, out RaycastHit hit) || IsWater(hit)) continue;
                 Vector3 p = hit.point;
                 if (Physics.CheckCapsule(p + Vector3.up * 0.6f, p + Vector3.up * 1.8f, 0.45f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 if (Physics.Raycast(p + Vector3.up * 1.2f, Vector3.forward, 8f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                float score = s.RoadMask * 2.5f + (1f - Mathf.Abs(s.VegetationDensity - 0.15f)) + Mathf.Min(s.ShoreDistance, 120f) / 120f;
+                float score = s.VegetationDensity * 3f - s.RoadMask * 2f + Mathf.Min(s.ShoreDistance, 120f) / 120f;
+                // Require a continuous dry meadow across the intended route.
+                for (int d = 4; d <= 20; d += 4)
+                {
+                    if (!WorldAtlas.SampleSurface(x, z + d, out var next) ||
+                        next.ShoreDistance < 10f || next.Normal.y < 0.85f)
+                    { score -= 4f; break; }
+                    score += next.VegetationDensity * 0.25f;
+                }
                 if (score > bestScore)
                 {
                     bestScore = score;
@@ -241,8 +319,7 @@ namespace Aetherfall.Editor
             }
             if (bestScore < -900f)
             {
-                Debug.LogWarning("[LyraTerrain] no open ground found; using origin");
-                return Vector3.zero;
+                throw new Exception("[LyraTerrain] no suitable dry vegetated open ground; capture aborted.");
             }
             Debug.Log($"[LyraTerrain] spawn={best} score={bestScore:F2}");
             return best;
@@ -277,32 +354,31 @@ namespace Aetherfall.Editor
             return fallback;
         }
 
-        private static void RefreshAll(GameObject root)
-        {
-            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                r.enabled = false;
-                r.enabled = true;
-            }
-        }
-
         private static void RenderFrame(string path)
         {
-            cam.targetTexture = rt;
-            RenderTexture.active = rt;
-            cam.Render();
-            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0, false);
-            tex.Apply(false);
-            File.WriteAllBytes(path, tex.EncodeToPNG());
-            cam.targetTexture = null;
-            RenderTexture.active = null;
+            var previous = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = rt;
+                tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0, false);
+                tex.Apply(false);
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+            }
+            finally { RenderTexture.active = previous; }
         }
 
         private static void Encode(string outMp4, string frameDir, int fps)
         {
-            if (File.Exists(outMp4)) File.Delete(outMp4);
+            string pending = outMp4 + ".pending.mp4";
+            if (File.Exists(pending)) File.Delete(pending);
             Run("ffmpeg", $"-y -framerate {fps} -i \"{Path.Combine(frameDir, "frame_%04d.png")}\" " +
-                $"-c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -movflags +faststart \"{outMp4}\"", true);
+                $"-c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -movflags +faststart \"{pending}\"", true);
+            Run("ffmpeg", $"-v error -i \"{pending}\" -f null -", true);
+            string count = Run("ffprobe", $"-v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 \"{pending}\"", true);
+            if (!int.TryParse(count, out int encodedFrames) || encodedFrames != totalFrames)
+                throw new Exception($"Encoded {count} frames, expected {totalFrames}.");
+            if (File.Exists(outMp4)) File.Replace(pending, outMp4, null);
+            else File.Move(pending, outMp4);
         }
 
         private static int EnvInt(string name, int fallback)
@@ -322,12 +398,130 @@ namespace Aetherfall.Editor
             };
             using (var p = Process.Start(psi))
             {
-                string o = p.StandardOutput.ReadToEnd();
-                string e = p.StandardError.ReadToEnd();
+                var output = p.StandardOutput.ReadToEndAsync();
+                var error = p.StandardError.ReadToEndAsync();
                 p.WaitForExit();
+                string o = output.GetAwaiter().GetResult();
+                string e = error.GetAwaiter().GetResult();
                 if (fail && p.ExitCode != 0) throw new Exception(file + " failed: " + e);
                 return (o + "\n" + e).Trim();
             }
         }
     }
+    /// <summary>
+    /// Checks the CPU-baked deformation of the actual imported meshes at their
+    /// gameplay coordinates. In addition to bones, reject collapsed bodies and
+    /// torn triangle edges. This is a geometry gate, not a visual/render PASS.
+    /// </summary>
+    internal sealed class LyraMeshIntegrity : IDisposable
+    {
+        private sealed class Sample
+        {
+            public SkinnedMeshRenderer Renderer;
+            public Mesh Scratch;
+            public Vector3[] Rest;
+            public int[] Triangles;
+        }
+
+        private readonly Transform root;
+        private readonly System.Collections.Generic.List<Sample> samples =
+            new System.Collections.Generic.List<Sample>();
+
+        internal LyraMeshIntegrity(GameObject actor)
+        {
+            root = actor.transform;
+            try
+            {
+                foreach (var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (renderer.name != "Lyra" && !renderer.name.Contains("casualsuit") &&
+                        !renderer.name.Contains("long01")) continue;
+                    if (!renderer.sharedMesh) throw new Exception("Missing mesh " + renderer.name);
+                    var sample = new Sample { Renderer = renderer, Scratch = new Mesh() };
+                    samples.Add(sample);
+                    sample.Rest = Bake(sample);
+                    sample.Triangles = sample.Scratch.triangles;
+                    if (sample.Rest.Length == 0 || sample.Triangles.Length < 3)
+                        throw new Exception("Empty baked mesh " + renderer.name);
+                    CheckBounds(sample, sample.Rest, -1);
+                }
+                if (samples.Count != 3) throw new Exception("Expected body, hair and outfit for mesh-integrity checks.");
+            }
+            catch { Dispose(); throw; }
+        }
+
+        private Vector3[] Bake(Sample sample)
+        {
+            sample.Renderer.BakeMesh(sample.Scratch);
+            Vector3[] vertices = sample.Scratch.vertices;
+            Matrix4x4 toActor = root.worldToLocalMatrix * sample.Renderer.transform.localToWorldMatrix;
+            for (int i = 0; i < vertices.Length; i++) vertices[i] = toActor.MultiplyPoint3x4(vertices[i]);
+            return vertices;
+        }
+
+        private static void CheckBounds(Sample sample, Vector3[] vertices, int frame)
+        {
+            Bounds bounds = new Bounds(vertices[0], Vector3.zero);
+            foreach (var v in vertices)
+            {
+                if (float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z) ||
+                    float.IsInfinity(v.x) || float.IsInfinity(v.y) || float.IsInfinity(v.z))
+                    throw new Exception($"Invalid skin vertex {sample.Renderer.name} frame={frame}.");
+                bounds.Encapsulate(v);
+            }
+            // Human-scale guard: independent of where the actor is in the 2.4 km world.
+            bool body = sample.Renderer.name == "Lyra";
+            if (bounds.size.magnitude > 3.5f || bounds.center.magnitude > 2.5f || (body && bounds.size.y < 1.15f))
+                throw new Exception($"Invalid skin bounds {sample.Renderer.name} frame={frame}: {bounds}.");
+        }
+
+        internal void CheckTranslationInvariant()
+        {
+            foreach (var sample in samples)
+            {
+                Vector3[] now = Bake(sample);
+                if (now.Length != sample.Rest.Length) throw new Exception("Skin topology changed.");
+                float worst = 0f;
+                for (int i = 0; i < now.Length; i++)
+                    worst = Mathf.Max(worst, Vector3.Distance(now[i], sample.Rest[i]));
+                if (float.IsNaN(worst) || worst > 0.005f)
+                    throw new Exception($"Skin depends on world position: {sample.Renderer.name}, {worst:F5} m.");
+            }
+        }
+
+        internal void Check(int frame)
+        {
+            foreach (var sample in samples)
+            {
+                var current = Bake(sample);
+                if (current.Length != sample.Rest.Length)
+                    throw new Exception("Topology changed for " + sample.Renderer.name);
+                CheckBounds(sample, current, frame);
+                int broken = 0, tested = 0;
+                var triangles = sample.Triangles;
+                for (int i = 0; i < triangles.Length; i += 3)
+                for (int edge = 0; edge < 3; edge++)
+                {
+                    int a = triangles[i + edge], b = triangles[i + (edge + 1) % 3];
+                    float rest = Vector3.Distance(sample.Rest[a], sample.Rest[b]);
+                    // Stretch limit allows genuine pose deformation and small
+                    // corrective blendshapes, but not ballooned/long torn faces.
+                    float actual = Vector3.Distance(current[a], current[b]);
+                    if (actual > rest * 4f + 0.035f) broken++;
+                    tested++;
+                }
+                if (broken > Mathf.Max(4, tested * 0.002f))
+                    throw new Exception($"Skin tear {sample.Renderer.name} frame={frame}: {broken}/{tested} stretched edges.");
+            }
+            Debug.Log($"[LyraTerrain] CPU_MESH_INTEGRITY_PASS frame={frame} (not visual acceptance)");
+        }
+
+        public void Dispose()
+        {
+            foreach (var sample in samples)
+                if (sample.Scratch) UnityEngine.Object.DestroyImmediate(sample.Scratch);
+            samples.Clear();
+        }
+    }
+
 }

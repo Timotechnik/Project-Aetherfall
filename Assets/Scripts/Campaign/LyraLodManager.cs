@@ -27,7 +27,6 @@ namespace Aetherfall.Campaign
         public int CurrentLevel { get; private set; } = -1;
 
         private LODGroup lodGroup;
-        private LyraCharacterRuntime runtime;
         private LyraHairPhysics hair;
         private LyraClothController cloth;
         private LyraEyeMaterial eyes;
@@ -36,10 +35,10 @@ namespace Aetherfall.Campaign
         private Camera mainCamera;
         private int currentLevel = -1;
         private bool inDialog;
-        private float simAccumulator;
-        private readonly Dictionary<Renderer, Material> originalMaterials = new Dictionary<Renderer, Material>();
+        private readonly Dictionary<Renderer, Material[]> originalMaterials = new Dictionary<Renderer, Material[]>();
+        private readonly Dictionary<Renderer, UnityEngine.Rendering.ShadowCastingMode> originalShadows =
+            new Dictionary<Renderer, UnityEngine.Rendering.ShadowCastingMode>();
         private readonly Dictionary<Material, Material> farMaterials = new Dictionary<Material, Material>();
-        private readonly HashSet<Texture> touchedTextures = new HashSet<Texture>();
         private int appliedLevel = -2;
 
         internal void SetInDialog(bool value) => inDialog = value;
@@ -49,22 +48,26 @@ namespace Aetherfall.Campaign
         private void Awake()
         {
             lodGroup = GetComponent<LODGroup>();
-            runtime = GetComponent<LyraCharacterRuntime>();
             hair = GetComponent<LyraHairPhysics>();
             cloth = GetComponent<LyraClothController>();
             eyes = GetComponent<LyraEyeMaterial>();
             hands = GetComponent<LyraHandIK>();
             footsteps = GetComponent<LyraFootstepSystem>();
             mainCamera = Camera.main;
-            ConfigureLods();
-            foreach (var r in GetComponentsInChildren<Renderer>(true))
-                originalMaterials[r] = r.sharedMaterial;
+            RebuildLods();
         }
 
         public void RebuildLods()
         {
             if (!lodGroup) lodGroup = GetComponent<LODGroup>();
             ConfigureLods();
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (originalMaterials.ContainsKey(r)) continue;
+                originalMaterials[r] = r.sharedMaterials;
+                originalShadows[r] = r.shadowCastingMode;
+            }
+            appliedLevel = -2;
         }
 
         public int EvaluateAtDistance(float dist)
@@ -113,93 +116,91 @@ namespace Aetherfall.Campaign
             };
             lodGroup.SetLODs(lods);
             lodGroup.RecalculateBounds();
-            lodGroup.fadeMode = LODFadeMode.CrossFade;
-            lodGroup.animateCrossFading = true;
+            // These levels deliberately share the same skinned meshes. Cross-fading
+            // identical renderers can dither or submit them twice; use one discrete level.
+            lodGroup.fadeMode = LODFadeMode.None;
+            lodGroup.animateCrossFading = false;
         }
 
         private void LateUpdate()
         {
             if (!lodGroup) return;
-            if (!mainCamera) mainCamera = Camera.main;
-            if (!mainCamera) return;
-            float dist = Vector3.Distance(transform.position, mainCamera.transform.position);
-            int level = EvaluateAtDistance(dist);
-            if (currentLevel >= 0 && Mathf.Abs(level - currentLevel) <= 0 && hysteresis > 0f)
-            {
-                float boundary = currentLevel == 0 ? nearDistance : currentLevel == 1 ? midDistance : farDistance;
-                if (Mathf.Abs(dist - boundary) < hysteresis) level = currentLevel;
-            }
-            if (level != appliedLevel)
-            {
-                ApplyQuality(level);
-                appliedLevel = level;
-            }
-            currentLevel = level;
-            CurrentLevel = level;
-            lodGroup.ForceLOD(level);
+            if (!mainCamera || !mainCamera.isActiveAndEnabled) mainCamera = Camera.main;
+            if (mainCamera) ApplyDistance(Vector3.Distance(transform.position, mainCamera.transform.position));
+        }
 
+        // Explicit camera-distance path is also used by the gameplay capture.
+        public void ApplyDistance(float dist)
+        {
+            if (!lodGroup) return;
+            int level = EvaluateAtDistance(dist);
+            if (currentLevel >= 0)
+            {
+                float upper = currentLevel == 0 ? nearDistance : currentLevel == 1 ? midDistance : farDistance;
+                float lower = currentLevel == 1 ? nearDistance : currentLevel == 2 ? midDistance : farDistance;
+                // Hold the old level until the distance crosses its actual boundary.
+                if (level > currentLevel && currentLevel < 3 &&
+                    dist < upper + hysteresis) level = currentLevel;
+                else if (level < currentLevel && currentLevel > 0 &&
+                         dist > lower - hysteresis) level = currentLevel;
+            }
+            if (inDialog && dialogFloor) level = Mathf.Min(level, 1);
+            if (level == appliedLevel) return;
+            ApplyQuality(level);
+            lodGroup.ForceLOD(level);
+            CurrentLevel = currentLevel = appliedLevel = level;
             if (hair) hair.enabled = level <= 1;
             if (cloth) cloth.enabled = level <= 1;
             if (eyes) eyes.enabled = level <= 1;
             if (hands) hands.enabled = level <= 1;
             if (footsteps) footsteps.enabled = level <= 2;
-
-            simAccumulator += Time.unscaledDeltaTime;
-            float interval = level >= 2 ? 0.1f : level >= 1 ? 0.05f : 0.016f;
-            if (simAccumulator >= interval) simAccumulator = 0f;
         }
 
         private void ApplyQuality(int level)
         {
-            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            foreach (var entry in originalMaterials)
             {
+                var r = entry.Key;
+                if (!r) continue;
                 if (r is SkinnedMeshRenderer skin)
                 {
-                    skin.quality = level == 0 ? SkinQuality.Auto : level == 1 ? SkinQuality.Bone4 : SkinQuality.Bone2;
-                    skin.updateWhenOffscreen = level == 0;
-                    skin.forceMatrixRecalculationPerRender = level == 0;
+                    // The MPFB master is authored/imported with four weights.
+                    // Dropping influences on the same mesh is NOT a reduced rig.
+                    // Keep the correct deformation at normal gameplay distance as
+                    // well as in studio. Visible-camera culling still applies.
+                    skin.quality = SkinQuality.Bone4;
+                    skin.updateWhenOffscreen = level <= 1;
+                    skin.forceMatrixRecalculationPerRender = true;
                 }
                 string n = r.gameObject.name;
                 bool important = n == "Lyra" || n.Contains("casualsuit") || n.Contains("long01");
-                r.shadowCastingMode = level <= 1 || important
-                    ? UnityEngine.Rendering.ShadowCastingMode.On
-                    : UnityEngine.Rendering.ShadowCastingMode.Off;
-                ApplyTextureMipLevel(r, level);
-                if (originalMaterials.TryGetValue(r, out var original) && original)
+                bool eyeSurface = n.Contains("low-poly") || n.Contains("cornea") ||
+                                  n.Contains("meniscus") || n.Contains("eyelid") || n.Contains("eyelash");
+                r.shadowCastingMode = !eyeSurface && (level <= 1 || important)
+                    ? originalShadows[r] : UnityEngine.Rendering.ShadowCastingMode.Off;
+                var originals = entry.Value;
+                if (level < 2)
                 {
-                    if (level >= 2)
-                    {
-                        if (!farMaterials.TryGetValue(original, out var far) || !far)
-                        {
-                            far = BuildFarMaterial(original, n);
-                            farMaterials[original] = far;
-                        }
-                        r.sharedMaterial = far;
-                    }
-                    else
-                    {
-                        r.sharedMaterial = original;
-                    }
+                    r.sharedMaterials = originals;
+                    continue;
                 }
-            }
-        }
-
-        private void ApplyTextureMipLevel(Renderer r, int level)
-        {
-            int mip = level >= 3 ? 2 : level >= 2 ? 1 : 0;
-            foreach (var mat in r.sharedMaterials)
-            {
-                if (!mat) continue;
-                foreach (string prop in new[] { "_MainTex", "_BumpMap", "_MetallicGlossMap", "_OcclusionMap" })
+                var reduced = new Material[originals.Length];
+                for (int i = 0; i < originals.Length; i++)
                 {
-                    if (!mat.HasProperty(prop)) continue;
-                    if (mat.GetTexture(prop) is Texture2D t2)
+                    var original = originals[i];
+                    if (!original) continue;
+                    if (!farMaterials.TryGetValue(original, out var far) || !far)
                     {
-                        touchedTextures.Add(t2);
-                        t2.requestedMipmapLevel = mip;
+                        far = BuildFarMaterial(original, n);
+                        farMaterials[original] = far;
                     }
+                    reduced[i] = far;
                 }
+                r.sharedMaterials = reduced;
             }
+            // Let Unity's camera-driven texture streaming choose mip levels.
+            // requestedMipmapLevel is global to a shared texture; changing it
+            // here degraded other copies of Lyra even when near the camera.
         }
 
         private static Material BuildFarMaterial(Material original, string rendererName)
@@ -215,11 +216,13 @@ namespace Aetherfall.Campaign
 
         private void OnDestroy()
         {
-            foreach (var m in farMaterials.Values)
-                if (m) Destroy(m);
+            foreach (var entry in farMaterials)
+                if (entry.Value && entry.Value != entry.Key)
+                {
+                    if (Application.isPlaying) Destroy(entry.Value);
+                    else DestroyImmediate(entry.Value);
+                }
             farMaterials.Clear();
-            foreach (var t in touchedTextures)
-                if (t is Texture2D t2) t2.requestedMipmapLevel = 0;
         }
     }
 }
