@@ -50,6 +50,7 @@ namespace Aetherfall.Campaign
 
         public Transform FootLeft => footL;
         public Transform FootRight => footR;
+        public float FacingSign => facingSign;
         public bool StanceLeft => stanceL;
         public bool StanceRight => stanceR;
         public float Phase => phase;
