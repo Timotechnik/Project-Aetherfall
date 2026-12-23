@@ -200,12 +200,15 @@ namespace Aetherfall.Campaign
             bool swimming = player && player.IsSwimming;
             bool climbing = player && (player.IsClimbing || player.IsMantling);
             bool rolling = player && player.IsRolling;
-            bool special = airborne || swimming || climbing || rolling;
+            bool recovering = player && player.IsMotionLocked && !rolling && !climbing && !swimming;
+            bool special = airborne || swimming || climbing || rolling || recovering;
             specialBlend = Mathf.MoveTowards(specialBlend, special ? 1f : 0f, dt * 8f);
             if (special)
             {
                 stanceL = stanceR = false;
                 AnimateSpecial(dt, fwd, lat, airborne, swimming, climbing, rolling);
+                if (recovering) AnimateRecovery(fwd, lat);
+                if (rolling) hips.rotation = Quaternion.AngleAxis(360f * Mathf.Clamp01(player.RollPhase), lat) * hips.rotation;
                 return;
             }
             AnimateArms(speed, runBlend, phase, dt);
@@ -235,6 +238,17 @@ namespace Aetherfall.Campaign
                 ReachArm(upperArmL, lowerArmL, handL, upperArmL.position + fwd * (.35f + .2f * Mathf.Sin(p)) - lat * .25f, -lat);
                 ReachArm(upperArmR, lowerArmR, handR, upperArmR.position + fwd * (.35f - .2f * Mathf.Sin(p)) + lat * .25f, lat);
             }
+        }
+
+        private void AnimateRecovery(Vector3 fwd, Vector3 lat)
+        {
+            float t = Mathf.Clamp01(player.LandingPhase);
+            float compression = Mathf.Sin(t * Mathf.PI) * Mathf.Clamp01(player.LandingStrength);
+            hips.localPosition = restHipsPos + hips.parent.InverseTransformVector(Vector3.down * (.22f * compression));
+            hips.localRotation = restHips * Quaternion.Euler(35f * compression, 0f, 0f);
+            if (spine) spine.localRotation = restSpine * Quaternion.Euler(25f * compression, 0f, 0f);
+            if (upperArmL) ReachArm(upperArmL, lowerArmL, handL, upperArmL.position + fwd * .3f - lat * .18f - Vector3.up * .35f, -lat);
+            if (upperArmR) ReachArm(upperArmR, lowerArmR, handR, upperArmR.position + fwd * .3f + lat * .18f - Vector3.up * .35f, lat);
         }
 
         private void PoseSpecialLeg(Transform thigh, Transform calf, Transform foot, Quaternion rt, Quaternion rc, Quaternion rf, float p, bool swim, bool climb, bool roll)
