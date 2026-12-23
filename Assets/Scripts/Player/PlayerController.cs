@@ -123,6 +123,12 @@ namespace Aetherfall.Player
             return true;
         }
 
+#if UNITY_EDITOR
+        public void SetGameplayCaptureSpawn(Vector3 position)
+        {
+            ReturnToWorld(position);
+        }
+#endif
         internal void ReturnToWorld(Vector3 position)
         {
             WildLandscapeStreamer.Instance?.EnsureSolidsNear(position);
