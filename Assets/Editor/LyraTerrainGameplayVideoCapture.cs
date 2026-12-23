@@ -191,7 +191,7 @@ namespace Aetherfall.Editor
             if (mode == "water") spawn = FindWaterApproach();
             else if (mode == "climb") spawn = FindClimbApproach(out spawnRotation);
             else if (mode == "fall") spawn = FindFallApproach(out spawnRotation);
-            else if (mode == "landscape") spawn = FindOpenGround();
+            else if (mode == "landscape" || mode == "carry") spawn = FindOpenGround();
             else throw new Exception("Unsupported capture mode: " + mode);
             // The first-person camera owns the rifle and glove. Never reuse
             // that transform for an external character camera.
@@ -200,6 +200,7 @@ namespace Aetherfall.Editor
                 throw new Exception("Live player controller is disabled.");
             player.SetGameplayCaptureSpawn(spawn);
             if (mode != "landscape") player.transform.rotation = spawnRotation;
+            if (mode == "carry") CreateCarryFixture(spawn);
             if (!player.AttachLyraBody()) throw new Exception("Missing live Lyra body.");
             anim = player.BodyAnimator;
             actor = anim.gameObject;
@@ -304,6 +305,14 @@ namespace Aetherfall.Editor
             int simulationFrame = Time.frameCount - replayStartFrame;
             Timeline((simulationFrame % (30 * Fps)) / (float)Fps, out float speed, out float turn);
             var frame = new TouchFrameInput();
+            if (SessionState.GetString(Key + ".mode", "landscape") == "carry")
+            {
+                if (simulationFrame < Fps) frame.Look = new Vector2(0f,-1f);
+                frame.Actions.Glove = simulationFrame == 2 * Fps || simulationFrame == 10 * Fps;
+                if (simulationFrame >= 5 * Fps && simulationFrame < 8 * Fps && player.CarryingPhysically)
+                    frame.Move = Vector2.up * .25f;
+                return frame;
+            }
             if (SessionState.GetString(Key + ".mode", "landscape") == "fall")
             {
                 if (simulationFrame < 2 * Fps && !player.IsAirborne && !player.IsMotionLocked)
@@ -390,6 +399,17 @@ namespace Aetherfall.Editor
             }
             Debug.Log($"[LyraTerrain] spawn={best} score={bestScore:F2}");
             return best;
+        }
+
+        private static void CreateCarryFixture(Vector3 spawn)
+        {
+            var fixture = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fixture.name = "Editor carry test fixture (8 kg)";
+            fixture.transform.localScale = new Vector3(.35f,.35f,.35f);
+            fixture.transform.position = spawn + Vector3.forward * 1.1f + Vector3.up * .19f;
+            var body = fixture.AddComponent<Rigidbody>();
+            body.mass = 8f;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
         private static Vector3 FindFallApproach(out Quaternion rotation)
