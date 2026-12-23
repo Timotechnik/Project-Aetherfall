@@ -8,6 +8,20 @@ namespace Aetherfall.Campaign
 {
     internal enum ObjectiveKind { Talk, Scan, Repair, Kinetic, Defense, Escort, Boss, Landmark }
 
+    public static class RepairPuzzle
+    {
+        public static int ChannelSetting(int code) => 2 + Remainder(code, 4);
+        public static int PowerSetting(int code) => 1 + Remainder(code, 3);
+
+        public static string ChannelHint(int code) =>
+            $"Prüfcode {code}: Kanal = 3 + Rest bei Teilung durch 4.";
+
+        public static string PowerHint(int code) =>
+            $"Prüfcode {code}: Einspeisung = 2 + Rest bei Teilung durch 3.";
+
+        private static int Remainder(int value, int divisor) => (value % divisor + divisor) % divisor;
+    }
+
     internal sealed class CampaignSite
     {
         public string Name { get; }

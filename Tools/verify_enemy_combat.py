@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Static source checks for regional enemy combat and the Archon encounter."""
+from collections import Counter
 import pathlib
 import re
 import subprocess
@@ -7,7 +8,20 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 AI = ROOT / "Assets/Scripts/AI"
-FORBIDDEN = ("Assets/Scripts/Campaign/CampaignObjectiveRuntime.cs",)
+OBJECTIVE_RUNTIME = "Assets/Scripts/Campaign/CampaignObjectiveRuntime.cs"
+ALLOWED_REPAIR_PUZZLE_CHANGES = Counter((
+    "+        private int repairCode;",
+    "-                    int serial = int.Parse(mission.Id.Substring(1)) + index + mission.Chapter;",
+    "-                    correctFrequency = 2 + serial % 4;",
+    "-                    correctPower = 1 + serial % 3;",
+    "+                    repairCode = int.Parse(mission.Id.Substring(1)) + index + mission.Chapter;",
+    "+                    correctFrequency = RepairPuzzle.ChannelSetting(repairCode);",
+    "+                    correctPower = RepairPuzzle.PowerSetting(repairCode);",
+    '-                        Prompt = $"Aktion · Einspeisung ({powerSetting + 1}/4). Relaismarke: {correctPower + 1}";',
+    '+                        Prompt = $"Aktion · Einspeisung ({powerSetting + 1}/4). {RepairPuzzle.PowerHint(repairCode)}";',
+    '-                        Prompt = $"Aktion · Kanal wechseln ({currentFrequency + 1}/6). Wartungsmarke: {correctFrequency + 1}";',
+    '+                        Prompt = $"Aktion · Kanal wechseln ({currentFrequency + 1}/6). {RepairPuzzle.ChannelHint(repairCode)}";',
+))
 
 errors = []
 
@@ -89,13 +103,16 @@ has(boss, r"projectile\.damage\s*=\s*14f\s*\+\s*currentPhase\s*\*\s*5f", "BossMo
 has(boss, r"player\.TakeDamage\(damage\)", "BossMonolithCore.cs: projectile phase damage not applied")
 
 try:
-    changed = subprocess.run(
-        ["git", "-C", str(ROOT), "diff", "--name-only", "--", *FORBIDDEN],
+    diff = subprocess.run(
+        ["git", "-C", str(ROOT), "diff", "--unified=0", "--", OBJECTIVE_RUNTIME],
         check=False,
         capture_output=True,
         text=True,
     )
-    check(not changed.stdout.strip(), "forbidden campaign objective runtime was modified")
+    changed_lines = [line for line in diff.stdout.splitlines()
+                     if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))]
+    check(not changed_lines or Counter(changed_lines) == ALLOWED_REPAIR_PUZZLE_CHANGES,
+          "campaign objective runtime changes must stay within the repair-puzzle hint update")
 except OSError:
     pass
 

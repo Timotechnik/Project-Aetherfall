@@ -25,12 +25,18 @@ namespace Aetherfall.UI
         private const float ReleaseThreshold = 0.35f;
         private int previousVertical;
         private int previousHorizontal;
+        private int previousDpadVertical;
+        private int previousDpadHorizontal;
+        internal bool StickNavigating => previousVertical != 0 || previousHorizontal != 0;
 
         internal void Reset(Gamepad gamepad)
         {
             Vector2 stick = gamepad != null && gamepad.enabled ? gamepad.leftStick.ReadValue() : Vector2.zero;
+            Vector2 dpad = gamepad != null && gamepad.enabled ? gamepad.dpad.ReadValue() : Vector2.zero;
             previousVertical = Direction(stick.y, 0);
             previousHorizontal = Direction(stick.x, 0);
+            previousDpadVertical = Direction(dpad.y, 0);
+            previousDpadHorizontal = Direction(dpad.x, 0);
         }
 
         internal GamepadMenuInput Read(Gamepad gamepad)
@@ -39,19 +45,26 @@ namespace Aetherfall.UI
             {
                 previousVertical = 0;
                 previousHorizontal = 0;
+                previousDpadVertical = 0;
+                previousDpadHorizontal = 0;
                 return default;
             }
 
             Vector2 stick = gamepad.leftStick.ReadValue();
+            Vector2 dpad = gamepad.dpad.ReadValue();
             int vertical = Direction(stick.y, previousVertical);
             int horizontal = Direction(stick.x, previousHorizontal);
+            int dpadVertical = Direction(dpad.y, previousDpadVertical);
+            int dpadHorizontal = Direction(dpad.x, previousDpadHorizontal);
             var input = new GamepadMenuInput(
-                gamepad.dpad.up.wasPressedThisFrame || vertical > 0 && previousVertical <= 0,
-                gamepad.dpad.down.wasPressedThisFrame || vertical < 0 && previousVertical >= 0,
-                gamepad.dpad.left.wasPressedThisFrame || horizontal < 0 && previousHorizontal >= 0,
-                gamepad.dpad.right.wasPressedThisFrame || horizontal > 0 && previousHorizontal <= 0);
+                vertical > 0 && previousVertical <= 0 || dpadVertical > 0 && previousDpadVertical <= 0,
+                vertical < 0 && previousVertical >= 0 || dpadVertical < 0 && previousDpadVertical >= 0,
+                horizontal < 0 && previousHorizontal >= 0 || dpadHorizontal < 0 && previousDpadHorizontal >= 0,
+                horizontal > 0 && previousHorizontal <= 0 || dpadHorizontal > 0 && previousDpadHorizontal <= 0);
             previousVertical = vertical;
             previousHorizontal = horizontal;
+            previousDpadVertical = dpadVertical;
+            previousDpadHorizontal = dpadHorizontal;
             return input;
         }
 

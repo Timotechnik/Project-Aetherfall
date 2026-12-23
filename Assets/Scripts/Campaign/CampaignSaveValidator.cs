@@ -33,6 +33,11 @@ namespace Aetherfall.Campaign
             internal int Step;
         }
 
+        private sealed class SettlementVisitRule
+        {
+            internal string[] Unlocks;
+        }
+
         private sealed class Rules
         {
             internal CampaignCatalog Campaign;
@@ -42,11 +47,11 @@ namespace Aetherfall.Campaign
             internal Dictionary<string, DefenseRule> DefenseRules;
             internal Dictionary<string, FreightRule> FreightRules;
             internal HashSet<string> SettlementIds;
-            internal HashSet<string> SettlementVisits;
+            internal Dictionary<string, SettlementVisitRule> SettlementVisitRules;
             internal HashSet<string> FieldArchiveIds;
             internal HashSet<string> EnvironmentStoryIds;
             internal Dictionary<string, string> WorldLifeEventUnlocks;
-            internal HashSet<string> WorldLifeCoreIds;
+            internal Dictionary<string, string> WorldLifeCoreUnlocks;
         }
 
         private static Rules cachedRules;
@@ -68,13 +73,14 @@ namespace Aetherfall.Campaign
                     !rules.Campaign.ById.TryGetValue(entry.id, out CampaignMission mission) ||
                     entry.completedSteps < 0 || entry.completedSteps > mission.Objectives.Count)
                     return false;
-                progress[entry.id] = entry.completedSteps;
+                if (!progress.TryGetValue(entry.id, out int recordedSteps) || entry.completedSteps > recordedSteps)
+                    progress[entry.id] = entry.completedSteps;
             }
 
-            foreach (MissionProgress entry in save.missionProgress)
+            foreach (KeyValuePair<string, int> entry in progress)
             {
-                if (entry.completedSteps == 0) continue;
-                CampaignMission mission = rules.Campaign.ById[entry.id];
+                if (entry.Value == 0) continue;
+                CampaignMission mission = rules.Campaign.ById[entry.Key];
                 foreach (string prerequisite in mission.Prerequisites)
                     if (!progress.TryGetValue(prerequisite, out int steps) ||
                         steps < rules.Campaign.ById[prerequisite].Objectives.Count)
@@ -117,7 +123,10 @@ namespace Aetherfall.Campaign
                 !rules.FreightRules.TryGetValue(id, out FreightRule rule) ||
                 rule.Step > 0 && (!progress.TryGetValue(rule.MissionId, out int completedSteps) ||
                     completedSteps < rule.Step)) ||
-                save.settlementVisits.Any(id => !rules.SettlementVisits.Contains(id)) ||
+                save.settlementVisits.Any(id => id == null ||
+                    !rules.SettlementVisitRules.TryGetValue(id, out SettlementVisitRule rule) ||
+                    rule.Unlocks.Any(unlock => !progress.TryGetValue(unlock, out int steps) ||
+                        steps < rules.Campaign.ById[unlock].Objectives.Count)) ||
                 save.fieldArchiveIds.Any(id => !rules.FieldArchiveIds.Contains(id)) ||
                 save.environmentStoryIds.Any(id => !rules.EnvironmentStoryIds.Contains(id)) ||
                 save.worldLifeEvents.Any(entry => entry == null || entry.id == null ||
@@ -125,7 +134,10 @@ namespace Aetherfall.Campaign
                     entry.stage < 1 || entry.stage > 2 ||
                     !progress.TryGetValue(unlock, out int completedSteps) ||
                     completedSteps < rules.Campaign.ById[unlock].Objectives.Count) ||
-                save.worldLifeCorePurchases.Any(id => !rules.WorldLifeCoreIds.Contains(id)))
+                save.worldLifeCorePurchases.Any(id => id == null ||
+                    !rules.WorldLifeCoreUnlocks.TryGetValue(id, out string unlock) ||
+                    !progress.TryGetValue(unlock, out int completedSteps) ||
+                    completedSteps < rules.Campaign.ById[unlock].Objectives.Count))
                 return false;
 
             bool allMainMissionsComplete = rules.Campaign.Missions
@@ -155,14 +167,18 @@ namespace Aetherfall.Campaign
                 DefenseRules = new Dictionary<string, DefenseRule>(),
                 FreightRules = new Dictionary<string, FreightRule>(),
                 SettlementIds = new HashSet<string>(settlements.Select(site => site.Id)),
-                SettlementVisits = new HashSet<string>(settlements.SelectMany(site => site.Visits)
-                    .Select(visit => visit.Id)),
+                SettlementVisitRules = settlements.SelectMany(site => site.Visits.Select(visit => new
+                {
+                    visit.Id,
+                    Rule = new SettlementVisitRule { Unlocks = new[] { site.Unlock, visit.Unlock } },
+                })).ToDictionary(entry => entry.Id, entry => entry.Rule),
                 FieldArchiveIds = new HashSet<string>(FieldArchiveWorld.Load().Select(entry => entry.Id)),
                 EnvironmentStoryIds = new HashSet<string>(EnvironmentStoryWorld.Load(campaign)
                     .Select(story => story.Id)),
                 WorldLifeEventUnlocks = services.Incidents.ToDictionary(
                     incident => incident.Journey.Id, incident => incident.Journey.Unlock),
-                WorldLifeCoreIds = new HashSet<string>(services.Traders.Select(trader => trader.Resident.Id)),
+                WorldLifeCoreUnlocks = services.Traders.ToDictionary(
+                    trader => trader.Resident.Id, trader => trader.Resident.Unlock),
             };
 
             foreach (var entry in fieldwork)

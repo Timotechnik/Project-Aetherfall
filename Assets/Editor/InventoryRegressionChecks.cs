@@ -15,6 +15,7 @@ namespace Aetherfall.Editor
             SaveRegressionChecks.Run();
             EnemyCollisionRegressionChecks.Run();
             BuggyRegressionChecks.Run();
+            CampaignPuzzleRegressionChecks.Run();
             ProjectBuilder.ValidateStoryActorHandGeometry();
             DialogueVisemeRegressionChecks.Run();
             StoryActorDesignRegressionChecks.Run();

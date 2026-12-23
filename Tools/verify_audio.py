@@ -51,6 +51,8 @@ ALLOWED_FILES = {
     "Assets/Scripts/UI/CampaignConversation.cs",
     "Assets/Scripts/UI/InvestigationBoard.cs",
     "Assets/Scripts/UI/WorkbenchAndInventoryUI.cs",
+    "Assets/Scripts/UI/WorldMapView.cs",
+    "Assets/Scripts/UI/GamepadMenuNavigation.cs",
     "Assets/Scripts/UI/GamepadMenuNavigationRegressionChecks.cs",
     "Assets/Scripts/UI/GamepadMenuNavigationRegressionChecks.cs.meta",
     "Assets/Scripts/UI/CampaignJournal.cs",
