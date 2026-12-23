@@ -67,6 +67,7 @@ namespace Aetherfall.Campaign
         private float swimCycle;
         private float swimBlend;
         private float swimPitch;
+        private float shoreBlend;
         private Vector3 climbFootL, climbFootR;
         private bool climbFootValidL, climbFootValidR;
         private readonly Transform[] gripFingers = new Transform[12];
@@ -234,6 +235,7 @@ namespace Aetherfall.Campaign
             if (!swimming) { swimBlend = Mathf.MoveTowards(swimBlend, 0f, dt * 3f); swimPitch = Mathf.MoveTowards(swimPitch, 0f, dt * 65f); }
             if (!climbing) { climbGripValidL = climbGripValidR = climbFootValidL = climbFootValidR = false; climbCycle = 0f; }
             bool recovering = player && player.LandingPhase < 1f && player.LandingStrength > 0f && !rolling && !climbing && !swimming && !airborne;
+            shoreBlend = Mathf.MoveTowards(shoreBlend, swimming ? 1f : 0f, dt * 2.5f);
             bool special = airborne || swimming || climbing || rolling || recovering;
             specialBlend = Mathf.MoveTowards(specialBlend, special ? 1f : 0f, dt * 8f);
             if (special)
@@ -254,6 +256,12 @@ namespace Aetherfall.Campaign
                     if (head) head.localRotation = restHead * Quaternion.Euler(20f * tuck, 0f, 0f);
                 }
                 return;
+            }
+            if (shoreBlend > .001f && !airborne)
+            {
+                hips.localRotation = Quaternion.Slerp(hips.localRotation, restHips * Quaternion.Euler(25f, 0f, 0f), shoreBlend);
+                hips.localPosition += hips.parent.InverseTransformVector(Vector3.down * (.10f * shoreBlend));
+                if (spine) spine.localRotation *= Quaternion.Euler(12f * shoreBlend, 0f, 0f);
             }
             AnimateArms(speed, runBlend, phase, dt);
             if (player && !glove) glove = player.GetComponentInChildren<Aetherfall.Player.KineticGlove>(true);
@@ -361,7 +369,7 @@ namespace Aetherfall.Campaign
                 float vertical = player.Controller ? player.Controller.velocity.y : 0f;
                 float targetPitch = player.IsDiving ? Mathf.Clamp(-vertical * 18f, -32f, 32f) : Mathf.Clamp(-vertical * 8f, -12f, 12f);
                 swimPitch = Mathf.MoveTowards(swimPitch, targetPitch, dt * 65f);
-                hips.localRotation = restHips * Quaternion.Euler((65f + swimPitch) * swimBlend, 0f, roll);
+                hips.localRotation = restHips * Quaternion.Euler((65f + swimPitch) * swimBlend * shoreBlend, 0f, roll);
                 if (spine) spine.localRotation = restSpine * Quaternion.Euler(8f * swimBlend, 0f, -roll * .35f);
                 SwimArm(upperArmL, lowerArmL, handL, fwd, -lat, swimCycle, swimBlend);
                 SwimArm(upperArmR, lowerArmR, handR, fwd, lat, Mathf.Repeat(swimCycle + .5f, 1f), swimBlend);
