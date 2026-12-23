@@ -317,6 +317,12 @@ namespace Aetherfall.Player
             }
             if(!swimming)verticalSpeed += activeGravity * Time.deltaTime;
             Vector3 travel=movement*(swimming?walkSpeed*.48f:(sprinting?sprintSpeed:walkSpeed*(crouched?.48f:input.Aim?.65f:1f))*Mathf.Lerp(1f,.48f,immersion));
+            // Carrying a heavy object increases locomotion effort without changing analog input.
+            if(kineticGlove && kineticGlove.IsHoldingObject && kineticGlove.HeldBody)
+            {
+                float load = Mathf.Clamp01(kineticGlove.HeldBody.mass / 150f);
+                travel *= Mathf.Lerp(1f, .55f, load);
+            }
             if(bodyMotion.Rolling)travel=rollDirection*HumanMotionRules.RollSpeed(bodyMotion.RollPhase);
             else if(bodyMotion.Recovering)travel*=1f-.76f*compression;
             float downwardSpeed=Mathf.Max(0f,-verticalSpeed);
