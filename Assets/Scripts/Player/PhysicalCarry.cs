@@ -12,6 +12,8 @@ namespace Aetherfall.Player
         public float Load => Held ? Mathf.Clamp01(Held.mass / HumanMotionRules.MaxPhysicalCarryMass) : 0f;
         public float SpeedScale => Held ? HumanMotionRules.PhysicalCarrySpeed(Held.mass) : 1f;
         private Vector3 startLocal;
+        private Quaternion carryLocalRotation;
+        private CollisionDetectionMode originalCollisionMode;
         private bool originalGravity;
         private RigidbodyConstraints originalConstraints;
         private PlayerController player;
@@ -28,6 +30,9 @@ namespace Aetherfall.Player
             Phase = 0f;
             Lowering = false;
             startLocal = transform.InverseTransformPoint(body.worldCenterOfMass);
+            carryLocalRotation = Quaternion.Inverse(transform.rotation) * body.rotation;
+            originalCollisionMode = body.collisionDetectionMode;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             originalGravity = body.useGravity;
             originalConstraints = body.constraints;
             return true;
@@ -38,7 +43,7 @@ namespace Aetherfall.Player
         private void FixedUpdate()
         {
             if (!Held) return;
-            if (!player || player.IsMotionLocked || player.IsAirborne || player.IsSwimming || player.IsInVehicle)
+            if (!player || player.currentHealth <= 0f || player.IsMotionLocked || player.IsAirborne || player.IsSwimming || player.IsInVehicle)
             { Release(); return; }
             float dt = Time.fixedDeltaTime;
             Phase = Mathf.Clamp01(Phase + (Lowering ? -1f : 1f) * dt / HumanMotionRules.LiftDuration(Held.mass));
@@ -51,7 +56,19 @@ namespace Aetherfall.Player
             Vector3 velocity = Vector3.ClampMagnitude(error * 8f, 3f);
             if (velocity.sqrMagnitude > .0001f && Held.SweepTest(velocity.normalized, out RaycastHit hit, velocity.magnitude * dt + .03f, QueryTriggerInteraction.Ignore))
                 velocity = Vector3.ProjectOnPlane(velocity, hit.normal);
-            Held.velocity = Vector3.MoveTowards(Held.velocity, velocity, 12f * dt);
+            Vector3 nextVelocity = Vector3.MoveTowards(Held.velocity, velocity, 12f * dt);
+            float step = nextVelocity.magnitude * dt;
+            if (step > .0001f && Held.SweepTest(nextVelocity.normalized, out RaycastHit obstruction, step + .025f, QueryTriggerInteraction.Ignore))
+                nextVelocity = Vector3.ClampMagnitude(nextVelocity, Mathf.Max(0f, obstruction.distance - .025f) / dt);
+            Held.velocity = nextVelocity;
+            Quaternion delta = transform.rotation * carryLocalRotation * Quaternion.Inverse(Held.rotation);
+            delta.ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle > 180f) angle -= 360f;
+            if (axis.sqrMagnitude > .001f && !float.IsNaN(axis.x))
+            {
+                Vector3 desiredAngular = Vector3.ClampMagnitude(axis.normalized * angle * Mathf.Deg2Rad * 5f, 2f);
+                Held.angularVelocity = Vector3.MoveTowards(Held.angularVelocity, desiredAngular, 8f * dt);
+            }
         }
 
         public void Release()
@@ -60,6 +77,8 @@ namespace Aetherfall.Player
             {
                 Held.useGravity = originalGravity;
                 Held.constraints = originalConstraints;
+                Held.collisionDetectionMode = originalCollisionMode;
+                Held.velocity = Vector3.ClampMagnitude(Held.velocity, 2f);
             }
             Held = null;
             Phase = 0f;
