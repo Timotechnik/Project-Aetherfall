@@ -57,6 +57,8 @@ namespace Aetherfall.Campaign
         public Vector3 FacingForward => transform.forward * facingSign;
 
         private bool cached;
+        private Aetherfall.Player.PlayerController player;
+        private float specialBlend;
 
         private void Awake() => CacheRig();
 
@@ -193,9 +195,72 @@ namespace Aetherfall.Campaign
                 }
             }
 
+            if (!player) player = GetComponentInParent<Aetherfall.Player.PlayerController>();
+            bool airborne = player && player.IsAirborne;
+            bool swimming = player && player.IsSwimming;
+            bool climbing = player && (player.IsClimbing || player.IsMantling);
+            bool rolling = player && player.IsRolling;
+            bool special = airborne || swimming || climbing || rolling;
+            specialBlend = Mathf.MoveTowards(specialBlend, special ? 1f : 0f, dt * 8f);
+            if (special)
+            {
+                stanceL = stanceR = false;
+                AnimateSpecial(dt, fwd, lat, airborne, swimming, climbing, rolling);
+                return;
+            }
             AnimateArms(speed, runBlend, phase, dt);
             AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat, idle);
             AnimateLeg(".Right", thighR, calfR, footR, toeR, legR1, legR2, Mathf.Repeat(phase + 0.5f, 1f), stride, stanceFraction, runBlend, dt, ref plantR, ref stanceR, fwd, lat, idle);
+        }
+
+        private void AnimateSpecial(float dt, Vector3 fwd, Vector3 lat, bool airborne, bool swimming, bool climbing, bool rolling)
+        {
+            float p = idleTime * 5f;
+            float bend = rolling ? 65f : swimming ? 20f : climbing ? 25f : 18f;
+            hips.localRotation = restHips * Quaternion.Euler(bend * specialBlend, 0f, 0f);
+            if (spine) spine.localRotation = restSpine * Quaternion.Euler((rolling ? 35f : 8f) * specialBlend, 0f, 0f);
+            AnimateArms(0f, 0f, phase, dt);
+            PoseSpecialLeg(thighL, calfL, footL, restThighL, restCalfL, restFootL, p, swimming, climbing, rolling);
+            PoseSpecialLeg(thighR, calfR, footR, restThighR, restCalfR, restFootR, p + Mathf.PI, swimming, climbing, rolling);
+            if (climbing)
+            {
+                Vector3 contact = player.ClimbContactPoint;
+                Vector3 normal = player.ClimbSurfaceNormal;
+                Vector3 tangent = Vector3.Cross(Vector3.up, normal).normalized;
+                ReachArm(upperArmL, lowerArmL, handL, contact - tangent * .23f + Vector3.up * .32f + normal * .05f, -lat);
+                ReachArm(upperArmR, lowerArmR, handR, contact + tangent * .23f + Vector3.up * .45f + normal * .05f, lat);
+            }
+            else if (swimming && upperArmL && upperArmR)
+            {
+                ReachArm(upperArmL, lowerArmL, handL, upperArmL.position + fwd * (.35f + .2f * Mathf.Sin(p)) - lat * .25f, -lat);
+                ReachArm(upperArmR, lowerArmR, handR, upperArmR.position + fwd * (.35f - .2f * Mathf.Sin(p)) + lat * .25f, lat);
+            }
+        }
+
+        private void PoseSpecialLeg(Transform thigh, Transform calf, Transform foot, Quaternion rt, Quaternion rc, Quaternion rf, float p, bool swim, bool climb, bool roll)
+        {
+            if (!thigh || !calf || !foot) return;
+            float angle = roll ? 65f : climb ? 35f + 20f * Mathf.Sin(p) : swim ? 22f * Mathf.Sin(p) : 25f;
+            thigh.localRotation = rt * Quaternion.Euler(-angle, 0f, 0f);
+            calf.localRotation = rc * Quaternion.Euler(roll ? 95f : climb ? 55f : swim ? 18f : 40f, 0f, 0f);
+            foot.localRotation = rf;
+        }
+
+        private static void ReachArm(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 pole)
+        {
+            if (!upper || !lower || !hand) return;
+            Vector3 origin = upper.position;
+            float a = Vector3.Distance(origin, lower.position), b = Vector3.Distance(lower.position, hand.position);
+            Vector3 delta = target - origin;
+            if (a < .001f || b < .001f || delta.sqrMagnitude < .000001f) return;
+            Vector3 dir = delta.normalized;
+            float d = Mathf.Clamp(delta.magnitude, Mathf.Abs(a-b)+.001f, a+b-.001f);
+            float x = (a*a-b*b+d*d)/(2f*d);
+            Vector3 bend = Vector3.ProjectOnPlane(pole, dir).normalized;
+            if (bend.sqrMagnitude < .01f) bend = Vector3.ProjectOnPlane(Vector3.down, dir).normalized;
+            Vector3 elbow = origin + dir*x + bend*Mathf.Sqrt(Mathf.Max(0f,a*a-x*x));
+            upper.rotation = Quaternion.FromToRotation(lower.position-origin, elbow-origin)*upper.rotation;
+            lower.rotation = Quaternion.FromToRotation(hand.position-lower.position, origin+dir*d-lower.position)*lower.rotation;
         }
 
         private void AnimateArms(float speed, float runBlend, float p, float dt)
