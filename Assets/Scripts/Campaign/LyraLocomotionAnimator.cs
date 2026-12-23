@@ -282,8 +282,13 @@ namespace Aetherfall.Campaign
                 Vector3 rightFoot = contact + tangent * .15f - Vector3.up * .85f;
                 if (thighL && calfL && footL && Physics.Raycast(leftFoot + normal * .4f, -normal, out RaycastHit lf, .8f, groundMask, QueryTriggerInteraction.Ignore) && !lf.collider.transform.IsChildOf(transform)) SolveLeg(thighL, calfL, footL, lf.point + normal * .09f);
                 if (thighR && calfR && footR && Physics.Raycast(rightFoot + normal * .4f, -normal, out RaycastHit rf, .8f, groundMask, QueryTriggerInteraction.Ignore) && !rf.collider.transform.IsChildOf(transform)) SolveLeg(thighR, calfR, footR, rf.point + normal * .09f);
-                ReachArm(upperArmL, lowerArmL, handL, contact - tangent * .23f + Vector3.up * .32f + normal * .05f, -lat);
-                ReachArm(upperArmR, lowerArmR, handR, contact + tangent * .23f + Vector3.up * .45f + normal * .05f, lat);
+                Vector3 leftHand = contact - tangent * .23f + Vector3.up * .32f;
+                Vector3 rightHand = contact + tangent * .23f + Vector3.up * .45f;
+                if (TryWallContact(leftHand, normal, out Vector3 leftGrip))
+                    ReachArm(upperArmL, lowerArmL, handL, leftGrip, -lat);
+                if (TryWallContact(rightHand, normal, out Vector3 rightGrip))
+                    ReachArm(upperArmR, lowerArmR, handR, rightGrip, lat);
+
             }
             else if (swimming && upperArmL && upperArmR)
             {
@@ -310,6 +315,23 @@ namespace Aetherfall.Campaign
             thigh.localRotation = rt * Quaternion.Euler(-angle, 0f, 0f);
             calf.localRotation = rc * Quaternion.Euler(roll ? 95f : climb ? 55f : swim ? 18f : 40f, 0f, 0f);
             foot.localRotation = rf;
+        }
+
+        private bool TryWallContact(Vector3 point, Vector3 normal, out Vector3 grip)
+        {
+            grip = point;
+            int count = Physics.RaycastNonAlloc(point + normal * .35f, -normal, supportHits, .75f, groundMask, QueryTriggerInteraction.Ignore);
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = supportHits[i];
+                if (!hit.collider || hit.collider.transform.IsChildOf(transform) ||
+                    (player && hit.collider.transform.IsChildOf(player.transform)) ||
+                    Vector3.Dot(hit.normal, normal) < .5f || hit.distance >= best) continue;
+                best = hit.distance;
+                grip = hit.point + hit.normal * .035f;
+            }
+            return !float.IsPositiveInfinity(best);
         }
 
         private static void ReachArm(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 pole)
