@@ -190,6 +190,7 @@ namespace Aetherfall.Editor
             Quaternion spawnRotation = Quaternion.identity;
             if (mode == "water") spawn = FindWaterApproach();
             else if (mode == "climb") spawn = FindClimbApproach(out spawnRotation);
+            else if (mode == "fall") spawn = FindFallApproach(out spawnRotation);
             else if (mode == "landscape") spawn = FindOpenGround();
             else throw new Exception("Unsupported capture mode: " + mode);
             // The first-person camera owns the rifle and glove. Never reuse
@@ -303,6 +304,12 @@ namespace Aetherfall.Editor
             int simulationFrame = Time.frameCount - replayStartFrame;
             Timeline((simulationFrame % (30 * Fps)) / (float)Fps, out float speed, out float turn);
             var frame = new TouchFrameInput();
+            if (SessionState.GetString(Key + ".mode", "landscape") == "fall")
+            {
+                if (simulationFrame < 2 * Fps && !player.IsAirborne && !player.IsMotionLocked)
+                    frame.Move = Vector2.up * .8f;
+                return frame;
+            }
             if (SessionState.GetString(Key + ".mode", "landscape") == "climb")
             {
                 frame.Move = Vector2.up * .8f;
@@ -383,6 +390,30 @@ namespace Aetherfall.Editor
             }
             Debug.Log($"[LyraTerrain] spawn={best} score={bestScore:F2}");
             return best;
+        }
+
+        private static Vector3 FindFallApproach(out Quaternion rotation)
+        {
+            for (float x = WorldAtlas.MinX + 20f; x < WorldAtlas.MaxX - 20f; x += 8f)
+            for (float z = WorldAtlas.MinZ + 20f; z < WorldAtlas.MaxZ - 20f; z += 8f)
+            {
+                if (!TryGround(x,z,out var start) || IsWater(start) || start.normal.y < .85f) continue;
+                Vector3 p = start.point;
+                if (Physics.CheckCapsule(p + Vector3.up * .55f,p + Vector3.up * 1.65f,.4f,~0,QueryTriggerInteraction.Ignore)) continue;
+                for (int angle = 0; angle < 360; angle += 45)
+                {
+                    Quaternion facing = Quaternion.Euler(0f,angle,0f);
+                    Vector3 f = facing * Vector3.forward;
+                    Vector3 end = p + f * 5f;
+                    if (!TryGround(end.x,end.z,out var landing) || IsWater(landing) || landing.normal.y < .75f) continue;
+                    float drop = p.y - landing.point.y;
+                    if (drop < 3f || drop > 8f) continue;
+                    if (Physics.Raycast(p + Vector3.up * 1.1f,f,5f,~0,QueryTriggerInteraction.Ignore)) continue;
+                    rotation = facing;
+                    return p;
+                }
+            }
+            throw new Exception("No suitable natural fall approach found in MainWorld.");
         }
 
         private static Vector3 FindClimbApproach(out Quaternion rotation)
