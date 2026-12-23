@@ -651,13 +651,22 @@ def check_regional_meadow_variants():
     assert 'int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?8:detailTier==1?6:4' in meadow
     assert 'for (int i=0;i<plantAttempts;i++)' in meadow
     assert 'private GameObject Build(Vector2Int key) => BuildTiered(key,0)' in meadow
-    assert 'BuildTiered(key,detailTier)' in meadow
+    assert 'private GameObject BuildTiered(Vector2Int key,int detailTier,int ring)' in meadow
+    assert 'return BuildTiered(key,detailTier,ring)' in meadow
+    assert 'BuildQualityTiered' in meadow and 'BuildLegacyTiered' in meadow
     assert 'MeadowStreamingRules.Tier(ring,exists?previousTier:-1,WorldRenderRange.LegacyMode)' in meadow
     assert 'MeadowStreamingRules.LegacyCells : MeadowStreamingRules.QualityCells' in meadow
     assert 'patchDetails.TryGetValue(key,out int previousTier)' in meadow
     assert 'MeadowStreamingRules.KeepLoaded(ring,radius)' in meadow
     assert 'MeadowStreamingRules.KeepCandidate(stream,detailTier)' in meadow
-    assert meadow.index('GameObject replacement=BuildTiered(key,detailTier)') < meadow.index('Release(before)')
+    assert meadow.index('GameObject replacement=BuildTiered(key,detailTier,ring)') < meadow.index('Release(before)')
+    assert 'TargetDensity(' in meadow and 'ChooseSpecies(' in meadow
+    assert 'geometry.MeadowTuft(' in meadow and 'geometry.MeadowHerb(' in meadow
+    assert 'VegetationGeometry.MeadowMaterial' in meadow
+    assert 'MeadowTuft(' in geometry and 'MeadowBlade(' in geometry and 'MeadowHerb(' in geometry
+    assert 'private readonly List<Vector2> grassData' in geometry
+    assert 'mesh.SetUVs(2, grassData)' in geometry
+    assert '_MeadowMode' in (root / 'Assets/Resources/Vegetation.shader').read_text()
     assert 'stopwatch.Elapsed.TotalMilliseconds>=budgetMilliseconds' in meadow
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
