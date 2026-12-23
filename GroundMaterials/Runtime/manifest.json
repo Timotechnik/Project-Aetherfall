@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "masterSize": 4096,
+  "runtimeSize": 1024,
+  "tileMeters": 3.5,
+  "sourceSha256": "7bcf4dbb43ca5a1738afa512cfbbc3040ab92b4274b657f8413ed69ecb2159f4",
+  "materialNames": [
+    "Earth",
+    "Sand",
+    "Grass",
+    "Rock",
+    "Mud",
+    "Gravel",
+    "Moss",
+    "Asphalt",
+    "ForestFloor"
+  ],
+  "files": [
+    {
+      "name": "Earth_ColorRough.png",
+      "sha256": "e644cc8a88e9cbcb8b16b696d53839cf063811b5de8f6d2c0df213737ee17f08",
+      "bytes": 1208529
+    },
+    {
+      "name": "Earth_NormalHeightAO.png",
+      "sha256": "ffe0095cff52e6a209ab8fc1499f9442fdb6e5e5f4bb521bac0fe641485ef27d",
+      "bytes": 2859020
+    },
+    {
+      "name": "Sand_ColorRough.png",
+      "sha256": "bbf7662903bf61cbb0117287d82d57d7874c684fe990844860af3867510c35ad",
+      "bytes": 1153714
+    },
+    {
+      "name": "Sand_NormalHeightAO.png",
+      "sha256": "71c5dc345cbcf9c577a644b5c2b74d9cfb21beb788de68ea2d896be57dc75acc",
+      "bytes": 2492032
+    },
+    {
+      "name": "Grass_ColorRough.png",
+      "sha256": "06f04d53d4b4c2a056808a5026a85ac570a83d4fe7028e7302c362a8d9bb3e3c",
+      "bytes": 1074544
+    },
+    {
+      "name": "Grass_NormalHeightAO.png",
+      "sha256": "3f1d69ee88f6549f1f7453b042e3c8f1c328d2e9a4a4b1f9e99d17c41e224c3b",
+      "bytes": 2659896
+    },
+    {
+      "name": "Rock_ColorRough.png",
+      "sha256": "231159a8836206a960a2bd779f1c4c20e11d45b0e4475f22c768fdf7adb9aab3",
+      "bytes": 1149864
+    },
+    {
+      "name": "Rock_NormalHeightAO.png",
+      "sha256": "475799b551bb49a824fd81a747eac72ce21eb31e703204b5a12ebe4bce38bbb9",
+      "bytes": 2966192
+    },
+    {
+      "name": "Mud_ColorRough.png",
+      "sha256": "222824a1b25caf388e1dbc762aafa5eb15da5aa1f7997dc11dc0619e51c0915b",
+      "bytes": 941577
+    },
+    {
+      "name": "Mud_NormalHeightAO.png",
+      "sha256": "3fbd720b608b38da06d69f338810c90046a465dfac6217577052c1b030e43995",
+      "bytes": 2310876
+    },
+    {
+      "name": "Gravel_ColorRough.png",
+      "sha256": "e0f64bab83a607df7d659515e08eb4231019938dfb41e3c8f6772a57a1146cc4",
+      "bytes": 1419144
+    },
+    {
+      "name": "Gravel_NormalHeightAO.png",
+      "sha256": "dc22a951a95aa9a93d57434891ea5e19209b1d55110d7180e4a03dd07b9a6ed3",
+      "bytes": 3077758
+    },
+    {
+      "name": "Moss_ColorRough.png",
+      "sha256": "22d0fa9615d957af5532ec52de5220a615a655612e5d162c3d2b1f4df991cd4b",
+      "bytes": 1161880
+    },
+    {
+      "name": "Moss_NormalHeightAO.png",
+      "sha256": "4d8f6c70bf85c908a87cd055102f235167e943a34fedbbb23e731c40ad5466ec",
+      "bytes": 2750498
+    },
+    {
+      "name": "Asphalt_ColorRough.png",
+      "sha256": "2ffb94c9ebf59b21d19dc386a571abc96ca240ccc446e3f4ae1b26baaeadffd6",
+      "bytes": 1273950
+    },
+    {
+      "name": "Asphalt_NormalHeightAO.png",
+      "sha256": "e537e71999e59d15c6aa588f0acd4a24c1efc1ee04dec07925995eea78be6ad0",
+      "bytes": 2282500
+    },
+    {
+      "name": "ForestFloor_ColorRough.png",
+      "sha256": "a70a729deeec10feea6988cabe0d0d8e95156a86c5c498d76014bc3bb5c4df02",
+      "bytes": 1180547
+    },
+    {
+      "name": "ForestFloor_NormalHeightAO.png",
+      "sha256": "4db9913e6c9c236f595f022e74dbe27159ca3b2a7f4b6e9f9a07debcbb9b5d37",
+      "bytes": 2842739
+    }
+  ],
+  "masters": [
+    {
+      "name": "Earth_ColorRough.png",
+      "sha256": "cdb2d670d213274231a887fbfba01cb688ae94b1e7da066deb37691861361bbb",
+      "bytes": 9049645
+    },
+    {
+      "name": "Earth_NormalHeightAO.png",
+      "sha256": "6bc2c0465d44c79488d0d53c1508351a6832a0489fd57e8704eeb60071f9e197",
+      "bytes": 40190979
+    },
+    {
+      "name": "Earth_Height16.png",
+      "sha256": "05ab50e3b740f642276acad8c3e026dbf94dec960c45698d54459b23de7a59fd",
+      "bytes": 26571820
+    },
+    {
+      "name": "Sand_ColorRough.png",
+      "sha256": "3aaf3598ac78b96b42d06102618780bfaa47e210793dcd4a4875f02af007694a",
+      "bytes": 9324773
+    },
+    {
+      "name": "Sand_NormalHeightAO.png",
+      "sha256": "9e08ef842e59ec0abbf6da666f52aa9bf4cb768dbd636cd9f0f9aa4d13553f9c",
+      "bytes": 35275449
+    },
+    {
+      "name": "Sand_Height16.png",
+      "sha256": "8831c9756f8e52cd15b587b9898025eefbded5acf0c6c40946d894e89d2655d1",
+      "bytes": 27391417
+    },
+    {
+      "name": "Grass_ColorRough.png",
+      "sha256": "f7265eda0ebd23d84c46691e69aee4ac12e6a03bdaa48fc15184b79399d944b5",
+      "bytes": 8106696
+    },
+    {
+      "name": "Grass_NormalHeightAO.png",
+      "sha256": "46b1b9573cec9a957cc123b172cf4187e535a1a5ef1d8828b48aaadab6d3cb22",
+      "bytes": 37157513
+    },
+    {
+      "name": "Grass_Height16.png",
+      "sha256": "7d7a41ef67d8ccfe1a25b848946b73f1270fe2aa3bbbdb805209e4b0dc006596",
+      "bytes": 26486469
+    },
+    {
+      "name": "Rock_ColorRough.png",
+      "sha256": "5f6604a9ab406174cbcebc660586f17772390be556d3701c077de156beaaa138",
+      "bytes": 9158118
+    },
+    {
+      "name": "Rock_NormalHeightAO.png",
+      "sha256": "e0f7045713c2b705656ecdc64bba4f32d533b8c679f71a4403012348a77219e3",
+      "bytes": 42390193
+    },
+    {
+      "name": "Rock_Height16.png",
+      "sha256": "9518cd663546fd8886b25eda5833fa8f1c3a296fcbfb48e5b4e8b0e434636130",
+      "bytes": 26380034
+    },
+    {
+      "name": "Mud_ColorRough.png",
+      "sha256": "7f38c7bb2233687c993055168b3ede11e6ff3a02024714716a83c5c517eb8839",
+      "bytes": 6710118
+    },
+    {
+      "name": "Mud_NormalHeightAO.png",
+      "sha256": "762e16d29002446d9e6310001fc90db24f0d3a1b9fc4daba15ce1f9386c0c82a",
+      "bytes": 32724800
+    },
+    {
+      "name": "Mud_Height16.png",
+      "sha256": "9abe47763bc0a6c3cd1a81ed168eb8f440f40a97cda91995b6f79e3bcb507dfe",
+      "bytes": 25458215
+    },
+    {
+      "name": "Gravel_ColorRough.png",
+      "sha256": "145071aef2a3a0aa51ecef1fb1d8c1c18380d1b7ca9761ca57a88501e9d76bd5",
+      "bytes": 9788281
+    },
+    {
+      "name": "Gravel_NormalHeightAO.png",
+      "sha256": "b42e535a5742959c736c558ec4a1b0e9df7800657b97099541025a510ac4c47e",
+      "bytes": 42557862
+    },
+    {
+      "name": "Gravel_Height16.png",
+      "sha256": "4bd56b4d614b8677c4b3de09fddd31a0aecdd357f233ebc6d53cf09b5db9c8ad",
+      "bytes": 27172593
+    },
+    {
+      "name": "Moss_ColorRough.png",
+      "sha256": "7dd87580d4010d8c2ca5ae468538522a918020bc974b69e17ca77785b4569c6f",
+      "bytes": 8656191
+    },
+    {
+      "name": "Moss_NormalHeightAO.png",
+      "sha256": "32813a8406824eecf2b6c6e11164df2211fea9e128d592772a99bc89242c6b61",
+      "bytes": 38267432
+    },
+    {
+      "name": "Moss_Height16.png",
+      "sha256": "9b36dc8f38747d132cce9bcc6a6c72f66ed7564fc4c275343cf4ebe644914e00",
+      "bytes": 26534550
+    },
+    {
+      "name": "Asphalt_ColorRough.png",
+      "sha256": "541da5f95bcf3d31b0fc6d0aaacf55640b577aabaa1a08b4700bc800a03ac9b7",
+      "bytes": 9914504
+    },
+    {
+      "name": "Asphalt_NormalHeightAO.png",
+      "sha256": "8982110c022aa48dfb58f397339d9c9bb4171a6f3e2a5e2c43710520dfbdfdb6",
+      "bytes": 31986053
+    },
+    {
+      "name": "Asphalt_Height16.png",
+      "sha256": "18234e25de3e62cbade252dbe9cfd01e3fa58aa74c929076b696f7f1261fb1e8",
+      "bytes": 28086466
+    },
+    {
+      "name": "ForestFloor_ColorRough.png",
+      "sha256": "7ef4db2cf98bbc300ed40327adbb376a0363f76c5982be48c21e235cc8d3a89b",
+      "bytes": 8197713
+    },
+    {
+      "name": "ForestFloor_NormalHeightAO.png",
+      "sha256": "cd4f0fbde5cf3890277d99c8eb1f93efc6032df6dad60f88403905c082b16037",
+      "bytes": 39532112
+    },
+    {
+      "name": "ForestFloor_Height16.png",
+      "sha256": "534666032304b5232cca48879521c8bcec01241ad79f5566c0471e3967d7d1c2",
+      "bytes": 26457165
+    }
+  ]
+}

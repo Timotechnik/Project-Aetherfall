@@ -64,7 +64,11 @@ namespace Aetherfall.Campaign
             if (missing < 0)
             {
                 if (Vector3.Distance(position, board) > 3.4f) return "Alle Spuren gesichert · zum Auswertungspult.";
-                if (input.Interact) director.OpenInvestigation(file, complete);
+                if (input.Interact)
+                {
+                    input.ConsumeInteraction();
+                    director.OpenInvestigation(file, complete);
+                }
                 return "Aktion · Spuren auswerten";
             }
 
@@ -76,6 +80,7 @@ namespace Aetherfall.Campaign
 
             if (input.Interact)
             {
+                input.ConsumeInteraction();
                 mask = director.CollectEvidence(file, missing);
                 RefreshDisplay();
                 ProceduralAudioManager.Instance?.PlayLogPickup();

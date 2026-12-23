@@ -19,11 +19,13 @@ namespace Aetherfall.Editor
             CheckGridSampling();
             CheckWaterPhysics();
             CheckReferenceDeer();
+            CheckWildlifeBehaviour();
+            CheckNaturalAmbience();
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
             CheckGroundMaterialBlend();
-            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, reference-only nine-channel blend and compiled shaders.");
+            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, global nine-channel blend and compiled shaders.");
         }
 
         private static void CheckWeightNormalization()
@@ -133,11 +135,11 @@ namespace Aetherfall.Editor
             Require(Mathf.Abs(sample.Height-1.125f)<1e-6f,"mesh-triangle height interpolation");
             Require(Vector3.Distance(sample.Normal,new Vector3(-.25f,1f,-.5f).normalized)<1e-5f,
                 "central-difference normal on an analytic ramp");
-            Require(Mathf.Abs(sample.Materials.Sum-1f)<1e-6f&&Mathf.Abs(sample.Materials.Ground.x-1f/3f)<1e-6f&&
-                    Mathf.Abs(sample.Materials.Ground.y-2f/3f)<1e-6f&&
-                    Mathf.Abs(sample.Materials.Secondary.x+sample.Materials.Secondary.y+
-                        sample.Materials.Secondary.z+sample.Materials.Secondary.w)<1e-6f&&
-                    sample.Materials.ForestFloor==0f,"outside reference sector retains legacy ground weights");
+            Require(Mathf.Abs(sample.Materials.Sum-1f)<1e-6f&&Mathf.Abs(sample.Materials.Ground.x-.12f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Ground.y-.24f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Secondary.z-.12f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Secondary.w-.4f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.ForestFloor-.12f)<1e-6f,"all nine material weights apply beyond the reference sector");
             Require(Mathf.Abs(sample.Moisture-.375f)<1e-6f&&Mathf.Abs(sample.RoadMask-.4f)<1e-6f&&
                     Mathf.Abs(sample.VegetationDensity-.375f)<1e-6f,"sampled moisture, road and meadow fields");
 
@@ -151,9 +153,9 @@ namespace Aetherfall.Editor
             Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
                 width,rows,grid,referenceMinX,referenceMinZ,169.5f,709.5f,out WorldSurfaceSample reference),
                 "positive-coordinate reference-sector sample");
-            Require(Mathf.Abs(reference.Materials.Sum-1f)<1e-6f&&Mathf.Abs(reference.Materials.Ground.y-2f/7f)<1e-6f&&
-                    Mathf.Abs(reference.Materials.Secondary.z-1f/7f)<1e-6f&&Mathf.Abs(reference.Materials.Secondary.w-2f/7f)<1e-6f&&
-                    Mathf.Abs(reference.Materials.ForestFloor-1f/7f)<1e-6f,
+            Require(Mathf.Abs(reference.Materials.Sum-1f)<1e-6f&&Mathf.Abs(reference.Materials.Ground.y-.24f)<1e-6f&&
+                    Mathf.Abs(reference.Materials.Secondary.z-.12f)<1e-6f&&Mathf.Abs(reference.Materials.Secondary.w-.4f)<1e-6f&&
+                    Mathf.Abs(reference.Materials.ForestFloor-.12f)<1e-6f,
                 "reference sector blends all nine material weights");
 
             Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
@@ -211,6 +213,109 @@ namespace Aetherfall.Editor
             Require(state==WaterTraversalState.Wading,"swimming exit at 0.55 immersion");
             state=WaterLandscape.AdvanceTraversalState(state,false,0f);
             Require(state==WaterTraversalState.Dry,"wading-to-dry transition");
+        }
+
+        private static void CheckWildlifeBehaviour()
+        {
+            Require(WildlifeBehaviour.SuitableGround(10f,.95f,.01f,.45f,true),"safe green habitat");
+            Require(!WildlifeBehaviour.SuitableGround(-1f,.95f,.01f,.45f,true),"water rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.6f,.01f,.45f,true),"steep slope rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.95f,.5f,.45f,true),"road rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.95f,.01f,.01f,true),"bare nursery rejection");
+            Require(!WildlifeBehaviour.SuitableGround(float.NaN,.95f,0f,.45f,false),"invalid sample rejection");
+            Require(WildlifeBehaviour.MaySpawn(100f*100f,0,12),"local spawn");
+            Require(!WildlifeBehaviour.MaySpawn(10f*10f,0,12),"no spawn beside player");
+            Require(!WildlifeBehaviour.MaySpawn(300f*300f,0,12),"no far spawn");
+            Require(!WildlifeBehaviour.MaySpawn(100f*100f,12,12),"active population cap");
+            Require(!WildlifeBehaviour.MaySleep(240f*240f)&&WildlifeBehaviour.MaySleep(300f*300f),"streaming hysteresis");
+            Require(WildlifeBehaviour.IsFeedingTime(5f)&&WildlifeBehaviour.IsFeedingTime(19f)&&
+                !WildlifeBehaviour.IsFeedingTime(12f)&&!WildlifeBehaviour.IsFeedingTime(2f),"crepuscular rhythm");
+            Require(WildlifeBehaviour.Seed(-1,4,0xD33)==WildlifeBehaviour.Seed(-1,4,0xD33)&&
+                WildlifeBehaviour.Seed(-1,4,0xD33)!=WildlifeBehaviour.Seed(4,-1,0xD33),"stable signed-coordinate seed");
+
+            var deer=new DeerNeeds(.6f,.2f,.2f);
+            Require(deer.Step(0f,5f,0f,20f,.5f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Graze,"dawn forage");
+            float hunger=deer.Hunger;
+            for(int i=0;i<20;i++)deer.Step(1f,5f,0f,20f,.5f,100f,false,DeerMotionState.Graze,false,.5f);
+            Require(deer.Hunger<hunger,"feeding reduces actual hunger");
+            Require(deer.Step(1f,5f,0f,20f,.5f,10f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Flee,"player startle overrides feeding");
+            Require(deer.Step(1f,5f,0f,20f,.5f,22f,false,DeerMotionState.Flee,false,.5f)
+                ==DeerMotionState.Flee,"alert hysteresis");
+            for(int i=0;i<7;i++)deer.Step(1f,12f,0f,20f,.5f,100f,false,DeerMotionState.Stand,false,.5f);
+            Require(deer.State!=DeerMotionState.Flee&&deer.Alarm==0f,"alarm expires at safe distance");
+            Require(deer.Step(0f,12f,0f,20f,.5f,100f,true,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Flee,"herd direct-threat alert");
+
+            var thirsty=new DeerNeeds(.1f,.9f,.1f);
+            Require(thirsty.Step(0f,12f,0f,8f,.3f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Walk,"seek bank when thirsty");
+            Require(thirsty.Step(0f,12f,0f,1f,.3f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Walk,"cannot drink facing away");
+            Require(thirsty.Step(0f,12f,0f,1f,.3f,100f,false,DeerMotionState.Stand,true,.5f)
+                ==DeerMotionState.Drink,"drink only at bank and aligned");
+            float thirst=thirsty.Thirst;
+            for(int i=0;i<10;i++)thirsty.Step(1f,12f,0f,1f,.3f,100f,false,DeerMotionState.Drink,true,.5f);
+            Require(thirsty.Thirst<thirst,"drinking reduces thirst");
+            var inland=new DeerNeeds(.1f,.9f,.1f);
+            Require(inland.Step(0f,12f,0f,1000f,.6f,100f,false,DeerMotionState.Stand,false,.6f)
+                ==DeerMotionState.Graze,"inland moisture forage without invented water");
+            var shelter=new DeerNeeds(.1f,.1f,.1f);
+            Require(shelter.Step(0f,5f,.95f,20f,.6f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Stand,"storm suppresses nonessential activity");
+            float before=shelter.Hunger;
+            shelter.Step(0f,5f,.95f,20f,.6f,100f,false,DeerMotionState.Stand,false,.5f);
+            Require(shelter.Hunger==before,"paused simulation does not advance needs");
+            Debug.Log("Wildlife behavioural regressions passed.");
+        }
+
+        private static void CheckNaturalAmbience()
+        {
+            Require(Mathf.Abs(DynamicWeatherAndZones.RainStrength(1f,0,false)-1f)<1e-5f&&
+                Mathf.Abs(DynamicWeatherAndZones.RainStrength(1f,3,false)-1f)<1e-5f,"rain in precipitation zones");
+            Require(DynamicWeatherAndZones.RainStrength(1f,0,true)==0f&&
+                DynamicWeatherAndZones.RainStrength(.2f,0,false)==0f,"rain muted under roof or clear sky");
+            foreach(int zone in new[]{1,2,4,-1,5})
+                Require(DynamicWeatherAndZones.RainStrength(1f,zone,false)==0f,"dust/mist or invalid zone not rain");
+            for(int zone=0;zone<5;zone++)
+            for(int second=0;second<=1440;second+=30)
+            {
+                float wetness=DynamicWeatherAndZones.SurfaceWetnessAt(second,zone);
+                Require(WorldSurfaceSampler.Finite(wetness)&&wetness>=0f&&wetness<=1f&&
+                    wetness==DynamicWeatherAndZones.SurfaceWetnessAt(second,zone),
+                    "actual Perlin-weather replay reconstructs finite local wetness");
+                if(zone==1||zone==2||zone==4)
+                    Require(wetness==DynamicWeatherAndZones.SurfaceWetnessAt(0f,zone),
+                        "mist or dust does not create rainfall film");
+            }
+            Require(DynamicWeatherAndZones.SurfaceWetnessAt(300f,-1)==0f&&
+                DynamicWeatherAndZones.SurfaceWetnessAt(300f,5)==0f,"invalid weather zones are dry");
+            Type regionalAudio=typeof(WorldAtlas).Assembly.GetType("Aetherfall.Audio.RegionalSoundscape",true);
+            MethodInfo generator=regionalAudio.GetMethod("Nature",BindingFlags.Static|BindingFlags.NonPublic);
+            Require(generator!=null,"real natural ambience clip generator");
+            for(int kind=0;kind<3;kind++)
+            {
+                AudioClip first=(AudioClip)generator.Invoke(null,new object[]{kind});
+                AudioClip second=(AudioClip)generator.Invoke(null,new object[]{kind});
+                try
+                {
+                    Require(first&&second&&first.channels==1&&first.frequency==22050&&first.samples==8*22050,
+                        "8-second mono habitat loop");
+                    var a=new float[first.samples];var b=new float[second.samples];
+                    Require(first.GetData(a,0)&&second.GetData(b,0),"generated samples readable");
+                    double square=0;
+                    for(int i=0;i<a.Length;i++)
+                    {
+                        if(a[i]!=b[i]||!WorldSurfaceSampler.Finite(a[i])||Mathf.Abs(a[i])>.85001f)
+                            throw new InvalidOperationException("Natural audio is non-deterministic or invalid.");
+                        square+=a[i]*a[i];
+                    }
+                    Require(a[0]==0f&&a[a.Length-1]==0f&&square/a.Length>.000001,
+                        "nonempty deterministic audio with bounded amplitude and zero endpoints");
+                }
+                finally{UnityEngine.Object.DestroyImmediate(first);UnityEngine.Object.DestroyImmediate(second);}
+            }
         }
 
         private static void CheckReferenceDeer()
@@ -319,6 +424,38 @@ namespace Aetherfall.Editor
             RequireOrganicMesh(leafMesh,35,44,"segmented leaf");
             UnityEngine.Object.DestroyImmediate(leafMesh);
 
+            // The new distance tiers are actual meshes from the same analytic profiles.
+            ConstructorInfo tierConstructor=geometryType.GetConstructor(BindingFlags.Instance|BindingFlags.NonPublic,
+                null,new[]{typeof(float),typeof(int)},null);
+            Require(tierConstructor!=null,"production undergrowth tier constructor");
+            for(int tier=0;tier<=2;tier++)
+            {
+                object tierGrass=tierConstructor.Invoke(new object[]{0f,tier});
+                object tierLeaf=tierConstructor.Invoke(new object[]{0f,tier});
+                grassMethod.Invoke(tierGrass,new object[]{Vector3.zero,new Vector3(0f,.8f,.15f),new Vector3(.035f,0f,0f),Color.green});
+                leafMethod.Invoke(tierLeaf,new object[]{Vector3.zero,new Vector3(0f,.8f,0f),new Vector3(.16f,0f,0f),Color.green,12,oval,.08f});
+                Mesh gm=(Mesh)finishMethod.Invoke(tierGrass,new object[]{"Distance-tier grass"});
+                Mesh lm=(Mesh)finishMethod.Invoke(tierLeaf,new object[]{"Distance-tier leaf"});
+                try
+                {
+                    int sections=tier==0?5:tier==1?3:2,segments=tier==0?12:tier==1?8:6;
+                    RequireOrganicMesh(gm,2*sections+1,2*sections-1,"distance grass");
+                    RequireOrganicMesh(lm,3*(segments-1)+2,4*segments-4,"distance leaf");
+                    Vector3[] gv=gm.vertices,lv=lm.vertices;
+                    Require(Vector3.Distance(gv[0],grassVertices[0])<1e-6f&&
+                        Vector3.Distance(gv[1],grassVertices[1])<1e-6f&&
+                        Vector3.Distance(gv[gv.Length-1],grassVertices[grassVertices.Count-1])<1e-6f,
+                        "blade root width and tip preserved across distance tiers");
+                    Require(Vector3.Distance(lv[0],leafVertices[0])<1e-6f&&
+                        Vector3.Distance(lv[lv.Length-1],leafVertices[leafVertices.Count-1])<1e-6f,
+                        "leaf base and tip preserved across distance tiers");
+                    Require(gm.colors32[0].r==0&&gm.colors32[gv.Length-1].r==255&&
+                        lm.colors32[0].r==0&&lm.colors32[lv.Length-1].r==255,
+                        "distance tiers preserve anchored wind endpoints");
+                }
+                finally{UnityEngine.Object.DestroyImmediate(gm);UnityEngine.Object.DestroyImmediate(lm);}
+            }
+
             object oak=Activator.CreateInstance(geometryType,true);
             object oakProfile=Enum.Parse(leafFormType,"OakLobed");
             leafMethod.Invoke(oak,new object[]{Vector3.zero,new Vector3(0f,.8f,0f),new Vector3(.16f,0f,0f),Color.green,12,oakProfile,.08f});
@@ -354,6 +491,31 @@ namespace Aetherfall.Editor
             for(int i=0;i<oakBlend.Length;i++)Require(oakBlend[i].y==1f,"reference oak alone receives advanced leaf materials");
             UnityEngine.Object.DestroyImmediate(legacyTree);
             UnityEngine.Object.DestroyImmediate(referenceOak);
+            // Check every existing regional form and the material-gated oak against the
+            // real mesh builder, not a budget estimate or an invented preview mesh.
+            for(int region=0;region<5;region++)
+            for(int variant=0;variant<8;variant++)
+            {
+                Mesh near=null,medium=null,far=null;
+                try
+                {
+                    near=(Mesh)buildTree.Invoke(null,new object[]{region,variant,0,false});
+                    medium=(Mesh)buildTree.Invoke(null,new object[]{region,variant,1,false});
+                    far=(Mesh)buildTree.Invoke(null,new object[]{region,variant,2,false});
+                    Require(near.vertexCount>medium.vertexCount&&medium.vertexCount>far.vertexCount&&far.vertexCount>0,
+                        "all trees have strictly decreasing real LOD geometry");
+                    Require(far.bounds.size.y>=near.bounds.size.y*.8f&&far.bounds.size.x>=near.bounds.size.x*.65f&&
+                        far.bounds.size.z>=near.bounds.size.z*.65f,"far canopy preserves substantial tree silhouette");
+                    Require(far.uv2.Length==far.vertexCount&&far.colors32.Length==far.vertexCount,
+                        "far foliage retains material, colour and wind inputs");
+                }
+                finally
+                {
+                    if(near)UnityEngine.Object.DestroyImmediate(near);
+                    if(medium)UnityEngine.Object.DestroyImmediate(medium);
+                    if(far)UnityEngine.Object.DestroyImmediate(far);
+                }
+            }
 
             object stump=Activator.CreateInstance(geometryType,true);
             stumpMethod.Invoke(stump,new object[]{Vector3.zero,.4f,1.2f,3,new Color(.3f,.2f,.1f),new Color(.72f,.55f,.34f)});
@@ -454,12 +616,11 @@ namespace Aetherfall.Editor
                 mesh.RecalculateNormals();
                 plane.AddComponent<MeshFilter>().sharedMesh=mesh;
                 plane.AddComponent<MeshRenderer>().sharedMaterial=material;
-                material.SetTexture("_MainTex",Resources.Load<Texture2D>("GroundDetail"));
-                material.SetTexture("_DetailTex",Resources.Load<Texture2D>("GroundDetail"));
-                Texture2D secondary=Resources.Load<Texture2D>("GroundSecondary");
-                if(secondary)material.SetTexture("_SecondaryTex",secondary);
-                material.SetFloat("_HasSecondary",secondary?1f:0f);
-                material.SetFloat("_HasRoadForest",0f);
+                material.mainTexture=Texture2D.whiteTexture;
+                GroundMaterialLibrary.Bind(material);
+                material.EnableKeyword("GROUND_BUMP");
+                mesh.tangents=new[]{new Vector4(1,0,0,-1),new Vector4(1,0,0,-1),
+                    new Vector4(1,0,0,-1),new Vector4(1,0,0,-1)};
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 camera=new GameObject("Temporary ground blend camera").AddComponent<Camera>();
                 camera.clearFlags=CameraClearFlags.SolidColor;

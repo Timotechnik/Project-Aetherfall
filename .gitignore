@@ -21,3 +21,7 @@ __pycache__/
 *.py[cod]
 *.blend1
 Tools/LyraPipeline/assets/
+# Reproducible, validated import products; committed PNG derivatives live outside Assets.
+/Assets/Resources/GeneratedGround/
+/Assets/Resources/GeneratedGround.meta
+/GroundMasters/

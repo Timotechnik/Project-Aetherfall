@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -34,6 +35,18 @@ namespace Aetherfall.Editor
                 var nullMissionId = new SaveData();
                 nullMissionId.missionProgress.Add(new MissionProgress { id = null });
                 Require(!CampaignSaveValidator.IsValid(nullMissionId), "Null-Missions-ID wird abgewiesen");
+                var mergedDuplicateMissionProgress = new SaveData();
+                mergedDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 0 });
+                mergedDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 5 });
+                mergedDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H02", completedSteps = 1 });
+                Require(CampaignSaveValidator.IsValid(mergedDuplicateMissionProgress),
+                    "Doppelte Missionsstände folgen der Runtime-Max-Zusammenführung");
+                var incompleteDuplicateMissionProgress = new SaveData();
+                incompleteDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 0 });
+                incompleteDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 1 });
+                incompleteDuplicateMissionProgress.missionProgress.Add(new MissionProgress { id = "H02", completedSteps = 1 });
+                Require(!CampaignSaveValidator.IsValid(incompleteDuplicateMissionProgress),
+                    "Zusammengeführter Fortschritt ohne Vorgängerabschluss bleibt ungültig");
                 var nullInvestigationId = new SaveData();
                 nullInvestigationId.investigationProgress.Add(new InvestigationProgress { id = null, mask = 1 });
                 Require(!CampaignSaveValidator.IsValid(nullInvestigationId), "Null-Ermittlungs-ID wird abgewiesen");
@@ -49,12 +62,54 @@ namespace Aetherfall.Editor
                 var nullDecisionId = new SaveData();
                 nullDecisionId.storyDecisions.Add(new StoryDecision { id = null, value = "Antwort" });
                 Require(!CampaignSaveValidator.IsValid(nullDecisionId), "Null-Entscheidungs-ID wird abgewiesen");
+                var unlockedSettlementVisit = new SaveData();
+                CompleteHarborMissions(unlockedSettlementVisit);
+                unlockedSettlementVisit.settlementVisits.Add("hafen-waechter");
+                Require(CampaignSaveValidator.IsValid(unlockedSettlementVisit), "Freigeschalteter Siedlungsbesuch bleibt gültig");
+                var lockedSettlementVisit = new SaveData();
+                lockedSettlementVisit.settlementVisits.Add("hafen-waechter");
+                Require(!CampaignSaveValidator.IsValid(lockedSettlementVisit), "Siedlungsbesuch setzt Standortfreigabe voraus");
+                var nullSettlementVisit = new SaveData();
+                nullSettlementVisit.settlementVisits.Add(null);
+                Require(!CampaignSaveValidator.IsValid(nullSettlementVisit), "Null-Siedlungsbesuch wird abgewiesen");
+                var lockedOptionalSettlementVisit = new SaveData();
+                CompleteHarborMissions(lockedOptionalSettlementVisit);
+                lockedOptionalSettlementVisit.missionProgress.Add(new MissionProgress { id = "H06", completedSteps = 5 });
+                lockedOptionalSettlementVisit.settlementVisits.Add("hafen-nacht");
+                Require(!CampaignSaveValidator.IsValid(lockedOptionalSettlementVisit), "Siedlungsbesuch setzt eigene Missionsfreigabe voraus");
+                var unlockedOptionalSettlementVisit = new SaveData();
+                CompleteHarborMissions(unlockedOptionalSettlementVisit);
+                unlockedOptionalSettlementVisit.missionProgress.Add(new MissionProgress { id = "H06", completedSteps = 5 });
+                unlockedOptionalSettlementVisit.missionProgress.Add(new MissionProgress { id = "N11", completedSteps = 2 });
+                unlockedOptionalSettlementVisit.settlementVisits.Add("hafen-nacht");
+                Require(CampaignSaveValidator.IsValid(unlockedOptionalSettlementVisit), "Freigeschalteter optionaler Siedlungsbesuch bleibt gültig");
+                var unlockedCorePurchase = new SaveData();
+                CompleteHarborMissions(unlockedCorePurchase);
+                unlockedCorePurchase.worldLifeCorePurchases.Add("P1-3");
+                Require(CampaignSaveValidator.IsValid(unlockedCorePurchase), "Bewohner-Kernkauf nach Freigabe bleibt gültig");
+                var lockedCorePurchase = new SaveData();
+                lockedCorePurchase.worldLifeCorePurchases.Add("P1-3");
+                Require(!CampaignSaveValidator.IsValid(lockedCorePurchase), "Bewohner-Kernkauf setzt Missionsfreigabe voraus");
+                var prematureCorePurchase = new SaveData();
+                prematureCorePurchase.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 5 });
+                prematureCorePurchase.worldLifeCorePurchases.Add("P1-3");
+                Require(!CampaignSaveValidator.IsValid(prematureCorePurchase), "Kernkauf vor Abschluss der Resident-Mission wird abgewiesen");
+                var nullCorePurchase = new SaveData();
+                nullCorePurchase.worldLifeCorePurchases.Add(null);
+                Require(!CampaignSaveValidator.IsValid(nullCorePurchase), "Null-Kernkauf-ID wird abgewiesen");
                 var impossibleUnlock = new SaveData();
                 impossibleUnlock.missionProgress.Add(new MissionProgress { id = "N01", completedSteps = 1 });
                 Require(!CampaignSaveValidator.IsValid(impossibleUnlock), "Fortschritt ohne erfüllte Voraussetzung quarantänisiert");
                 var falseCampaignCompletion = new SaveData { campaignCompleted = true };
                 falseCampaignCompletion.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 1 });
                 Require(!CampaignSaveValidator.IsValid(falseCampaignCompletion), "Kampagnenabschluss ohne erledigte Hauptmissionen wird quarantänisiert");
+                var completedCampaign = new SaveData { campaignCompleted = true };
+                CompleteEveryCampaignMission(completedCampaign);
+                Require(CampaignSaveValidator.IsValid(completedCampaign), "Vollständiger Kampagnenabschluss bleibt gültig");
+                var completedMainCampaign = new SaveData { campaignCompleted = true };
+                CompleteEveryCampaignMission(completedMainCampaign, false);
+                Require(CampaignSaveValidator.IsValid(completedMainCampaign),
+                    "Hauptkampagne kann ohne optionale Aufträge abgeschlossen sein");
                 var validFieldwork = new SaveData();
                 validFieldwork.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 1 });
                 validFieldwork.fieldworkProgress.Add(new FieldworkProgress { id = "H01/2", stage = 4 });
@@ -495,6 +550,37 @@ namespace Aetherfall.Editor
         {
             foreach (string missionId in new[] { "H01", "H02", "H03", "H04", "H05" })
                 save.missionProgress.Add(new MissionProgress { id = missionId, completedSteps = 5 });
+        }
+
+        private static void CompleteEveryCampaignMission(SaveData save, bool includeSideMissions = true)
+        {
+            var objectiveKinds = new HashSet<string> { "T", "S", "R", "K", "D", "E", "B", "X" };
+            var objectives = new Dictionary<string, int>();
+            string currentMission = null;
+            foreach (TextAsset asset in Resources.LoadAll<TextAsset>("Campaign"))
+                foreach (string raw in asset.text.Split('\n'))
+                {
+                    if (string.IsNullOrWhiteSpace(raw)) continue;
+                    string[] fields = raw.Trim().Split('|');
+                    if (fields[0] == "M" || fields[0] == "N" && includeSideMissions)
+                    {
+                        currentMission = fields[1];
+                        objectives.Add(currentMission, 0);
+                    }
+                    else if (fields[0] == "N")
+                    {
+                        currentMission = null;
+                    }
+                    else if (currentMission != null && objectiveKinds.Contains(fields[0]))
+                    {
+                        objectives[currentMission]++;
+                    }
+                }
+
+            Require(objectives.Count == (includeSideMissions ? 86 : 30),
+                "Kampagnenendstand nutzt die erwartete Missionsteilmenge");
+            foreach (var mission in objectives)
+                save.missionProgress.Add(new MissionProgress { id = mission.Key, completedSteps = mission.Value });
         }
 
         private static SaveData Load(string path)

@@ -50,3 +50,21 @@ not been experimentally isolated; this corrects concrete defects and
 makes the next capture fail on gross measurable deformation. The review
 branch has diverged from the separate complete-world review branch;
 terrain quality is not certified by this repair.
+
+## Complete-world integration branch
+The complete world review commit 219362848 and repaired Lyra commit
+d042a1f are combined in a separate two-parent integration commit.
+The complete world contributes all 97 non-conflicting tree changes;
+six shared text paths were merged (project builder, player controller,
+performance and inventory tools, ignore rules and provenance CSV).
+No source branch or main is overwritten. GroundProductionImporter.Prepare
+now runs before the gameplay capture enters play mode. This includes the
+existing generated ground material source maps, meadow streaming, trees,
+regional environment and other world changes in the same project tree.
+
+The asset-rights CSV is a union of existing evidence with actual source
+hashes corrected where locally available; it still has 101 already
+unrecorded asset paths. It is NOT a complete legal or byte-level asset audit.
+Run Tools/update_asset_rights_inventory.py --write against the complete
+checkout and review provenance; do not treat the failed source workflow as
+a PASS. Unity compilation, rendering and performance remain unverified.

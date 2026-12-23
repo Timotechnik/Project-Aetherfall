@@ -87,6 +87,7 @@ namespace Aetherfall.Campaign
             if (look.sqrMagnitude > 0.05f)
                 match.Actor.rotation = Quaternion.RotateTowards(match.Actor.rotation, Quaternion.LookRotation(-look), 140f * Time.deltaTime);
             if (!input.Interact) return;
+            input.ConsumeInteraction();
 
             SettlementVisit visit = match.Visit;
             director.OpenWorldConversation(visit.Dialogue, match.Actor, () =>
@@ -97,6 +98,12 @@ namespace Aetherfall.Campaign
                     GameManager.Instance.SaveProgress();
                 }
             });
+        }
+
+        internal Collider CourtyardFloor(SettlementDefinition site)
+        {
+            for(int i=0;i<Sites.Count;i++)if(Sites[i]==site)return buildings[i].CourtyardFloor;
+            return null;
         }
 
         internal bool Unlocked(SettlementDefinition site) => director.IsMissionComplete(site.Unlock);

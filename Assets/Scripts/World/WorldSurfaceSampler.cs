@@ -192,13 +192,16 @@ namespace Aetherfall.World
             SurfaceMaterialWeights advanced=NormalizeWeights(new SurfaceMaterialWeights(
                 new Vector4(ground.r,ground.g,ground.b,ground.a),
                 new Vector4(secondary.r,secondary.g,secondary.b,secondary.a),forestFloor));
-            float primaryTotal=advanced.Ground.x+advanced.Ground.y+advanced.Ground.z+advanced.Ground.w;
-            Vector4 legacyGround=primaryTotal>1e-6f?advanced.Ground/primaryTotal:new Vector4(1f,0f,0f,0f);
-            float materialBlend=ReferenceBlend(x,z);
-            var materials=NormalizeWeights(new SurfaceMaterialWeights(
-                Vector4.Lerp(legacyGround,advanced.Ground,materialBlend),
-                Vector4.Lerp(Vector4.zero,advanced.Secondary,materialBlend),
-                Mathf.Lerp(0f,advanced.ForestFloor,materialBlend)));
+            // The same nine-channel ground surface is used across the whole small world.
+            // ReferenceBlend remains the independent erosion/vegetation reference gate.
+            float asphalt=Mathf.Max(Mathf.Clamp01(road),advanced.Secondary.w);
+            float natural=advanced.Sum-advanced.Secondary.w;
+            float scale=(1f-asphalt)/Mathf.Max(1e-6f,natural);
+            var materials=natural>1e-6f
+                ?new SurfaceMaterialWeights(advanced.Ground*scale,
+                    new Vector4(advanced.Secondary.x*scale,advanced.Secondary.y*scale,advanced.Secondary.z*scale,asphalt),
+                    advanced.ForestFloor*scale)
+                :new SurfaceMaterialWeights(new Vector4(1f-asphalt,0f,0f,0f),new Vector4(0f,0f,0f,asphalt),0f);
             sample=new WorldSurfaceSample(height,materials,Mathf.Clamp01(wetness),normal,
                 Mathf.Clamp01(road),Mathf.Clamp01(meadow),shore);
             return true;

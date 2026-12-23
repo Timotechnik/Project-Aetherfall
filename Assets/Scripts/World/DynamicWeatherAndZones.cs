@@ -22,7 +22,7 @@ namespace Aetherfall.World
         private float nextReflectionUpdate;
         private static readonly int SkyTint=Shader.PropertyToID("_SkyTint"), GroundTint=Shader.PropertyToID("_GroundColor"), Exposure=Shader.PropertyToID("_Exposure");
         private static readonly int GroundWetness=Shader.PropertyToID("_AetherfallWeatherWetness");
-        private ParticleSystem weatherParticles;
+        private ParticleSystem weatherParticles, rainParticles;
         private Material weatherMaterial;
         private int particleZone=-1;
         private int currentZone = -1;
@@ -33,6 +33,9 @@ namespace Aetherfall.World
         private readonly RaycastHit[] shelterHits=new RaycastHit[16];
         private float originalShadowStrength;
         private float smoothedStorm;
+        private float cachedWetness, renderedWetness, lastWetnessElapsed=float.NaN;
+        private int wetnessZone=-1;
+        private bool wetnessInitialized;
         private Vector2 smoothedWind=Vector2.right;
         private float smoothedWindStrength=.3f;
         private Vector2 cloudOffset;
@@ -69,7 +72,26 @@ namespace Aetherfall.World
         }
         public static float LunarIllumination(float elapsedSeconds) =>
             .5f+.5f*Mathf.Cos(elapsedSeconds/DaySeconds*(2f*Mathf.PI/29.53f));
+        // The same regional field drives both the player weather and nearby animals.
+        private static float RegionalStorm(float elapsed,int zone) =>
+            Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,zone*3.1f+7)));
+
+        public static float StormAt(Vector3 position,float elapsed) =>
+            RegionalStorm(elapsed,Mathf.Clamp(GetZone(position),0,Weather.Length-1));
+
         public static string WeatherLabel {get;private set;}="Ruhig";
+        // Only descending precipitation zones contribute rain; fog and drifting dust do not.
+        public static float RainAtListener {get;private set;}
+        public static float RainStrength(float storm,int zone,bool underRoof) =>
+            RegionalWeatherRules.RainStrength(storm,zone,underRoof);
+
+        // Independent of the listener/roof and reproducible after loading a save.
+        public static float SurfaceWetnessAt(float elapsed,int zone)
+        {
+            if(!RegionalWeatherRules.ValidZone(zone))return 0f;
+            return RegionalWeatherRules.ReconstructWetness(elapsed,zone,GroundMoisture[zone],
+                Mathf.InverseLerp(.8f,5.6f,Wind[zone]),RegionalStorm);
+        }
         private static readonly string[] StormNames={"Seewind","Resonanznebel","Schlackestaub","Höhenwind","Kühlnebel"};
         private static CampaignCatalog cachedCatalog;
         private static Vector2 zoneSample;
@@ -131,21 +153,42 @@ namespace Aetherfall.World
             var shader=Shader.Find("Particles/Standard Unlit");
             if(!shader)return;
             weatherMaterial=new Material(shader){name="Regional weather particles"};
-            var emitter=new GameObject("Regionaler Wettereffekt");
+            // Preserve the existing built-in particle shader, but fade with
+            // actual alpha instead of rendering opaque billboard squares.
+            if(weatherMaterial.HasProperty("_Mode"))weatherMaterial.SetFloat("_Mode",2f);
+            if(weatherMaterial.HasProperty("_SrcBlend"))weatherMaterial.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if(weatherMaterial.HasProperty("_DstBlend"))weatherMaterial.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            if(weatherMaterial.HasProperty("_ZWrite"))weatherMaterial.SetFloat("_ZWrite",0f);
+            weatherMaterial.DisableKeyword("_ALPHATEST_ON");
+            weatherMaterial.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            weatherMaterial.EnableKeyword("_ALPHABLEND_ON");
+            weatherMaterial.SetOverrideTag("RenderType","Transparent");
+            weatherMaterial.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Transparent;
+            weatherParticles=CreateWeatherEmitter("Regionaler Nebel und Staub",false);
+            rainParticles=CreateWeatherEmitter("Regionaler Regen",true);
+        }
+
+        private ParticleSystem CreateWeatherEmitter(string emitterName,bool rain)
+        {
+            var emitter=new GameObject(emitterName);
             emitter.transform.SetParent(transform,false);
-            weatherParticles=emitter.AddComponent<ParticleSystem>();
-            weatherParticles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main=weatherParticles.main;
-            main.loop=true;main.playOnAwake=false;main.maxParticles=96;
-            main.startLifetime=3f;main.startSpeed=0f;main.startSize=new ParticleSystem.MinMaxCurve(.025f,.09f);
+            var particles=emitter.AddComponent<ParticleSystem>();
+            particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=particles.main;
+            main.loop=true;main.playOnAwake=false;
+            main.maxParticles=rain?RegionalWeatherRules.RainParticleCap:RegionalWeatherRules.AerosolParticleCap;
+            main.startLifetime=rain?new ParticleSystem.MinMaxCurve(.9f,1.35f):new ParticleSystem.MinMaxCurve(3f);
+            main.startSpeed=0f;
+            main.startSize=rain?new ParticleSystem.MinMaxCurve(.015f,.028f):new ParticleSystem.MinMaxCurve(.07f,.18f);
+            main.startColor=rain?new Color(.72f,.81f,.90f,.48f):Color.white;
             main.simulationSpace=ParticleSystemSimulationSpace.World;
-            var shape=weatherParticles.shape;
-            shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(22f,8f,22f);
-            var velocity=weatherParticles.velocityOverLifetime;
+            var shape=particles.shape;
+            shape.shapeType=ParticleSystemShapeType.Box;shape.scale=rain?new Vector3(16f,1.5f,16f):new Vector3(22f,8f,22f);
+            var velocity=particles.velocityOverLifetime;
             velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.World;
-            velocity.x=2f;velocity.y=-.3f;velocity.z=.7f;
-            var emission=weatherParticles.emission;emission.rateOverTime=0f;
-            var fade=weatherParticles.colorOverLifetime;
+            velocity.x=0f;velocity.y=rain?-8.5f:-.3f;velocity.z=0f;
+            var emission=particles.emission;emission.rateOverTime=0f;
+            var fade=particles.colorOverLifetime;
             fade.enabled=true;
             var gradient=new Gradient();
             gradient.SetKeys(new[]{new GradientColorKey(Color.white,0f),new GradientColorKey(Color.white,1f)},
@@ -155,34 +198,40 @@ namespace Aetherfall.World
             renderer.sharedMaterial=weatherMaterial;
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows=false;
-            weatherParticles.Play();
+            if(rain)
+            {
+                renderer.renderMode=ParticleSystemRenderMode.Stretch;
+                renderer.lengthScale=2.5f;renderer.velocityScale=.065f;renderer.cameraVelocityScale=0f;
+            }
+            particles.Play();
+            return particles;
+        }
+
+        // Called by the actual scene-capture gate, not by normal gameplay.
+        public void VerifyPrecipitationEmitters()
+        {
+            if(!weatherParticles||!rainParticles||weatherParticles==rainParticles||!weatherMaterial)
+                throw new System.InvalidOperationException("The live fog/dust and rain emitters are not both available.");
+            var rain=rainParticles.main;
+            var aerosol=weatherParticles.main;
+            var rainRenderer=rainParticles.GetComponent<ParticleSystemRenderer>();
+            if(rain.maxParticles!=RegionalWeatherRules.RainParticleCap||
+                aerosol.maxParticles!=RegionalWeatherRules.AerosolParticleCap||
+                rain.simulationSpace!=ParticleSystemSimulationSpace.World||
+                aerosol.simulationSpace!=ParticleSystemSimulationSpace.World||
+                !rainRenderer||rainRenderer.renderMode!=ParticleSystemRenderMode.Stretch||
+                rainParticles.velocityOverLifetime.y.constant>=-7f)
+                throw new System.InvalidOperationException("Live precipitation configuration failed its separation/budget gate.");
+        }
+
+        private void ClearWeatherParticles()
+        {
+            if(weatherParticles)weatherParticles.Clear();
+            if(rainParticles)rainParticles.Clear();
         }
 
         private void UpdateWeatherParticles(float storm)
         {
-            if(!weatherParticles)return;
-            Vector3 emitterPosition=PlayerController.Instance.transform.position+Vector3.up*3f;
-            if(emitterPositionKnown&&(emitterPosition-lastEmitterPosition).sqrMagnitude>900f)weatherParticles.Clear();
-            lastEmitterPosition=emitterPosition;emitterPositionKnown=true;
-            weatherParticles.transform.position=emitterPosition;
-            if(particleZone!=currentZone)
-            {
-                particleZone=currentZone;
-                weatherParticles.Clear();
-                var main=weatherParticles.main;
-                Color color=Color.Lerp(Weather[currentZone].Fog,Color.white,.45f);
-                color.a=.65f;main.startColor=color;
-                var velocity=weatherParticles.velocityOverLifetime;
-                velocity.x=Wind[currentZone];
-                velocity.y=Vertical[currentZone];
-                main.startSize=currentZone==1||currentZone==4?new ParticleSystem.MinMaxCurve(.07f,.18f):new ParticleSystem.MinMaxCurve(.025f,.09f);
-                main.startLifetime=currentZone==0?2.2f:currentZone==2?3.5f:3f;
-                var noise=weatherParticles.noise;
-                noise.enabled=!WorldRenderRange.LegacyMode;
-                noise.strength=currentZone==3?.65f:.25f;
-                noise.frequency=.35f;
-                noise.scrollSpeed=.25f;
-            }
             if(Time.unscaledTime>=nextShelterCheck)
             {
                 nextShelterCheck=Time.unscaledTime+.4f;
@@ -190,23 +239,57 @@ namespace Aetherfall.World
                 var player=PlayerController.Instance.transform;
                 int count=Physics.RaycastNonAlloc(player.position+Vector3.up*.5f,Vector3.up,shelterHits,12f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
                 for(int i=0;i<count;i++)if(shelterHits[i].collider&&!shelterHits[i].collider.transform.IsChildOf(player)&&!shelterHits[i].collider.attachedRigidbody){sheltered=true;break;}
-                if(sheltered&&!previous)weatherParticles.Clear();
+                if(sheltered&&!previous)ClearWeatherParticles();
             }
-            var airflow=weatherParticles.velocityOverLifetime;
-            float windSpeed=Mathf.Lerp(.8f,7f,smoothedWindStrength);
-            airflow.x=smoothedWind.x*windSpeed;
-            airflow.z=smoothedWind.y*windSpeed;
-            var emission=weatherParticles.emission;
-            emission.rateOverTime=sheltered?0f:Mathf.Clamp01((storm-.24f)/.76f)*(WorldRenderRange.LegacyMode?12f:28f);
+            if(!weatherParticles&&!rainParticles)return;
+            Vector3 emitterPosition=PlayerController.Instance.transform.position+Vector3.up*3f;
+            if(emitterPositionKnown&&(emitterPosition-lastEmitterPosition).sqrMagnitude>900f)ClearWeatherParticles();
+            lastEmitterPosition=emitterPosition;emitterPositionKnown=true;
+            bool legacy=WorldRenderRange.LegacyMode;
+            if(weatherParticles)
+            {
+                weatherParticles.transform.position=emitterPosition;
+                // Old aerosols fade out naturally when entering a rain region.
+                if(!RegionalWeatherRules.IsRainZone(currentZone)&&particleZone!=currentZone)
+                {
+                    particleZone=currentZone;
+                    var main=weatherParticles.main;
+                    Color color=Color.Lerp(Weather[currentZone].Fog,Color.white,.45f);
+                    color.a=.65f;main.startColor=color;
+                    var velocity=weatherParticles.velocityOverLifetime;
+                    velocity.y=Vertical[currentZone];
+                    main.startSize=currentZone==1||currentZone==4?new ParticleSystem.MinMaxCurve(.07f,.18f):new ParticleSystem.MinMaxCurve(.025f,.09f);
+                    main.startLifetime=currentZone==2?3.5f:3f;
+                    var noise=weatherParticles.noise;
+                    noise.enabled=!legacy;
+                    noise.strength=.25f;noise.frequency=.35f;noise.scrollSpeed=.25f;
+                }
+                var airflow=weatherParticles.velocityOverLifetime;
+                float windSpeed=Mathf.Lerp(.8f,7f,smoothedWindStrength);
+                airflow.x=smoothedWind.x*windSpeed;airflow.z=smoothedWind.y*windSpeed;
+                var emission=weatherParticles.emission;
+                emission.rateOverTime=RegionalWeatherRules.AerosolEmission(storm,currentZone,sheltered,legacy);
+            }
+            if(rainParticles)
+            {
+                rainParticles.transform.position=emitterPosition+Vector3.up*3f;
+                var airflow=rainParticles.velocityOverLifetime;
+                float drift=Mathf.Lerp(.35f,3.2f,smoothedWindStrength);
+                airflow.x=smoothedWind.x*drift;airflow.z=smoothedWind.y*drift;
+                var emission=rainParticles.emission;
+                emission.rateOverTime=RegionalWeatherRules.RainEmission(storm,currentZone,sheltered,legacy);
+            }
         }
 
         private void OnDestroy()
         {
             Shader.SetGlobalVector(FoliageWind, new Vector4(1f, 0f, .3f, 0f));
             Shader.SetGlobalFloat(GroundWetness,0f);
+            RainAtListener=0f;
             WorldVisuals.SetAsphaltWetness(0f);
             WorldVisuals.SetFacadeEmission(0f);
             if(weatherParticles)Destroy(weatherParticles.gameObject);
+            if(rainParticles)Destroy(rainParticles.gameObject);
             if(weatherMaterial)Destroy(weatherMaterial);
             if(regionalSky)
             {
@@ -236,10 +319,17 @@ namespace Aetherfall.World
             Quaternion lightRotation=Quaternion.Slerp(lunarRotation,solarRotation,daylight);
             float dusk=Mathf.Clamp01(1f-Mathf.Min(Mathf.Abs(hour-6f),Mathf.Abs(hour-18f))/1.5f);
             // Weather varies continuously, deterministically with saved play time and region.
-            float storm=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.36f,.72f,Mathf.PerlinNoise(elapsed/125f,currentZone*3.1f+7)));
+            float storm=RegionalStorm(elapsed,currentZone);
             smoothedStorm=Mathf.Lerp(smoothedStorm,storm,1f-Mathf.Exp(-Time.deltaTime*.65f));
             storm=smoothedStorm;
-            float groundWetness=storm*GroundMoisture[currentZone];
+            if(RegionalWeatherRules.NeedsRefresh(wetnessZone,currentZone,lastWetnessElapsed,elapsed))
+            {
+                cachedWetness=SurfaceWetnessAt(elapsed,currentZone);
+                lastWetnessElapsed=elapsed;wetnessZone=currentZone;
+            }
+            if(!wetnessInitialized){renderedWetness=cachedWetness;wetnessInitialized=true;}
+            renderedWetness=RegionalWeatherRules.BlendWetness(renderedWetness,cachedWetness,Time.deltaTime);
+            float groundWetness=renderedWetness;
             Shader.SetGlobalFloat(GroundWetness,groundWetness);
             WorldVisuals.SetAsphaltWetness(groundWetness);
             WorldVisuals.SetFacadeEmission((1f-Mathf.SmoothStep(.04f,.55f,daylight))*Mathf.Lerp(.82f,1f,storm));
@@ -253,6 +343,8 @@ namespace Aetherfall.World
             Shader.SetGlobalVector(FoliageWind, new Vector4(wind.x, wind.y, smoothedWindStrength, storm));
             cloudOffset+=wind*smoothedWindStrength*.004f*Time.deltaTime;
             UpdateWeatherParticles(storm);
+            float rainTarget=RainStrength(storm,currentZone,sheltered);
+            RainAtListener=Mathf.Lerp(RainAtListener,rainTarget,1f-Mathf.Exp(-Time.deltaTime*2f));
             WeatherLabel=storm>.62f?StormNames[currentZone]:storm>.24f?"Bewölkt":"Ruhig";
             float speed=1-Mathf.Exp(-Time.unscaledDeltaTime*1.1f);
             Color night=Color.Lerp(new Color(.035f,.045f,.075f),new Color(.075f,.095f,.155f),moonPhase);

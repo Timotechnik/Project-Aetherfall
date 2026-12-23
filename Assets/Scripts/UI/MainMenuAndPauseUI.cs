@@ -40,6 +40,8 @@ namespace Aetherfall.UI
             var input = GameInput.Current;
             var pad = GameInput.ActiveGamepad;
             menuInput = menuNavigation.Read(pad);
+            if(IsMenuOpen&&showPrivacy&&!confirmDelete&&pad!=null)
+                privacyScroll.y=MovePrivacyScroll(privacyScroll.y,pad.rightStick.ReadValue().y,Time.unscaledDeltaTime);
             if(IsMenuOpen&&pad!=null&&pad.buttonEast.wasPressedThisFrame)
             {
                 if(confirmNew){confirmNew=false;selected=0;}
@@ -203,6 +205,7 @@ namespace Aetherfall.UI
                 confirmDelete=false;
                 selected=0;
                 previousCount=2;
+                privacyScroll=Vector2.zero;
             }
             FinishNavigation();
         }
@@ -249,6 +252,9 @@ namespace Aetherfall.UI
                 GUI.Label(new Rect(x,y+320f,width,30f),
                     "Version "+Application.version+" · Quellen-/Lizenzstatus: Prüfung offen, keine Weitergabefreigabe.",
                     InterfaceSurface.Text(13));
+                GUI.Label(new Rect(x,y+352f,width,24f),
+                    "Rechter Stick: Text scrollen · Kreuz: auswählen · Kreis: zurück",
+                    InterfaceSurface.Text(13));
                 if(MenuButton(new Rect(x+20f,y+390f,190f,42f),"Zurück"))
                 {
                     showPrivacy=false;
@@ -275,6 +281,11 @@ namespace Aetherfall.UI
         {
             float value=PlayerPrefs.GetFloat(key,fallback);
             return float.IsNaN(value)||float.IsInfinity(value)?fallback:Mathf.Clamp(value,minimum,maximum);
+        }
+
+        internal static float MovePrivacyScroll(float position,float stickY,float deltaTime)
+        {
+            return Mathf.Clamp(position-stickY*280f*Mathf.Max(0f,deltaTime),0f,345f);
         }
 
         private bool Focus(Rect area)

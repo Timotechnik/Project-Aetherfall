@@ -104,8 +104,18 @@ namespace Aetherfall.World
             var key=(original,surface);
             if(!Surfaces.TryGetValue(key,out Material material)||!material)
             {
-                material=new Material(original){name="World "+surface,enableInstancing=true};
-                material.mainTexture=SurfaceTexture(surface);
+                if(surface==Surface.Asphalt)
+                {
+                    Shader roadShader=Resources.Load<Shader>("GroundRoad");
+                    if(!roadShader)throw new System.InvalidOperationException("GroundRoad shader missing.");
+                    material=new Material(roadShader){name="World Asphalt PBR",enableInstancing=true};
+                    GroundMaterialLibrary.Bind(material);
+                }
+                else
+                {
+                    material=new Material(original){name="World "+surface,enableInstancing=true};
+                    material.mainTexture=SurfaceTexture(surface);
+                }
                 if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Facade?.31f:surface==Surface.Asphalt?.06f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.15f);
                 if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.55f:0f);
                 if(surface==Surface.Facade&&material.HasProperty(EmissionMapProperty)&&material.HasProperty(EmissionColorProperty))
@@ -220,6 +230,14 @@ namespace Aetherfall.World
                 renderer.SetPropertyBlock(Tint);
                 Tint.Clear();
             }
+        }
+
+        internal static void SetRoadMarkings(Renderer renderer,bool enabled)
+        {
+            if(!renderer)return;
+            Tint.Clear();renderer.GetPropertyBlock(Tint);
+            Tint.SetFloat("_RoadMarkings",enabled?1f:0f);
+            renderer.SetPropertyBlock(Tint);Tint.Clear();
         }
 
         internal static void SetAsphaltTextureScale(Renderer renderer,float routeLength)

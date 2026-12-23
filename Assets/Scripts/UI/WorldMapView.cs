@@ -1,6 +1,7 @@
 using System.Linq;
 using Aetherfall.Campaign;
 using Aetherfall.Player;
+using Aetherfall.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,6 +10,7 @@ namespace Aetherfall.UI
     internal sealed class WorldMapView
     {
         private int chapter;
+        private readonly GamepadMenuNavigation controllerNavigation = new GamepadMenuNavigation();
         private System.Collections.Generic.List<Vector3> trail=new System.Collections.Generic.List<Vector3>();
         private int returnIndex=-1;
         private bool returning;
@@ -263,60 +265,92 @@ namespace Aetherfall.UI
             detectedFloors.Sort();
         }
         private bool interiorMode;
-        private RenderTexture overhead;
-        private int capturedScene=-1;
+        private Texture2D overhead,partialOverhead;
+        private int capturedScene=-1,captureScene=-1,failedScene=-1,captureTile,lastCaptureFrame=-1;
         private float zoom=1f;
         private void CaptureOverhead()
         {
             int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
-            if(overhead&&overhead.IsCreated()&&capturedScene==scene)return;
-            ReleaseOverhead();
-            var cameraObject=new GameObject("Atlas overhead capture");
+            if((overhead&&capturedScene==scene)||failedScene==scene||lastCaptureFrame==Time.frameCount)return;
+            if(captureScene!=scene)
+            {
+                ReleaseOverhead();
+                captureScene=scene;
+            }
+            lastCaptureFrame=Time.frameCount;
+            const int columns=LandscapeStreamingRules.AtlasColumns,rows=LandscapeStreamingRules.AtlasRows;
+            const int pixels=LandscapeStreamingRules.AtlasTilePixels;
+            int column=captureTile%columns,row=captureTile/columns;
+            float width=(WorldAtlas.MaxX-WorldAtlas.MinX)/columns;
+            float depth=(WorldAtlas.MaxZ-WorldAtlas.MinZ)/rows;
+            var center=new Vector3(
+                LandscapeStreamingRules.TileCenter(WorldAtlas.MinX,WorldAtlas.MaxX,columns,column),1800f,
+                LandscapeStreamingRules.TileCenter(WorldAtlas.MinZ,WorldAtlas.MaxZ,rows,row));
+            if(!partialOverhead)
+                partialOverhead=new Texture2D(columns*pixels,rows*pixels,TextureFormat.RGBA32,false)
+                    {name="Atlas actual world overhead",wrapMode=TextureWrapMode.Clamp};
+            var cameraObject=new GameObject("Atlas overhead tile capture");
             cameraObject.hideFlags=HideFlags.HideAndDontSave;
             var camera=cameraObject.AddComponent<Camera>();
             camera.enabled=false;
             camera.orthographic=true;
-            camera.orthographicSize=(WorldAtlas.MaxZ-WorldAtlas.MinZ)*.5f;
-            camera.aspect=(WorldAtlas.MaxX-WorldAtlas.MinX)/(WorldAtlas.MaxZ-WorldAtlas.MinZ);
-            camera.transform.position=new Vector3((WorldAtlas.MinX+WorldAtlas.MaxX)*.5f,1800f,(WorldAtlas.MinZ+WorldAtlas.MaxZ)*.5f);
+            camera.orthographicSize=depth*.5f;
+            camera.aspect=width/depth;
+            camera.transform.position=center;
             camera.transform.rotation=Quaternion.Euler(90f,0f,0f);
             camera.nearClipPlane=.3f;camera.farClipPlane=2500f;
             camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.07f,.13f,.17f);
             camera.allowHDR=false;camera.allowMSAA=false;
             camera.depthTextureMode=DepthTextureMode.None;
-            overhead=new RenderTexture(1024,768,24,RenderTextureFormat.ARGB32);
-            overhead.name="Atlas actual world overhead";overhead.wrapMode=TextureWrapMode.Clamp;
-            camera.targetTexture=overhead;
-            camera.aspect=(float)overhead.width/overhead.height;
+            var tile=RenderTexture.GetTemporary(pixels,pixels,24,RenderTextureFormat.ARGB32);
+            camera.targetTexture=tile;
+            RenderTexture previous=RenderTexture.active;
+            bool fog=RenderSettings.fog;
             try
             {
-                // The atlas is a geographic view, not a view through ground-level weather.
-                bool fog=RenderSettings.fog;
-                try
+                // Capture one real piece per frame, keeping the authored geography as fallback
+                // until every tile is available. The map stays independent of player residency.
+                RenderSettings.fog=false;
+                using var landscape=WildLandscapeStreamer.Instance?.PrepareAtlasTile(center,width*.5f,depth*.5f);
+                var range=WorldRenderRange.Instance;
+                if(range)range.RenderAtlas(camera);else camera.Render();
+                RenderTexture.active=tile;
+                partialOverhead.ReadPixels(new Rect(0,0,pixels,pixels),column*pixels,row*pixels,false);
+                captureTile++;
+                if(captureTile==columns*rows)
                 {
-                    RenderSettings.fog=false;
-                    var range=Aetherfall.World.WorldRenderRange.Instance;
-                    if(range)range.RenderAtlas(camera);else camera.Render();
+                    partialOverhead.Apply(false,true);
+                    overhead=partialOverhead;
+                    partialOverhead=null;
+                    capturedScene=scene;
                 }
-                finally{RenderSettings.fog=fog;}
-                capturedScene=scene;
             }
             catch(System.Exception ex)
             {
                 Debug.LogWarning("Atlas overhead unavailable ("+ex.GetType().Name+").");
                 ReleaseOverhead();
+                failedScene=scene;
             }
             finally
             {
+                RenderSettings.fog=fog;
+                RenderTexture.active=previous;
                 camera.targetTexture=null;
+                RenderTexture.ReleaseTemporary(tile);
                 UnityEngine.Object.Destroy(cameraObject);
             }
         }
-        internal void PrepareOpen(){interiorMode=underCover;floorOffset=0;}
+        internal void PrepareOpen()
+        {
+            interiorMode=underCover;floorOffset=0;
+            controllerNavigation.Reset(GameInput.ActiveGamepad);
+        }
         internal void ReleaseOverhead()
         {
-            if(overhead){overhead.Release();UnityEngine.Object.Destroy(overhead);}
-            overhead=null;capturedScene=-1;
+            if(overhead)UnityEngine.Object.Destroy(overhead);
+            if(partialOverhead)UnityEngine.Object.Destroy(partialOverhead);
+            overhead=null;partialOverhead=null;
+            capturedScene=-1;captureScene=-1;failedScene=-1;captureTile=0;lastCaptureFrame=-1;
             if(interiorTexture)UnityEngine.Object.Destroy(interiorTexture);
             interiorTexture=null;cachedFloor=int.MinValue;floorScanValid=false;
         }
@@ -324,34 +358,44 @@ namespace Aetherfall.UI
         private WorldAtlas.Place selected;
         private Vector2 detailScroll,placeScroll;
         private static readonly string[] Regions={"Alle","Hafen","Brüche","Industrie","Oberstadt","Monolith"};
+        internal static bool CanPanWorldMap(bool panModifierHeld,bool stickNavigating)=>panModifierHeld||!stickNavigating;
         internal void ReadController(Gamepad pad)
         {
             var atlas=WorldAtlas.Current;
             var director=CampaignDirector.Instance;
             if(atlas==null||!director)return;
+            bool panModifierHeld=pad.buttonNorth.isPressed;
+            GamepadMenuInput menuInput;
+            if(panModifierHeld)
+            {
+                controllerNavigation.Reset(null);
+                menuInput=default;
+            }
+            else menuInput=controllerNavigation.Read(pad);
             int next=chapter;
-            if(!interiorMode&&pad.dpad.left.wasPressedThisFrame)next=(chapter+5)%6;
-            if(!interiorMode&&pad.dpad.right.wasPressedThisFrame)next=(chapter+1)%6;
+            if(!interiorMode&&menuInput.Left)next=(chapter+5)%6;
+            if(!interiorMode&&menuInput.Right)next=(chapter+1)%6;
             if(next!=chapter){chapter=next;selected=null;detailScroll=placeScroll=Vector2.zero;zoom=1f;pan=Vector2.zero;}
             if(pad.buttonWest.wasPressedThisFrame){interiorMode=!interiorMode;floorOffset=0;ReleaseOverhead();}
             if(interiorMode)
             {
-                if(pad.dpad.right.wasPressedThisFrame)StartShortReturn();
+                if(menuInput.Right)StartShortReturn();
                 if(pad.buttonSouth.wasPressedThisFrame)ToggleReturn();
-                if(pad.buttonNorth.wasPressedThisFrame||pad.dpad.up.wasPressedThisFrame)floorOffset=Mathf.Min(12,floorOffset+1);
-                if(pad.dpad.down.wasPressedThisFrame)floorOffset=Mathf.Max(-12,floorOffset-1);
+                if(pad.buttonNorth.wasPressedThisFrame||menuInput.Up)floorOffset=Mathf.Min(12,floorOffset+1);
+                if(menuInput.Down)floorOffset=Mathf.Max(-12,floorOffset-1);
                 if(pad.leftStickButton.wasPressedThisFrame)floorOffset=0;
                 return;
             }
             if(pad.leftStickButton.wasPressedThisFrame){zoom=1f;pan=Vector2.zero;}
             if(pad.rightStickButton.wasPressedThisFrame)zoom=zoom>=3f?1f:Mathf.Min(3f,zoom+.5f);
-            pan+=pad.leftStick.ReadValue()*Time.unscaledDeltaTime*450f;
+            if(CanPanWorldMap(panModifierHeld,controllerNavigation.StickNavigating))
+                pan+=pad.leftStick.ReadValue()*Time.unscaledDeltaTime*450f;
             var visible=atlas.Places.Where(p=>chapter==0||p.Site.Chapter==chapter).ToArray();
             if(visible.Length==0)return;
             int index=System.Array.IndexOf(visible,selected);
-            if(pad.dpad.down.wasPressedThisFrame||pad.dpad.up.wasPressedThisFrame)
+            if(menuInput.Down||menuInput.Up)
             {
-                index=index<0?0:(index+(pad.dpad.down.wasPressedThisFrame?1:visible.Length-1))%visible.Length;
+                index=index<0?0:(index+(menuInput.Down?1:visible.Length-1))%visible.Length;
                 selected=visible[index];detailScroll=Vector2.zero;placeScroll.y=Mathf.Max(0,index*27-27);
             }
             detailScroll.y=Mathf.Max(0,detailScroll.y-pad.rightStick.ReadValue().y*180f*Time.unscaledDeltaTime);
@@ -401,8 +445,8 @@ namespace Aetherfall.UI
                 (minZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ),
                 (maxX-WorldAtlas.MinX)/(WorldAtlas.MaxX-WorldAtlas.MinX),
                 (maxZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ));
-            if(Event.current.type==EventType.Repaint&&(!overhead||!overhead.IsCreated()))CaptureOverhead();
-            if(overhead&&overhead.IsCreated())GUI.DrawTextureWithTexCoords(imageRect,overhead,uv);
+            if(Event.current.type==EventType.Repaint&&!overhead)CaptureOverhead();
+            if(overhead)GUI.DrawTextureWithTexCoords(imageRect,overhead,uv);
             else if(atlas.MapTexture)GUI.DrawTextureWithTexCoords(imageRect,atlas.MapTexture,uv);
             // World-coordinate grid stays aligned when switching regional views.
             for(float gx=Mathf.Ceil(minX/200f)*200f;gx<maxX;gx+=200f)
@@ -494,6 +538,9 @@ namespace Aetherfall.UI
                 Fill(new Rect(lx+4,y+274,8,8),colors[i]);
                 GUI.Label(new Rect(lx+17,y+267,90,23),legend[i],InterfaceSurface.Text(13));
             }
+            if(GameInput.ActiveGamepad!=null)
+                GUI.Label(new Rect(x,y+293,440,20),"Linker Stick: Orte · △ halten + Stick: Karte verschieben · X: Mission wählen",
+                    InterfaceSurface.Text(12));
             Rect panel=new Rect(x+452,y+34,215,230);
             InterfaceSurface.Panel(panel,EnvironmentStoryWorld.Instance?$"Orte · Spuren {EnvironmentStoryWorld.Instance.DiscoveredCount}/70":"Ortsverzeichnis");
             placeScroll=GUI.BeginScrollView(new Rect(panel.x+7,panel.y+25,201,88),placeScroll,
