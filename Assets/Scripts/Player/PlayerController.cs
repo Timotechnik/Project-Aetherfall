@@ -275,7 +275,7 @@ namespace Aetherfall.Player
             bool swimming=waterState==WaterTraversalState.Swimming;
             if(!swimming)diving=false;
             else if(input.Jump)diving=false;
-            else if(input.Crouch)diving=true;
+            else if(input.Crouch&&BreathFraction>.1f)diving=true;
             bool groundedBefore=Controller.isGrounded;
             bodyMotion.Advance(Time.deltaTime);
             if(bodyMotion.Rolling&&(!groundedBefore||waterState!=WaterTraversalState.Dry))bodyMotion.EndRoll();
@@ -321,7 +321,7 @@ namespace Aetherfall.Player
                 if(diving)
                 {
                     float bedClearance=Mathf.Max(0f,footPosition.y-waterBedElevation);
-                    float descent=-Mathf.Min(1.8f,Mathf.Max(0f,bedClearance-.35f)*3f);
+                    float descent=Mathf.Clamp((.35f-bedClearance)*3f,-1.8f,1.3f);
                     verticalSpeed=Mathf.MoveTowards(verticalSpeed,descent,6f*Time.deltaTime);
                 }
                 else if(input.Jump)verticalSpeed=Mathf.Max(verticalSpeed,1.3f);
@@ -331,7 +331,7 @@ namespace Aetherfall.Player
                 if (verticalSpeed < 0f) verticalSpeed = -2f;
                 if (input.Jump&&!crouched&&!bodyMotion.Locked) verticalSpeed = jumpForce;
             }
-            bool headSubmerged=swimming&&playerCamera.transform.position.y<waterSurface-.08f;
+            bool headSubmerged=inWater&&playerCamera.transform.position.y<waterSurface-.08f;
             breathRemaining=Mathf.Clamp(breathRemaining+(headSubmerged?-1f:5f)*Time.deltaTime,0f,maxBreathSeconds);
             if(headSubmerged&&breathRemaining<=0f)
             {
