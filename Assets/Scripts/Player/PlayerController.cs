@@ -47,6 +47,7 @@ namespace Aetherfall.Player
         public bool IsAirborne => haveGroundContact&&!previouslyGrounded&&!IsInVehicle&&waterState==WaterTraversalState.Dry;
         private WaterTraversalState waterState;
         private bool diving;
+        private Vector3 lastClimbNormal;
         public bool IsClimbing { get; private set; }
         [Min(1f)] public float maxBreathSeconds=45f;
         private float breathRemaining=45f;
@@ -351,12 +352,34 @@ namespace Aetherfall.Player
                 {
                     climbing=true;
                     climbNormal=Vector3.ProjectOnPlane(wall.normal,Vector3.up).normalized;
+                    lastClimbNormal=climbNormal;
                     verticalSpeed=2.2f;
                     suitEnergy=Mathf.Max(0f,suitEnergy-(sprinting?4f:34f)*Time.deltaTime);
                 }
             }
             IsClimbing=climbing;
-            if(wasClimbing&&!climbing&&!swimming)verticalSpeed=Mathf.Min(verticalSpeed,0f);
+            bool mantling=false;
+            if(wasClimbing&&!climbing&&!swimming)
+            {
+                verticalSpeed=Mathf.Min(verticalSpeed,0f);
+                if(input.Move.y>.5f&&input.Jump&&lastClimbNormal.sqrMagnitude>.5f)
+                {
+                    Vector3 probe=footPosition-lastClimbNormal*(Controller.radius+.65f)+Vector3.up*(Controller.height+.4f);
+                    if(Physics.Raycast(probe,Vector3.down,out var ledge,Controller.height+.5f,
+                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&ledge.normal.y>.75f&&
+                        (!ledge.rigidbody||ledge.rigidbody.isKinematic)&&ledge.point.y>footPosition.y+.05f)
+                    {
+                        float radius=Controller.radius;
+                        Vector3 bottom=ledge.point+Vector3.up*(radius+.08f);
+                        Vector3 top=bottom+Vector3.up*Mathf.Max(0f,Controller.height-2f*radius);
+                        if(!Physics.CheckCapsule(bottom,top,radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                        {
+                            mantling=true;
+                            verticalSpeed=2.2f;
+                        }
+                    }
+                }
+            }
             bool headSubmerged=inWater&&playerCamera.transform.position.y<waterSurface-.08f;
             breathRemaining=Mathf.Clamp(breathRemaining+(headSubmerged?-1f:5f)*Time.deltaTime,0f,maxBreathSeconds);
             if(headSubmerged&&breathRemaining<=0f)
@@ -365,7 +388,7 @@ namespace Aetherfall.Player
                 TakeDamage(8f*Time.deltaTime);
                 if(currentHealth<=0f)return;
             }
-            if(!swimming&&!climbing)verticalSpeed += activeGravity * Time.deltaTime;
+            if(!swimming&&!climbing&&!mantling)verticalSpeed += activeGravity * Time.deltaTime;
             Vector3 travel=movement*(swimming?walkSpeed*.48f:(sprinting?sprintSpeed:walkSpeed*(crouched?.48f:input.Aim?.65f:1f))*Mathf.Lerp(1f,.48f,immersion));
             // Carrying a heavy object increases locomotion effort without changing analog input.
             if(kineticGlove && kineticGlove.IsHoldingObject && kineticGlove.HeldBody)
@@ -373,6 +396,7 @@ namespace Aetherfall.Player
                 float load = Mathf.Clamp01(kineticGlove.HeldBody.mass / 150f);
                 travel *= Mathf.Lerp(1f, .55f, load);
             }
+            if(mantling)travel=-lastClimbNormal*1.5f;
             if(climbing)
             {
                 Vector3 wallTangent=Vector3.Cross(climbNormal,Vector3.up).normalized;
