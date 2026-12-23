@@ -280,6 +280,22 @@ namespace Aetherfall.Campaign
             PoseSpecialLeg(thighR, calfR, footR, restThighR, restCalfR, restFootR, p + Mathf.PI, swimming, climbing, rolling);
             if (climbing)
             {
+                float transfer = Mathf.Sin(climbCycle * Mathf.PI * 2f);
+                Vector3 offset = lat * (.045f * transfer) + Vector3.down * (.025f * Mathf.Abs(transfer));
+                if (player.IsMantling)
+                {
+                    float m = player.MantleProgress;
+                    float lift = Mathf.Sin(Mathf.PI * m);
+                    offset += fwd * (.12f * lift) - Vector3.up * (.16f * lift);
+                    hips.localRotation = restHips * Quaternion.Euler(45f * lift, 0f, 0f);
+                    if (spine) spine.localRotation = restSpine * Quaternion.Euler(25f * lift, 0f, 0f);
+                }
+                else
+                {
+                    hips.localRotation = restHips * Quaternion.Euler(12f, 6f * transfer, -5f * transfer);
+                    if (spine) spine.localRotation = restSpine * Quaternion.Euler(8f, -4f * transfer, 3f * transfer);
+                }
+                hips.localPosition = restHipsPos + hips.parent.InverseTransformVector(offset);
                 Vector3 contact = player.ClimbContactPoint;
                 Vector3 normal = player.ClimbSurfaceNormal;
                 Vector3 tangent = Vector3.Cross(Vector3.up, normal).normalized;
