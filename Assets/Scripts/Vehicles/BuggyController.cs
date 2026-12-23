@@ -165,7 +165,7 @@ namespace Aetherfall.Vehicles
             if (input.Interact)
             {
                 if (driver) {input.ConsumeInteraction();ExitBuggy();}
-                else if (!player.IsInVehicle && Vector3.Distance(player.transform.position, transform.position) <= enterDistance)
+                else if (!player.IsInVehicle && !player.IsMotionLocked && player.Controller.enabled && player.Controller.isGrounded && Vector3.ProjectOnPlane(body.velocity,Vector3.up).magnitude <= 3f && Vector3.Distance(player.transform.position, transform.position) <= enterDistance)
                 {input.ConsumeInteraction();EnterBuggy(player);}
             }
             if (driver && input.Glove) UseMagnetWinch();
@@ -251,7 +251,12 @@ namespace Aetherfall.Vehicles
         private void FixedUpdate()
         {
             var input = GameInput.Current;
-            if (!driver || !input || driver.currentHealth<=0f) return;
+            if (!driver || driver.currentHealth<=0f)
+            {
+                if (winchTarget) ReleaseWinch();
+                return;
+            }
+            if (!input || CampaignConversation.ConsumesInput) return;
 
             if (winchTarget) PullFreight();
             float throttle = input.UsingController ? input.Accelerate-input.Brake : input.Move.y;
