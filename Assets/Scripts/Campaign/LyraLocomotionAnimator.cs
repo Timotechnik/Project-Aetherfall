@@ -66,6 +66,7 @@ namespace Aetherfall.Campaign
         private float climbCycle;
         private float swimCycle;
         private float swimBlend;
+        private float swimPitch;
         private Vector3 climbFootL, climbFootR;
         private bool climbFootValidL, climbFootValidR;
         private readonly Transform[] gripFingers = new Transform[12];
@@ -230,6 +231,7 @@ namespace Aetherfall.Campaign
             bool swimming = player && player.IsSwimming;
             bool climbing = player && (player.IsClimbing || player.IsMantling);
             bool rolling = player && player.IsRolling;
+            if (!swimming) { swimBlend = Mathf.MoveTowards(swimBlend, 0f, dt * 3f); swimPitch = Mathf.MoveTowards(swimPitch, 0f, dt * 65f); }
             if (!climbing) { climbGripValidL = climbGripValidR = climbFootValidL = climbFootValidR = false; climbCycle = 0f; }
             bool recovering = player && player.LandingPhase < 1f && player.LandingStrength > 0f && !rolling && !climbing && !swimming && !airborne;
             bool special = airborne || swimming || climbing || rolling || recovering;
@@ -356,7 +358,10 @@ namespace Aetherfall.Campaign
                 swimBlend = Mathf.MoveTowards(swimBlend, player.IsDiving ? 1f : drive, dt * 2f);
                 swimCycle = Mathf.Repeat(swimCycle + dt * Mathf.Lerp(.55f, 1.15f, drive), 1f);
                 float roll = Mathf.Sin(swimCycle * Mathf.PI * 2f) * 18f * swimBlend;
-                hips.localRotation = restHips * Quaternion.Euler(65f * swimBlend, 0f, roll);
+                float vertical = player.Controller ? player.Controller.velocity.y : 0f;
+                float targetPitch = player.IsDiving ? Mathf.Clamp(-vertical * 18f, -32f, 32f) : Mathf.Clamp(-vertical * 8f, -12f, 12f);
+                swimPitch = Mathf.MoveTowards(swimPitch, targetPitch, dt * 65f);
+                hips.localRotation = restHips * Quaternion.Euler((65f + swimPitch) * swimBlend, 0f, roll);
                 if (spine) spine.localRotation = restSpine * Quaternion.Euler(8f * swimBlend, 0f, -roll * .35f);
                 SwimArm(upperArmL, lowerArmL, handL, fwd, -lat, swimCycle, swimBlend);
                 SwimArm(upperArmR, lowerArmR, handR, fwd, lat, Mathf.Repeat(swimCycle + .5f, 1f), swimBlend);
