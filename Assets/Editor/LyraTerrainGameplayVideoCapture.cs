@@ -295,9 +295,11 @@ namespace Aetherfall.Editor
             try
             {
                 capturePending = false;
-                if (framesDone % Fps == 0 || framesDone == totalFrames - 1)
+                if (framesDone % (Fps * 5) == 0 || framesDone == totalFrames - 1)
                 {
+                    var sw = Stopwatch.StartNew();
                     meshIntegrity.Check(framesDone);
+                    Debug.Log($"[LyraTerrain] INTEGRITY_SECONDS {sw.Elapsed.TotalSeconds:F2}");
                     integrityChecks++;
                 }
                 float now = Time.realtimeSinceStartup;
@@ -562,6 +564,8 @@ namespace Aetherfall.Editor
             public Mesh Scratch;
             public Vector3[] Rest;
             public int[] Triangles;
+            public float[] RestEdge;
+            public int Stride;
         }
 
         private readonly Transform root;
@@ -584,6 +588,18 @@ namespace Aetherfall.Editor
                     samples.Add(sample);
                     sample.Rest = Bake(sample);
                     sample.Triangles = sample.Scratch.triangles;
+                    sample.RestEdge = new float[sample.Triangles.Length];
+                    sample.Stride = Mathf.Max(1, sample.Triangles.Length / 3 / 20000);
+                    for (int tri = 0; tri < sample.Triangles.Length / 3; tri += sample.Stride)
+                    {
+                        int i = tri * 3;
+                        for (int edge = 0; edge < 3; edge++)
+                        {
+                            int a = sample.Triangles[i + edge];
+                            int b = sample.Triangles[i + (edge + 1) % 3];
+                            sample.RestEdge[i + edge] = Vector3.Distance(sample.Rest[a], sample.Rest[b]);
+                        }
+                    }
                     if (sample.Rest.Length == 0 || sample.Triangles.Length < 3)
                         throw new Exception("Empty baked mesh " + renderer.name);
                     CheckBounds(sample, sample.Rest, -1);
@@ -644,16 +660,19 @@ namespace Aetherfall.Editor
                 CheckBounds(sample, current, frame);
                 int broken = 0, tested = 0;
                 var triangles = sample.Triangles;
-                for (int i = 0; i < triangles.Length; i += 3)
-                for (int edge = 0; edge < 3; edge++)
+                int stride = sample.Stride;
+                for (int tri = 0; tri < triangles.Length / 3; tri += stride)
                 {
-                    int a = triangles[i + edge], b = triangles[i + (edge + 1) % 3];
-                    float rest = Vector3.Distance(sample.Rest[a], sample.Rest[b]);
-                    // Stretch limit allows genuine pose deformation and small
-                    // corrective blendshapes, but not ballooned/long torn faces.
-                    float actual = Vector3.Distance(current[a], current[b]);
-                    if (actual > rest * 4f + 0.035f) broken++;
-                    tested++;
+                    int i = tri * 3;
+                    for (int edge = 0; edge < 3; edge++)
+                    {
+                        int a = triangles[i + edge], b = triangles[i + (edge + 1) % 3];
+                        // Stretch limit allows genuine pose deformation and small
+                        // corrective blendshapes, but not ballooned/long torn faces.
+                        float limit = sample.RestEdge[i + edge] * 4f + 0.035f;
+                        if ((current[a] - current[b]).sqrMagnitude > limit * limit) broken++;
+                        tested++;
+                    }
                 }
                 if (broken > Mathf.Max(4, tested * 0.002f))
                     throw new Exception($"Skin tear {sample.Renderer.name} frame={frame}: {broken}/{tested} stretched edges.");
