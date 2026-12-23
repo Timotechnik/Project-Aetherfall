@@ -223,3 +223,19 @@ procedural additions, not externally supplied species templates or
 photorealistic art-approval evidence. The remaining boar/fox/hare and other
 terrestrial species have no supplied approved templates. No Unity rendering,
 build, video, device FPS or full masterplan acceptance is claimed here.
+
+
+### Shared, non-recording Unity preflight
+
+The complete source regression for fb81429 passed in GitHub run 51224034325.
+The Unity menu Aetherfall / Verify world code and assets now prepares the
+verified nine-family runtime material arrays, checks the mandatory imported
+shaders (including aerial fauna) and runs the existing production-linked
+terrain, water, road, vegetation and animal mesh checks. Both the actual
+Android build method and Lyra's existing MainWorld gameplay preview call the
+same preflight and abort if a check fails. The non-recording preflight does
+not call the ground material raster differential test; that remains mandatory
+in the existing full visual capture path, which requires a graphics device.
+The new code does not start a build, render or record a video by itself.
+Unity compilation, execution of these checks, actual visual quality and the
+Android/device acceptance gates have not been independently run here.

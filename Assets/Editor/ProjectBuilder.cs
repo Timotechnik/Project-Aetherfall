@@ -228,21 +228,20 @@ namespace Aetherfall.Editor
             AssetDatabase.SaveAssets();
         }
 
-        public static void BuildFromCI()
+        [MenuItem("Aetherfall/Verify world code and assets")]
+        public static void VerifyWorldCodeAndAssets()
         {
             GroundProductionImporter.Prepare();
+            VerifyWorldShaders();
+            WorldSurfaceRegressionChecks.RunCodeAndAssets();
+        }
+
+        public static void BuildFromCI()
+        {
+            VerifyWorldCodeAndAssets();
             VerifyAndroidJdkSecurity();
             TouchInputRegressionChecks.Run();
             DialogueVoice.ValidatePackagedVoices();
-            foreach (string shaderName in new[] { "GroundSurface", "GroundRoad", "GroundClutter", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky", "AerialFauna" })
-            {
-                var shader = Resources.Load<Shader>(shaderName);
-                if (!shader)
-                    throw new InvalidOperationException($"Pflichtshader fehlt: {shaderName}");
-                if (ShaderUtil.ShaderHasError(shader))
-                    throw new InvalidOperationException($"Shader-Importfehler: {shaderName}");
-            }
-            AerialFauna.VerifyProductionMeshes();
             // The one combined build must never reuse another branch's generated scene.
             GenerateScene();
 
@@ -358,7 +357,7 @@ namespace Aetherfall.Editor
             SessionState.SetBool(CapturePreflightKey,false);
             GenerateScene();
             WorldSurfaceRegressionChecks.Run();
-            VerifyCaptureShaders();
+            VerifyWorldShaders();
             capturePreflightPassed=true;
             SessionState.SetBool(CapturePreflightKey,true);
             SessionState.SetBool(CompleteWorldSessionKey,true);
@@ -378,7 +377,7 @@ namespace Aetherfall.Editor
             SessionState.SetBool(CapturePreflightKey,false);
             SessionState.SetString(CaptureEvidenceKey,string.Empty);
             WorldSurfaceRegressionChecks.Run();
-            VerifyCaptureShaders();
+            VerifyWorldShaders();
             capturePreflightPassed=true;
             SessionState.SetBool(CapturePreflightKey,true);
             SessionState.SetBool(CaptureSessionKey, true);
@@ -386,13 +385,13 @@ namespace Aetherfall.Editor
             EditorApplication.EnterPlaymode();
         }
 
-        private static void VerifyCaptureShaders()
+        private static void VerifyWorldShaders()
         {
-            foreach(string name in new[]{"GroundSurface","GroundRoad","GroundClutter","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            foreach(string name in new[]{"GroundSurface","GroundRoad","GroundClutter","SurfaceWater","WeatheredRock","Vegetation","RegionalSky","AerialFauna"})
             {
                 Shader shader=Resources.Load<Shader>(name);
                 if(!shader||ShaderUtil.ShaderHasError(shader))
-                    throw new InvalidOperationException("Visual capture shader failed validation: "+name);
+                    throw new InvalidOperationException("World shader failed validation: "+name);
             }
         }
 
@@ -471,7 +470,7 @@ namespace Aetherfall.Editor
                 return;
             }
 
-            foreach(string shaderName in new[]{"GroundSurface","GroundRoad","GroundClutter","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            foreach(string shaderName in new[]{"GroundSurface","GroundRoad","GroundClutter","SurfaceWater","WeatheredRock","Vegetation","RegionalSky","AerialFauna"})
             {
                 Shader shader=Resources.Load<Shader>(shaderName);
                 if(shader&& !ShaderUtil.ShaderHasError(shader))continue;

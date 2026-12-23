@@ -12,6 +12,15 @@ namespace Aetherfall.Editor
     {
         public static void Run()
         {
+            RunCodeAndAssets();
+            CheckGroundMaterialBlend();
+            Debug.Log("WORLD_SURFACE_RASTER_PASS");
+        }
+
+        // Reusable preflight for headless builds and the editor. Geometry and
+        // shader import checks do not need a capture camera or render target.
+        public static void RunCodeAndAssets()
+        {
             CheckWeightNormalization();
             CheckReferenceSectorGate();
             CheckConservativeErosion();
@@ -25,8 +34,7 @@ namespace Aetherfall.Editor
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
-            CheckGroundMaterialBlend();
-            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, global nine-channel blend and compiled shaders.");
+            Debug.Log("WORLD_CODE_ASSET_PREFLIGHT_PASS: terrain, water, road, trees, fauna, material and shader import checks.");
         }
 
         private static void CheckWeightNormalization()

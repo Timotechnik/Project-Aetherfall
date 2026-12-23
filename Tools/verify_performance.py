@@ -1095,6 +1095,16 @@ def check_aerial_fauna_integration():
     assert "g.Feather(" in fauna and "g.WingLobe(" in fauna and "body.Oval(" in fauna
     assert "PrimitiveType" not in fauna and "CreatePrimitive" not in fauna
     assert "AERIAL_FAUNA_MESH_PASS" in fauna and "#pragma multi_compile_instancing" in shader
+    preview = (root / "Assets/Editor/LyraTerrainGameplayVideoCapture.cs").read_text()
+    assert "ProjectBuilder.VerifyWorldCodeAndAssets();" in preview
+    preflight = builder.split("public static void VerifyWorldCodeAndAssets()", 1)[1].split("public static void BuildFromCI()", 1)[0]
+    assert "GroundProductionImporter.Prepare();" in preflight
+    assert "VerifyWorldShaders();" in preflight and "WorldSurfaceRegressionChecks.RunCodeAndAssets();" in preflight
+    assert "VerifyWorldCodeAndAssets();" in builder.split("public static void BuildFromCI()", 1)[1].split("GenerateScene();", 1)[0]
+    nonraster = editor.split("public static void RunCodeAndAssets()", 1)[1].split("private static void CheckWeightNormalization()", 1)[0]
+    assert "CheckOrganicVegetation();" in nonraster and "AerialFauna.VerifyProductionMeshes();" in nonraster
+    assert "CheckGroundMaterialBlend();" not in nonraster
+    assert "CheckGroundMaterialBlend();" in editor.split("public static void Run()", 1)[1].split("public static void RunCodeAndAssets()", 1)[0]
 
 
 def check_compiled_wildlife_rules():

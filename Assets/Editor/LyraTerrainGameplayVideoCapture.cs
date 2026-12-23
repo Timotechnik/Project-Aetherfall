@@ -52,9 +52,10 @@ namespace Aetherfall.Editor
         [MenuItem("Aetherfall/Lyra/Capture terrain gameplay video")]
         public static void Run()
         {
-            // The complete-world branch keeps verified source maps in
-            // GroundMaterials/Runtime; regenerate runtime arrays before Play.
-            GroundProductionImporter.Prepare();
+            // The same mesh/material preflight as the actual player build.
+            // Abort before Play if verified runtime maps, imported shaders, or
+            // production geometry are broken. No extra camera capture here.
+            ProjectBuilder.VerifyWorldCodeAndAssets();
             SessionState.SetBool(Key, true);
             SessionState.SetInt(Key + ".w", EnvInt("LYRA_VIDEO_WIDTH", 3840));
             SessionState.SetInt(Key + ".h", EnvInt("LYRA_VIDEO_HEIGHT", 2160));
