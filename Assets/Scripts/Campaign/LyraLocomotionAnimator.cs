@@ -204,7 +204,11 @@ namespace Aetherfall.Campaign
                     recoveryHipPosition = hips.localPosition;
                     recoveryFacingUp = chest ? Vector3.Dot(chest.TransformDirection(chestLocalForward), Vector3.up) : 0f;
                     recoveryPoseBlend = 1f;
+                    Vector3 fallenPelvis = ragdoll.Pelvis.position;
+                    Vector3 fallenHipWorld = hips.position;
                     ragdoll.Stop();
+                    if (player.TryRecoverAt(fallenPelvis))
+                        recoveryHipPosition = hips.parent.InverseTransformPoint(fallenHipWorld);
                     stanceL = stanceR = false;
                 }
             }
