@@ -51,6 +51,9 @@ namespace Aetherfall.Player
         public Vector3 ClimbSurfaceNormal => IsClimbing || IsMantling ? lastClimbNormal : Vector3.zero;
         public float MantleProgress => IsMantling ? Mathf.Clamp01(1f-mantleRemaining/1.5f) : 0f;
         private Vector3 lastClimbNormal;
+        private Vector3 lastClimbContact;
+        public Vector3 ClimbContactPoint => IsClimbing || IsMantling ? lastClimbContact : transform.position;
+        public Vector3 MantleDestination => IsMantling ? mantleTarget : transform.position;
         private float mantleRemaining;
         private Vector3 mantleTarget;
         public bool IsMantling => mantleRemaining>0f;
@@ -359,6 +362,7 @@ namespace Aetherfall.Player
                     climbing=true;
                     climbNormal=Vector3.ProjectOnPlane(wall.normal,Vector3.up).normalized;
                     lastClimbNormal=climbNormal;
+                    lastClimbContact=wall.point;
                     verticalSpeed=2.2f;
                     suitEnergy=Mathf.Max(0f,suitEnergy-(sprinting?4f:34f)*Time.deltaTime);
                 }
