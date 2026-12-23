@@ -95,8 +95,13 @@ namespace Aetherfall.Player
             Physics.SyncTransforms();
         }
 
+        public PhysicalCarry PhysicalCarry { get; private set; }
+        private bool CarryingPhysically => PhysicalCarry && PhysicalCarry.Held;
+
         private void Awake()
         {
+            PhysicalCarry = GetComponent<PhysicalCarry>();
+            if (!PhysicalCarry) PhysicalCarry = gameObject.AddComponent<PhysicalCarry>();
             Instance = this;
             Controller = GetComponent<CharacterController>();
             gameObject.tag = "Player";
@@ -291,7 +296,7 @@ namespace Aetherfall.Player
             bodyMotion.Advance(Time.deltaTime);
             if(bodyMotion.Rolling&&(!groundedBefore||waterState!=WaterTraversalState.Dry))bodyMotion.EndRoll();
             bool requestRoll=!IsMantling&&!IsClimbing&&HumanMotionRules.CanRoll(groundedBefore,waterState==WaterTraversalState.Dry,
-                input.Boost,input.Crouch,input.Aim,kineticGlove&&kineticGlove.IsHoldingObject,movement.sqrMagnitude,suitEnergy);
+                input.Boost,input.Crouch,input.Aim,(kineticGlove&&kineticGlove.IsHoldingObject)||CarryingPhysically,movement.sqrMagnitude,suitEnergy);
             if(requestRoll&&!bodyMotion.Recovering&&bodyMotion.BeginRoll())
             {
                 rollDirection=movement.normalized;
@@ -318,7 +323,7 @@ namespace Aetherfall.Player
             cameraActionLean=Mathf.Lerp(cameraActionLean,bodyMotion.Rolling?Mathf.Sin(bodyMotion.RollPhase*Mathf.PI)*12f:compression*5f,1f-Mathf.Exp(-14f*Time.deltaTime));
             playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest-Vector3.up*(standingHeight-height+cameraActionDrop),1f-Mathf.Exp(-12f*Time.deltaTime));
             playerCamera.transform.localRotation=Quaternion.Euler(Mathf.Clamp(pitch+cameraActionLean,-85f,85f),0f,bodyMotion.Rolling?4f*Mathf.Sin(bodyMotion.RollPhase*Mathf.PI):0f);
-            bool sprinting=!swimming&&!crouched&&!IsMotionLocked&&!input.Aim&&input.Boost&&
+            bool sprinting=!CarryingPhysically&&!swimming&&!crouched&&!IsMotionLocked&&!input.Aim&&input.Boost&&
                 input.Move.sqrMagnitude>.01f&&suitEnergy>5f;
             suitEnergy=Mathf.Clamp(suitEnergy+(sprinting?-18f:12f)*Time.deltaTime,0f,100f);
             float activeGravity=DynamicWeatherAndZones.GetZone(transform.position)==1?gravity*.45f:gravity;
@@ -344,13 +349,13 @@ namespace Aetherfall.Player
             else if (Controller.isGrounded)
             {
                 if (verticalSpeed < 0f) verticalSpeed = -2f;
-                if (input.Jump&&!crouched&&!IsMotionLocked) verticalSpeed = jumpForce;
+                if (input.Jump&&!CarryingPhysically&&!crouched&&!IsMotionLocked) verticalSpeed = jumpForce;
             }
             // Assisted wall ascent: require deliberate forward+jump input and a nearby steep surface.
             bool wasClimbing=IsClimbing;
             bool climbing=false;
             Vector3 climbNormal=Vector3.zero;
-            if(!IsMantling&&!swimming&&!crouched&&!bodyMotion.Locked&&input.Jump&&input.Move.y>.5f&&
+            if(!CarryingPhysically&&!IsMantling&&!swimming&&!crouched&&!bodyMotion.Locked&&input.Jump&&input.Move.y>.5f&&
                 !(kineticGlove&&kineticGlove.IsHoldingObject)&&suitEnergy>5f)
             {
                 Vector3 chest=footPosition+Vector3.up*(Controller.height*.65f);
@@ -403,6 +408,7 @@ namespace Aetherfall.Player
             }
             if(!swimming&&!climbing&&!mantling)verticalSpeed += activeGravity * Time.deltaTime;
             Vector3 travel=movement*(swimming?walkSpeed*.48f:(sprinting?sprintSpeed:walkSpeed*(crouched?.48f:input.Aim?.65f:1f))*Mathf.Lerp(1f,.48f,immersion));
+            if (CarryingPhysically) travel *= PhysicalCarry.SpeedScale * Mathf.Lerp(.25f, 1f, PhysicalCarry.Phase);
             // Carrying a heavy object increases locomotion effort without changing analog input.
             if(kineticGlove && kineticGlove.IsHoldingObject && kineticGlove.HeldBody)
             {
