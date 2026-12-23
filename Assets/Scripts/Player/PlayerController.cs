@@ -429,7 +429,7 @@ namespace Aetherfall.Player
             bool wasClimbing=IsClimbing;
             bool climbing=false;
             Vector3 climbNormal=Vector3.zero;
-            if(!CarryingPhysically&&!IsMantling&&!swimming&&!crouched&&!bodyMotion.Locked&&input.Jump&&input.Move.y>.5f&&
+            if(!CarryingPhysically&&!IsMantling&&!swimming&&!crouched&&!bodyMotion.Locked&&input.JumpHeld&&input.Move.y>.5f&&
                 !(kineticGlove&&kineticGlove.IsHoldingObject)&&suitEnergy>5f)
             {
                 Vector3 chest=footPosition+Vector3.up*(Controller.height*.65f);
@@ -452,7 +452,7 @@ namespace Aetherfall.Player
             if(wasClimbing&&!climbing&&!swimming)
             {
                 verticalSpeed=Mathf.Min(verticalSpeed,0f);
-                if(input.Move.y>.5f&&input.Jump&&lastClimbNormal.sqrMagnitude>.5f)
+                if(input.Move.y>.5f&&input.JumpHeld&&lastClimbNormal.sqrMagnitude>.5f)
                 {
                     Vector3 probe=footPosition-lastClimbNormal*(Controller.radius+.65f)+Vector3.up*(Controller.height+.4f);
                     if(Physics.Raycast(probe,Vector3.down,out var ledge,Controller.height+.5f,
