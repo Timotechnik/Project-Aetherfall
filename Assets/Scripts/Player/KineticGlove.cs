@@ -31,14 +31,14 @@ namespace Aetherfall.Player
         private void Update()
         {
             var input = GameInput.Current;
-            if (!cam || !input || Time.timeScale == 0f || player.IsInVehicle || player.currentHealth <= 0f) return;
+            if (!cam || !input || !player || Time.timeScale == 0f || player.IsInVehicle || player.currentHealth <= 0f || Aetherfall.UI.CampaignConversation.ConsumesInput) return;
 
             if (input.Glove)
             {
                 if (heldObject) ReleaseObject(false);
                 else if(!player.IsMotionLocked)TryGrabObject();
             }
-            if (heldObject && input.FirePressed)
+            if (heldObject && input.FirePressed && !player.IsMotionLocked)
             {
                 ConsumedFireFrame = Time.frameCount;
                 ReleaseObject(true);
@@ -48,6 +48,7 @@ namespace Aetherfall.Player
         private void FixedUpdate()
         {
             if (!heldObject || !cam) return;
+            if(player && player.IsMotionLocked){ReleaseObject(false);return;}
             if(!player||player.IsInVehicle||player.currentHealth<=0f||Vector3.Distance(cam.transform.position,heldObject.position)>grabRange*1.5f){ReleaseObject(false);return;}
             float distance=holdDistance;
             if(Physics.Raycast(cam.transform.position,cam.transform.forward,out var obstacle,holdDistance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&obstacle.rigidbody!=heldObject)
