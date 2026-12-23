@@ -14,6 +14,10 @@ namespace Aetherfall.Player
         public int ConsumedFireFrame { get; private set; } = -1;
         internal Rigidbody HeldBody => heldObject;
         public bool IsHoldingObject => heldObject != null;
+        private Vector3 localGrabPoint;
+        public float HeldMass => heldObject ? heldObject.mass : 0f;
+        public Vector3 GrabWorldPoint => heldObject ? heldObject.transform.TransformPoint(localGrabPoint) : transform.position;
+        public float CarryLoad => Mathf.Clamp01(HeldMass / 150f);
 
         private PlayerController player;
         private Camera cam;
@@ -88,6 +92,7 @@ namespace Aetherfall.Player
 
             Aetherfall.Vehicles.BuggyController.Detach(candidate);
             heldObject = candidate;
+            localGrabPoint=candidate.transform.InverseTransformPoint(hit.point);
             originalGravity = candidate.useGravity;
             originalConstraints = candidate.constraints;
             originalCollisionMode = candidate.collisionDetectionMode;
@@ -119,6 +124,7 @@ namespace Aetherfall.Player
                 ProceduralAudioManager.Instance?.PlayKineticPulse(true);
             }
             heldObject = null;
+            localGrabPoint=Vector3.zero;
         }
     }
 }
