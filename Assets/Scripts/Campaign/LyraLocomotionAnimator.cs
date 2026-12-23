@@ -298,6 +298,8 @@ namespace Aetherfall.Campaign
                         if (thumb[j]) thumb[j].localRotation = thumbRest[j] * Quaternion.Euler(18f * curlScale, (j == 0 ? 20f : 0f) * grip, 0f);
                     if (handL) ReachArm(upperArmL, lowerArmL, handL, Vector3.Lerp(handL.position, shape.ClosestPoint(center - lat * (halfWidth + .05f)), grip), -lat);
                     if (handR) ReachArm(upperArmR, lowerArmR, handR, Vector3.Lerp(handR.position, shape.ClosestPoint(center + lat * (halfWidth + .05f)), grip), lat);
+                    AlignCarryWrist(handL, lowerArmL, center, grip);
+                    AlignCarryWrist(handR, lowerArmR, center, grip);
                 }
             }
             AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat, idle);
@@ -395,6 +397,19 @@ namespace Aetherfall.Campaign
             thigh.localRotation = rt * Quaternion.Euler(-angle, 0f, 0f);
             calf.localRotation = rc * Quaternion.Euler(roll ? 95f : climb ? 55f : swim ? 18f : 40f, 0f, 0f);
             foot.localRotation = rf;
+        }
+
+        private static void AlignCarryWrist(Transform hand, Transform forearm, Vector3 center, float grip)
+        {
+            if (!hand || !forearm) return;
+            Vector3 axis = hand.position - forearm.position;
+            if (axis.sqrMagnitude < .00001f) return;
+            axis.Normalize();
+            Vector3 toward = Vector3.ProjectOnPlane(center - hand.position, axis);
+            Vector3 palm = Vector3.ProjectOnPlane(-hand.up, axis);
+            if (toward.sqrMagnitude < .00001f || palm.sqrMagnitude < .00001f) return;
+            float twist = Mathf.Clamp(Vector3.SignedAngle(palm, toward, axis), -55f, 55f);
+            hand.rotation = Quaternion.AngleAxis(twist * Mathf.Clamp01(grip), axis) * hand.rotation;
         }
 
         private void UpdateClimbFoot(Transform thigh, Transform calf, Transform foot, Vector3 desired, Vector3 normal, bool swing, ref Vector3 anchor, ref bool valid, float dt)
