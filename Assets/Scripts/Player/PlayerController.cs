@@ -95,7 +95,15 @@ namespace Aetherfall.Player
             Vector3 position = ground.point - Vector3.up * bottom + Vector3.up * .04f;
             Vector3 low = position + transform.rotation * (standingCenter + Vector3.down * (standingHeight * .5f - radius));
             Vector3 high = position + transform.rotation * (standingCenter + Vector3.up * (standingHeight * .5f - radius));
-            if (Physics.CheckCapsule(low, high, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            if (Physics.CheckCapsule(low, high, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                float lowHeight = Mathf.Max(Controller.radius * 2f, standingHeight * .55f);
+                Vector3 crouchHigh = low + Vector3.up * Mathf.Max(0f, lowHeight - radius * 2f);
+                if (Physics.CheckCapsule(low, crouchHigh, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+                crouched = true;
+                Controller.height = lowHeight;
+                Controller.center = new Vector3(standingCenter.x, bottom + lowHeight * .5f, standingCenter.z);
+            }
             ReturnToWorld(position);
             return true;
         }
