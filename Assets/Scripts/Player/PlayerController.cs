@@ -339,6 +339,7 @@ namespace Aetherfall.Player
             // Assisted wall ascent: require deliberate forward+jump input and a nearby steep surface.
             bool wasClimbing=IsClimbing;
             bool climbing=false;
+            Vector3 climbNormal=Vector3.zero;
             if(!swimming&&!crouched&&!bodyMotion.Locked&&input.Jump&&input.Move.y>.5f&&
                 !(kineticGlove&&kineticGlove.IsHoldingObject)&&suitEnergy>5f)
             {
@@ -349,6 +350,7 @@ namespace Aetherfall.Player
                     !wall.collider.transform.IsChildOf(transform))
                 {
                     climbing=true;
+                    climbNormal=Vector3.ProjectOnPlane(wall.normal,Vector3.up).normalized;
                     verticalSpeed=2.2f;
                     suitEnergy=Mathf.Max(0f,suitEnergy-(sprinting?4f:34f)*Time.deltaTime);
                 }
@@ -371,7 +373,12 @@ namespace Aetherfall.Player
                 float load = Mathf.Clamp01(kineticGlove.HeldBody.mass / 150f);
                 travel *= Mathf.Lerp(1f, .55f, load);
             }
-            if(climbing)travel=transform.forward*.35f;
+            if(climbing)
+            {
+                Vector3 wallTangent=Vector3.Cross(climbNormal,Vector3.up).normalized;
+                if(Vector3.Dot(wallTangent,transform.right)<0f)wallTangent=-wallTangent;
+                travel=-climbNormal*.35f+wallTangent*Mathf.Clamp(input.Move.x,-1f,1f)*1.2f;
+            }
             if(bodyMotion.Rolling)travel=rollDirection*HumanMotionRules.RollSpeed(bodyMotion.RollPhase);
             else if(bodyMotion.Recovering)travel*=1f-.76f*compression;
             float downwardSpeed=Mathf.Max(0f,-verticalSpeed);
