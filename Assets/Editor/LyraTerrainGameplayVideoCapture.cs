@@ -59,8 +59,8 @@ namespace Aetherfall.Editor
             SessionState.SetBool(Key, true);
             SessionState.SetInt(Key + ".w", EnvInt("LYRA_VIDEO_WIDTH", 3840));
             SessionState.SetInt(Key + ".h", EnvInt("LYRA_VIDEO_HEIGHT", 2160));
-            SessionState.SetInt(Key + ".n", EnvInt("LYRA_VIDEO_FRAMES", 600));
-            SessionState.SetString(Key + ".out", Environment.GetEnvironmentVariable("LYRA_VIDEO_OUT") ?? "Lyra_gameplay_terrain_20s_repaired.mp4");
+            SessionState.SetInt(Key + ".n", EnvInt("LYRA_VIDEO_FRAMES", 3600));
+            SessionState.SetString(Key + ".out", Environment.GetEnvironmentVariable("LYRA_VIDEO_OUT") ?? "Aetherfall_Gameplay_20261223.mp4");
             const string mainScene = "Assets/Scenes/MainWorld.unity";
             if (!File.Exists(mainScene)) throw new Exception("Missing " + mainScene);
             EditorSceneManager.OpenScene(mainScene, OpenSceneMode.Single);
@@ -130,8 +130,8 @@ namespace Aetherfall.Editor
             if (!originalCamera || !player) return false;
             width = SessionState.GetInt(Key + ".w", 3840);
             height = SessionState.GetInt(Key + ".h", 2160);
-            totalFrames = SessionState.GetInt(Key + ".n", 600);
-            string outName = SessionState.GetString(Key + ".out", "Lyra_gameplay_terrain_20s_repaired.mp4");
+            totalFrames = SessionState.GetInt(Key + ".n", 3600);
+            string outName = SessionState.GetString(Key + ".out", "Aetherfall_Gameplay_20261223.mp4");
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             outMp4 = Path.Combine(projectRoot, outName);
             frameDir = Path.Combine(projectRoot, "Artifacts", "Lyra", "terrain_frames");
@@ -247,6 +247,17 @@ namespace Aetherfall.Editor
             frame.Move = new Vector2(0f, Mathf.Clamp01(speed / 6.5f));
             frame.Look = new Vector2(turn / Fps, 0f);
             frame.Actions.Boost = speed > 3f;
+            int step = framesDone % (30 * Fps);
+            if (step == 20 * Fps) frame.Actions.Jump = true;
+            if (step >= 19 * Fps && step < 23 * Fps) frame.Move = Vector2.up * .65f;
+            if (step == 24 * Fps || step == 26 * Fps) frame.Actions.Crouch = true;
+            if (step >= 24 * Fps && step < 26 * Fps) frame.Move = Vector2.up * .35f;
+            if (step >= 27 * Fps && step < 29 * Fps)
+            {
+                frame.Move = Vector2.up;
+                frame.Actions.Boost = true;
+                frame.Actions.Crouch = step == 28 * Fps;
+            }
             return frame;
         }
 
