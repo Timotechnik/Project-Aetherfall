@@ -155,6 +155,24 @@ namespace Aetherfall.Player
             cameraObject.AddComponent<AudioListener>();
         }
 
+        public LyraLocomotionAnimator BodyAnimator { get; private set; }
+
+        public bool AttachLyraBody()
+        {
+            if (BodyAnimator) return true;
+            if (!Resources.Load<GameObject>("Characters/Lyra/LyraMpfbPrefab")) return false;
+            Vector3 feet = transform.TransformPoint(Controller.center - Vector3.up * Controller.height * .5f);
+            Transform body = StoryActor.Create(transform, "Lyra", feet, false);
+            var old = body.GetComponentInChildren<LyraLocomotionController>(true);
+            if (old) old.enabled = false;
+            foreach (var shape in body.GetComponentsInChildren<Collider>(true)) shape.enabled = false;
+            BodyAnimator = body.GetComponentInChildren<LyraLocomotionAnimator>(true);
+            if (!BodyAnimator) BodyAnimator = body.gameObject.AddComponent<LyraLocomotionAnimator>();
+            BodyAnimator.manualStep = false;
+            BodyAnimator.CacheRig();
+            return true;
+        }
+
         private void Start()
         {
             waterAudio=gameObject.AddComponent<AudioSource>();
