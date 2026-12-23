@@ -236,9 +236,32 @@ namespace Aetherfall.Player
 
         }
 
+#if UNITY_EDITOR
+        public System.Func<TouchFrameInput> EditorReplayInput { get; set; }
+        private void ApplyEditorReplay(TouchFrameInput frame)
+        {
+            Move = Vector2.ClampMagnitude(frame.Move, 1f);
+            Look = frame.Look;
+            Fire = frame.Actions.Fire; FirePressed = frame.Actions.FirePressed;
+            Glove = frame.Actions.Glove; Reload = frame.Actions.Reload;
+            Interact = frame.Actions.Interact; Boost = frame.Actions.Boost;
+            Jump = frame.Actions.Jump; JumpHeld = frame.Actions.Handbrake || Jump;
+            Crouch = frame.Actions.Crouch; Aim = frame.Actions.Aim;
+            Melee = frame.Actions.Melee; SwitchWeapon = frame.Actions.SwitchWeapon;
+            Handbrake = frame.Actions.Handbrake;
+        }
+#endif
+
         private void Update()
         {
             ClearFrame();
+#if UNITY_EDITOR
+            if (EditorReplayInput != null && Time.timeScale > 0f && !WorldLifeServices.ConsumesInput)
+            {
+                ApplyEditorReplay(EditorReplayInput());
+                return;
+            }
+#endif
             if (suspended || unfocused || resetFrame == Time.frameCount) return;
             var pad = Gamepad.current;
             bool padConnected = pad != null && pad.enabled;
