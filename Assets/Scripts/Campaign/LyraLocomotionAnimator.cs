@@ -64,6 +64,8 @@ namespace Aetherfall.Campaign
         private Vector3 climbGripL, climbGripR;
         private bool climbGripValidL, climbGripValidR;
         private float climbCycle;
+        private float swimCycle;
+        private float swimBlend;
         private Vector3 climbFootL, climbFootR;
         private bool climbFootValidL, climbFootValidR;
         private readonly Transform[] gripFingers = new Transform[12];
@@ -350,9 +352,24 @@ namespace Aetherfall.Campaign
             }
             else if (swimming && upperArmL && upperArmR)
             {
-                ReachArm(upperArmL, lowerArmL, handL, upperArmL.position + fwd * (.35f + .2f * Mathf.Sin(p)) - lat * .25f, -lat);
-                ReachArm(upperArmR, lowerArmR, handR, upperArmR.position + fwd * (.35f - .2f * Mathf.Sin(p)) + lat * .25f, lat);
+                float drive = player.Controller ? Mathf.Clamp01(Vector3.ProjectOnPlane(player.Controller.velocity, Vector3.up).magnitude / 3f) : 0f;
+                swimBlend = Mathf.MoveTowards(swimBlend, player.IsDiving ? 1f : drive, dt * 2f);
+                swimCycle = Mathf.Repeat(swimCycle + dt * Mathf.Lerp(.55f, 1.15f, drive), 1f);
+                float roll = Mathf.Sin(swimCycle * Mathf.PI * 2f) * 18f * swimBlend;
+                hips.localRotation = restHips * Quaternion.Euler(65f * swimBlend, 0f, roll);
+                if (spine) spine.localRotation = restSpine * Quaternion.Euler(8f * swimBlend, 0f, -roll * .35f);
+                SwimArm(upperArmL, lowerArmL, handL, fwd, -lat, swimCycle, swimBlend);
+                SwimArm(upperArmR, lowerArmR, handR, fwd, lat, Mathf.Repeat(swimCycle + .5f, 1f), swimBlend);
             }
+        }
+
+        private static void SwimArm(Transform upper, Transform lower, Transform hand, Vector3 forward, Vector3 side, float phase, float blend)
+        {
+            if (!upper || !lower || !hand) return;
+            float a = phase * Mathf.PI * 2f;
+            Vector3 tread = side * (.28f + .10f * Mathf.Sin(a)) + Vector3.down * .18f;
+            Vector3 stroke = forward * (.48f * Mathf.Cos(a)) + side * (.18f + .16f * Mathf.Abs(Mathf.Sin(a))) + Vector3.up * (.24f * Mathf.Sin(a));
+            ReachArm(upper, lower, hand, upper.position + Vector3.Lerp(tread, stroke, blend), side);
         }
 
         private void AnimateRecovery(Vector3 fwd, Vector3 lat)
