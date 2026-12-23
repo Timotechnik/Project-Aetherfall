@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Aetherfall.World
 {
-    internal sealed class MeadowRenderer : MonoBehaviour
+    public sealed class MeadowRenderer : MonoBehaviour
     {
         private const int PatchSize = 12;
         private static readonly Color[] GrassBase =
@@ -32,7 +32,7 @@ namespace Aetherfall.World
             if (!player) return;
             Vector3 p = player.transform.position;
             var center = new Vector2Int(Mathf.FloorToInt(p.x/PatchSize), Mathf.FloorToInt(p.z/PatchSize));
-            int radius = WorldRenderRange.LegacyMode ? 2 : 3;
+            int radius = WorldRenderRange.LegacyMode ? MeadowStreamingRules.LegacyRadius : MeadowStreamingRules.QualityRadius;
             if (filled && center == previous && radius==previousRadius) return;
             if(previousRadius!=radius)
             {
@@ -45,8 +45,8 @@ namespace Aetherfall.World
             foreach (var pair in patches)
             {
                 int ring=Mathf.Max(Mathf.Abs(pair.Key.x-center.x),Mathf.Abs(pair.Key.y-center.y));
-                int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
-                if(ring>radius||!patchDetails.TryGetValue(pair.Key,out int previousTier)||previousTier!=detailTier)
+                // Retain already-built outer patches for one extra ring. Never generate new meshes there.
+                if(!MeadowStreamingRules.KeepLoaded(ring,radius))
                     retired.Add(pair.Key);
             }
             foreach (var key in retired)
@@ -58,17 +58,23 @@ namespace Aetherfall.World
             previous = center;
             filled = false;
             int budget = WorldRenderRange.LegacyMode ? 1 : 2;
+            var stopwatch=System.Diagnostics.Stopwatch.StartNew();
+            double budgetMilliseconds=WorldRenderRange.LegacyMode?2.0:4.0;
             for (int ring=0;ring<=radius;ring++)
             for (int z=-ring;z<=ring;z++)
             for (int x=-ring;x<=ring;x++)
             {
                 if (Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)) != ring) continue;
                 var key = center + new Vector2Int(x,z);
-                if (patches.ContainsKey(key)) continue;
-                int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
-                patches.Add(key,BuildTiered(key,detailTier));
-                patchDetails.Add(key,detailTier);
-                if (--budget==0) return;
+                bool exists=patchDetails.TryGetValue(key,out int previousTier);
+                int detailTier=MeadowStreamingRules.Tier(ring,exists?previousTier:-1,WorldRenderRange.LegacyMode);
+                if(exists&&previousTier==detailTier)continue;
+                // Keep the previous mesh visible until replacement generation succeeds.
+                GameObject replacement=BuildTiered(key,detailTier);
+                if(patches.TryGetValue(key,out GameObject before))Release(before);
+                patches[key]=replacement;
+                patchDetails[key]=detailTier;
+                if(--budget==0||stopwatch.Elapsed.TotalMilliseconds>=budgetMilliseconds)return;
             }
             filled = true;
         }
@@ -77,17 +83,19 @@ namespace Aetherfall.World
 
         private GameObject BuildTiered(Vector2Int key,int detailTier)
         {
-            var random = new System.Random(unchecked(key.x*73856093 ^ key.y*19349663));
-            float Next() => (float)random.NextDouble();
-            var geometry = new VegetationGeometry();
+            uint stream=1u;
+            float Next() => MeadowStreamingRules.Next01(ref stream);
+            var geometry = new VegetationGeometry(0f,detailTier);
             bool populated = false;
-            int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 15 : 19;
+            int cells = WorldRenderRange.LegacyMode ? MeadowStreamingRules.LegacyCells : MeadowStreamingRules.QualityCells;
             Vector3 origin = new Vector3(key.x*PatchSize,0,key.y*PatchSize);
             int region=Mathf.Clamp(DynamicWeatherAndZones.GetZone(origin+new Vector3(PatchSize*.5f,0,PatchSize*.5f)),0,GrassBase.Length-1);
             float regionalCoverage=region==2?.72f:region==4?1.12f:1f;
             for (int z=0;z<cells;z++)
             for (int x=0;x<cells;x++)
             {
+                stream=MeadowStreamingRules.CellSeed(key.x,key.y,x,z);
+                if(!MeadowStreamingRules.KeepCandidate(stream,detailTier))continue;
                 float dx = (x+Next())*PatchSize/cells, dz = (z+Next())*PatchSize/cells;
                 float wx = origin.x+dx, wz = origin.z+dz;
                 if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
@@ -160,9 +168,57 @@ namespace Aetherfall.World
             return patch;
         }
 
+#if UNITY_EDITOR
+        private sealed class CameraScope : System.IDisposable
+        {
+            internal readonly List<GameObject> Created=new List<GameObject>();
+            internal readonly List<GameObject> Hidden=new List<GameObject>();
+            public void Dispose()
+            {
+                foreach(var patch in Created)
+                {
+                    if(!patch)continue;
+                    patch.SetActive(false);
+                    var mesh=patch.GetComponent<MeshFilter>().sharedMesh;
+                    UnityEngine.Object.DestroyImmediate(patch);
+                    if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
+                }
+                foreach(var patch in Hidden)if(patch)patch.SetActive(true);
+                Created.Clear();Hidden.Clear();
+            }
+        }
+
+        // Use the same runtime patch generator for a moved inspection camera.
+        public static System.IDisposable PrepareWorldCamera(Vector3 position)
+        {
+            var meadow=FindFirstObjectByType<MeadowRenderer>();
+            if(!meadow)throw new System.InvalidOperationException("MainWorld meadow renderer absent.");
+            var scope=new CameraScope();
+            try
+            {
+                foreach(var patch in meadow.patches.Values)
+                    if(patch&&patch.activeSelf){scope.Hidden.Add(patch);patch.SetActive(false);}
+                var center=new Vector2Int(Mathf.FloorToInt(position.x/PatchSize),Mathf.FloorToInt(position.z/PatchSize));
+                bool legacy=WorldRenderRange.LegacyMode;
+                int radius=legacy?MeadowStreamingRules.LegacyRadius:MeadowStreamingRules.QualityRadius;
+                for(int z=-radius;z<=radius;z++)
+                for(int x=-radius;x<=radius;x++)
+                {
+                    int ring=Mathf.Max(Mathf.Abs(x),Mathf.Abs(z));
+                    int tier=MeadowStreamingRules.Tier(ring,-1,legacy);
+                    var patch=meadow.BuildTiered(center+new Vector2Int(x,z),tier);
+                    if(patch)scope.Created.Add(patch);
+                }
+                return scope;
+            }
+            catch{scope.Dispose();throw;}
+        }
+#endif
+
         private static void Release(GameObject patch)
         {
             if (!patch) return;
+            patch.SetActive(false);
             Destroy(patch.GetComponent<MeshFilter>().sharedMesh);
             Destroy(patch);
         }

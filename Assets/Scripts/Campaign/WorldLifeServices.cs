@@ -99,19 +99,9 @@ namespace Aetherfall.Campaign
             float phase=Mathf.Repeat(hour+incident.Index*4.2f,24f);
             return phase>=3f&&phase<20f;
         }
-        private static bool Clear(Vector3 a,Vector3 b)
-        {
-            Vector3 delta=b-a;delta.y=0;
-            return delta.sqrMagnitude<.01f||!Physics.SphereCast(a+Vector3.up*.25f,.30f,delta.normalized,out _,delta.magnitude,~(1<<2),QueryTriggerInteraction.Ignore);
-        }
-        private static bool Ground(Vector3 p,out Vector3 point)
-        {
-            point=p;
-            if(!Physics.Raycast(new Vector3(p.x,4f,p.z),Vector3.down,out var hit,4.2f,~(1<<2),QueryTriggerInteraction.Ignore)||
-                hit.point.y>1.3f||Vector3.Angle(hit.normal,Vector3.up)>25f)return false;
-            point.y=hit.point.y+.78f;
-            return !Physics.CheckSphere(point+Vector3.up*.1f,.42f,~(1<<2),QueryTriggerInteraction.Ignore);
-        }
+        private static bool Clear(Vector3 a,Vector3 b)=>CivilianTraffic.RoadClear(a,b,false);
+        private static bool Ground(Vector3 p,out Vector3 point)=>
+            CivilianTraffic.TryRoadGround(p,out point)&&CivilianTraffic.RoadClear(point,point,false);
         private bool Prepare(Incident e)
         {
             var path=e.Journey.Path;
@@ -123,9 +113,9 @@ namespace Aetherfall.Campaign
                 Vector3 direction=q-p;direction.y=0;
                 if(direction.sqrMagnitude<4)continue;
                 Vector3 side=Vector3.Cross(Vector3.up,direction.normalized);
-                foreach(float offset in new[]{3.5f,-3.5f,5f,-5f})
+                foreach(float offset in new[]{3.5f,5f,6.5f})
                 {
-                    Vector3 a=p+side*offset,b=q+side*offset;
+                    Vector3 a=p+side*(offset*e.Journey.ShoulderSign),b=q+side*(offset*e.Journey.ShoulderSign);
                     if(!Ground(a,out a)||!Ground(b,out b)||!Clear(a,b)||!Clear(p,a)||!Clear(q,b))continue;
                     if(director.Catalog.Sites.Any(s=>Flat(s.Position,a)<39f||Flat(s.Position,b)<39f))continue;
                     if(content.Incidents.Any(other=>other!=e&&other.Prepared&&(Flat(other.First,a)<12||Flat(other.First,b)<12||Flat(other.Second,a)<12||Flat(other.Second,b)<12)))continue;
@@ -159,7 +149,9 @@ namespace Aetherfall.Campaign
                 bool near=e.Journey.Path.Count>0&&e.Journey.Path.Any(p=>Flat(p,player.transform.position)<100f);
                 if(unlocked&&near&&stage<2&&!e.Prepared)Prepare(e);
                 if(!e.Prepared||!e.Root)continue;
-                bool active=unlocked&&near&&stage<2&&Available(e);
+                bool active=unlocked&&near&&stage<2&&Available(e)&&
+                    (!WildLandscapeStreamer.Instance||
+                     WildLandscapeStreamer.Instance.SolidsReadyAt(e.First)&&WildLandscapeStreamer.Instance.SolidsReadyAt(e.Second));
                 e.Root.gameObject.SetActive(active);
                 if(active)WorldVisuals.SetColor(e.FirstLamp, stage==1?new Color(.2f,.84f,.54f):new Color(.93f,.57f,.17f));
             }

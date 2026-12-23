@@ -29,6 +29,10 @@ namespace Aetherfall.Campaign
         private string emotionText;
         private StoryActorEmotion emotion;
         private float expressionAmount;
+        private CivilPose civilianPose;
+        private float civilianBlend;
+        internal void SetCivilianPose(CivilPose pose){civilianPose=pose;}
+
         internal void Initialize(Transform lip,Transform a,Transform b)
         {
             mouth=lip;left=a;right=b;phase=transform.position.x*.031f+transform.position.z*.017f;
@@ -146,7 +150,40 @@ namespace Aetherfall.Campaign
                 lastPerformance=-100f;
                 if(left)left.localRotation*=Quaternion.Euler(stride*18f,0,0);
                 if(right)right.localRotation*=Quaternion.Euler(-stride*18f,0,0);
+                // Only ambient residents choose these poses; authored dialogue gestures retain priority.
+                float desired=civilianPose==CivilPose.Idle?0f:civilianPose==CivilPose.Carry?1f:1f-walkBlend;
+                civilianBlend=Mathf.MoveTowards(civilianBlend,desired,dt*4f);
+                ApplyCivilianPose(now);
             }
+        }
+
+#if UNITY_EDITOR
+        internal void ReferenceCivilianPose(CivilPose pose,float elapsed)
+        {
+            civilianPose=pose;civilianBlend=1f;
+            ApplyCivilianPose(elapsed);
+        }
+#endif
+
+        private void ApplyCivilianPose(float now)
+        {
+            if(civilianBlend<=.001f)return;
+            float beat=Mathf.Sin(now*2.7f+phase),slow=Mathf.Sin(now*1.3f+phase);
+            Vector3 a=new Vector3(0,0,-6),b=new Vector3(0,0,6);
+            switch(civilianPose)
+            {
+                case CivilPose.Inspect:a.x=26;b.x=42+beat*8f;break;
+                case CivilPose.Repair:a.x=40+beat*12f;b.x=48-beat*12f;break;
+                case CivilPose.Sort:a.x=38+beat*13f;b.x=38-beat*13f;break;
+                case CivilPose.Carry:a.x=b.x=50;a.z=25;b.z=-25;break;
+                case CivilPose.Care:a.x=45+slow*5f;b.x=35-slow*7f;break;
+                case CivilPose.Garden:a.x=23;b.x=42+slow*12f;break;
+                case CivilPose.Radio:a.x=18;b.x=67+slow*3f;b.z=18;break;
+                case CivilPose.Talk:a.x=15+slow*8f;b.x=34+beat*11f;break;
+                case CivilPose.Listen:a.x=6;b.x=8;break;
+            }
+            if(left)left.localRotation=Quaternion.Slerp(left.localRotation,Quaternion.Euler(a),civilianBlend);
+            if(right)right.localRotation=Quaternion.Slerp(right.localRotation,Quaternion.Euler(b),civilianBlend);
         }
         private void ApplyFacialPose(Quaternion nod)
         {
@@ -188,7 +225,8 @@ namespace Aetherfall.Campaign
         }
         internal void ResetPose()
         {
-            openness=gesture=walkBlend=0;
+            openness=gesture=walkBlend=civilianBlend=0;
+            civilianPose=CivilPose.Idle;
             emotionText=string.Empty;emotion=StoryActorEmotion.Neutral;expressionAmount=0f;
             lastPerformance=-100f;
             if(faceParts!=null)for(int i=0;i<faceParts.Length;i++)if(faceParts[i]){faceParts[i].localPosition=facePositions[i];faceParts[i].localRotation=faceRotations[i];faceParts[i].localScale=faceScales[i];}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Aetherfall.Core;
 using Aetherfall.Player;
 using Aetherfall.World;
 using UnityEngine;
@@ -7,8 +8,6 @@ using UnityEngine.Rendering;
 
 namespace Aetherfall.Campaign
 {
-    public enum DeerMotionState { Stand, Graze, Walk, Flee, Drink }
-
     public static class WildlifeReference
     {
         private static Material hideMaterial;
@@ -18,14 +17,6 @@ namespace Aetherfall.Campaign
         {
             if(hideMaterial)UnityEngine.Object.Destroy(hideMaterial);
             hideMaterial=null;
-        }
-
-        internal static GameObject SpawnReferenceDeer(Transform parent,int seed)
-        {
-            Vector3 position=FindHabitat();
-            GameObject deer=CreateReferenceDeer(parent,position,seed);
-            Debug.Log($"Single production deer spawned at ({position.x:F1},{position.y:F1},{position.z:F1}); further species remain gated.");
-            return deer;
         }
 
         public static GameObject CreateReferenceDeer(Transform parent,Vector3 position,int seed)
@@ -118,7 +109,7 @@ namespace Aetherfall.Campaign
             skinned.rootBone=body;
             skinned.bones=bones.ToArray();
             skinned.quality=SkinQuality.Bone4;
-            skinned.updateWhenOffscreen=true;
+            skinned.updateWhenOffscreen=false;
             skinned.localBounds=new Bounds(new Vector3(0f,1.25f,0f),new Vector3(3.2f,3.2f,3.6f));
             var collider=deer.AddComponent<CapsuleCollider>();
             collider.center=new Vector3(0f,1.05f,.02f);
@@ -129,41 +120,7 @@ namespace Aetherfall.Campaign
             deer.AddComponent<DeerReferenceMotion>().Initialize(body,neck,head,
                 new[]{earLeft,earRight},new[]{bones[5],bones[7],bones[9],bones[11]},
                 new[]{bones[6],bones[8],bones[10],bones[12]},legs,seed);
-            WorldRenderRange.Instance?.Register(deer.transform,420f);
             return deer;
-        }
-
-        private static Vector3 FindHabitat()
-        {
-            WorldAtlas atlas=WorldAtlas.Current;
-            if(atlas==null)return new Vector3(170f,0f,710f);
-            Vector3 best=Vector3.zero;
-            float bestScore=float.NegativeInfinity;
-            for(float x=-420f;x<=-180f;x+=12f)
-            for(float z=-700f;z<=-500f;z+=12f)
-            {
-                if(!WorldAtlas.SampleSurface(x,z,out WorldSurfaceSample sample)||sample.ShoreDistance<2f||
-                   sample.ShoreDistance>30f||sample.Normal.y<.86f||sample.RoadMask>.12f||sample.VegetationDensity<.06f)continue;
-                Vector2 point=new Vector2(x,z);
-                if(atlas.Places.Exists(p=>Vector2.Distance(point,new Vector2(p.Site.Position.x,p.Site.Position.z))<85f))continue;
-                bool nearRoute=false;
-                foreach(WorldAtlas.Route route in atlas.Routes)
-                {
-                    float t=Mathf.Clamp01(Vector2.Dot(point-route.Start,route.Delta)*route.InverseSquaredLength);
-                    if(Vector2.Distance(point,route.Start+route.Delta*t)<42f){nearRoute=true;break;}
-                }
-                if(nearRoute)continue;
-                float score=sample.VegetationDensity*2f-Mathf.Abs(sample.ShoreDistance-9f)*.018f+sample.Normal.y*.08f;
-                if(score<=bestScore)continue;
-                bestScore=score;
-                best=new Vector3(x,sample.Height,z);
-            }
-            if(float.IsNegativeInfinity(bestScore))
-            {
-                if(WorldAtlas.Height(170f,710f,out float fallbackHeight))return new Vector3(170f,fallbackHeight,710f);
-                throw new InvalidOperationException("No safe terrain sample exists for the reference deer.");
-            }
-            return best;
         }
 
         private static Transform CreateBone(Transform parent,string name,Vector3 position)
@@ -318,6 +275,7 @@ namespace Aetherfall.Campaign
     {
         private MaterialPropertyBlock tint;
         private SkinnedMeshRenderer hideRenderer;
+        private Mesh ownedMesh;
         private Transform body,neck,head;
         private Transform[] ears;
         private Transform[] upper,lower;
@@ -326,6 +284,11 @@ namespace Aetherfall.Campaign
         private bool[] stance,anchorValid;
         private Vector3 home;
         private int seed;
+        private WildlifePopulation population;
+        private DeerNeeds needs;
+        private int group;
+        private float nextPlan, gaitTime, nextWeather, localStorm;
+        private Vector3 heading;
         private bool preview;
         private DeerMotionState previewState;
         internal DeerMotionState CurrentState { get; private set; }
@@ -335,8 +298,9 @@ namespace Aetherfall.Campaign
         {
             body=bodyBone;neck=neckBone;head=headBone;ears=earBones;upper=upperBones;lower=lowerBones;legs=legRigs;
             hideRenderer=GetComponent<SkinnedMeshRenderer>();
+            ownedMesh=hideRenderer.sharedMesh;
             tint=new MaterialPropertyBlock();
-            seed=randomSeed;home=transform.position;
+            seed=randomSeed & 0xFFFF;home=transform.position;
             anchors=new Vector3[legs.Length];lastTargets=new Vector3[legs.Length];
             stance=new bool[legs.Length];anchorValid=new bool[legs.Length];
             for(int i=0;i<legs.Length;i++)
@@ -362,50 +326,138 @@ namespace Aetherfall.Campaign
 
         public void ResumeAutonomy() => preview=false;
 
+        internal void BindPopulation(WildlifePopulation owner, int herd, int randomSeed, Vector3 habitat, DeerNeeds record)
+        {
+            population=owner;group=herd;seed=randomSeed & 0xFFFF;home=habitat;needs=record;
+            preview=false;nextPlan=0f;nextWeather=0f;localStorm=0f;gaitTime=0f;heading=transform.forward;
+            ApplyPose(DeerMotionState.Stand,0f,0f);
+        }
+
+        private void OnDestroy()
+        {
+            // Generated meshes belong to the pooled actor, never to an imported shared asset.
+            if(!ownedMesh)return;
+            if(hideRenderer)hideRenderer.sharedMesh=null;
+            if(Application.isPlaying)Destroy(ownedMesh);else DestroyImmediate(ownedMesh);
+            ownedMesh=null;
+        }
+
         private void Update()
         {
             if(legs==null)return;
-            float dt=Mathf.Clamp(Time.deltaTime,0f,.05f);
-            DeerMotionState state=preview?previewState:ChooseState();
+            if(preview){ApplyPose(previewState,0f,Time.time);return;}
+            var player=PlayerController.Instance;
+            var game=GameManager.Instance;
+            if(!population||needs==null||!player||!game||!game.HasStarted||
+               player.currentHealth<=0f||Time.deltaTime<=0f)return;
+            float dt=Mathf.Min(Time.deltaTime,.10f);
+            Vector3 position=transform.position;
+            if(!WorldAtlas.SampleSurface(position.x,position.z,out WorldSurfaceSample surface))return;
+            float playerDistance=Vector2.Distance(new Vector2(player.transform.position.x,player.transform.position.z),
+                new Vector2(position.x,position.z));
+            if(Time.time>=nextWeather)
+            {
+                float targetStorm=DynamicWeatherAndZones.StormAt(position,game.CurrentSave.playTimeSeconds);
+                localStorm=Mathf.Lerp(localStorm,targetStorm,.45f);
+                nextWeather=Time.time+.5f;
+            }
+            float storm=localStorm;
             Vector4 wind=Shader.GetGlobalVector("_AetherfallWind");
-            Vector2 direction=new Vector2(wind.x,wind.y);
-            if(direction.sqrMagnitude>.001f)direction.Normalize();
-            else direction=new Vector2(.6f,.8f);
-            Vector3 forward=new Vector3(direction.x,0f,direction.y);
-            if(state==DeerMotionState.Flee)
+            Vector3 towardsWater=WaterDirection(position);
+            bool faceWater=towardsWater.sqrMagnitude>.01f&&Vector3.Dot(transform.forward,towardsWater)>.8f;
+            DeerMotionState desired=needs.Step(dt,DynamicWeatherAndZones.WorldHour,storm,surface.ShoreDistance,
+                surface.VegetationDensity,playerDistance,population.HerdAlarm(group),CurrentState,faceWater,surface.Moisture);
+
+            bool moving=desired==DeerMotionState.Walk||desired==DeerMotionState.Flee;
+            Vector3 preferred=heading;
+            bool approachWater=needs.Thirst>=.65f||needs.State==DeerMotionState.Drink;
+            bool turnAtShore=desired!=DeerMotionState.Flee&&approachWater&&
+                surface.ShoreDistance<=WildlifeBehaviour.DrinkDistance&&towardsWater.sqrMagnitude>.01f;
+            if(turnAtShore)
             {
-                var player=PlayerController.Instance;
-                if(player)forward=new Vector3(transform.position.x-player.transform.position.x,0f,
-                    transform.position.z-player.transform.position.z).normalized;
+                transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(towardsWater),90f*dt);
+                if(desired==DeerMotionState.Walk)moving=false;
             }
-            bool moving=state==DeerMotionState.Walk||state==DeerMotionState.Flee;
-            if(moving&&!preview&&dt>0f)
+            if(moving)
             {
-                float speed=state==DeerMotionState.Flee?2.1f:.62f;
-                if(Vector3.Distance(transform.position,home)>9f)forward=(home-transform.position).normalized;
-                Vector3 next=transform.position+forward*speed*dt;
-                if(WorldAtlas.SampleSurface(next.x,next.z,out WorldSurfaceSample surface)&&
-                   surface.Normal.y>.72f&&surface.ShoreDistance>0f&&surface.RoadMask<.2f)
+                Vector3 away=position-player.transform.position;away.y=0f;
+                if(desired==DeerMotionState.Flee)
+                    preferred=away.sqrMagnitude>.001f?away.normalized:transform.forward;
+                else if(Vector2.Distance(new Vector2(position.x,position.z),new Vector2(home.x,home.z))>WildlifeBehaviour.HomeRadius)
                 {
-                    next.y=surface.Height;
-                    transform.position=next;
-                    transform.rotation=Quaternion.RotateTowards(transform.rotation,
-                        Quaternion.LookRotation(forward,Vector3.up),90f*dt);
+                    preferred=home-position;preferred.y=0f;preferred.Normalize();
                 }
+                else if(approachWater&&towardsWater.sqrMagnitude>.01f)preferred=towardsWater;
+                else if(Time.time>=nextPlan)
+                {
+                    float angle=seed*.0187f+Time.time*.071f;
+                    preferred=new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
+                }
+
+                if(Time.time>=nextPlan||desired==DeerMotionState.Flee&&Vector3.Dot(heading,preferred)<.4f)
+                {
+                    heading=SelectHeading(position,preferred,desired==DeerMotionState.Flee,approachWater,
+                        player.transform.position);
+                    nextPlan=Time.time+(desired==DeerMotionState.Flee?.3f:1.2f);
+                }
+                if(heading.sqrMagnitude>.01f)
+                {
+                    transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(heading),
+                        (desired==DeerMotionState.Flee?210f:105f)*dt);
+                    float alignment=Mathf.Max(0f,Vector3.Dot(transform.forward,heading));
+                    float speed=(desired==DeerMotionState.Flee?3.1f:.68f)*alignment;
+                    Vector3 next=position+transform.forward*speed*dt;
+                    bool escapeSafe=desired!=DeerMotionState.Flee||
+                        FlatDistance(next,player.transform.position)>=FlatDistance(position,player.transform.position)-.001f;
+                    if(alignment>.55f&&speed>.05f&&escapeSafe&&population.TryGround(next,false,out next,out _)&&
+                        population.HasSpace(this,next))
+                    {
+                        transform.position=next;
+                        gaitTime+=dt;
+                    }
+                    else { moving=false;nextPlan=0f; }
+                }
+                else moving=false;
             }
-            ApplyPose(state,preview?0f:dt,Time.time);
+            // In-place walk/flucht gait would slide feet when blocked or turning.
+            DeerMotionState actual=(desired==DeerMotionState.Walk||desired==DeerMotionState.Flee)&&!moving
+                ?DeerMotionState.Stand:desired;
+            ApplyPose(actual,dt,Time.time);
             UpdateWeather(wind);
         }
 
-        private DeerMotionState ChooseState()
+        private static float FlatDistance(Vector3 a,Vector3 b)
         {
-            var player=PlayerController.Instance;
-            if(player&&Vector3.Distance(player.transform.position,transform.position)<10f)return DeerMotionState.Flee;
-            float shore=WaterLandscape.Shore(transform.position.x,transform.position.z);
-            float cycle=Mathf.Repeat(Time.time+seed*.37f,18f);
-            if(shore>0f&&shore<18f&&cycle>13f&&cycle<16f)return DeerMotionState.Drink;
-            if(cycle>4f&&cycle<10f)return DeerMotionState.Walk;
-            return cycle>10f&&cycle<13f?DeerMotionState.Graze:DeerMotionState.Stand;
+            float x=a.x-b.x,z=a.z-b.z;return Mathf.Sqrt(x*x+z*z);
+        }
+
+        private static Vector3 WaterDirection(Vector3 p)
+        {
+            // Signed-distance gradient points toward the nearest bank; flat dry inland gives zero.
+            float x=WaterLandscape.Shore(p.x-2f,p.z)-WaterLandscape.Shore(p.x+2f,p.z);
+            float z=WaterLandscape.Shore(p.x,p.z-2f)-WaterLandscape.Shore(p.x,p.z+2f);
+            return new Vector3(x,0f,z).normalized;
+        }
+
+        private Vector3 SelectHeading(Vector3 position,Vector3 preferred,bool flee,bool water,Vector3 player)
+        {
+            Vector3 best=Vector3.zero;
+            float score=float.NegativeInfinity;
+            if(preferred.sqrMagnitude<.01f)preferred=transform.forward;
+            for(int i=0;i<9;i++)
+            {
+                float angle=i==0?0f:((i+1)/2)*30f*(i%2==0?1f:-1f);
+                Vector3 dir=Quaternion.Euler(0f,angle,0f)*preferred;
+                Vector3 probe=position+dir*(flee?2.8f:1.8f);
+                if(!population.TryGround(probe,false,out probe,out WorldSurfaceSample sample)||
+                   !population.HasSpace(this,probe))continue;
+                // A frightened animal must never elect a detour toward the threat.
+                if(flee&&FlatDistance(probe,player)<FlatDistance(position,player))continue;
+                float value=Vector3.Dot(preferred,dir)*2f+sample.VegetationDensity*.3f;
+                if(water&&!flee)value-=Mathf.Min(sample.ShoreDistance,80f)*.025f;
+                if(value>score){score=value;best=dir;}
+            }
+            return best;
         }
 
         private void ApplyPose(DeerMotionState state,float dt,float time)
@@ -429,7 +481,7 @@ namespace Aetherfall.Campaign
             float frequency=state==DeerMotionState.Flee?2.2f:.92f;
             for(int i=0;i<legs.Length;i++)
             {
-                float phase=Mathf.Repeat(time*frequency+legs[i].PhaseOffset,1f);
+                float phase=Mathf.Repeat((preview?time:gaitTime)*frequency+legs[i].PhaseOffset,1f);
                 Vector3 target;
                 if(state==DeerMotionState.Walk||state==DeerMotionState.Flee)
                 {
@@ -438,6 +490,7 @@ namespace Aetherfall.Campaign
                         if(!stance[i])
                         {
                             anchors[i]=lastTargets[i];
+                            anchors[i]=FootOnTerrain(anchors[i],.03f);
                             anchorValid[i]=true;
                         }
                         stance[i]=true;
@@ -470,6 +523,7 @@ namespace Aetherfall.Campaign
             float distance=Mathf.Clamp(toFoot.magnitude,Mathf.Abs(leg.UpperLength-leg.LowerLength)+.001f,
                 leg.UpperLength+leg.LowerLength-.005f);
             Vector3 direction=toFoot.sqrMagnitude>1e-8f?toFoot.normalized:Vector3.down;
+            footTarget=hip+direction*distance;
             Vector3 bend=transform.forward*(leg.Front?-1f:1f);
             bend=Vector3.ProjectOnPlane(bend,direction).normalized;
             if(bend.sqrMagnitude<1e-6f)bend=transform.right;

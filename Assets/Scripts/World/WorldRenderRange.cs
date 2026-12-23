@@ -70,6 +70,22 @@ namespace Aetherfall.World
             groups.Add(new Group { Root = root, Bounds = bounds, Renderers = renderers, Visible = true, Radius = radius, ShadowModes=modes });
         }
 
+        internal void Unregister(Transform root)
+        {
+            for(int index=groups.Count-1;index>=0;index--)
+            {
+                Group group=groups[index];
+                if(group.Root!=root)continue;
+                for(int i=0;i<group.Renderers.Length;i++)
+                {
+                    if(!group.Renderers[i])continue;
+                    group.Renderers[i].forceRenderingOff=false;
+                    group.Renderers[i].shadowCastingMode=group.ShadowModes[i];
+                }
+                groups.RemoveAt(index);
+            }
+        }
+
         internal void RenderAtlas(Camera camera)
         {
             if(!camera||renderingAtlas)return;
@@ -94,6 +110,47 @@ namespace Aetherfall.World
                 renderingAtlas=false;
             }
         }
+
+#if UNITY_EDITOR
+        // For moved inspection cameras apply the normal gameplay distance and
+        // shadow policy, then restore the player's exact renderer state.
+        internal void RenderInspection(Camera camera)
+        {
+            if(!camera)throw new System.ArgumentNullException(nameof(camera));
+            var changed=new List<(MeshRenderer renderer,bool off,UnityEngine.Rendering.ShadowCastingMode shadow)>();
+            try
+            {
+                Vector3 eye=camera.transform.position;
+                float radius=LegacyMode?420f:1050f,shadowRadius=LegacyMode?75f:160f;
+                var frustum=GeometryUtility.CalculateFrustumPlanes(camera);
+                foreach(var group in groups)
+                {
+                    if(!group.Root)continue;
+                    float limit=group.Radius>0f?Mathf.Min(radius,group.Radius):radius;
+                    float d=group.Bounds.SqrDistance(eye);
+                    // Nearby off-screen objects may still cast visible shadows.
+                    bool visible=d<=limit*limit&&(d<=shadowRadius*shadowRadius||GeometryUtility.TestPlanesAABB(frustum,group.Bounds));
+                    for(int i=0;i<group.Renderers.Length;i++)
+                    {
+                        var renderer=group.Renderers[i];if(!renderer)continue;
+                        changed.Add((renderer,renderer.forceRenderingOff,renderer.shadowCastingMode));
+                        renderer.forceRenderingOff=!visible;
+                        renderer.shadowCastingMode=visible&&d<=shadowRadius*shadowRadius?
+                            group.ShadowModes[i]:UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+                }
+                camera.Render();
+            }
+            finally
+            {
+                for(int i=changed.Count-1;i>=0;i--)
+                {
+                    var item=changed[i];if(!item.renderer)continue;
+                    item.renderer.forceRenderingOff=item.off;item.renderer.shadowCastingMode=item.shadow;
+                }
+            }
+        }
+#endif
 
         private void LateUpdate()
         {

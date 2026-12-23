@@ -14,6 +14,7 @@ namespace Aetherfall.World
         private readonly List<Vector2> surfaceMask = new List<Vector2>();
         private readonly List<Vector2Int> seamPairs = new List<Vector2Int>();
         private readonly float referenceMaterialBlend;
+        private readonly int undergrowthTier;
         private static readonly Dictionary<int, Mesh[]> models = new Dictionary<int, Mesh[]>();
         private static readonly Color[] RegionalBark =
         {
@@ -32,8 +33,12 @@ namespace Aetherfall.World
         private static Material material;
         internal int VertexCount => vertices.Count;
         internal VegetationGeometry() : this(0f) { }
-        internal VegetationGeometry(float referenceMaterialBlend=0f)
+        internal VegetationGeometry(float referenceMaterialBlend=0f) : this(referenceMaterialBlend,LandscapeStreamingRules.FullDetail) { }
+        internal VegetationGeometry(float referenceMaterialBlend,int undergrowthTier)
         {
+            if(undergrowthTier<LandscapeStreamingRules.FullDetail||undergrowthTier>LandscapeStreamingRules.FarDetail)
+                throw new ArgumentOutOfRangeException(nameof(undergrowthTier));
+            this.undergrowthTier=undergrowthTier;
             this.referenceMaterialBlend=Mathf.Clamp01(referenceMaterialBlend);
         }
         internal static Material Material
@@ -105,6 +110,7 @@ namespace Aetherfall.World
             if(segments<3||segments>128||axis.sqrMagnitude<1e-8f||halfWidth.sqrMagnitude<1e-8f||
                !WorldSurfaceSampler.Finite(serration)||serration<0f||serration>.2f)
                 throw new ArgumentOutOfRangeException(nameof(segments));
+            segments=LandscapeStreamingRules.LeafSegments(segments,undergrowthTier);
             int start=vertices.Count;
             Vector3 tangent=axis.normalized;
             Vector3 side=Vector3.ProjectOnPlane(halfWidth,tangent).normalized;
@@ -168,7 +174,7 @@ namespace Aetherfall.World
 
         internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)
         {
-            const int sections=5;
+            int sections=LandscapeStreamingRules.GrassSections(undergrowthTier);
             if(axis.y<=0f||halfWidth.sqrMagnitude<1e-8f)return;
             int start=vertices.Count;
             Vector3 lean=new Vector3(axis.x,0f,axis.z);
@@ -224,6 +230,7 @@ namespace Aetherfall.World
         {
             if(points==null||radii==null||points.Count<2||points.Count!=radii.Count||sides<3||sides>128)
                 throw new ArgumentException("Invalid organic sweep profile.");
+            sides=LandscapeStreamingRules.StemSides(sides,undergrowthTier);
             float length=0f;
             for(int i=0;i<points.Count;i++)
             {
@@ -307,7 +314,8 @@ namespace Aetherfall.World
             int key=(region*8+variant)*2+(referenceOak?1:0);
             if (!models.TryGetValue(key, out Mesh[] meshes))
             {
-                meshes=new[]{BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)};
+                meshes=new[]{BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak),
+                    BuildTreeMesh(region,variant,2,referenceOak)};
                 models.Add(key,meshes);
             }
             var tree = Place(parent, meshes, ground.point, size, Quaternion.FromToRotation(Vector3.up,ground.normal));
@@ -338,8 +346,8 @@ namespace Aetherfall.World
             }
             int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4);
             int lateralCount=3;
-            int spraysPerBranch=detail==0?7:4;
-            int leavesPerSpray=detail==0?14:6;
+            int spraysPerBranch=detail==0?7:detail==1?4:3;
+            int leavesPerSpray=detail==0?14:detail==1?6:3;
             for (int i=0; i<branchCount; i++)
             {
                 Vector3 dir = Direction(i*2.39996f + variant*.57f);
@@ -367,15 +375,15 @@ namespace Aetherfall.World
                         {
                             Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
                             float position=(l+1f)/leavesPerSpray;
-                            float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):.095f;
-                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.30f:.39f)+Vector3.up*(.10f-.028f*l),
+                            float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):detail==1?.095f:.155f;
+                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.30f:detail==1?.39f:.43f)+Vector3.up*(.10f-.028f*l),
                                 Vector3.Cross(Vector3.up,outwards)*width,green*(.79f+.065f*((l+i)%6)),
-                                detail==0?12:5,leafForm,.08f);
+                                detail==0?12:detail==1?5:3,leafForm,.08f);
                         }
                     }
                 }
             }
-            return g.Finish(detail==0?"Verzweigter Laubbaum (nah)":"Verzweigter Laubbaum (fern)");
+            return g.Finish(detail==0?"Verzweigter Laubbaum (nah)":detail==1?"Verzweigter Laubbaum (fern)":"Verzweigter Laubbaum (Horizont)");
         }
 
         internal void Stump(Vector3 basePoint,float radius,float height,int variant,Color bark,Color cut)
@@ -527,14 +535,16 @@ namespace Aetherfall.World
             var renderers=new Renderer[meshes.Length];
             for(int lod=0;lod<meshes.Length;lod++)
             {
-                var part=new GameObject(lod==0?"Nahdetail":"Ferndetail");
+                var part=new GameObject(lod==0?"Nahdetail":lod==1?"Ferndetail":"Horizontdetail");
                 part.transform.SetParent(item.transform,false);
                 part.AddComponent<MeshFilter>().sharedMesh=meshes[lod];
                 renderers[lod]=part.AddComponent<MeshRenderer>();
                 renderers[lod].sharedMaterial=Material;
+                if(lod==2)renderers[lod].shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             var group=item.AddComponent<LODGroup>();
-            group.SetLODs(new[] { new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]}) });
+            group.SetLODs(new[] { new LOD(.08f,new[] {renderers[0]}),new LOD(.025f,new[] {renderers[1]}),
+                new LOD(.008f,new[] {renderers[2]}) });
             group.RecalculateBounds();
             return item;
         }

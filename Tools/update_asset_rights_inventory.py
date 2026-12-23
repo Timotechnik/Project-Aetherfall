@@ -91,6 +91,22 @@ def asset_rows():
             "rights_attribution_status": rights_status,
         })
 
+    # Committed generated ground maps are outside Assets to avoid packaging duplicate PNGs.
+    # The checked editor importer produces two ignored arrays from these exact hashed files.
+    from verify_ground_assets import verify as verify_ground_assets
+    ground_manifest=verify_ground_assets(ROOT)
+    ground_source="Tools/bake_ground_materials.py SHA-256 "+ground_manifest["sourceSha256"]
+    for relative in ["Tools/bake_ground_materials.py","GroundMaterials/Runtime/manifest.json"]+[
+        "GroundMaterials/Runtime/"+entry["name"] for entry in ground_manifest["files"]]:
+        rows.append({
+            "path": relative,
+            "evidence_sha256": sha256(ROOT/relative),
+            "evidence_type": "file-bytes-sha256",
+            "content_type": "Original procedural ground texture" if relative.endswith(".png") else "Ground generation/provenance",
+            "source_evidence": ground_source+"; deterministic procedural pigments, relief and geometry-derived normals, no third-party images",
+            "rights_attribution_status": "Original procedural generation documented; owner confirmation of authorship and redistribution scope remains required",
+        })
+
     package_manifest = ROOT / "Packages/manifest.json"
     rows.append({
         "path": "Packages/manifest.json (declared runtime dependencies)",
@@ -253,6 +269,21 @@ def main():
     try:
         unverified_generated_hashes = verify_inventory_rows(expected_rows, existing_rows)
     except ValueError as exception:
+        old_by_path = {row["path"]: row for row in existing_rows}
+        current_by_path = {row["path"]: row for row in expected_rows}
+        for path in sorted(current_by_path.keys() - old_by_path.keys()):
+            print(f"INVENTORY_MISSING {path} SHA256={current_by_path[path]['evidence_sha256']}")
+        for path in sorted(old_by_path.keys() - current_by_path.keys()):
+            print(f"INVENTORY_OBSOLETE {path}")
+        for path in sorted(old_by_path.keys() & current_by_path.keys()):
+            row, old = current_by_path[path], old_by_path[path]
+            if row["evidence_type"] in {"speaker-plus-text identity-key SHA-256; audio absent",
+                                       "generated-file-not-in-checkout"} and old["evidence_type"] in {
+                                       "audio-file-bytes-sha256", "file-bytes-sha256"}:
+                if all(row[field] == old[field] for field in FIELDS if field not in {"evidence_sha256", "evidence_type"}):
+                    continue
+            if row != old:
+                print(f"INVENTORY_STALE {path} SHA256={row['evidence_sha256']}")
         raise SystemExit(f"{exception}; run Tools/update_asset_rights_inventory.py --write")
     print(f"Asset inventory current: {len(rows)} rows; {unverified_generated_hashes} ignored generated-file hashes not present to recheck")
 
