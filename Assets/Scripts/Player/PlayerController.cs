@@ -351,6 +351,10 @@ namespace Aetherfall.Player
             else if(bodyMotion.Recovering)travel*=1f-.76f*compression;
             float downwardSpeed=Mathf.Max(0f,-verticalSpeed);
             var collisions=Controller.Move((travel+Vector3.up*verticalSpeed)*Time.deltaTime);
+            // Discard blocked vertical momentum rather than accumulating it against geometry.
+            if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
+            if((collisions&CollisionFlags.Below)!=0&&verticalSpeed<0f)
+                verticalSpeed=swimming?0f:-2f;
             bool groundedNow=(collisions&CollisionFlags.Below)!=0||Controller.isGrounded;
             if(bodyMotion.Rolling&&((collisions&CollisionFlags.Sides)!=0||!groundedNow))bodyMotion.EndRoll();
             if(haveGroundContact&&!previouslyGrounded&&groundedNow&&!swimming)bodyMotion.Land(downwardSpeed);
