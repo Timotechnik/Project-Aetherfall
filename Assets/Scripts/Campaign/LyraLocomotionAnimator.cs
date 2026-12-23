@@ -265,6 +265,23 @@ namespace Aetherfall.Campaign
                 float curl = (i % 3 == 0 ? 24f : i % 3 == 1 ? 36f : 20f) * carryBlend;
                 gripFingers[i].localRotation = gripRest[i] * Quaternion.Euler(curl, 0f, 0f);
             }
+            if (player && player.PhysicalCarry && player.PhysicalCarry.Held)
+            {
+                var carry = player.PhysicalCarry;
+                float squat = HumanMotionRules.LiftSquat(carry.Phase, carry.Held.mass);
+                hips.localPosition += hips.parent.InverseTransformVector(Vector3.down * (.28f * squat));
+                if (spine) spine.localRotation *= Quaternion.Euler(22f * squat, 0f, 0f);
+                if (chest) chest.localRotation *= Quaternion.Euler(-8f * carry.Load, 0f, 0f);
+                var shape = carry.Held.GetComponentInChildren<Collider>();
+                if (shape)
+                {
+                    Vector3 center = shape.bounds.center;
+                    float halfWidth = Mathf.Clamp(Vector3.Dot(shape.bounds.extents, new Vector3(Mathf.Abs(lat.x), Mathf.Abs(lat.y), Mathf.Abs(lat.z))), .06f, .40f);
+                    float grip = HumanMotionRules.PhysicalGrip(carry.Phase);
+                    if (handL) ReachArm(upperArmL, lowerArmL, handL, Vector3.Lerp(handL.position, shape.ClosestPoint(center - lat * (halfWidth + .05f)), grip), -lat);
+                    if (handR) ReachArm(upperArmR, lowerArmR, handR, Vector3.Lerp(handR.position, shape.ClosestPoint(center + lat * (halfWidth + .05f)), grip), lat);
+                }
+            }
             AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat, idle);
             AnimateLeg(".Right", thighR, calfR, footR, toeR, legR1, legR2, Mathf.Repeat(phase + 0.5f, 1f), stride, stanceFraction, runBlend, dt, ref plantR, ref stanceR, fwd, lat, idle);
         }
