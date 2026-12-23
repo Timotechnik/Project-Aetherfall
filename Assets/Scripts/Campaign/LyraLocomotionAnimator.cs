@@ -59,6 +59,9 @@ namespace Aetherfall.Campaign
         private bool cached;
         private Aetherfall.Player.PlayerController player;
         private float specialBlend;
+        private LyraRagdoll ragdoll;
+        private bool ragdollAttempted;
+        private bool impactConsumed;
         private Aetherfall.Player.KineticGlove glove;
         private float carryBlend;
         private Vector3 climbGripL, climbGripR;
@@ -167,6 +170,30 @@ namespace Aetherfall.Campaign
             if (!cached) CacheRig();
             if (!hips || !thighL || !footL || !thighR || !footR) return;
             dt = Mathf.Max(dt, 1e-4f);
+            if (!player) player = GetComponentInParent<Aetherfall.Player.PlayerController>();
+            if (player && !manualStep && !advanceRoot)
+            {
+                bool severeImpact = player.LandingStrength > .85f && player.LandingPhase < .45f && !player.IsSwimming && !player.IsInVehicle;
+                if (!severeImpact && player.LandingPhase >= 1f) impactConsumed = false;
+                if (severeImpact && !impactConsumed)
+                {
+                    impactConsumed = true;
+                    if (!ragdollAttempted)
+                    {
+                        ragdollAttempted = true;
+                        ragdoll = GetComponent<LyraRagdoll>();
+                        if (!ragdoll) ragdoll = gameObject.AddComponent<LyraRagdoll>();
+                        ragdoll.Configure(hips, chest, head, upperArmL, lowerArmL, handL, upperArmR, lowerArmR, handR, thighL, calfL, footL, thighR, calfR, footR);
+                    }
+                    if (ragdoll && ragdoll.Ready) ragdoll.Begin(player.Controller ? player.Controller.velocity : Vector3.zero);
+                }
+                if (ragdoll && ragdoll.Active)
+                {
+                    if (severeImpact) { stanceL = stanceR = false; return; }
+                    ragdoll.Stop();
+                    stanceL = stanceR = false;
+                }
+            }
             float speed = speedSmooth;
             float turn = turnSmooth;
             float runBlend = Mathf.InverseLerp(walkSpeed, runSpeed, speed);
