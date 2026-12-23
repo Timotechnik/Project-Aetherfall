@@ -12,6 +12,8 @@ namespace Aetherfall.Player
         public float Load => Held ? Mathf.Clamp01(Held.mass / HumanMotionRules.MaxPhysicalCarryMass) : 0f;
         public float SpeedScale => Held ? HumanMotionRules.PhysicalCarrySpeed(Held.mass) : 1f;
         private Vector3 startLocal;
+        private Vector3 lowerWorldTarget;
+        private float lowerElapsed;
         private Quaternion carryLocalRotation;
         private CollisionDetectionMode originalCollisionMode;
         private bool originalGravity;
@@ -48,6 +50,8 @@ namespace Aetherfall.Player
             var shape = Held.GetComponentInChildren<Collider>();
             float clearance = shape ? Held.worldCenterOfMass.y - shape.bounds.min.y : .15f;
             startLocal = transform.InverseTransformPoint(ground.point + Vector3.up * (Mathf.Max(.03f, clearance) + .025f));
+            lowerWorldTarget = transform.TransformPoint(startLocal);
+            lowerElapsed = 0f;
             Lowering = true;
         }
 
@@ -57,12 +61,24 @@ namespace Aetherfall.Player
             if (!player || player.currentHealth <= 0f || player.IsMotionLocked || player.IsAirborne || player.IsSwimming || player.IsInVehicle)
             { Release(); return; }
             float dt = Time.fixedDeltaTime;
+            if (Lowering)
+            {
+                lowerElapsed += dt;
+                if (lowerElapsed > HumanMotionRules.LiftDuration(Held.mass) + 1.5f ||
+                    Vector3.Distance(transform.position, lowerWorldTarget) > 1.8f)
+                {
+                    Lowering = false;
+                    Phase = 1f;
+                    return;
+                }
+            }
             Phase = Mathf.Clamp01(Phase + (Lowering ? -1f : 1f) * dt / HumanMotionRules.LiftDuration(Held.mass));
-            if (Lowering && Phase <= .35f && Vector3.Distance(Held.worldCenterOfMass, transform.TransformPoint(startLocal)) < .12f) { Release(); return; }
+            if (Lowering && Phase <= .35f && Vector3.Distance(Held.worldCenterOfMass, lowerWorldTarget) < .12f) { Release(); return; }
             if (Lowering) Phase = Mathf.Max(.35f, Phase);
             if (Phase < .35f) return;
             Held.useGravity = false;
             Vector3 target = transform.TransformPoint(Vector3.Lerp(startLocal, new Vector3(0f, .95f, .65f), HumanMotionRules.LiftHeight(Phase)));
+            if (Lowering) target = Vector3.Lerp(lowerWorldTarget, transform.TransformPoint(new Vector3(0f, .95f, .65f)), HumanMotionRules.LiftHeight(Phase));
             Vector3 error = target - Held.worldCenterOfMass;
             if (error.magnitude > 1.8f) { Release(); return; }
             Vector3 velocity = Vector3.ClampMagnitude(error * 8f, 3f);
