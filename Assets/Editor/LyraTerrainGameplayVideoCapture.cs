@@ -43,6 +43,41 @@ namespace Aetherfall.Editor
         private static bool initialized;
         private static bool finished;
         private const int Fps = 30;
+        private static readonly System.Collections.Generic.Dictionary<string,int> motionFrames =
+            new System.Collections.Generic.Dictionary<string,int>();
+        private static void Observe(string state, bool active)
+        {
+            if (!active) return;
+            motionFrames.TryGetValue(state, out int count);
+            motionFrames[state] = count + 1;
+        }
+        private static void ObserveMotion()
+        {
+            Observe("airborne", player.IsAirborne);
+            Observe("crouched", player.IsCrouched);
+            Observe("rolling", player.IsRolling);
+            Observe("climbing", player.IsClimbing);
+            Observe("mantling", player.IsMantling);
+            Observe("swimming", player.IsSwimming);
+            Observe("diving", player.IsDiving);
+            Observe("physical_carry", player.CarryingPhysically);
+            Observe("impact_recovery", player.LandingStrength > .65f && player.LandingPhase < 1f);
+            Vector3 velocity = player.Controller.velocity;
+            velocity.y = 0f;
+            Observe("moving", velocity.magnitude > .2f);
+            Observe("running", velocity.magnitude > 6.5f);
+        }
+        private static void WriteMotionEvidence()
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (string state in new[] {"moving","running","airborne","crouched","rolling","climbing","mantling","swimming","diving","physical_carry","impact_recovery"})
+            {
+                motionFrames.TryGetValue(state, out int count);
+                lines.Add(state + "," + count + "," + (count > 0 ? "OBSERVED" : "NOT_OBSERVED"));
+            }
+            File.WriteAllLines(outMp4 + ".motion.csv", lines);
+        }
+
 
         static LyraTerrainGameplayVideoCapture()
         {
@@ -73,6 +108,7 @@ namespace Aetherfall.Editor
             {
                 lastFrame = -1;
                 framesDone = 0;
+                motionFrames.Clear();
                 startFrame = Time.frameCount;
                 initialized = false;
                 finished = false;
@@ -201,6 +237,7 @@ namespace Aetherfall.Editor
             try
             {
                 capturePending = false;
+                ObserveMotion();
                 if (framesDone % Fps == 0 || framesDone == totalFrames - 1)
                     meshIntegrity.Check(framesDone);
                 RenderFrame(Path.Combine(frameDir, $"frame_{framesDone:D4}.png"));
@@ -219,6 +256,7 @@ namespace Aetherfall.Editor
             Time.captureFramerate = 0;
             // A failed/partial capture must not overwrite the existing video.
             Encode(outMp4, frameDir, Fps);
+            WriteMotionEvidence();
             string probe = Run("ffprobe", $"-v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames,duration -of compact=p=0 \"{outMp4}\"");
             Debug.Log("[LyraTerrain] WROTE " + outMp4);
             Debug.Log("[LyraTerrain] FFPROBE " + probe);
