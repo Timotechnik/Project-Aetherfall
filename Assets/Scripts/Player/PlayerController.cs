@@ -48,6 +48,9 @@ namespace Aetherfall.Player
         private WaterTraversalState waterState;
         private bool diving;
         private Vector3 lastClimbNormal;
+        private float mantleRemaining;
+        private Vector3 mantleTarget;
+        public bool IsMantling => mantleRemaining>0f;
         public bool IsClimbing { get; private set; }
         [Min(1f)] public float maxBreathSeconds=45f;
         private float breathRemaining=45f;
@@ -222,7 +225,7 @@ namespace Aetherfall.Player
                 if(currentHealth<=0f)
                 {
                     bodyMotion.Reset();haveGroundContact=false;
-                    waterState=WaterTraversalState.Dry;IsClimbing=false;diving=false;breathRemaining=maxBreathSeconds;
+                    waterState=WaterTraversalState.Dry;IsClimbing=false;mantleRemaining=0f;diving=false;breathRemaining=maxBreathSeconds;
                     hasWaterStatePosition=false;
                     waterStepDistance=0f;
                 }
@@ -240,7 +243,7 @@ namespace Aetherfall.Player
             {
                 bodyMotion.Reset();haveGroundContact=false;
                 cameraActionDrop=cameraActionLean=0f;
-                waterState=WaterTraversalState.Dry;IsClimbing=false;diving=false;breathRemaining=maxBreathSeconds;
+                waterState=WaterTraversalState.Dry;IsClimbing=false;mantleRemaining=0f;diving=false;breathRemaining=maxBreathSeconds;
                 hasWaterStatePosition=false;
                 Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero);
                 waterStepDistance=0f;
@@ -254,7 +257,7 @@ namespace Aetherfall.Player
             if(hasWaterStatePosition&&(transform.position-lastWaterStatePosition).sqrMagnitude>100f)
             {
                 bodyMotion.Reset();haveGroundContact=false;
-                waterState=WaterTraversalState.Dry;IsClimbing=false;diving=false;breathRemaining=maxBreathSeconds;
+                waterState=WaterTraversalState.Dry;IsClimbing=false;mantleRemaining=0f;diving=false;breathRemaining=maxBreathSeconds;
                 waterStepDistance=0f;
             }
             lastWaterStatePosition=transform.position;
@@ -341,7 +344,7 @@ namespace Aetherfall.Player
             bool wasClimbing=IsClimbing;
             bool climbing=false;
             Vector3 climbNormal=Vector3.zero;
-            if(!swimming&&!crouched&&!bodyMotion.Locked&&input.Jump&&input.Move.y>.5f&&
+            if(!IsMantling&&!swimming&&!crouched&&!bodyMotion.Locked&&input.Jump&&input.Move.y>.5f&&
                 !(kineticGlove&&kineticGlove.IsHoldingObject)&&suitEnergy>5f)
             {
                 Vector3 chest=footPosition+Vector3.up*(Controller.height*.65f);
@@ -358,7 +361,8 @@ namespace Aetherfall.Player
                 }
             }
             IsClimbing=climbing;
-            bool mantling=false;
+            if(swimming||bodyMotion.Locked)mantleRemaining=0f;
+            bool mantling=IsMantling;
             if(wasClimbing&&!climbing&&!swimming)
             {
                 verticalSpeed=Mathf.Min(verticalSpeed,0f);
@@ -375,6 +379,8 @@ namespace Aetherfall.Player
                         if(!Physics.CheckCapsule(bottom,top,radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
                         {
                             mantling=true;
+                            mantleRemaining=1.5f;
+                            mantleTarget=ledge.point+Vector3.up*.08f;
                             verticalSpeed=2.2f;
                         }
                     }
@@ -396,7 +402,14 @@ namespace Aetherfall.Player
                 float load = Mathf.Clamp01(kineticGlove.HeldBody.mass / 150f);
                 travel *= Mathf.Lerp(1f, .55f, load);
             }
-            if(mantling)travel=-lastClimbNormal*1.5f;
+            if(mantling)
+            {
+                mantleRemaining=Mathf.Max(0f,mantleRemaining-Time.deltaTime);
+                Vector3 remaining=mantleTarget-footPosition;
+                verticalSpeed=Mathf.Clamp(remaining.y*6f,-1f,2.2f);
+                travel=remaining.y>.12f?Vector3.zero:Vector3.ClampMagnitude(Vector3.ProjectOnPlane(remaining,Vector3.up)*5f,1.5f);
+                if(remaining.sqrMagnitude<.025f)mantleRemaining=0f;
+            }
             if(climbing)
             {
                 Vector3 wallTangent=Vector3.Cross(climbNormal,Vector3.up).normalized;
