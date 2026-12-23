@@ -145,6 +145,21 @@ namespace Aetherfall.Core
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
+#if UNITY_EDITOR
+        internal bool ReloadSavedCampaignForE2E()
+        {
+            if (reloadInProgress || !SaveSystem.TryLoad(out SaveData loaded) ||
+                !CampaignSaveValidator.IsValid(loaded)) return false;
+            CurrentSave = loaded;
+            HasSavedCampaign = true;
+            HasUnreadableSave = false;
+            HasStarted = true;
+            SaveFailed = false;
+            ReloadWorld();
+            return true;
+        }
+#endif
+
         private void OnWorldReloaded(Scene scene, LoadSceneMode mode)
         {
             SceneManager.sceneLoaded -= OnWorldReloaded;

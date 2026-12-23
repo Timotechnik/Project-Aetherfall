@@ -102,6 +102,14 @@ namespace Aetherfall.Player
         public TouchActionState Actions;
     }
 
+#if UNITY_EDITOR
+    internal struct E2EGameplayInput
+    {
+        internal Vector2 Move, Look;
+        internal bool Fire, FirePressed, Glove, Reload, Interact, Boost, Jump, Aim;
+    }
+#endif
+
     public sealed class TouchRoleMap
     {
         private readonly System.Collections.Generic.Dictionary<int, int> roles =
@@ -212,6 +220,21 @@ namespace Aetherfall.Player
         private static readonly string[] Labels = { "Feuer", "Handschuh", "Aktion", "Waffe", "Laden", "Sprint", "Sprung", "Datapad", "Pause", "Zielen", "Ducken", "Nahkampf" };
 
         internal void ConsumeInteraction()=>Interact=false;
+#if UNITY_EDITOR
+        internal void ApplyE2EInput(E2EGameplayInput frame)
+        {
+            Move=Vector2.ClampMagnitude(frame.Move,1f);
+            Look=frame.Look;
+            Fire=frame.Fire;
+            FirePressed=frame.FirePressed;
+            Glove=frame.Glove;
+            Reload=frame.Reload;
+            Interact=frame.Interact;
+            Boost=frame.Boost;
+            Jump=frame.Jump;
+            Aim=frame.Aim;
+        }
+#endif
         private void Awake()
         {
             Current = this;

@@ -9,6 +9,10 @@ namespace Aetherfall.UI
     internal sealed class InvestigationBoard : MonoBehaviour
     {
         internal static bool ConsumesInput => active && active.file != null || lastClosedFrame == Time.frameCount;
+        internal static bool IsOpen => active && active.file != null;
+        internal InvestigationCase CurrentCase => file;
+        internal int SelectedChoice => choice;
+        internal bool HasSelection => selected != null;
         private static InvestigationBoard active;
         private static int lastClosedFrame = -1;
         private InvestigationCase file;
@@ -17,6 +21,7 @@ namespace Aetherfall.UI
         private Vector2 notesScroll;
         private int openedFrame;
         private int choice;
+        private int lastMoveFrame=-1;
         private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
 
         internal void Open(InvestigationCase investigation, Action completed)
@@ -57,11 +62,27 @@ namespace Aetherfall.UI
                 return;
             }
             if(Application.isMobilePlatform)return;
+            var input=GameInput.Current;
             if (selected == null)
             {
+                if(input&&Mathf.Abs(input.Move.y)>.65f&&lastMoveFrame!=Time.frameCount)
+                {
+                    choice=(choice+(input.Move.y>0f?file.Conclusions.Count-1:1))%file.Conclusions.Count;
+                    lastMoveFrame=Time.frameCount;
+                }
+                if(input&&input.Interact)
+                {
+                    input.ConsumeInteraction();
+                    Select(choice);
+                }
                 if (Input.GetKeyDown(KeyCode.Alpha1)) Select(0);
                 if (Input.GetKeyDown(KeyCode.Alpha2)) Select(1);
                 if (Input.GetKeyDown(KeyCode.Alpha3)) Select(2);
+            }
+            else if (input&&input.Interact)
+            {
+                input.ConsumeInteraction();
+                Confirm();
             }
             else if (Input.GetKeyDown(KeyCode.Return))
                 Confirm();

@@ -1,0 +1,5 @@
+# ninja log v5
+0	126	1797621378253251700	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	939eeb6fd734e0ec
+127	338	1797621378453249801	/home/developer/development/grafikprojekt/Project-Aetherfall/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/5435y482/obj/arm64-v8a/libswappywrapper.so	4155aac3c109ddc4
+0	522	1797621579411370620	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	939eeb6fd734e0ec
+522	861	1797621579751367484	/home/developer/development/grafikprojekt/Project-Aetherfall/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/5435y482/obj/arm64-v8a/libswappywrapper.so	4155aac3c109ddc4

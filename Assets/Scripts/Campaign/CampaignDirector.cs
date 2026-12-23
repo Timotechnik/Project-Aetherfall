@@ -17,6 +17,7 @@ namespace Aetherfall.Campaign
         internal Dictionary<(string,int),MissionFieldwork.Profile> FieldworkProfiles {get;private set;}
         private CampaignConversation conversation;
         private InvestigationBoard investigationBoard;
+        internal InvestigationCase CurrentInvestigation => investigationBoard ? investigationBoard.CurrentCase : null;
         internal CampaignMission TrackedMission { get; private set; }
         internal CampaignObjective Objective { get; private set; }
         internal CampaignObjectiveRuntime SceneObjective { get; private set; }
