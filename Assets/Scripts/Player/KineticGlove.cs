@@ -108,7 +108,13 @@ namespace Aetherfall.Player
             if (launch && cam)
             {
                 float multiplier = Mathf.Pow(1.35f, Mathf.Clamp(GameManager.Instance.CurrentSave.gloveUpgrades,0,8));
-                heldObject.velocity = cam.transform.forward * launchForce * multiplier;
+                // Preserve upgrade scaling while bounding the kinetic energy of heavier freight.
+                float massFactor = Mathf.Sqrt(10f / Mathf.Max(10f, heldObject.mass));
+                float launchSpeed = launchForce * multiplier * massFactor;
+                if (heldObject.SweepTest(cam.transform.forward, out var hit,
+                    launchSpeed * Time.fixedDeltaTime + .05f, QueryTriggerInteraction.Ignore))
+                    launchSpeed = Mathf.Min(launchSpeed, Mathf.Max(0f, hit.distance - .05f) / Mathf.Max(.0001f, Time.fixedDeltaTime));
+                heldObject.velocity = cam.transform.forward * launchSpeed;
                 ProceduralAudioManager.Instance?.PlayKineticPulse(true);
             }
             heldObject = null;
