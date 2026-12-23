@@ -292,7 +292,7 @@ namespace Aetherfall.Player
                 suitEnergy-=12f;
                 crouched=false;
             }
-            else if(input.Crouch&&!swimming&&!bodyMotion.Rolling&&!bodyMotion.Recovering)
+            else if(input.Crouch&&!swimming&&!IsClimbing&&!IsMantling&&!bodyMotion.Rolling&&!bodyMotion.Recovering)
             {
                 if(!crouched)crouched=true;
                 else if(ClearToStand())crouched=false;
@@ -312,7 +312,7 @@ namespace Aetherfall.Player
             cameraActionLean=Mathf.Lerp(cameraActionLean,bodyMotion.Rolling?Mathf.Sin(bodyMotion.RollPhase*Mathf.PI)*12f:compression*5f,1f-Mathf.Exp(-14f*Time.deltaTime));
             playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest-Vector3.up*(standingHeight-height+cameraActionDrop),1f-Mathf.Exp(-12f*Time.deltaTime));
             playerCamera.transform.localRotation=Quaternion.Euler(Mathf.Clamp(pitch+cameraActionLean,-85f,85f),0f,bodyMotion.Rolling?4f*Mathf.Sin(bodyMotion.RollPhase*Mathf.PI):0f);
-            bool sprinting=!swimming&&!crouched&&!bodyMotion.Locked&&!input.Aim&&input.Boost&&
+            bool sprinting=!swimming&&!crouched&&!IsMotionLocked&&!input.Aim&&input.Boost&&
                 input.Move.sqrMagnitude>.01f&&suitEnergy>5f;
             suitEnergy=Mathf.Clamp(suitEnergy+(sprinting?-18f:12f)*Time.deltaTime,0f,100f);
             float activeGravity=DynamicWeatherAndZones.GetZone(transform.position)==1?gravity*.45f:gravity;
@@ -338,7 +338,7 @@ namespace Aetherfall.Player
             else if (Controller.isGrounded)
             {
                 if (verticalSpeed < 0f) verticalSpeed = -2f;
-                if (input.Jump&&!crouched&&!bodyMotion.Locked) verticalSpeed = jumpForce;
+                if (input.Jump&&!crouched&&!IsMotionLocked) verticalSpeed = jumpForce;
             }
             // Assisted wall ascent: require deliberate forward+jump input and a nearby steep surface.
             bool wasClimbing=IsClimbing;
@@ -428,7 +428,7 @@ namespace Aetherfall.Player
                 verticalSpeed=swimming?0f:-2f;
             bool groundedNow=(collisions&CollisionFlags.Below)!=0||Controller.isGrounded;
             if(bodyMotion.Rolling&&((collisions&CollisionFlags.Sides)!=0||!groundedNow))bodyMotion.EndRoll();
-            if(haveGroundContact&&!previouslyGrounded&&groundedNow&&!swimming)bodyMotion.Land(downwardSpeed);
+            if(haveGroundContact&&!previouslyGrounded&&groundedNow&&!swimming&&!climbing&&!mantling)bodyMotion.Land(downwardSpeed);
             if(swimming){bodyMotion.Reset();haveGroundContact=false;}
             else{haveGroundContact=true;previouslyGrounded=groundedNow;}
             Vector3 feet=transform.TransformPoint(Controller.center-Vector3.up*(Controller.height*.5f));
