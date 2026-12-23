@@ -59,6 +59,8 @@ namespace Aetherfall.Campaign
         private bool cached;
         private Aetherfall.Player.PlayerController player;
         private float specialBlend;
+        private Aetherfall.Player.KineticGlove glove;
+        private float carryBlend;
 
         private void Awake() => CacheRig();
 
@@ -223,6 +225,20 @@ namespace Aetherfall.Campaign
                 return;
             }
             AnimateArms(speed, runBlend, phase, dt);
+            if (player && !glove) glove = player.GetComponentInChildren<Aetherfall.Player.KineticGlove>(true);
+            bool holding = glove && glove.IsHoldingObject;
+            carryBlend = Mathf.MoveTowards(carryBlend, holding ? 1f : 0f, dt * 5f);
+            if (holding && upperArmL && lowerArmL && handL)
+            {
+                float load = glove.CarryLoad;
+                Vector3 shoulder = upperArmL.position;
+                Vector3 direction = glove.GrabWorldPoint - shoulder;
+                float reach = Vector3.Distance(shoulder, lowerArmL.position) + Vector3.Distance(lowerArmL.position, handL.position);
+                Vector3 target = shoulder + Vector3.ClampMagnitude(direction, reach * Mathf.Lerp(.88f,.72f,load));
+                target = Vector3.Lerp(handL.position, target, carryBlend);
+                if (chest) chest.localRotation *= Quaternion.Euler(-5f * load * carryBlend, -8f * carryBlend, 3f * load * carryBlend);
+                ReachArm(upperArmL, lowerArmL, handL, target, -lat - Vector3.up * .4f);
+            }
             AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat, idle);
             AnimateLeg(".Right", thighR, calfR, footR, toeR, legR1, legR2, Mathf.Repeat(phase + 0.5f, 1f), stride, stanceFraction, runBlend, dt, ref plantR, ref stanceR, fwd, lat, idle);
         }
