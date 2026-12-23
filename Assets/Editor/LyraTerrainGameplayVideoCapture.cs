@@ -32,6 +32,7 @@ namespace Aetherfall.Editor
         private static int readyFrame;
         private static bool capturePending;
         private static int pendingFrame;
+        private static int replayStartFrame = -1;
         private static LyraMeshIntegrity meshIntegrity;
         private static RenderTexture rt;
         private static Texture2D tex;
@@ -108,6 +109,7 @@ namespace Aetherfall.Editor
             {
                 lastFrame = -1;
                 framesDone = 0;
+                replayStartFrame = -1;
                 motionFrames.Clear();
                 startFrame = Time.frameCount;
                 initialized = false;
@@ -224,6 +226,7 @@ namespace Aetherfall.Editor
 
         private static void PrepareFrame()
         {
+            if (Time.timeScale <= 0f) throw new Exception("Gameplay simulation paused during capture.");
             if (!player.enabled || !player.Controller.enabled || anim.manualStep)
                 throw new Exception("Live gameplay simulation interrupted.");
             lod.ApplyDistance(Vector3.Distance(actor.transform.position, cam.transform.position));
@@ -280,12 +283,14 @@ namespace Aetherfall.Editor
         private static TouchFrameInput ReplayInput()
         {
             if (!initialized || Time.frameCount < readyFrame || finished) return default;
-            Timeline(framesDone / (float)Fps, out float speed, out float turn);
+            if (replayStartFrame < 0) replayStartFrame = Time.frameCount;
+            int simulationFrame = Time.frameCount - replayStartFrame;
+            Timeline((simulationFrame % (30 * Fps)) / (float)Fps, out float speed, out float turn);
             var frame = new TouchFrameInput();
             frame.Move = new Vector2(0f, Mathf.Clamp01(speed / 6.5f));
             frame.Look = new Vector2(turn / Fps, 0f);
             frame.Actions.Boost = speed > 3f;
-            int step = framesDone % (30 * Fps);
+            int step = simulationFrame % (30 * Fps);
             if (step == 20 * Fps) frame.Actions.Jump = true;
             if (step >= 19 * Fps && step < 23 * Fps) frame.Move = Vector2.up * .65f;
             if (step == 24 * Fps || step == 26 * Fps) frame.Actions.Crouch = true;
