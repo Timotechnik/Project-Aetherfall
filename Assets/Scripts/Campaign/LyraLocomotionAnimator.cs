@@ -208,7 +208,18 @@ namespace Aetherfall.Campaign
                 stanceL = stanceR = false;
                 AnimateSpecial(dt, fwd, lat, airborne, swimming, climbing, rolling);
                 if (recovering) AnimateRecovery(fwd, lat);
-                if (rolling) hips.rotation = Quaternion.AngleAxis(360f * Mathf.Clamp01(player.RollPhase), lat) * hips.rotation;
+                if (rolling)
+                {
+                    float t = Mathf.Clamp01(player.RollPhase);
+                    float tuck = Mathf.Sin(Mathf.PI * t);
+                    float rotation = 360f * (t*t*(3f-2f*t));
+                    Vector3 axis = (lat + fwd * .22f).normalized;
+                    hips.localPosition = restHipsPos + hips.parent.InverseTransformVector(Vector3.down * (.38f * tuck));
+                    hips.rotation = Quaternion.AngleAxis(rotation, axis) * (hips.parent.rotation * restHips);
+                    if (spine) spine.localRotation = restSpine * Quaternion.Euler(35f * tuck, 0f, 12f * tuck);
+                    if (neck) neck.localRotation = restNeck * Quaternion.Euler(18f * tuck, 0f, 0f);
+                    if (head) head.localRotation = restHead * Quaternion.Euler(20f * tuck, 0f, 0f);
+                }
                 return;
             }
             AnimateArms(speed, runBlend, phase, dt);
