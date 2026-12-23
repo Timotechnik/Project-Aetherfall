@@ -36,7 +36,7 @@ namespace Aetherfall.Player
             if (input.Glove)
             {
                 if (heldObject) ReleaseObject(false);
-                else TryGrabObject();
+                else if(!player.IsMotionLocked)TryGrabObject();
             }
             if (heldObject && input.FirePressed)
             {

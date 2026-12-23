@@ -1107,6 +1107,19 @@ def check_aerial_fauna_integration():
     assert "CheckGroundMaterialBlend();" in editor.split("public static void Run()", 1)[1].split("public static void RunCodeAndAssets()", 1)[0]
 
 
+def check_human_motion_integration():
+    root=Path(__file__).resolve().parents[1]
+    player=(root/"Assets/Scripts/Player/PlayerController.cs").read_text()
+    glove=(root/"Assets/Scripts/Player/KineticGlove.cs").read_text()
+    weapon=(root/"Assets/Scripts/Player/WeaponSystem.cs").read_text()
+    assert "HumanMotionRules.CanRoll(groundedBefore" in player
+    assert "bodyMotion.Land(downwardSpeed)" in player and "CollisionFlags.Below" in player
+    assert "Controller.Move((travel+Vector3.up*verticalSpeed)" in player
+    assert "CollisionFlags.Sides" in player and "bodyMotion.EndRoll()" in player
+    assert "ClearToStand()" in player and "Physics.CheckCapsule(" in player
+    assert "player.IsMotionLocked" in weapon and "else if(!player.IsMotionLocked)TryGrabObject();" in glove
+
+
 def check_compiled_wildlife_rules():
     dotnet = shutil.which("dotnet")
     if dotnet is None:
@@ -1151,6 +1164,7 @@ if __name__ == "__main__":
     subprocess.run([__import__("sys").executable, str(Path(__file__).with_name("test_complete_world_preview.py"))], check=True)
     check_civilian_world()
     check_aerial_fauna_integration()
+    check_human_motion_integration()
     check_compiled_wildlife_rules()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")

@@ -80,7 +80,7 @@ namespace Aetherfall.Player
         {
             var input = GameInput.Current;
             if (Time.timeScale == 0f) return;
-            if (player.IsInVehicle || player.currentHealth <= 0f || glove.IsHoldingObject)
+            if (player.IsInVehicle || player.currentHealth <= 0f || glove.IsHoldingObject || player.IsMotionLocked)
             {
                 ReloadWeapon = -1;
                 return;

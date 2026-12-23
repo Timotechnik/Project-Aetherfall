@@ -239,3 +239,20 @@ in the existing full visual capture path, which requires a graphics device.
 The new code does not start a build, render or record a video by itself.
 Unity compilation, execution of these checks, actual visual quality and the
 Android/device acceptance gates have not been independently run here.
+
+## 23 December — Natural human action pass
+
+The real first-person PlayerController now runs a bounded sprint/crouch roll
+(Shift+C while moving, or hold the existing sprint control and tap crouch
+on touch/PS5), using the existing collision capsule and movement API.
+Rolling requires dry grounded movement, sufficient energy, no aiming or held
+freight; wall contact or losing ground cancels it. The capsule bottom is
+preserved, standing clearance is checked, and weapon/new-grab actions are
+suppressed while the body is locked. The camera and equipment react to the
+body compression without a disorienting full first-person camera revolution.
+Landing severity uses pre-contact downward speed; short steps remain normal,
+hard landings have a finite recovery. Vehicle/death/teleport reset transient
+motion. No mission, damage multiplier, save, input mapping or item authority
+has changed; the existing glove remains the actual freight manipulation path.
+Production timing/gates are source-linked in the existing .NET harness.
+Unity runtime, collision edge cases and visual acceptance remain NOT_RUN here.

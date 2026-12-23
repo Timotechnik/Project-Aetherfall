@@ -11,6 +11,45 @@ internal static class Program
         checkedCount++;
     }
 
+    private static void CheckHumanMotion()
+    {
+        int prior=checkedCount;
+        Require(HumanMotionRules.CanRoll(true,true,true,true,false,false,1f,12f),"grounded moving sprint/crouch roll");
+        for(int i=0;i<64;i++)
+        {
+            bool g=(i&1)!=0,d=(i&2)!=0,b=(i&4)!=0,c=(i&8)!=0,a=(i&16)!=0,h=(i&32)!=0;
+            Require(HumanMotionRules.CanRoll(g,d,b,c,a,h,1f,12f)==(g&&d&&b&&c&&!a&&!h),"roll gates");
+        }
+        Require(!HumanMotionRules.CanRoll(true,true,true,true,false,false,.1f,100f),"no standing roll");
+        Require(!HumanMotionRules.CanRoll(true,true,true,true,false,false,1f,11.99f),"roll energy gate");
+        var motion=new HumanMotionState();
+        Require(motion.BeginRoll()&&!motion.BeginRoll()&&motion.Locked,"single active roll");
+        float last=-1f;
+        for(int i=0;i<=100;i++)
+        {
+            float t=i/100f,x=HumanMotionRules.RollTurn(t);
+            Require(x>=last&&x<=360f,"monotone full roll");
+            Require(HumanMotionRules.RollTuck(t)>=0f&&HumanMotionRules.RollTuck(t)<=1f,"bounded tuck");
+            Require(HumanMotionRules.RollSpeed(t)>=2.2f&&HumanMotionRules.RollSpeed(t)<=6.01f,"bounded displacement rate");
+            float grip=HumanMotionRules.GripAmount(t),carry=HumanMotionRules.CarryAmount(t);
+            Require(grip>=0f&&grip<=1f&&carry>=0f&&carry<=1f,"bounded reach and grip");
+            if(carry>1e-5f)Require(HumanMotionRules.Contact(t),"object lift only after contact");
+            last=x;
+        }
+        Require(HumanMotionRules.RollTurn(0f)==0f&&HumanMotionRules.RollTurn(1f)==360f,"full revolution");
+        motion.Advance(.30f);motion.EndRoll();Require(!motion.Locked,"collision cancels roll");
+        motion.Land(2f);Require(!motion.Recovering,"small steps don't trigger landing");
+        motion.Land(12f);Require(motion.Locked&&motion.ImpactStrength==1f,"hard landing");
+        Require(!motion.BeginRoll(),"recovery prevents roll");
+        for(int i=0;i<100;i++)motion.Advance(.02f);
+        Require(!motion.Recovering&&!motion.Locked&&motion.ImpactStrength==0f,"recovery terminates");
+        Require(motion.BeginRoll(),"roll after recovery");motion.Advance(2f);
+        Require(!motion.Rolling&&motion.RollPhase==1f,"large delta finite");
+        motion.Land(float.NaN);Require(!motion.Locked,"invalid impact");
+        motion.Reset();Require(!motion.Recovering&&!motion.Rolling,"teleport/vehicle/death reset");
+        Console.WriteLine($"HUMAN_MOTION_RULES_PASS {checkedCount-prior} production timing, contact and transition assertions.");
+    }
+
     private static void CheckRegionalWeather()
     {
         int prior=checkedCount;
@@ -509,6 +548,7 @@ internal static class Program
         CheckWorldVegetationCoverage();
         CheckEuropeanTrees();
         CheckAerialFauna();
+        CheckHumanMotion();
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }
