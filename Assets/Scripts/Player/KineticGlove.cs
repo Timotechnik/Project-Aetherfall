@@ -39,8 +39,20 @@ namespace Aetherfall.Player
 
             if (input.Glove)
             {
-                if (heldObject) ReleaseObject(false);
-                else if(!player.IsMotionLocked)TryGrabObject();
+                var carry = player.PhysicalCarry;
+                if (carry && carry.Held) carry.BeginLower();
+                else if (heldObject) ReleaseObject(false);
+                else if (!player.IsMotionLocked)
+                {
+                    bool lifted = false;
+                    if (carry && Physics.Raycast(cam.transform.position, cam.transform.forward, out RaycastHit nearby, 1.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        Rigidbody candidate = nearby.rigidbody;
+                        if (candidate && !candidate.GetComponent<Aetherfall.AI.BossProjectile>())
+                            lifted = carry.TryLift(candidate);
+                    }
+                    if (!lifted) TryGrabObject();
+                }
             }
             if (heldObject && input.FirePressed && !player.IsMotionLocked)
             {
