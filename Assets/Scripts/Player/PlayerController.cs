@@ -156,6 +156,17 @@ namespace Aetherfall.Player
         }
 
         public LyraLocomotionAnimator BodyAnimator { get; private set; }
+        private Transform lyraBodyRoot;
+        public bool ThirdPersonBodyVisible { get; private set; }
+
+        public void SetThirdPersonBodyVisible(bool visible)
+        {
+            ThirdPersonBodyVisible = visible;
+            if (!lyraBodyRoot) return;
+            foreach (var renderer in lyraBodyRoot.GetComponentsInChildren<Renderer>(true))
+                renderer.shadowCastingMode = visible ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+        }
+
 
         public bool AttachLyraBody()
         {
@@ -163,6 +174,7 @@ namespace Aetherfall.Player
             if (!Resources.Load<GameObject>("Characters/Lyra/LyraMpfbPrefab")) return false;
             Vector3 feet = transform.TransformPoint(Controller.center - Vector3.up * Controller.height * .5f);
             Transform body = StoryActor.Create(transform, "Lyra", feet, false);
+            lyraBodyRoot = body;
             var old = body.GetComponentInChildren<LyraLocomotionController>(true);
             if (old) old.enabled = false;
             foreach (var shape in body.GetComponentsInChildren<Collider>(true)) shape.enabled = false;
@@ -177,9 +189,7 @@ namespace Aetherfall.Player
         {
             if (AttachLyraBody())
             {
-                foreach (var renderer in BodyAnimator.transform.root.GetComponentsInChildren<Renderer>(true))
-                    if (renderer.transform.IsChildOf(BodyAnimator.transform))
-                        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+                SetThirdPersonBodyVisible(false);
             }
             else Debug.LogWarning("[Player] Anatomical Lyra body unavailable; full-body movement verification blocked.", this);
             waterAudio=gameObject.AddComponent<AudioSource>();
@@ -592,7 +602,7 @@ namespace Aetherfall.Player
         private void LateUpdate()
         {
             if(!viewmodel)return;
-            bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.UI.CampaignConversation.ConsumesInput;
+            bool visible=!ThirdPersonBodyVisible&&!IsInVehicle&&currentHealth>0f&&!Aetherfall.UI.CampaignConversation.ConsumesInput;
             if(viewmodel.gameObject.activeSelf!=visible)viewmodel.gameObject.SetActive(visible);
             if(!visible||Time.deltaTime<=0f){if(weaponVisuals)weaponVisuals.HideEffects();if(gloveBeam)gloveBeam.enabled=false;if(gloveLight)gloveLight.enabled=false;return;}
             var input=GameInput.Current;
