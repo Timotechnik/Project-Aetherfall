@@ -28,7 +28,9 @@ namespace Aetherfall.Campaign
             if(float.IsNaN(downwardSpeed)||float.IsInfinity(downwardSpeed))return 0f;
             return Unit((downwardSpeed-SoftImpact)/(HardImpact-SoftImpact));
         }
-        public static float RecoveryDuration(float impact) => impact<=0f?0f:.19f+.48f*Unit(impact);
+        public static float RecoveryDuration(float impact) => impact<=0f?0f:.19f+.48f*Unit(impact)+1.65f*Smooth((impact-.65f)/.35f);
+        public static float FallDepth(float t,float impact) => Smooth((impact-.65f)/.35f)*Envelope(t,.18f,.42f);
+        public static float GetUpSupport(float t,float impact) => Smooth((impact-.65f)/.35f)*Envelope((t-.18f)/.72f,.24f,.30f);
         public static float LandingCompression(float t,float impact) =>
             Unit(impact)*Envelope(t,.14f,.70f);
         // Reach, close, lift, work/hold, return, open, withdraw. The object can
@@ -48,7 +50,7 @@ namespace Aetherfall.Campaign
         public float ImpactStrength { get; private set; }
         public float RecoveryPhase { get; private set; }=1f;
         public bool Recovering => RecoveryPhase<1f;
-        public bool Locked => Rolling||(Recovering&&ImpactStrength>.65f&&RecoveryPhase<.62f);
+        public bool Locked => Rolling||(Recovering&&ImpactStrength>.65f&&RecoveryPhase<.85f);
         public bool BeginRoll()
         {
             if(Rolling||Recovering)return false;
