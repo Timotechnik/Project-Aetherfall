@@ -44,9 +44,12 @@ namespace Aetherfall.Player
         public float RollPhase => bodyMotion.RollPhase;
         public float LandingStrength => bodyMotion.ImpactStrength;
         public float LandingPhase => bodyMotion.RecoveryPhase;
-        public bool IsAirborne => haveGroundContact&&!previouslyGrounded&&!IsInVehicle&&waterState==WaterTraversalState.Dry;
+        public bool IsAirborne => haveGroundContact&&!previouslyGrounded&&!IsInVehicle&&!IsClimbing&&!IsMantling&&waterState==WaterTraversalState.Dry;
         private WaterTraversalState waterState;
         private bool diving;
+        public bool IsSwimming => waterState==WaterTraversalState.Swimming;
+        public Vector3 ClimbSurfaceNormal => IsClimbing || IsMantling ? lastClimbNormal : Vector3.zero;
+        public float MantleProgress => IsMantling ? Mathf.Clamp01(1f-mantleRemaining/1.5f) : 0f;
         private Vector3 lastClimbNormal;
         private float mantleRemaining;
         private Vector3 mantleTarget;
