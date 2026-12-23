@@ -33,6 +33,9 @@ namespace Aetherfall.Editor
         private static bool capturePending;
         private static int pendingFrame;
         private static int replayStartFrame = -1;
+        private static Rigidbody carryFixture;
+        private static bool fixtureWasHeld;
+        private static int releasedStableFrames;
         private static LyraMeshIntegrity meshIntegrity;
         private static RenderTexture rt;
         private static Texture2D tex;
@@ -62,6 +65,19 @@ namespace Aetherfall.Editor
             Observe("swimming", player.IsSwimming);
             Observe("diving", player.IsDiving);
             Observe("physical_carry", player.CarryingPhysically);
+            if (carryFixture && player.PhysicalCarry)
+            {
+                bool holdingFixture = player.PhysicalCarry.Held == carryFixture;
+                fixtureWasHeld |= holdingFixture;
+                Observe("fixture_held", holdingFixture);
+                Observe("fixture_carried_moving", holdingFixture && player.Controller.velocity.magnitude > .2f);
+                if (fixtureWasHeld && !holdingFixture && !player.CarryingPhysically &&
+                    carryFixture.useGravity && carryFixture.velocity.sqrMagnitude < .04f &&
+                    carryFixture.angularVelocity.sqrMagnitude < .04f)
+                    releasedStableFrames++;
+                else releasedStableFrames = 0;
+                Observe("fixture_released_stable", releasedStableFrames >= 15);
+            }
             Observe("impact_recovery", player.LandingStrength > .65f && player.LandingPhase < 1f);
             Vector3 velocity = player.Controller.velocity;
             velocity.y = 0f;
@@ -71,7 +87,7 @@ namespace Aetherfall.Editor
         private static void WriteMotionEvidence()
         {
             var lines = new System.Collections.Generic.List<string>();
-            foreach (string state in new[] {"moving","running","airborne","crouched","rolling","climbing","mantling","swimming","diving","physical_carry","impact_recovery"})
+            foreach (string state in new[] {"moving","running","airborne","crouched","rolling","climbing","mantling","swimming","diving","physical_carry","impact_recovery","fixture_held","fixture_carried_moving","fixture_released_stable"})
             {
                 motionFrames.TryGetValue(state, out int count);
                 lines.Add(state + "," + count + "," + (count > 0 ? "OBSERVED" : "NOT_OBSERVED"));
@@ -85,7 +101,7 @@ namespace Aetherfall.Editor
                 case "water": requiredStates = new[] {"swimming","diving"}; break;
                 case "climb": requiredStates = new[] {"climbing","mantling"}; break;
                 case "fall": requiredStates = new[] {"airborne","impact_recovery"}; break;
-                case "carry": requiredStates = new[] {"physical_carry","moving"}; break;
+                case "carry": requiredStates = new[] {"fixture_held","fixture_carried_moving","fixture_released_stable"}; break;
                 default: requiredStates = new[] {"moving","running","airborne","crouched","rolling"}; break;
             }
             foreach (string required in requiredStates)
@@ -129,6 +145,9 @@ namespace Aetherfall.Editor
                 lastFrame = -1;
                 framesDone = 0;
                 replayStartFrame = -1;
+                carryFixture = null;
+                fixtureWasHeld = false;
+                releasedStableFrames = 0;
                 motionFrames.Clear();
                 startFrame = Time.frameCount;
                 initialized = false;
@@ -418,6 +437,7 @@ namespace Aetherfall.Editor
             fixture.transform.localScale = new Vector3(.35f,.35f,.35f);
             fixture.transform.position = spawn + Vector3.forward * 1.1f + Vector3.up * .19f;
             var body = fixture.AddComponent<Rigidbody>();
+            carryFixture = body;
             body.mass = 8f;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
