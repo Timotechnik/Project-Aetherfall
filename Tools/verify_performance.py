@@ -657,6 +657,13 @@ def check_regional_meadow_variants():
     assert 'patchDetails.TryGetValue(key,out int previousTier)' in meadow
     assert 'MeadowStreamingRules.KeepLoaded(ring,radius)' in meadow
     assert 'MeadowStreamingRules.KeepCandidate(stream,detailTier)' in meadow
+    atlas=(root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    settlement=(root / "Assets/Scripts/Campaign/SettlementWorld.cs").read_text()
+    assert meadow.count("WorldAtlas.MeadowVisualSample(wx,wz,")==2
+    assert "Current.LandscapeObstructed(x,z," in atlas and "float distance=LandscapeRayTop-height" in atlas
+    assert "WorldAtlas.Current?.IndexSettlementObstacles(building.Root)" in settlement
+    assert "renderer.sharedMaterial = VegetationGeometry.MaterialForTier(detailTier)" in meadow
+    assert "renderer.sharedMaterial=VegetationGeometry.MaterialForTier(detailTier)" in atlas
     assert meadow.index('GameObject replacement=BuildTiered(key,detailTier)') < meadow.index('Release(before)')
     assert 'stopwatch.Elapsed.TotalMilliseconds>=budgetMilliseconds' in meadow
     assert 'float separation=radius+previousPlant.y' in meadow

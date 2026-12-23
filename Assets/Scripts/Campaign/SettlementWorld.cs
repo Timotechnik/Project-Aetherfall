@@ -40,6 +40,9 @@ namespace Aetherfall.Campaign
                 foreach (SettlementVisit visit in site.Visits)
                     visits.Add(new SceneVisit { Site = site, Visit = visit, Position = site.Center + visit.Offset });
             }
+            // All architecture exists before indexing; sync once, not for each grass blade.
+            Physics.SyncTransforms();
+            foreach(var building in buildings)WorldAtlas.Current?.IndexSettlementObstacles(building.Root);
             Refresh();
         }
 

@@ -292,6 +292,14 @@ namespace Aetherfall.Campaign
                 }
             }
         }
+        // Settlements are constructed after the atlas, before the first gameplay
+        // frame. Index their authored permanent collision geometry as well, never
+        // streamed wildlife, actors or vegetation.
+        internal void IndexSettlementObstacles(Transform settlementRoot)
+        {
+            if(settlementRoot)IndexLandscapeObstacles(settlementRoot);
+        }
+
         private static Mesh LandscapeRock(int variant)
         {
             int index=variant&3;
@@ -372,38 +380,40 @@ namespace Aetherfall.Campaign
             return cached;
         }
 
+        private const float LandscapeRayTop=140f,LandscapeRayLength=280f;
+
         // A terrain-only query is independent of which neighbouring scenery is already resident.
         internal bool TryLandscapeGround(float x,float z,out RaycastHit hit)
         {
             hit=default;
-            float best=70f;
+            float best=LandscapeRayLength;
             bool found=false;
-            var ray=new Ray(new Vector3(x,70f,z),Vector3.down);
+            var ray=new Ray(new Vector3(x,LandscapeRayTop,z),Vector3.down);
             foreach(var terrain in terrainColliders)
             {
                 if(!terrain)continue;
                 Bounds bounds=terrain.bounds;
                 if(x<bounds.min.x-.01f||x>bounds.max.x+.01f||z<bounds.min.z-.01f||z>bounds.max.z+.01f)continue;
-                if(terrain.Raycast(ray,out RaycastHit candidate,70f)&&(!found||candidate.distance<best))
+                if(terrain.Raycast(ray,out RaycastHit candidate,LandscapeRayLength)&&(!found||candidate.distance<best))
                 {
                     hit=candidate;best=candidate.distance;found=true;
                 }
             }
-            if(found&&landscapeObstacles.TryGetValue(LandscapeBucket(x,z),out var obstacles))
-            {
-                foreach(var blocker in obstacles)
-                {
-                    if(!blocker)continue;
-                    Bounds bounds=blocker.bounds;
-                    if(x<bounds.min.x||x>bounds.max.x||z<bounds.min.z||z>bounds.max.z)continue;
-                    if(blocker.Raycast(ray,out var obstruction,best)&&obstruction.distance<best-.001f)
-                    {
-                        hit=default;
-                        return false;
-                    }
-                }
-            }
+            if(found&&LandscapeObstructed(x,z,ray,best)){hit=default;return false;}
             return found;
+        }
+
+        private bool LandscapeObstructed(float x,float z,Ray ray,float best)
+        {
+            if(!landscapeObstacles.TryGetValue(LandscapeBucket(x,z),out var obstacles))return false;
+            foreach(var blocker in obstacles)
+            {
+                if(!blocker||!blocker.enabled)continue;
+                Bounds bounds=blocker.bounds;
+                if(x<bounds.min.x||x>bounds.max.x||z<bounds.min.z||z>bounds.max.z)continue;
+                if(blocker.Raycast(ray,out var obstruction,best)&&obstruction.distance<best-.001f)return true;
+            }
+            return false;
         }
 
         internal bool TryWildCell(int cellX,int cellZ,out float px,out float pz,out int region)
@@ -727,7 +737,7 @@ namespace Aetherfall.Campaign
                 ownedMeshes.Add(mesh);
                 detail.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var renderer=detail.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial=VegetationGeometry.Material;
+                renderer.sharedMaterial=VegetationGeometry.MaterialForTier(detailTier);
                 renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.lightProbeUsage=UnityEngine.Rendering.LightProbeUsage.Off;
                 renderer.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
@@ -896,6 +906,20 @@ namespace Aetherfall.Campaign
             height=sample.Height;
             density=sample.VegetationDensity;
             return LandscapeStreamingRules.MeadowGround(density,sample.RoadMask,sample.ShoreDistance,sample.Normal.y);
+        }
+
+        // The small eye-height meadow patches also cover mission/settlement areas.
+        // Reject colliders higher than the terrain so grass is not drawn through
+        // building floors, paved access paths, or authored landscape structures.
+        internal static bool MeadowVisualSample(float x,float z,out float height,out float density)
+        {
+            if(!MeadowSample(x,z,out height,out density)||Current==null)return false;
+            // The surface sampler already interpolates the actual terrain triangles.
+            // Test only nearby indexed obstructions, avoiding a second terrain raycast
+            // for every one of the hundreds of close-range patch candidates.
+            float distance=LandscapeRayTop-height;
+            return distance>0f&&!Current.LandscapeObstructed(x,z,
+                new Ray(new Vector3(x,LandscapeRayTop,z),Vector3.down),distance);
         }
 
         public static bool Height(float x,float z,out float height)

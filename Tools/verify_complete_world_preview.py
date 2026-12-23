@@ -40,6 +40,16 @@ def validate_coverage(coverage):
     require(coverage["terrainSamples"] == 5120 and coverage["waterSamples"] > 0, "Terrain or water absent")
     require(all(coverage[k] > 0 for k in FAMILIES), "Natural asset family absent")
     require(coverage["grassBlades"] == 5 * coverage["grassClumps"], "Grass counts disagree")
+    require(coverage.get("treeSpeciesNames") == ["Oak", "Beech", "Birch", "Spruce", "Pine", "Willow", "Alder"],
+            "Unexpected European tree inventory")
+    for field, count in (("treeSpeciesCounts", 7), ("treeAgeCounts", 3)):
+        for row in [coverage, *sectors]:
+            values = row.get(field, [])
+            require(len(values) == count and all(type(v) is int and v >= 0 for v in values)
+                    and sum(values) == row["trees"], f"Tree coverage totals disagree: {field}")
+        require(all(v > 0 for v in coverage[field]), f"Required tree profile absent: {field}")
+        require(coverage[field] == [sum(row[field][i] for row in sectors) for i in range(count)],
+                f"Per-sector tree totals disagree: {field}")
 
 
 def verify_png(path):

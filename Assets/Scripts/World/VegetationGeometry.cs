@@ -64,6 +64,9 @@ namespace Aetherfall.World
             }
         }
 
+        internal static Material MaterialForTier(int tier)=>
+            tier==LandscapeStreamingRules.FarDetail?FarMaterial:Material;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {

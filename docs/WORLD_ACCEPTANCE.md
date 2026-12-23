@@ -174,3 +174,24 @@ and three actual LOD meshes, checking finite vertices, complete indices,
 nondegenerate triangles, deterministic repeat geometry and root burial.
 These editor checks are authored for the next Unity run; no new screenshot,
 video, Unity compilation, FPS measurement or visual quality acceptance is claimed.
+
+### Close-range plant placement and full species coverage gate
+
+Commit b72c8b2 passed all source regression checks in GitHub run 51222401975,
+including the compiled tree rules. High-density near meadow patches now check
+the actual terrain triangle height against fixed, sector-indexed collider
+obstructions. The settlement architecture is indexed after reconstruction
+and one physics transform sync, before the first gameplay frame; dynamic
+actors and wildland cells are not added to the index. The sampled terrain
+height is reused, avoiding a duplicate terrain ray for every candidate.
+Distant wildland and meadow meshes share the texture-free low-cost
+vegetation shader variant.
+
+The real MainWorld coverage walk now records species and age counts from every
+actual tree's three LOD meshes, including per-sector counts, with an explicit
+failure for mismatched LOD identities, absent species/ages or inconsistent totals.
+No new location or forced species instance is inserted for the sake of passing
+this test. The evidence parser and six fixture tests (including preservation of
+total counts while dropping a species) exercise the report contract. Actual
+Unity coverage and collision/visual checks remain for the existing Unity build
+machine. No video or screenshots have been rendered in this task.
