@@ -47,6 +47,7 @@ namespace Aetherfall.Player
         public bool IsAirborne => haveGroundContact&&!previouslyGrounded&&!IsInVehicle&&waterState==WaterTraversalState.Dry;
         private WaterTraversalState waterState;
         private bool diving;
+        public bool IsClimbing { get; private set; }
         [Min(1f)] public float maxBreathSeconds=45f;
         private float breathRemaining=45f;
         public float BreathFraction => Mathf.Clamp01(breathRemaining/Mathf.Max(1f,maxBreathSeconds));
@@ -220,7 +221,7 @@ namespace Aetherfall.Player
                 if(currentHealth<=0f)
                 {
                     bodyMotion.Reset();haveGroundContact=false;
-                    waterState=WaterTraversalState.Dry;diving=false;breathRemaining=maxBreathSeconds;
+                    waterState=WaterTraversalState.Dry;IsClimbing=false;diving=false;breathRemaining=maxBreathSeconds;
                     hasWaterStatePosition=false;
                     waterStepDistance=0f;
                 }
@@ -238,7 +239,7 @@ namespace Aetherfall.Player
             {
                 bodyMotion.Reset();haveGroundContact=false;
                 cameraActionDrop=cameraActionLean=0f;
-                waterState=WaterTraversalState.Dry;diving=false;breathRemaining=maxBreathSeconds;
+                waterState=WaterTraversalState.Dry;IsClimbing=false;diving=false;breathRemaining=maxBreathSeconds;
                 hasWaterStatePosition=false;
                 Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero);
                 waterStepDistance=0f;
@@ -252,7 +253,7 @@ namespace Aetherfall.Player
             if(hasWaterStatePosition&&(transform.position-lastWaterStatePosition).sqrMagnitude>100f)
             {
                 bodyMotion.Reset();haveGroundContact=false;
-                waterState=WaterTraversalState.Dry;diving=false;breathRemaining=maxBreathSeconds;
+                waterState=WaterTraversalState.Dry;IsClimbing=false;diving=false;breathRemaining=maxBreathSeconds;
                 waterStepDistance=0f;
             }
             lastWaterStatePosition=transform.position;
@@ -336,6 +337,7 @@ namespace Aetherfall.Player
                 if (input.Jump&&!crouched&&!bodyMotion.Locked) verticalSpeed = jumpForce;
             }
             // Assisted wall ascent: require deliberate forward+jump input and a nearby steep surface.
+            bool wasClimbing=IsClimbing;
             bool climbing=false;
             if(!swimming&&!crouched&&!bodyMotion.Locked&&input.Jump&&input.Move.y>.5f&&
                 !(kineticGlove&&kineticGlove.IsHoldingObject)&&suitEnergy>5f)
@@ -348,9 +350,11 @@ namespace Aetherfall.Player
                 {
                     climbing=true;
                     verticalSpeed=2.2f;
-                    suitEnergy=Mathf.Max(0f,suitEnergy-22f*Time.deltaTime);
+                    suitEnergy=Mathf.Max(0f,suitEnergy-(sprinting?4f:34f)*Time.deltaTime);
                 }
             }
+            IsClimbing=climbing;
+            if(wasClimbing&&!climbing&&!swimming)verticalSpeed=Mathf.Min(verticalSpeed,0f);
             bool headSubmerged=inWater&&playerCamera.transform.position.y<waterSurface-.08f;
             breathRemaining=Mathf.Clamp(breathRemaining+(headSubmerged?-1f:5f)*Time.deltaTime,0f,maxBreathSeconds);
             if(headSubmerged&&breathRemaining<=0f)
