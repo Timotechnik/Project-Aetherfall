@@ -4,7 +4,7 @@
 - 32 Git-Projekte, 368 Dateien > 40 MB und alle laufenden Prozesse/tmux-Panes inventarisiert.
 - Große Projektdateien per SHA-256 dedupliziert: 129 eindeutige Inhalte, 22,48 GB eindeutig, 9,59 GB redundant.
 - Ungesicherte Arbeitsstände nicht-destruktiv als Git-Tags gesichert (temporärer Index; Worktree/Index/Branch anderer Agenten unverändert).
-- Große NFS-Artefakte in die **private**  Release-Ablage hochgeladen; keine Zugangsdaten, keine Weitergabe an öffentliche Repositories.
+- Große NFS-Artefakte in die **private** `Timotechnik/Grafikprojekt-` Release-Ablage hochgeladen; keine Zugangsdaten, keine Weitergabe an öffentliche Repositories.
 
 ## GitHub-Release-Backup
 - Release: `backup-20261223-nfs-artifacts` in `Timotechnik/Grafikprojekt-` (privat).
@@ -23,6 +23,7 @@
 
 ## Beibehalten und Begründung
 - Aktive Agentenpfade: Project-Aetherfall, Nexora-Worktrees, freebuff-nfs-final, opencode-benchmark, survey, junie-codingkern, opencode-completion, powercoder.
+- Weitere Projektkopien bleiben, weil sie laufend genutzt werden können oder nicht vollständig auf GitHub sicherbar sind (kein Remote, private/Third-Party-Inhalte, ignorierte Builds).
 - `nexora-sdk/flutter` ist ein Upstream-Fremdrepo mit lokalen Änderungen und wurde nicht verändert.
 
 ## Festplattenstand
