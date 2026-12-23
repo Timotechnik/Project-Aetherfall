@@ -61,6 +61,8 @@ namespace Aetherfall.Campaign
         private float specialBlend;
         private Aetherfall.Player.KineticGlove glove;
         private float carryBlend;
+        private readonly Transform[] gripFingers = new Transform[12];
+        private readonly Quaternion[] gripRest = new Quaternion[12];
 
         private void Awake() => CacheRig();
 
@@ -115,6 +117,13 @@ namespace Aetherfall.Campaign
             Quaternion frame = Quaternion.LookRotation(FacingForward, Vector3.up);
             restFootCorrectionL = Quaternion.Inverse(frame) * restFootWorldL;
             restFootCorrectionR = Quaternion.Inverse(frame) * restFootWorldR;
+            for (int finger = 2; finger <= 5; finger++)
+                for (int joint = 1; joint <= 3; joint++)
+                {
+                    int i = (finger - 2) * 3 + joint - 1;
+                    gripFingers[i] = Find("Finger" + finger + "_" + joint + ".Left");
+                    gripRest[i] = Rest(gripFingers[i]);
+                }
             cached = true;
         }
 
@@ -238,6 +247,12 @@ namespace Aetherfall.Campaign
                 target = Vector3.Lerp(handL.position, target, carryBlend);
                 if (chest) chest.localRotation *= Quaternion.Euler(-5f * load * carryBlend, -8f * carryBlend, 3f * load * carryBlend);
                 ReachArm(upperArmL, lowerArmL, handL, target, -lat - Vector3.up * .4f);
+            }
+            for (int i = 0; i < gripFingers.Length; i++)
+            {
+                if (!gripFingers[i]) continue;
+                float curl = (i % 3 == 0 ? 24f : i % 3 == 1 ? 36f : 20f) * carryBlend;
+                gripFingers[i].localRotation = gripRest[i] * Quaternion.Euler(curl, 0f, 0f);
             }
             AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat, idle);
             AnimateLeg(".Right", thighR, calfR, footR, toeR, legR1, legR2, Mathf.Repeat(phase + 0.5f, 1f), stride, stanceFraction, runBlend, dt, ref plantR, ref stanceR, fwd, lat, idle);
