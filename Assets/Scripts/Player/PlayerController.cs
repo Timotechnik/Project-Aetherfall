@@ -47,6 +47,9 @@ namespace Aetherfall.Player
         public bool IsAirborne => haveGroundContact&&!previouslyGrounded&&!IsInVehicle&&waterState==WaterTraversalState.Dry;
         private WaterTraversalState waterState;
         private bool diving;
+        [Min(1f)] public float maxBreathSeconds=45f;
+        private float breathRemaining=45f;
+        public float BreathFraction => Mathf.Clamp01(breathRemaining/Mathf.Max(1f,maxBreathSeconds));
         public bool IsDiving => diving && waterState==WaterTraversalState.Swimming;
         private Vector3 lastWaterStatePosition;
         private bool hasWaterStatePosition;
@@ -217,7 +220,7 @@ namespace Aetherfall.Player
                 if(currentHealth<=0f)
                 {
                     bodyMotion.Reset();haveGroundContact=false;
-                    waterState=WaterTraversalState.Dry;diving=false;
+                    waterState=WaterTraversalState.Dry;diving=false;breathRemaining=maxBreathSeconds;
                     hasWaterStatePosition=false;
                     waterStepDistance=0f;
                 }
@@ -235,7 +238,7 @@ namespace Aetherfall.Player
             {
                 bodyMotion.Reset();haveGroundContact=false;
                 cameraActionDrop=cameraActionLean=0f;
-                waterState=WaterTraversalState.Dry;diving=false;
+                waterState=WaterTraversalState.Dry;diving=false;breathRemaining=maxBreathSeconds;
                 hasWaterStatePosition=false;
                 Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero);
                 waterStepDistance=0f;
@@ -249,19 +252,20 @@ namespace Aetherfall.Player
             if(hasWaterStatePosition&&(transform.position-lastWaterStatePosition).sqrMagnitude>100f)
             {
                 bodyMotion.Reset();haveGroundContact=false;
-                waterState=WaterTraversalState.Dry;diving=false;
+                waterState=WaterTraversalState.Dry;diving=false;breathRemaining=maxBreathSeconds;
                 waterStepDistance=0f;
             }
             lastWaterStatePosition=transform.position;
             hasWaterStatePosition=true;
             Vector4 waterWind=Shader.GetGlobalVector("_AetherfallWind");
-            float waterDepth=0f,waterSurface=0f,waterBedDepth=0f;
+            float waterDepth=0f,waterSurface=0f,waterBedDepth=0f,waterBedElevation=0f;
             bool waterArea=WaterLandscape.Shore(footPosition.x,footPosition.z)<0f;
             if(waterArea)
             {
                 float level=WaterLandscape.WaterLevel(footPosition.x,footPosition.z);
                 waterBedDepth=Aetherfall.Campaign.WorldAtlas.Height(footPosition.x,footPosition.z,out float bedHeight)
                     ?Mathf.Max(0f,level-bedHeight):1f;
+                waterBedElevation=level-waterBedDepth;
                 waterSurface=WaterLandscape.SurfaceHeight(footPosition.x,footPosition.z,Time.time,waterBedDepth,waterWind);
                 waterDepth=Mathf.Max(0f,waterSurface-footPosition.y);
             }
@@ -316,7 +320,7 @@ namespace Aetherfall.Player
                 // Crouch acts as a dive request in deep water; jump returns to the surface.
                 if(diving)
                 {
-                    float bedClearance=Mathf.Max(0f,waterBedDepth-waterDepth);
+                    float bedClearance=Mathf.Max(0f,footPosition.y-waterBedElevation);
                     float descent=-Mathf.Min(1.8f,Mathf.Max(0f,bedClearance-.35f)*3f);
                     verticalSpeed=Mathf.MoveTowards(verticalSpeed,descent,6f*Time.deltaTime);
                 }
@@ -326,6 +330,14 @@ namespace Aetherfall.Player
             {
                 if (verticalSpeed < 0f) verticalSpeed = -2f;
                 if (input.Jump&&!crouched&&!bodyMotion.Locked) verticalSpeed = jumpForce;
+            }
+            bool headSubmerged=swimming&&playerCamera.transform.position.y<waterSurface-.08f;
+            breathRemaining=Mathf.Clamp(breathRemaining+(headSubmerged?-1f:5f)*Time.deltaTime,0f,maxBreathSeconds);
+            if(headSubmerged&&breathRemaining<=0f)
+            {
+                diving=false;
+                TakeDamage(8f*Time.deltaTime);
+                if(currentHealth<=0f)return;
             }
             if(!swimming)verticalSpeed += activeGravity * Time.deltaTime;
             Vector3 travel=movement*(swimming?walkSpeed*.48f:(sprinting?sprintSpeed:walkSpeed*(crouched?.48f:input.Aim?.65f:1f))*Mathf.Lerp(1f,.48f,immersion));
