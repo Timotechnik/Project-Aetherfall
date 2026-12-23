@@ -216,7 +216,9 @@ namespace Aetherfall.Campaign
             float speed = speedSmooth;
             float turn = turnSmooth;
             float runBlend = Mathf.InverseLerp(walkSpeed, runSpeed, speed);
-            float stride = Mathf.Lerp(strideWalk, strideRun, runBlend);
+            crouchBlend = Mathf.MoveTowards(crouchBlend, player && player.IsCrouched ? 1f : 0f, dt * 5f);
+            runBlend *= 1f - crouchBlend;
+            float stride = Mathf.Lerp(strideWalk, strideRun, runBlend) * Mathf.Lerp(1f, .62f, crouchBlend);
             float cadence = speed > 0.05f ? speed / stride : 0f;
             if (Mathf.Abs(turn) > 12f) cadence = Mathf.Max(cadence, 0.85f);
             idleTime += dt;
@@ -238,7 +240,7 @@ namespace Aetherfall.Campaign
             }
             bool idle = speed <= 0.05f && Mathf.Abs(turn) <= 12f;
             if (idle) phase = 0f;
-            float stanceFraction = Mathf.Lerp(0.62f, 0.40f, runBlend);
+            float stanceFraction = Mathf.Lerp(Mathf.Lerp(0.62f, 0.40f, runBlend), .72f, crouchBlend);
             float activity = Mathf.Clamp01(speed / 0.4f);
             float crouch = Mathf.Lerp(0.012f, 0.06f, activity) + Mathf.Lerp(0f, 0.03f, runBlend) * activity;
             float bob = Mathf.Sin(phase * Mathf.PI * 4f) * Mathf.Lerp(0.012f, 0.03f, runBlend) * activity;
@@ -310,7 +312,6 @@ namespace Aetherfall.Campaign
                 hips.localPosition += hips.parent.InverseTransformVector(Vector3.down * (.10f * shoreBlend));
                 if (spine) spine.localRotation *= Quaternion.Euler(12f * shoreBlend, 0f, 0f);
             }
-            crouchBlend = Mathf.MoveTowards(crouchBlend, player && player.IsCrouched ? 1f : 0f, dt * 5f);
             if (crouchBlend > .001f)
             {
                 hips.localPosition += hips.parent.InverseTransformVector(Vector3.down * (.32f * crouchBlend) - fwd * (.08f * crouchBlend));
