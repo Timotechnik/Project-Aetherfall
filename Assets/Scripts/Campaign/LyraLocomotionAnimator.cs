@@ -169,8 +169,14 @@ namespace Aetherfall.Campaign
 
         private void LateUpdate()
         {
-            if (manualStep) return;
-            Step(Mathf.Max(Time.deltaTime, 1e-4f), false);
+            if (manualStep || Time.deltaTime <= 0f) return;
+            if (!player) player = GetComponentInParent<Aetherfall.Player.PlayerController>();
+            if (player && player.Controller)
+            {
+                Vector3 planar = Vector3.ProjectOnPlane(player.Controller.velocity, Vector3.up);
+                speedSmooth = Mathf.MoveTowards(speedSmooth, planar.magnitude, Time.deltaTime * 12f);
+            }
+            Step(Time.deltaTime, false);
         }
 
         public void Step(float dt, bool advanceRoot = true)
@@ -372,6 +378,7 @@ namespace Aetherfall.Campaign
             }
             AnimateLeg(".Left", thighL, calfL, footL, toeL, legL1, legL2, phase, stride, stanceFraction, runBlend, dt, ref plantL, ref stanceL, fwd, lat, idle);
             AnimateLeg(".Right", thighR, calfR, footR, toeR, legR1, legR2, Mathf.Repeat(phase + 0.5f, 1f), stride, stanceFraction, runBlend, dt, ref plantR, ref stanceR, fwd, lat, idle);
+            BlendRecoveredPose(dt);
         }
 
         private void AnimateSpecial(float dt, Vector3 fwd, Vector3 lat, bool airborne, bool swimming, bool climbing, bool rolling)
