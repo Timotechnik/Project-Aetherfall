@@ -62,6 +62,10 @@ namespace Aetherfall.Campaign
         private LyraRagdoll ragdoll;
         private bool ragdollAttempted;
         private bool impactConsumed;
+        private Transform[] recoveryBones;
+        private Quaternion[] recoveryRotations;
+        private Vector3 recoveryHipPosition;
+        private float recoveryPoseBlend;
         private Aetherfall.Player.KineticGlove glove;
         private float carryBlend;
         private Vector3 climbGripL, climbGripR;
@@ -190,6 +194,12 @@ namespace Aetherfall.Campaign
                 if (ragdoll && ragdoll.Active)
                 {
                     if (severeImpact) { stanceL = stanceR = false; return; }
+                    recoveryBones = new[] { hips, spine, chest, neck, head, upperArmL, lowerArmL, handL, upperArmR, lowerArmR, handR, thighL, calfL, footL, thighR, calfR, footR };
+                    recoveryRotations = new Quaternion[recoveryBones.Length];
+                    for (int i = 0; i < recoveryBones.Length; i++)
+                        if (recoveryBones[i]) recoveryRotations[i] = recoveryBones[i].localRotation;
+                    recoveryHipPosition = hips.localPosition;
+                    recoveryPoseBlend = 1f;
                     ragdoll.Stop();
                     stanceL = stanceR = false;
                 }
@@ -282,6 +292,7 @@ namespace Aetherfall.Campaign
                     if (neck) neck.localRotation = restNeck * Quaternion.Euler(18f * tuck, 0f, 0f);
                     if (head) head.localRotation = restHead * Quaternion.Euler(20f * tuck, 0f, 0f);
                 }
+                BlendRecoveredPose(dt);
                 return;
             }
             if (shoreBlend > .001f && !airborne)
@@ -468,6 +479,16 @@ namespace Aetherfall.Campaign
             thigh.localRotation = rt * Quaternion.Euler(-angle, 0f, 0f);
             calf.localRotation = rc * Quaternion.Euler(roll ? 95f : climb ? 55f : swim ? 18f : 40f, 0f, 0f);
             foot.localRotation = rf;
+        }
+
+        private void BlendRecoveredPose(float dt)
+        {
+            if (recoveryPoseBlend <= 0f || recoveryBones == null) return;
+            recoveryPoseBlend = Mathf.MoveTowards(recoveryPoseBlend, 0f, dt * 2.5f);
+            float blend = Mathf.SmoothStep(0f, 1f, recoveryPoseBlend);
+            for (int i = 0; i < recoveryBones.Length; i++)
+                if (recoveryBones[i]) recoveryBones[i].localRotation = Quaternion.Slerp(recoveryBones[i].localRotation, recoveryRotations[i], blend);
+            hips.localPosition = Vector3.Lerp(hips.localPosition, recoveryHipPosition, blend);
         }
 
         private static void AlignCarryWrist(Transform hand, Transform forearm, Vector3 center, float grip)
