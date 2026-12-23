@@ -84,7 +84,22 @@ namespace Aetherfall.Player
         private Quaternion[] fingerRest;
         private float launchVisual;
 
+        public bool IsCrouched => crouched;
+
         public bool TryRecoverAt(Vector3 pelvisPosition)
+        {
+            if (TryRecoverCandidate(pelvisPosition)) return true;
+            for (int ring = 1; ring <= 3; ring++)
+                for (int i = 0; i < 8; i++)
+                {
+                    float angle = i * Mathf.PI / 4f;
+                    Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (ring * .25f);
+                    if (TryRecoverCandidate(pelvisPosition + offset)) return true;
+                }
+            return false;
+        }
+
+        private bool TryRecoverCandidate(Vector3 pelvisPosition)
         {
             if (!Controller || !Controller.enabled || IsInVehicle || IsSwimming) return false;
             if (Vector3.Distance(transform.position, pelvisPosition) > 4f) return false;
