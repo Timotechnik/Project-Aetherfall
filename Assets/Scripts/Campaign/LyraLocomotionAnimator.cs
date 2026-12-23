@@ -590,12 +590,16 @@ namespace Aetherfall.Campaign
             Vector3 origin = upper.position;
             float a = Vector3.Distance(origin, lower.position), b = Vector3.Distance(lower.position, hand.position);
             Vector3 delta = target - origin;
-            if (a < .001f || b < .001f || delta.sqrMagnitude < .000001f) return;
+            if (a < .01f || b < .01f || delta.sqrMagnitude < .000001f) return;
             Vector3 dir = delta.normalized;
-            float d = Mathf.Clamp(delta.magnitude, Mathf.Abs(a-b)+.001f, a+b-.001f);
+            float d = Mathf.Clamp(delta.magnitude, Mathf.Abs(a-b)+.003f, a+b-.008f);
             float x = (a*a-b*b+d*d)/(2f*d);
             Vector3 bend = Vector3.ProjectOnPlane(pole, dir).normalized;
+            if (bend.sqrMagnitude < .01f) bend = Vector3.ProjectOnPlane(lower.position - origin, dir).normalized;
             if (bend.sqrMagnitude < .01f) bend = Vector3.ProjectOnPlane(Vector3.down, dir).normalized;
+            if (bend.sqrMagnitude < .01f) bend = Vector3.ProjectOnPlane(upper.right, dir).normalized;
+            if (bend.sqrMagnitude < .01f) bend = Vector3.ProjectOnPlane(upper.forward, dir).normalized;
+            if (bend.sqrMagnitude < .01f) return;
             Vector3 elbow = origin + dir*x + bend*Mathf.Sqrt(Mathf.Max(0f,a*a-x*x));
             upper.rotation = Quaternion.FromToRotation(lower.position-origin, elbow-origin)*upper.rotation;
             lower.rotation = Quaternion.FromToRotation(hand.position-lower.position, origin+dir*d-lower.position)*lower.rotation;
