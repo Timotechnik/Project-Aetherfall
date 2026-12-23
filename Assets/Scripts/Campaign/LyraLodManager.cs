@@ -219,7 +219,7 @@ namespace Aetherfall.Campaign
                 if (m) Destroy(m);
             farMaterials.Clear();
             foreach (var t in touchedTextures)
-                if (t) t.requestedMipmapLevel = 0;
+                if (t is Texture2D t2) t2.requestedMipmapLevel = 0;
         }
     }
 }

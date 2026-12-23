@@ -2358,6 +2358,7 @@ MonoBehaviour:
   strideWalk: 0.62
   strideRun: 1.18
   weight: 1
+  manualStep: 0
 --- !u!114 &5753063249958891538
 MonoBehaviour:
   m_ObjectHideFlags: 0

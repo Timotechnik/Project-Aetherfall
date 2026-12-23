@@ -5,7 +5,7 @@
     "nail_signed_max": 0.00036,
     "nails": 136,
     "garment_penetration_verts": 0,
-    "garment_min_signed": 0.0
+    "garment_min_signed": 0.01257
   },
   "fist": {
     "nail_signed_min": -0.000181,
@@ -13,7 +13,7 @@
     "nail_signed_max": 0.000397,
     "nails": 136,
     "garment_penetration_verts": 0,
-    "garment_min_signed": 0.0,
+    "garment_min_signed": 0.01116,
     "tip_span": 0.06406,
     "palm_gap": 0.04414
   },
@@ -23,8 +23,18 @@
     "nail_signed_max": 0.000399,
     "nails": 136,
     "garment_penetration_verts": 0,
-    "garment_min_signed": 0.0,
+    "garment_min_signed": 0.01257,
     "tip_span": 0.07065,
     "palm_gap": 0.05682
+  },
+  "stride": {
+    "nail_signed_min": 0.000233,
+    "nail_signed_med": 0.00035,
+    "nail_signed_max": 0.00035,
+    "nails": 136,
+    "garment_penetration_verts": 0,
+    "garment_min_signed": 0.00633,
+    "tip_span": 0.11318,
+    "palm_gap": 0.09094
   }
 }
