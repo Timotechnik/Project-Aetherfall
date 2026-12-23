@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
 using Aetherfall.Core;
+using Aetherfall.Campaign;
 using WildlifePopulation = Aetherfall.Campaign.WildlifePopulation;
 using SettlementLife = Aetherfall.Campaign.SettlementLife;
 using Aetherfall.Audio;
@@ -27,6 +28,7 @@ namespace Aetherfall.Editor
         private const string ScenePath = "Assets/Scenes/MainWorld.unity";
         private const string CaptureSessionKey = "Aetherfall.VisualCapturePending";
         private const string CompleteWorldSessionKey = "Aetherfall.CompleteWorldPreviewPending";
+        private const string MeadowSessionKey = "Aetherfall.MeadowAcceptancePending";
         private const string CaptureEvidenceKey = "Aetherfall.VisualCaptureEvidence";
         private const string CapturePreflightKey = "Aetherfall.VisualCapturePreflightPassed";
         private const string CaptureFailuresKey = "Aetherfall.VisualCaptureFailures";
@@ -341,6 +343,33 @@ namespace Aetherfall.Editor
                 return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
         }
 
+        [MenuItem("Aetherfall/4. Capture meadow acceptance views")]
+        public static void CaptureMeadowAcceptance()
+        {
+            SessionState.SetBool(MeadowSessionKey,false);
+            SessionState.SetBool(CompleteWorldSessionKey,false);
+            SessionState.SetBool(CaptureSessionKey,false);
+            string dir=Path.GetDirectoryName(MeadowAcceptanceDirectory);
+            if(!string.IsNullOrEmpty(dir))Directory.CreateDirectory(dir);
+            CaptureEvidence.Clear();CaptureFailures.Clear();
+            SessionState.SetString(CaptureEvidenceKey,string.Empty);
+            SessionState.SetString(CaptureFailuresKey,string.Empty);
+            SessionState.SetBool(CapturePreflightKey,false);
+            GenerateScene();
+            WorldSurfaceRegressionChecks.Run();
+            VerifyCaptureShaders();
+            capturePreflightPassed=true;
+            SessionState.SetBool(CapturePreflightKey,true);
+            SessionState.SetBool(MeadowSessionKey,true);
+            SessionState.SetBool(CaptureSessionKey,true);
+            EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static string MeadowAcceptanceDirectory => Path.GetFullPath(
+            Environment.GetEnvironmentVariable("AETHERFALL_MEADOW_OUTPUT") ??
+            Path.Combine("Artifacts","MeadowAcceptance","final"));
+
         // A separate world-only gate deliberately avoids dependency on the unrelated
         // character/weapon close-up acceptance sequence. It still boots real MainWorld.
         [MenuItem("Aetherfall/3. Build and verify complete world preview")]
@@ -422,6 +451,7 @@ namespace Aetherfall.Editor
                 EditorApplication.update-=CaptureGameplayFrame;
                 SessionState.SetBool(CaptureSessionKey,false);
                 SessionState.SetBool(CompleteWorldSessionKey,false);
+                SessionState.SetBool(MeadowSessionKey,false);
                 Debug.LogException(exception);
                 EditorApplication.Exit(11);
             }
@@ -480,6 +510,11 @@ namespace Aetherfall.Editor
                 return;
             }
 
+            if(SessionState.GetBool(MeadowSessionKey,false))
+            {
+                CaptureMeadowAcceptanceCore(camera);
+                return;
+            }
             if(SessionState.GetBool(CompleteWorldSessionKey,false))
             {
                 CaptureCompleteWorldCore(camera);
@@ -2764,6 +2799,224 @@ namespace Aetherfall.Editor
                 UnityEngine.Object.DestroyImmediate(capture);
                 UnityEngine.Object.DestroyImmediate(image);
             }
+        }
+
+        [Serializable] private sealed class MeadowCaptureRecord
+        {
+            public string role,file,fileSha256,renderPipeline,graphicsDevice;
+            public Vector3 cameraPosition,target,mainLightDirection;
+            public Quaternion cameraRotation;
+            public float fieldOfView,wetness,windStrength,mainLightIntensity;
+            public Vector4 wind;
+            public Color mainLightColor;
+            public int width,height;
+        }
+        [Serializable] private sealed class MeadowManifest
+        {
+            public string status,commit,unityVersion,scene,graphicsDevice,seed,timeOfDay,weather,notes;
+            public int width,height;
+            public float fieldOfView;
+            public List<MeadowCaptureRecord> captures=new List<MeadowCaptureRecord>();
+            public List<string> activeMaterials=new List<string>();
+            public List<string> activeShaders=new List<string>();
+            public List<string> terrainTextures=new List<string>();
+        }
+        [Serializable] private sealed class MeadowViewSpec
+        {
+            public string role;
+            public Vector3 position,target;
+            public float wetness;
+            public string note;
+        }
+
+        private static bool TryMeadowCandidate(float x,float z,out WorldSurfaceSample sample)
+        {
+            sample=default;
+            if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out sample))return false;
+            if(sample.VegetationDensity<.12f||sample.RoadMask>.10f||sample.ShoreDistance<5f||
+               sample.Normal.y<.82f)return false;
+            return true;
+        }
+
+        private static Vector3 GroundPoint(float x,float z)
+        {
+            if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var sample))
+                throw new InvalidOperationException($"No terrain sample at {x},{z}.");
+            return new Vector3(x,sample.Height,z);
+        }
+
+        private static Vector3 FindMeadowLocation(System.Func<float,float,WorldSurfaceSample,float> score,float step=18f)
+        {
+            float best=-1f;Vector3 bestPoint=default;
+            for(float z=Aetherfall.Campaign.WorldAtlas.MinZ+24f;z<Aetherfall.Campaign.WorldAtlas.MaxZ-24f;z+=step)
+            for(float x=Aetherfall.Campaign.WorldAtlas.MinX+24f;x<Aetherfall.Campaign.WorldAtlas.MaxX-24f;x+=step)
+            {
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var sample))continue;
+                if(sample.VegetationDensity<.08f||sample.RoadMask>.06f||sample.ShoreDistance<8f||sample.Normal.y<.84f)continue;
+                float value=score(x,z,sample);
+                if(value<=best)continue;
+                best=value;bestPoint=new Vector3(x,sample.Height,z);
+            }
+            if(best<0f)throw new InvalidOperationException("No suitable meadow location found.");
+            return bestPoint;
+        }
+
+        private static Vector3 FindSlopeLocation(out Vector3 uphill)
+        {
+            float best=-1f;Vector3 bestPoint=default;uphill=Vector3.up;
+            for(float z=Aetherfall.Campaign.WorldAtlas.MinZ+30f;z<Aetherfall.Campaign.WorldAtlas.MaxZ-30f;z+=16f)
+            for(float x=Aetherfall.Campaign.WorldAtlas.MinX+30f;x<Aetherfall.Campaign.WorldAtlas.MaxX-30f;x+=16f)
+            {
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var sample))continue;
+                if(sample.VegetationDensity<.20f||sample.RoadMask>.06f||sample.ShoreDistance<8f)continue;
+                float slope=1f-sample.Normal.y;
+                if(slope<.05f||slope>.22f)continue;
+                float value=sample.VegetationDensity*slope;
+                if(value<=best)continue;
+                best=value;bestPoint=new Vector3(x,sample.Height,z);
+                Vector3 horizontal=new Vector3(-sample.Normal.x,0f,-sample.Normal.z);
+                uphill=horizontal.sqrMagnitude>1e-5f?horizontal.normalized:Vector3.forward;
+            }
+            if(best<0f)throw new InvalidOperationException("No suitable meadow slope found.");
+            return bestPoint;
+        }
+
+        private static Vector3 FindPathEdgeLocation(out Vector3 roadTarget)
+        {
+            for(float z=Aetherfall.Campaign.WorldAtlas.MinZ+30f;z<Aetherfall.Campaign.WorldAtlas.MaxZ-30f;z+=14f)
+            for(float x=Aetherfall.Campaign.WorldAtlas.MinX+30f;x<Aetherfall.Campaign.WorldAtlas.MaxX-30f;x+=14f)
+            {
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var road))continue;
+                if(road.RoadMask<.45f||road.ShoreDistance<6f)continue;
+                for(int i=0;i<12;i++)
+                {
+                    float a=i*Mathf.PI*2f/12f;
+                    float dx=Mathf.Cos(a),dz=Mathf.Sin(a);
+                    float ex=x+dx*4.5f,ez=z+dz*4.5f;
+                    if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(ex,ez,out var edge))continue;
+                    if(edge.RoadMask>.05f||edge.VegetationDensity<.22f||edge.ShoreDistance<5f||edge.Normal.y<.82f)continue;
+                    roadTarget=new Vector3(x,road.Height+.05f,z);
+                    return new Vector3(ex,edge.Height,ez);
+                }
+            }
+            throw new InvalidOperationException("No meadow road edge found.");
+        }
+
+        private static void SetMeadowLighting(float wetness)
+        {
+            Shader.SetGlobalFloat("_AetherfallWeatherWetness",wetness);
+            Shader.SetGlobalVector("_AetherfallWind",new Vector4(.6f,.8f,.35f,0f));
+        }
+
+        private static void CaptureMeadowView(Camera camera,string role,Vector3 position,Vector3 target,float wetness,string output,
+            MeadowManifest manifest,string note="")
+        {
+            SetMeadowLighting(wetness);
+            using var landscape=WildLandscapeStreamer.Instance?WildLandscapeStreamer.Instance.PrepareWorldCamera(position):null;
+            using var meadow=MeadowRenderer.PrepareWorldCamera(position);
+            string path=Path.Combine(output,role+"-4k.png");
+            CaptureViewWithoutViewmodel(camera,position,target,path,includeCulledWorld:true,width:3840,height:2160,prepareLandscape:false);
+            WorldCaptureEvidence evidence=CaptureEvidence[CaptureEvidence.Count-1];
+            manifest.captures.Add(new MeadowCaptureRecord
+            {
+                role=role,file=Path.GetFileName(path),fileSha256=evidence.fileSha256,
+                renderPipeline=evidence.renderPipeline,graphicsDevice=evidence.graphicsDevice,
+                cameraPosition=evidence.cameraPosition,target=evidence.target,cameraRotation=evidence.cameraRotation,
+                fieldOfView=evidence.fieldOfView,width=evidence.width,height=evidence.height,
+                wetness=evidence.wetness,wind=evidence.wind,windStrength=evidence.wind.z,
+                mainLightDirection=evidence.mainLightDirection,mainLightColor=evidence.mainLightColor,
+                mainLightIntensity=evidence.mainLightIntensity
+            });
+            Debug.Log($"MEADOW_VIEW_CAPTURED role={role} position={position} target={target} wetness={wetness} note={note}");
+        }
+
+        private static void CaptureMeadowAcceptanceCore(Camera camera)
+        {
+            if(SceneManager.GetActiveScene().name!="MainWorld"||!UnityEngine.Object.FindFirstObjectByType<MeadowRenderer>()||
+               !Aetherfall.Campaign.WorldAtlas.SampleSurface(0f,0f,out _))
+                throw new InvalidOperationException("MainWorld meadow acceptance requires the generated MainWorld.");
+            string output=MeadowAcceptanceDirectory;
+            Directory.CreateDirectory(output);
+            var manifest=new MeadowManifest
+            {
+                status="MEADOW_CAPTURE_TECHNICAL_PASS_VISUAL_REVIEW_REQUIRED",
+                commit=Environment.GetEnvironmentVariable("AETHERFALL_CAPTURE_COMMIT")??"not-recorded",
+                unityVersion=Application.unityVersion,scene=SceneManager.GetActiveScene().path,
+                graphicsDevice=SystemInfo.graphicsDeviceType+" / "+SystemInfo.graphicsDeviceName,
+                seed="0x4D454144",timeOfDay="fixed noon daylight",
+                weather="dry for main views; wet closeup for wetness continuity",
+                notes="Real MainWorld RenderTexture captures. Visual quality and Android FPS remain subject to user review and device testing.",
+                width=3840,height=2160,fieldOfView=60f
+            };
+            float previousFov=camera.fieldOfView;
+            camera.fieldOfView=60f;
+            // Audit active runtime materials, shaders and terrain texture bindings actually used in MainWorld.
+            var seenMaterials=new HashSet<string>();var seenShaders=new HashSet<string>();var seenTextures=new HashSet<string>();
+            foreach(var renderer in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+            {
+                if(!renderer)continue;
+                foreach(var material in renderer.sharedMaterials)
+                {
+                    if(!material)continue;
+                    seenMaterials.Add(material.name);
+                    if(material.shader)seenShaders.Add(material.shader.name);
+                    if(!renderer.gameObject.name.StartsWith("Begehbares Gelände",StringComparison.Ordinal))continue;
+                    foreach(string property in material.GetTexturePropertyNames())
+                    {
+                        Texture texture=material.GetTexture(property);
+                        if(texture)seenTextures.Add(property+":"+texture.name);
+                    }
+                }
+            }
+            manifest.activeMaterials.AddRange(seenMaterials);manifest.activeMaterials.Sort();
+            manifest.activeShaders.AddRange(seenShaders);manifest.activeShaders.Sort();
+            manifest.terrainTextures.AddRange(seenTextures);manifest.terrainTextures.Sort();
+
+            Vector3 dense=FindMeadowLocation((x,z,s)=>s.VegetationDensity*(.65f+Mathf.PerlinNoise(x*.04f+31f,z*.04f+71f)));
+            Vector3 dry=FindMeadowLocation((x,z,s)=>{
+                int region=DynamicWeatherAndZones.GetZone(new Vector3(x,s.Height,z));
+                return (region==2||s.Moisture<.28f)?s.VegetationDensity*1.5f:s.VegetationDensity*.1f;});
+            Vector3 mown=FindMeadowLocation((x,z,s)=>{
+                float mg=Mathf.PerlinNoise(x*.008f+17f,z*.008f+59f);
+                int region=DynamicWeatherAndZones.GetZone(new Vector3(x,s.Height,z));
+                return (region!=2&&mg>.52f)?s.VegetationDensity*(.5f+mg):s.VegetationDensity*.05f;});
+            Vector3 unmown=FindMeadowLocation((x,z,s)=>{
+                float mg=Mathf.PerlinNoise(x*.008f+17f,z*.008f+59f);
+                int region=DynamicWeatherAndZones.GetZone(new Vector3(x,s.Height,z));
+                return (region!=2&&mg<.48f)?s.VegetationDensity*(1.2f-mg):s.VegetationDensity*.05f;});
+            Vector3 slopePoint=FindSlopeLocation(out Vector3 uphill);
+            Vector3 pathEdge=FindPathEdgeLocation(out Vector3 roadTarget);
+            Vector3 viewDir=new Vector3(.42f,0f,.91f).normalized;
+            Vector3 nearPos=dense+Vector3.up*.30f;
+            Vector3 eyePos=dense+Vector3.up*1.65f;
+            Vector3 slopePos=slopePoint+Vector3.up*1.65f;
+
+            var views=new List<MeadowViewSpec>();
+            views.Add(new MeadowViewSpec{role="01-near-0.3m",position=nearPos,target=nearPos+viewDir*6f+Vector3.up*.10f,wetness=0f,note="Baseline pair: close meadow at 0.3 m camera height."});
+            views.Add(new MeadowViewSpec{role="02-player-eye-1.65m",position=eyePos,target=eyePos+viewDir*9f-Vector3.up*.25f,wetness=0f,note="Baseline pair: player eye height 1.65 m."});
+            views.Add(new MeadowViewSpec{role="03-slope-far-1.65m",position=slopePos,target=slopePos+uphill*8f-Vector3.up*.15f,wetness=0f,note="Baseline pair: meadow slope/far view at 1.65 m."});
+            views.Add(new MeadowViewSpec{role="04-blade-soil-closeup",position=dense+viewDir*0.55f+Vector3.up*.38f,target=dense+Vector3.up*.10f,wetness=0f,note="Closeup of blade structure and soil between tufts."});
+            views.Add(new MeadowViewSpec{role="05-dense-meadow",position=eyePos,target=eyePos+new Vector3(-.72f,0f,.69f)*12f-Vector3.up*.35f,wetness=0f,note="Dense meadow view across foreground and midfield."});
+            views.Add(new MeadowViewSpec{role="06-dry-meadow",position=dry+Vector3.up*1.65f,target=dry+Vector3.up*1.30f+viewDir*11f,wetness=0f,note="Dry regional meadow with straw tones."});
+            views.Add(new MeadowViewSpec{role="07-mown-meadow",position=mown+Vector3.up*1.65f,target=mown+Vector3.up*1.15f+viewDir*10f,wetness=0f,note="Short dense mown meadow."});
+            views.Add(new MeadowViewSpec{role="08-path-edge",position=pathEdge+Vector3.up*1.25f,target=roadTarget+Vector3.up*.15f,wetness=0f,note="Meadow edge meeting the existing road mask."});
+            views.Add(new MeadowViewSpec{role="09-slope",position=slopePos,target=slopePos+uphill*12f-Vector3.up*.45f,wetness=0f,note="Slope contact and vegetation transition."});
+            views.Add(new MeadowViewSpec{role="10-lod-transition",position=eyePos,target=eyePos+viewDir*35f-Vector3.up*.8f,wetness=0f,note="Near to mid/far LOD transition across meadow."});
+            views.Add(new MeadowViewSpec{role="11-player-horizon",position=eyePos,target=eyePos+viewDir*28f+Vector3.up*1.4f,wetness=0f,note="Player perspective with meadow horizon."});
+            views.Add(new MeadowViewSpec{role="12-unmown-tall",position=unmown+Vector3.up*1.65f,target=unmown+Vector3.up*1.35f+viewDir*11f,wetness=0f,note="Tall heterogeneous unmown meadow."});
+            views.Add(new MeadowViewSpec{role="13-wet-meadow",position=eyePos,target=eyePos+viewDir*10f-Vector3.up*.25f,wetness=1f,note="Wet meadow under dry-grass structure with active wetness."});
+            views.Add(new MeadowViewSpec{role="14-closeup-dry-soil",position=dry+new Vector3(.48f,.34f,-.42f),target=dry+Vector3.up*.08f,wetness=0f,note="Dry soil and straw detail closeup."});
+            foreach(var view in views)
+                CaptureMeadowView(camera,view.role,view.position,view.target,view.wetness,output,manifest,view.note);
+            camera.fieldOfView=previousFov;
+            manifest.status="MEADOW_CAPTURE_TECHNICAL_PASS_VISUAL_REVIEW_REQUIRED";
+            File.WriteAllText(Path.Combine(output,"manifest.json"),JsonUtility.ToJson(manifest,true));
+            SessionState.SetBool(MeadowSessionKey,false);
+            SessionState.SetBool(CaptureSessionKey,false);
+            EditorApplication.update-=CaptureGameplayFrame;
+            Debug.Log("MEADOW_ACCEPTANCE_CAPTURE_PASS: "+output);
+            if(Application.isBatchMode)EditorApplication.Exit(0);
+            else EditorApplication.ExitPlaymode();
         }
 
         [Serializable] private sealed class CompleteWorldPreviewEvidence

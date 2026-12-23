@@ -7,7 +7,7 @@ namespace Aetherfall.World
     {
         public const int QualityCells = 19;
         public const int LegacyCells = 10;
-        public const int QualityRadius = 3;
+        public const int QualityRadius = 4;
         public const int LegacyRadius = 2;
 
         public static int Tier(int ring, int current, bool legacy)
