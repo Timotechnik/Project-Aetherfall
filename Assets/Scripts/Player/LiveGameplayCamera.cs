@@ -15,6 +15,7 @@ namespace Aetherfall.Player
         private bool sourceWasEnabled;
         private bool bodyWasVisible;
         private bool initialized;
+        private readonly RaycastHit[] hits = new RaycastHit[32];
 
         public bool Bind(PlayerController player)
         {
@@ -44,15 +45,30 @@ namespace Aetherfall.Player
             Vector3 pivot = Target.transform.position + Vector3.up * Height;
             Vector3 direction = -Target.transform.forward;
             float distance = Distance;
-            if (Physics.SphereCast(pivot, .18f, direction, out var hit, Distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (Probe(pivot, direction, Distance, out var hit))
                 distance = Mathf.Max(.2f, hit.distance - .12f);
             Vector3 desired = pivot + direction * distance;
             Vector3 next = Vector3.Lerp(transform.position, desired, blend);
             Vector3 offset = next - pivot;
-            if (offset.sqrMagnitude > .001f && Physics.SphereCast(pivot, .18f, offset.normalized, out var obstruction, offset.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (offset.sqrMagnitude > .001f && Probe(pivot, offset.normalized, offset.magnitude, out var obstruction))
                 next = pivot + offset.normalized * Mathf.Max(.05f, obstruction.distance - .12f);
             transform.position = next;
             transform.LookAt(pivot);
+        }
+
+        private bool Probe(Vector3 origin, Vector3 direction, float distance, out RaycastHit nearest)
+        {
+            nearest = default;
+            float best = float.PositiveInfinity;
+            int count = Physics.SphereCastNonAlloc(origin, .18f, direction, hits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hits[i];
+                if (!hit.collider || hit.collider.transform.IsChildOf(Target.transform) || hit.distance >= best) continue;
+                best = hit.distance;
+                nearest = hit;
+            }
+            return nearest.collider != null;
         }
 
         private void OnDisable()
