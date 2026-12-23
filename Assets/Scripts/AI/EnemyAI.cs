@@ -13,6 +13,7 @@ namespace Aetherfall.AI
         public EnemyArchetype archetype;
         public float health = 90f;
         public float detectionRange = 35f;
+        [Range(0f,360f)] public float viewAngle=110f;
         public float attackRange = 18f;
         public float moveSpeed = 4.2f;
         public float attackDamage = 12f;
@@ -176,7 +177,10 @@ namespace Aetherfall.AI
             if(Time.time>=nextSight)
             {
                 nextSight=Time.time+.12f;
-                sees=distance<=detectionRange&&HasLineOfSight(target);
+                Vector3 bearing=Vector3.ProjectOnPlane(target-transform.position,Vector3.up);
+                bool alerted=state!=CombatState.Patrol&&Time.time<rememberUntil;
+                bool inView=bearing.sqrMagnitude<.01f||Vector3.Angle(transform.forward,bearing)<=viewAngle*.5f;
+                sees=distance<=detectionRange&&(inView||alerted||distance<2f)&&HasLineOfSight(target);
             }
             if(sees){lastKnownPlayer=target;rememberUntil=Time.time+5f;}
 
