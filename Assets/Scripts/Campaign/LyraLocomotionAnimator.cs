@@ -69,6 +69,8 @@ namespace Aetherfall.Campaign
         private readonly Transform[] gripFingers = new Transform[12];
         private readonly Quaternion[] gripRest = new Quaternion[12];
         private readonly Transform[] thumb = new Transform[3];
+        private readonly Transform[] rightDigits = new Transform[15];
+        private readonly Quaternion[] rightDigitRest = new Quaternion[15];
         private readonly Quaternion[] thumbRest = new Quaternion[3];
 
         private void Awake() => CacheRig();
@@ -132,6 +134,13 @@ namespace Aetherfall.Campaign
                     gripRest[i] = Rest(gripFingers[i]);
                 }
             for (int j = 0; j < 3; j++) { thumb[j] = Find("Finger1_" + (j+1) + ".Left"); thumbRest[j] = Rest(thumb[j]); }
+            for (int digit = 1; digit <= 5; digit++)
+                for (int joint = 1; joint <= 3; joint++)
+                {
+                    int i = (digit - 1) * 3 + joint - 1;
+                    rightDigits[i] = Find("Finger" + digit + "_" + joint + ".Right");
+                    rightDigitRest[i] = Rest(rightDigits[i]);
+                }
             cached = true;
         }
 
@@ -265,6 +274,8 @@ namespace Aetherfall.Campaign
                 float curl = (i % 3 == 0 ? 24f : i % 3 == 1 ? 36f : 20f) * carryBlend;
                 gripFingers[i].localRotation = gripRest[i] * Quaternion.Euler(curl, 0f, 0f);
             }
+            for (int i = 0; i < rightDigits.Length; i++)
+                if (rightDigits[i]) rightDigits[i].localRotation = rightDigitRest[i];
             if (player && player.PhysicalCarry && player.PhysicalCarry.Held)
             {
                 var carry = player.PhysicalCarry;
@@ -278,6 +289,13 @@ namespace Aetherfall.Campaign
                     Vector3 center = shape.bounds.center;
                     float halfWidth = Mathf.Clamp(Vector3.Dot(shape.bounds.extents, new Vector3(Mathf.Abs(lat.x), Mathf.Abs(lat.y), Mathf.Abs(lat.z))), .06f, .40f);
                     float grip = HumanMotionRules.PhysicalGrip(carry.Phase);
+                    float curlScale = grip * Mathf.Lerp(1f, .55f, Mathf.InverseLerp(.06f, .40f, halfWidth));
+                    for (int i = 0; i < gripFingers.Length; i++)
+                        if (gripFingers[i]) gripFingers[i].localRotation = gripRest[i] * Quaternion.Euler((i % 3 == 0 ? 35f : i % 3 == 1 ? 50f : 30f) * curlScale, 0f, 0f);
+                    for (int i = 0; i < rightDigits.Length; i++)
+                        if (rightDigits[i]) rightDigits[i].localRotation = rightDigitRest[i] * Quaternion.Euler((i < 3 ? 18f : i % 3 == 0 ? 35f : i % 3 == 1 ? 50f : 30f) * curlScale, 0f, 0f);
+                    for (int j = 0; j < thumb.Length; j++)
+                        if (thumb[j]) thumb[j].localRotation = thumbRest[j] * Quaternion.Euler(18f * curlScale, (j == 0 ? 20f : 0f) * grip, 0f);
                     if (handL) ReachArm(upperArmL, lowerArmL, handL, Vector3.Lerp(handL.position, shape.ClosestPoint(center - lat * (halfWidth + .05f)), grip), -lat);
                     if (handR) ReachArm(upperArmR, lowerArmR, handR, Vector3.Lerp(handR.position, shape.ClosestPoint(center + lat * (halfWidth + .05f)), grip), lat);
                 }
