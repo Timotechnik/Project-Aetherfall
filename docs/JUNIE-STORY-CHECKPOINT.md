@@ -4,24 +4,24 @@
 - Arbeitsbranch: `review/junie-story-abschluss-20261225`.
 - Bauplan: `docs/JUNIE-STORY-ABSCHLUSS-20261225.md`.
 - Statuswerte: `OFFEN`, `IN_ARBEIT`, `GEPRÜFT`.
-- Storytexte und Dialoge sind zu bewahren; noch keine Baseline-Hashes erhoben.
-- Nächster konkreter Schritt: S00.1 Quellen aus `Assets/Resources/Campaign/` und den Story-Ressourcen lesen; danach S00.2 `Assets/Scripts/Campaign/` samt Aufrufern und S00.3 deterministische Bestandsmatrix und Hashes erfassen.
-- Nächster Test: `python3 Tools/verify_campaign.py` und `python3 Tools/verify_mission_routes.py` als unveränderte Baseline ausführen.
+- Storytexte und Dialoge sind zu bewahren; Baseline-Hashes sind in `docs/JUNIE-STORY-TEXT-HASHES.md` gesichert.
+- Nächster konkreter Schritt: S01.1 Kapitel-/Nebenmissionskette, Voraussetzungen, Zyklen und Erreichbarkeit aus `CampaignCatalog`/`CampaignDirector` gegen die Verifier und Matrix prüfen.
+- Baseline-Test S00.4: `python3 Tools/verify_campaign.py` → Exit 0 (86 Missionen, 264 Ziele, 70 Orte, 91 Gespräche, 10 Entscheidungen, 15 Ermittlungen); `python3 Tools/verify_mission_routes.py` → Exit 0 (23 Verteidigungsziele, 51 Wellen, 130 Angreifer, 20 Begleitziele).
 
 ## S00 – Vollständigen Bestand erfassen
 
 | Unterpunkt | Status | Nachweis / nächste Aktion |
 |---|---|---|
-| S00.1 Kampagnen-, Dialog-, Ermittlungs-, Fieldwork-, Archiv-, Welt-, Bewohner-, Reise- und Inventarquellen vollständig lesen | OFFEN | Quelleninventar und Storytext-Hashes erfassen |
-| S00.2 Kataloge, Runtime, Saves, UI, Interaktion, Boss und tatsächliche Aufrufer lesen | OFFEN | Implementierungs- und Aufrufermatrix erstellen |
-| S00.3 Deterministische Matrix für Kapitel, Missionen, Ziele, Entscheidungen, Speicherzustände und Tests; Sollzahlen prüfen | OFFEN | Soll: 30 Hauptmissionen, 56 Nebenmissionen, 70 Orte |
-| S00.4 Baseline-Prüfungen ausführen und dokumentieren | OFFEN | `verify_campaign.py`, `verify_mission_routes.py` |
+| S00.1 Kampagnen-, Dialog-, Ermittlungs-, Fieldwork-, Archiv-, Welt-, Bewohner-, Reise- und Inventarquellen vollständig lesen | GEPRÜFT | Alle 30 genannten Storytextdateien gelesen; unverändert |
+| S00.2 Kataloge, Runtime, Saves, UI, Interaktion, Boss und tatsächliche Aufrufer lesen | GEPRÜFT | Aufruferkette `GameBootstrap` → `CampaignDirector` → Runtime/UI/Save; Details in Matrix |
+| S00.3 Deterministische Matrix für Kapitel, Missionen, Ziele, Entscheidungen, Speicherzustände und Tests; Sollzahlen prüfen | GEPRÜFT | `docs/JUNIE-STORY-MATRIX.csv`: 264 Ziele; `generate_story_matrix.py --check` Exit 0; 30/30 Storytext-Hashes identisch |
+| S00.4 Baseline-Prüfungen ausführen und dokumentieren | GEPRÜFT | Beide Verifier Exit 0; obige Kennzahlen festgehalten |
 
 ## S01 – Kapitel und Missionszustände
 
 | Unterpunkt | Status | Nachweis / nächste Aktion |
 |---|---|---|
-| S01.1 Kapitel/Missionen, IDs, Orte, Voraussetzungen, Zyklen und Erreichbarkeit | OFFEN | Jede Missionskante prüfen |
+| S01.1 Kapitel/Missionen, IDs, Orte, Voraussetzungen, Zyklen und Erreichbarkeit | IN_ARBEIT | `CampaignCatalog`/`CampaignDirector`; unabhängiger Kanten-/Zyklenabgleich folgt |
 | S01.2 Initialize/Availability/Selection/Progress/Finish/Character-Sync integrieren | OFFEN | Haupt- und Nebenverfolgung, Fortschritt, Belohnungen testen |
 | S01.3 Kapitelübergänge H06→H07, H12→H13, H18→H19, H24→H25, H30→Epilog | OFFEN | Nur Katalogpfade, kein Teleport/Überspringen |
 | S01.4 Kanten, ungültige Auswahl, Wiederholung und optionale Nachspielmissionen testen | OFFEN | Regressionen ergänzen |
