@@ -38,8 +38,6 @@ RUNTIME_CALLS = {
 }
 
 SAVE_FIELDS = {
-    "T": "storyDecisions[id,value] when chosen",
-    "K": "inspectedFreight[id] during freight checkpoint",
     "D": "defenses[id,cleared,seconds]",
     "B": "Boss phase is encounter-local; missionProgress is written on defeat",
     "X": "Landmark substeps are encounter-local; missionProgress is written after the route",
@@ -262,6 +260,8 @@ def save_text(mission, objective, investigation, profile, scene):
     extras = []
     if token in SAVE_FIELDS:
         extras.append(SAVE_FIELDS[token])
+    if token == "K" and profile and profile["mode"] == "K":
+        extras.append("inspectedFreight[id] if the fieldwork checkpoint is reachable")
     if profile:
         extras.append("fieldworkProgress[id,stage]")
     if investigation:

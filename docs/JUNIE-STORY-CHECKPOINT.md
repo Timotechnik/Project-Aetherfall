@@ -5,7 +5,8 @@
 - Bauplan: `docs/JUNIE-STORY-ABSCHLUSS-20261225.md`.
 - Statuswerte: `OFFEN`, `IN_ARBEIT`, `GEPRÜFT`.
 - Storytexte und Dialoge sind zu bewahren; Baseline-Hashes sind in `docs/JUNIE-STORY-TEXT-HASHES.md` gesichert.
-- Nächster konkreter Schritt: S03.1 `ObjectiveKind`/`CampaignObjectiveRuntime.Initialize` gegen alle 264 Matrixziele und die tatsächlichen Abschlussereignisse prüfen.
+- Nächster konkreter Schritt: S04.1 `InvestigationCatalog`, `InvestigationObjective`, `MissionFieldwork` und alle 15 Fall-/30 Feldbefundketten gegen die Daten und Save-Validatoren prüfen.
+- Laufzeitgrenze: kein Unity-Editor `6000.3.31f1` installiert; echte Unity-EditMode-/PlayMode-Tests sind nicht ausführbar und bleiben offen.
 - Audio-Grenze: `Assets/Resources/Voice/` fehlt; `verify_audio.py` meldet `VOICE_BLOCKED`, `DialogueVoice` fällt auf Untertitel zurück, der Editor-Export-Guard verlangt jedoch ein Sprachpaket. Keine neue Sprachaufnahme gemäß Bauplan.
 - Baseline-Test S00.4: `python3 Tools/verify_campaign.py` → Exit 0 (86 Missionen, 264 Ziele, 70 Orte, 91 Gespräche, 10 Entscheidungen, 15 Ermittlungen); `python3 Tools/verify_mission_routes.py` → Exit 0 (23 Verteidigungsziele, 51 Wellen, 130 Angreifer, 20 Begleitziele).
 
@@ -40,16 +41,16 @@
 
 | Unterpunkt | Status | Nachweis / nächste Aktion |
 |---|---|---|
-| S03.1 ObjectiveKind/Parser und Runtime-Abschlussbedingung für jedes Datenziel | OFFEN | Alle Typen, auch vorhandene Zusatztypen, zuordnen |
-| S03.2 Talk/Scan/Schaltung/Kinetik/Begleitung/Kampf/Boss/Überladung exakt aus Daten | OFFEN | Keine erfundenen Regeln |
-| S03.3 Spawn, Ort, Reichweite, UI, Cleanup, Abbruch, Tod, Missionswechsel, Laden | OFFEN | Trigger/NPC-Duplikate und Wiederherstellung testen |
-| S03.4 Gültig/falsch/wiederholt/abgebrochen/neu gestartet/Save-Load je Typ | OFFEN | Echte Zielketten der Missionen durchspielen |
+| S03.1 ObjectiveKind/Parser und Runtime-Abschlussbedingung für jedes Datenziel | GEPRÜFT | Alle 8 Typen, 264 Ziele in Matrix und `CampaignObjectiveRuntime` zugeordnet |
+| S03.2 Talk/Scan/Schaltung/Kinetik/Begleitung/Kampf/Boss/Überladung exakt aus Daten | GEPRÜFT | Realer Abschluss, Boss-Signal und H30-Ausgangspfad geprüft; keine Regeln ergänzt |
+| S03.3 Spawn, Ort, Reichweite, UI, Cleanup, Abbruch, Tod, Missionswechsel, Laden | GEPRÜFT | Trigger/Retire/held-object cleanup und Wiederaufbau aus missionProgress geprüft; Routenmodell bestanden |
+| S03.4 Gültig/falsch/wiederholt/abgebrochen/neu gestartet/Save-Load je Typ | IN_ARBEIT | Statische Tests bestanden; tatsächliche Unity-E2E-Szenarien mangels Editor nicht ausführbar |
 
 ## S04 – Ermittlungen, Nebenmissionen und Weltgeschichte
 
 | Unterpunkt | Status | Nachweis / nächste Aktion |
 |---|---|---|
-| S04.1 Ermittlung, EvidenceMask, Beweise, Fallzuordnung und Fieldwork integrieren | OFFEN | Duplikate/falsche Funde/fehlende Beweise prüfen |
+| S04.1 Ermittlung, EvidenceMask, Beweise, Fallzuordnung und Fieldwork integrieren | IN_ARBEIT | Duplikate/falsche Funde/fehlende Beweise prüfen |
 | S04.2 N01–N56: Voraussetzungen, Orte, Ziele, Dialoge, Belohnungen, Epilog | OFFEN | Jede optionale Mission einzeln nachweisen |
 | S04.3 Archive, Umweltstory, Siedlungen, Dienste, Bewohner und Reisen anbinden | OFFEN | Nur Storyzustände/Trigger, keine Geometrie |
 | S04.4 Ermittlungen, Nebenmissionen, Sperren, Beweise und Epilogbeiträge testen | OFFEN | Deterministische Regressionen ergänzen |
