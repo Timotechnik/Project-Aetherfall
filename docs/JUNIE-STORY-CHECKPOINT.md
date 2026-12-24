@@ -5,7 +5,8 @@
 - Bauplan: `docs/JUNIE-STORY-ABSCHLUSS-20261225.md`.
 - Statuswerte: `OFFEN`, `IN_ARBEIT`, `GEPRÜFT`.
 - Storytexte und Dialoge sind zu bewahren; Baseline-Hashes sind in `docs/JUNIE-STORY-TEXT-HASHES.md` gesichert.
-- Nächster konkreter Schritt: S02.1 `CampaignDialogues.cs` und `CampaignDialogues.Load` gegen D/L/C/R/Z, Zielbindungen, Sprecher und vorhandene Fallbacks prüfen.
+- Nächster konkreter Schritt: S03.1 `ObjectiveKind`/`CampaignObjectiveRuntime.Initialize` gegen alle 264 Matrixziele und die tatsächlichen Abschlussereignisse prüfen.
+- Audio-Grenze: `Assets/Resources/Voice/` fehlt; `verify_audio.py` meldet `VOICE_BLOCKED`, `DialogueVoice` fällt auf Untertitel zurück, der Editor-Export-Guard verlangt jedoch ein Sprachpaket. Keine neue Sprachaufnahme gemäß Bauplan.
 - Baseline-Test S00.4: `python3 Tools/verify_campaign.py` → Exit 0 (86 Missionen, 264 Ziele, 70 Orte, 91 Gespräche, 10 Entscheidungen, 15 Ermittlungen); `python3 Tools/verify_mission_routes.py` → Exit 0 (23 Verteidigungsziele, 51 Wellen, 130 Angreifer, 20 Begleitziele).
 
 ## S00 – Vollständigen Bestand erfassen
@@ -30,10 +31,10 @@
 
 | Unterpunkt | Status | Nachweis / nächste Aktion |
 |---|---|---|
-| S02.1 D/L/C/R/Z-Parser und Talk-Zielbindungen gegen Daten prüfen | IN_ARBEIT | Originaldialoge/Fallbacks bewahren |
-| S02.2 Gesprächsstart, StoryActor, UI, H01-Reihenfolge, Eingabe- und Abschlusszustand | OFFEN | Lyra zuerst, dann Kaelen gemäß Story |
-| S02.3 Vorhandene Modelle, Animationen, Voice/Viseme und fehlendes Audioverhalten | OFFEN | Keine neuen Aufnahmen/Assets |
-| S02.4 Alle Entscheidungen, Varianten, Reaktionen und Epilogtexte | OFFEN | Beide Pfade jeder Entscheidung testen |
+| S02.1 D/L/C/R/Z-Parser und Talk-Zielbindungen gegen Daten prüfen | GEPRÜFT | Alle 91 Talk-Ziele gebunden; Parser validiert Szenen, Antworten, Reaktionen und Epilogwerte |
+| S02.2 Gesprächsstart, StoryActor, UI, H01-Reihenfolge, Eingabe- und Abschlusszustand | GEPRÜFT | H01 startet mit Lyra; Overlay pausiert Welt, Sperrtasten/Abbruch/Callback sind verbunden |
+| S02.3 Vorhandene Modelle, Animationen, Voice/Viseme und fehlendes Audioverhalten | GEPRÜFT | Viseme-/Actor-Prüfer bestehen; fehlende Clips blockieren Untertitel nicht; Sprachpaket/Export bleibt durch `VOICE_BLOCKED` eingeschränkt |
+| S02.4 Alle Entscheidungen, Varianten, Reaktionen und Epilogtexte | GEPRÜFT | Alle 10 Entscheidungen haben je zwei Werte und passende `R`-/`Z`-Texte; beide Werte bleiben save-gebunden |
 
 ## S03 – Alle Missionszieltypen spielbar
 
