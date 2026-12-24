@@ -1,0 +1,98 @@
+# Story-Abschluss – Arbeitscheckpoint
+
+- Code-Basis: `5b4a6f3e68e355ed2fd601789f8bc247c25a6a32` (aktueller Main `ee8ee15205e5b4da1d65d747aeb9c3a22ff28cfa` ergänzt ausschließlich den verbindlichen Bauplan).
+- Arbeitsbranch: `review/junie-story-abschluss-20261225`.
+- Bauplan: `docs/JUNIE-STORY-ABSCHLUSS-20261225.md`.
+- Statuswerte: `OFFEN`, `IN_ARBEIT`, `GEPRÜFT`.
+- Storytexte und Dialoge sind zu bewahren; noch keine Baseline-Hashes erhoben.
+- Nächster konkreter Schritt: S00.1 Quellen aus `Assets/Resources/Campaign/` und den Story-Ressourcen lesen; danach S00.2 `Assets/Scripts/Campaign/` samt Aufrufern und S00.3 deterministische Bestandsmatrix und Hashes erfassen.
+- Nächster Test: `python3 Tools/verify_campaign.py` und `python3 Tools/verify_mission_routes.py` als unveränderte Baseline ausführen.
+
+## S00 – Vollständigen Bestand erfassen
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S00.1 Kampagnen-, Dialog-, Ermittlungs-, Fieldwork-, Archiv-, Welt-, Bewohner-, Reise- und Inventarquellen vollständig lesen | OFFEN | Quelleninventar und Storytext-Hashes erfassen |
+| S00.2 Kataloge, Runtime, Saves, UI, Interaktion, Boss und tatsächliche Aufrufer lesen | OFFEN | Implementierungs- und Aufrufermatrix erstellen |
+| S00.3 Deterministische Matrix für Kapitel, Missionen, Ziele, Entscheidungen, Speicherzustände und Tests; Sollzahlen prüfen | OFFEN | Soll: 30 Hauptmissionen, 56 Nebenmissionen, 70 Orte |
+| S00.4 Baseline-Prüfungen ausführen und dokumentieren | OFFEN | `verify_campaign.py`, `verify_mission_routes.py` |
+
+## S01 – Kapitel und Missionszustände
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S01.1 Kapitel/Missionen, IDs, Orte, Voraussetzungen, Zyklen und Erreichbarkeit | OFFEN | Jede Missionskante prüfen |
+| S01.2 Initialize/Availability/Selection/Progress/Finish/Character-Sync integrieren | OFFEN | Haupt- und Nebenverfolgung, Fortschritt, Belohnungen testen |
+| S01.3 Kapitelübergänge H06→H07, H12→H13, H18→H19, H24→H25, H30→Epilog | OFFEN | Nur Katalogpfade, kein Teleport/Überspringen |
+| S01.4 Kanten, ungültige Auswahl, Wiederholung und optionale Nachspielmissionen testen | OFFEN | Regressionen ergänzen |
+
+## S02 – Dialoge und Figuren
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S02.1 D/L/C/R/Z-Parser und Talk-Zielbindungen gegen Daten prüfen | OFFEN | Originaldialoge/Fallbacks bewahren |
+| S02.2 Gesprächsstart, StoryActor, UI, H01-Reihenfolge, Eingabe- und Abschlusszustand | OFFEN | Lyra zuerst, dann Kaelen gemäß Story |
+| S02.3 Vorhandene Modelle, Animationen, Voice/Viseme und fehlendes Audioverhalten | OFFEN | Keine neuen Aufnahmen/Assets |
+| S02.4 Alle Entscheidungen, Varianten, Reaktionen und Epilogtexte | OFFEN | Beide Pfade jeder Entscheidung testen |
+
+## S03 – Alle Missionszieltypen spielbar
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S03.1 ObjectiveKind/Parser und Runtime-Abschlussbedingung für jedes Datenziel | OFFEN | Alle Typen, auch vorhandene Zusatztypen, zuordnen |
+| S03.2 Talk/Scan/Schaltung/Kinetik/Begleitung/Kampf/Boss/Überladung exakt aus Daten | OFFEN | Keine erfundenen Regeln |
+| S03.3 Spawn, Ort, Reichweite, UI, Cleanup, Abbruch, Tod, Missionswechsel, Laden | OFFEN | Trigger/NPC-Duplikate und Wiederherstellung testen |
+| S03.4 Gültig/falsch/wiederholt/abgebrochen/neu gestartet/Save-Load je Typ | OFFEN | Echte Zielketten der Missionen durchspielen |
+
+## S04 – Ermittlungen, Nebenmissionen und Weltgeschichte
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S04.1 Ermittlung, EvidenceMask, Beweise, Fallzuordnung und Fieldwork integrieren | OFFEN | Duplikate/falsche Funde/fehlende Beweise prüfen |
+| S04.2 N01–N56: Voraussetzungen, Orte, Ziele, Dialoge, Belohnungen, Epilog | OFFEN | Jede optionale Mission einzeln nachweisen |
+| S04.3 Archive, Umweltstory, Siedlungen, Dienste, Bewohner und Reisen anbinden | OFFEN | Nur Storyzustände/Trigger, keine Geometrie |
+| S04.4 Ermittlungen, Nebenmissionen, Sperren, Beweise und Epilogbeiträge testen | OFFEN | Deterministische Regressionen ergänzen |
+
+## S05 – Speicherung und Wiederaufnahme
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S05.1 SaveValidator, SaveData, GameManager und bestehende Verschlüsselung prüfen | OFFEN | Keine zweite Save-Wahrheit |
+| S05.2 Speichern/Laden vor/nach Zielen, Wahl, Kapitel, Side-Mission, Boss, Epilog | OFFEN | Rekonstruktion ohne doppelte Belohnungen |
+| S05.3 Ungültige IDs/Werte/Indizes/Voraussetzungen und alte gültige Saves | OFFEN | Validator-/Sicherheitsregeln erhalten |
+| S05.4 Save-Crypto und Storyzustand-Regressionen | OFFEN | `verify_save_crypto.py` plus Tests |
+
+## S06 – Finale und Epilog
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S06.1 H25–H30 gemäß `05-Monolith.txt` integrieren | OFFEN | Rettungsstollen bis Atemgarten/Rückweg |
+| S06.2 H28 vier Zustände, H29 Bossphasen/Nebenregister, H30 Freigaben/Ausgang | OFFEN | Keine direkten MissionComplete-Abkürzungen |
+| S06.3 Epilog-Entscheidungen, SideEpilogueTexts und persistenter H30-Abschluss | OFFEN | Originalvarianten ohne Widerspruch |
+| S06.4 Finale/Epilog mit/ohne Nebenmissionen, Wahlpfaden, Sperren und Reload | OFFEN | Tod und wiederholte Ereignisse mitprüfen |
+
+## S07 – Story-Bedienung
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S07.1 Journal, HUD, Navigation und Weltkarte an verfolgtes Ziel anbinden | OFFEN | Ziel, Ort, Sperre und Abschluss anzeigen |
+| S07.2 Dialog, Interaktion, Untersuchung, Touch/Desktop und Steuerungsrückkehr | OFFEN | Vorhandene UI weiterverwenden |
+| S07.3 Zielwechsel, gesperrte Mission, Eingabe, Pause, Rückkehr und Save/Load | OFFEN | Regressionen ergänzen, keine Grafikänderung |
+
+## S08 – Vollständige Prüfung
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S08.1 Vorgeschriebene Verifier und betroffene Prüfungen ausführen/beheben | OFFEN | Exitcodes und echte Resultate dokumentieren |
+| S08.2 Deterministische Durchläufe für 86 Missionen, Ziele, Wahlen, Übergänge, Epilog | OFFEN | Daten- und Runtime-Tests getrennt ausweisen |
+| S08.3 Unity Compile/EditMode/PlayMode/Runtime sofern Slot frei und möglich | OFFEN | Fremde Prozesse nicht stoppen; bei Blockade klar melden |
+| S08.4 Storytext-Hashes, keine Platzhalter/TODOs, Evidenz pro Mission | OFFEN | Gegen S00-Baseline vergleichen |
+
+## S09 – Abschluss und Sicherung
+
+| Unterpunkt | Status | Nachweis / nächste Aktion |
+|---|---|---|
+| S09.1 Abschlussbericht mit Soll/Ist, Dateien, Commits, Tests, Matrix und Grenzen | OFFEN | `docs/JUNIE-STORY-ABSCHLUSS.md` |
+| S09.2 100 % Integration und tatsächliche Prüfung | OFFEN | Fehlende Runtime-Prüfung bleibt offen |
+| S09.3 Kleine Commits, Push des eigenen Branches, Remote-Verifikation, eigene Daten bereinigen | OFFEN | Fremde Arbeit schützen; nichts vor Sicherung löschen |
+| S09.4 Issue #36 mit Bericht und verifiziertem Commit kommentieren | OFFEN | Main nicht überschreiben |
