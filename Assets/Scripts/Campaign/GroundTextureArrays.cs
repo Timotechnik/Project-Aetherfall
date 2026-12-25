@@ -105,7 +105,7 @@ namespace Aetherfall.Campaign
                             source.mipmapCount!=MipCount||source.graphicsFormat!=array.graphicsFormat)
                             throw new InvalidOperationException("Incompatible lossless ground texture: "+key);
                         for(int mip=0;mip<MipCount;mip++)
-                            Graphics.CopyTexture(source,0,mip,array,layer,mip);
+                            UnityEngine.Graphics.CopyTexture(source,0,mip,array,layer,mip);
                     }
                     finally
                     {
