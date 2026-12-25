@@ -1120,6 +1120,7 @@ namespace Aetherfall.Campaign
             if (rockR) material.SetTexture("_RockRoughness", rockR);
             if (grassAo) material.SetTexture("_GrassAO", grassAo);
             if (rockAo) material.SetTexture("_RockAO", rockAo);
+            material.SetFloat("_PbrBlend", 1f);
             material.SetFloat("_HasSecondary", secondary != null ? 1f : 0f);
             material.SetFloat("_HasRoadForest", roadForest != null ? 1f : 0f);
             if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");
