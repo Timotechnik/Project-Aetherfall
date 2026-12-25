@@ -556,16 +556,17 @@ namespace Aetherfall.Campaign
                 Relief(sx,sz,out _,out int region);
                 float habitat=Mathf.PerlinNoise(sx*.009f+37f,sz*.009f+19f);
                 float localHabitat=Mathf.PerlinNoise(sx*.027f+117f,sz*.027f+53f);
-                float chance=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.42f,1.32f,habitat)*
-                    Mathf.Lerp(.68f,1f,localHabitat));
+                float patch=Mathf.PerlinNoise(sx*.055f+61f,sz*.055f+17f);
+                float chance=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.35f,1.45f,habitat)*
+                    Mathf.Lerp(.70f,1.2f,localHabitat)*Mathf.Lerp(.78f,1.18f,patch));
                 if(random.NextDouble()>chance)continue;
-                float scale=.82f+(float)random.NextDouble()*.60f;
+                float scale=.72f+(float)random.NextDouble()*.72f;
                 float angle=(float)random.NextDouble()*Mathf.PI*2f;
                 float choice=(float)random.NextDouble();
-                bool shrub=region==0?choice<.42f:region==3?choice<.27f:region==4?choice<.30f:region==2&&choice>.91f;
-                bool fern=!shrub&&((region==0&&choice<.76f)||(region==3&&choice<.68f)||
-                    (region==4&&choice<.72f)||(region==1&&choice>.72f));
-                float radius=(shrub?.62f:fern?.46f:.28f)*scale;
+                bool shrub=region==0?choice<.30f:region==3?choice<.20f:region==4?choice<.24f:region==2&&choice>.94f;
+                bool fern=!shrub&&((region==0&&choice<.66f)||(region==3&&choice<.58f)||
+                    (region==4&&choice<.60f)||(region==1&&choice>.78f));
+                float radius=(shrub?.62f:fern?.46f:.24f)*scale;
                 bool crowded=false;
                 for(int existing=0;existing<footprints.Count;existing++)
                 {
@@ -576,7 +577,7 @@ namespace Aetherfall.Campaign
                 }
                 if(crowded)continue;
                 Vector3 local=new Vector3(sx-px,hit.point.y,sz-pz);
-                if(shrub)geometry.Shrub(local,scale,angle,localHabitat>.50f);
+                if(shrub)geometry.Shrub(local,scale,angle,localHabitat>.45f);
                 else if(fern)geometry.Fern(local,scale,angle);
                 else geometry.Flowers(local,scale,angle,((cellX+cellZ+i+region)&1)==0);
                 if(geometry.VertexCount>=MaxVerticesPerMesh)
@@ -589,7 +590,7 @@ namespace Aetherfall.Campaign
             }
             // Continuous meadow coverage, independently sampled from the larger plants.
             // Each accepted sample is grounded on the actual terrain mesh.
-            const int meadowGrid=64;
+            const int meadowGrid=72;
             for(int gz=0;gz<meadowGrid;gz++)
             for(int gx=0;gx<meadowGrid;gx++)
             {
@@ -599,7 +600,9 @@ namespace Aetherfall.Campaign
                 Relief(sx,sz,out _,out int region);
                 float habitat=Mathf.PerlinNoise(sx*.009f+37f,sz*.009f+19f);
                 float patch=Mathf.PerlinNoise(sx*.065f+81f,sz*.065f+31f);
-                float coverage=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.3f,1.8f,habitat)*Mathf.Lerp(.5f,1.3f,patch));
+                float fine=Mathf.PerlinNoise(sx*.14f+11f,sz*.14f+53f);
+                float coverage=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.20f,1.85f,habitat)*
+                    Mathf.Lerp(.45f,1.35f,patch));
                 if(random.NextDouble()>coverage)continue;
                 var q=new Vector2(sx,sz);
                 if(Places.Any(p=>Vector2.Distance(q,new Vector2(p.Site.Position.x,p.Site.Position.z))<90f)||
@@ -609,15 +612,21 @@ namespace Aetherfall.Campaign
                 if(!Physics.Raycast(new Vector3(sx,70f,sz),Vector3.down,out var hit,70f,
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)||
                     hit.normal.y<.78f||!hit.collider.name.StartsWith("Geländekachel"))continue;
-                Color grassColor=Color.Lerp(new Color(.35f,.34f,.16f),new Color(.23f,.43f,.12f),habitat);
+                Color dryGrass=Color.Lerp(new Color(.42f,.37f,.17f),new Color(.33f,.40f,.16f),habitat);
+                Color lushGrass=Color.Lerp(new Color(.20f,.36f,.11f),new Color(.16f,.46f,.13f),fine);
+                Color grassColor=Color.Lerp(dryGrass,lushGrass,Mathf.Clamp01(habitat*.7f+patch*.3f));
                 Vector3 local=new Vector3(sx-px,hit.point.y-.015f,sz-pz);
-                for(int blade=0;blade<5;blade++)
+                int blades=4+(int)(fine*4f);
+                for(int blade=0;blade<blades;blade++)
                 {
                     float angle=(float)random.NextDouble()*Mathf.PI*2f;
                     Vector3 direction=new Vector3(Mathf.Cos(angle),0f,Mathf.Sin(angle));
-                    float height=.12f+(float)random.NextDouble()*.24f;
-                    geometry.GrassBlade(local+direction*.06f,Vector3.up*height+direction*height*.32f,
-                        Vector3.Cross(Vector3.up,direction)*(.012f+height*.025f),grassColor);
+                    float height=.10f+(float)random.NextDouble()*(.18f+habitat*.16f);
+                    float lean=.18f+(float)random.NextDouble()*.28f;
+                    Vector3 rootOffset=direction*(.02f+(float)random.NextDouble()*.06f);
+                    Vector3 tip=Vector3.up*height+direction*height*lean;
+                    Vector3 width=Vector3.Cross(Vector3.up,direction)*(.010f+height*.02f);
+                    geometry.GrassBlade(local+rootOffset,tip,width,Color.Lerp(grassColor*.88f,grassColor*1.08f,(float)random.NextDouble()));
                 }
                 placed++;
                 if(geometry.VertexCount>=MaxVerticesPerMesh)
@@ -757,25 +766,29 @@ namespace Aetherfall.Campaign
             Color baseColor=Palette[region];
             float broad=Mathf.PerlinNoise(x*.018f+region*19f+101f,z*.018f+43f);
             float grain=Mathf.PerlinNoise(x*.055f+region*23f+67f,z*.055f+91f);
+            float fine=Mathf.PerlinNoise(x*.11f+region*31f+17f,z*.11f+region*13f+59f);
             float pattern;
             Color accent;
             switch(region)
             {
                 case 0:
                     pattern=1f-Mathf.Abs(Mathf.Sin(z*.045f+broad*4f));
-                    accent=new Color(.42f,.43f,.35f);break;
+                    accent=new Color(.36f,.42f,.24f);break;
                 case 1:
                     pattern=1f-Mathf.Abs(Mathf.Sin((x+z)*.065f+broad*5f));
-                    accent=new Color(.66f,.45f,.82f);break;
+                    accent=new Color(.60f,.46f,.68f);break;
                 case 2:
-                    pattern=grain;accent=new Color(.46f,.28f,.16f);break;
+                    pattern=grain;accent=new Color(.46f,.30f,.18f);break;
                 case 3:
-                    pattern=broad;accent=new Color(.25f,.39f,.27f);break;
+                    pattern=broad;accent=new Color(.24f,.40f,.24f);break;
                 default:
                     pattern=1f-Mathf.Abs(Mathf.Sin((x-z)*.045f+broad*4f));
-                    accent=new Color(.41f,.34f,.45f);break;
+                    accent=new Color(.42f,.35f,.43f);break;
             }
-            return Color.Lerp(baseColor,accent,Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.48f,.9f,pattern))*.65f);
+            float blend=Mathf.SmoothStep(.42f,.92f,pattern)*.55f+Mathf.SmoothStep(.35f,.85f,fine)*.10f;
+            Color tinted=Color.Lerp(baseColor,accent,Mathf.Clamp01(blend));
+            float soilLift=Mathf.Lerp(-.03f,.04f,broad);
+            return new Color(Mathf.Clamp01(tinted.r+soilLift),Mathf.Clamp01(tinted.g+soilLift*.7f),Mathf.Clamp01(tinted.b+soilLift*.5f),1f);
         }
 
         private sealed class ReliefTile
@@ -987,23 +1000,36 @@ namespace Aetherfall.Campaign
                 Vector3 p = vertices[i];
                 float moisture = Mathf.PerlinNoise(p.x * .012f + 71f, p.z * .012f + 39f);
                 moistureValues[i]=moisture;
-                float stone = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.96f, .72f, normals[i].y));
-                float sand = coastal[i] * (1f - Mathf.InverseLerp(2f, 10f, p.y))
-                    * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.22f, .55f, 1f - moisture));
-                sand = Mathf.Max(sand,1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(0f,12f,shore[i])));
-                float meadowClimate = Mathf.PerlinNoise(p.x*.0045f+113f,p.z*.0045f+29f);
-                float grass = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.34f, .69f, moisture*.72f+meadowClimate*.28f));
-                grass *= 1f-developed[i];
+                float slope = 1f - normals[i].y;
+                float stone = Mathf.SmoothStep(.02f, .28f, slope);
+                stone = Mathf.Lerp(stone, 1f, Mathf.SmoothStep(.45f, .72f, slope));
+                float shoreBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 12f, shore[i]));
+                float sand = coastal[i] * (1f - Mathf.SmoothStep(2f, 12f, p.y))
+                    * Mathf.SmoothStep(.18f, .62f, 1f - moisture);
+                sand = Mathf.Max(sand, 1f - shoreBlend);
+                float meadowClimate = Mathf.PerlinNoise(p.x * .0045f + 113f, p.z * .0045f + 29f);
+                float meadowPatch = Mathf.PerlinNoise(p.x * .028f + 17f, p.z * .028f + 211f);
+                float meadowFine = Mathf.PerlinNoise(p.x * .085f + 9f, p.z * .085f + 57f);
+                float meadowSuitability = moisture * .55f + meadowClimate * .30f + meadowPatch * .15f;
+                float grass = Mathf.SmoothStep(.30f, .78f, meadowSuitability);
+                grass *= Mathf.Lerp(.72f, 1.08f, meadowFine);
+                grass *= 1f - Mathf.SmoothStep(.10f, .34f, slope);
+                grass *= Mathf.SmoothStep(.5f, 5f, p.y);
+                grass *= shoreBlend;
+                grass *= 1f - developed[i];
+                grass = Mathf.Clamp01(grass);
                 float inland = (1f - stone) * (1f - sand);
-                Vector4 groundWeights=new Vector4(inland*(1f-grass),(1f-stone)*sand,inland*grass,stone);
-                baseGrassWeights[i]=groundWeights.z;
-                float transportedSediment=materialTransport[i]*4f;
-                float mud=Mathf.Max(0f,groundWeights.x*moisture*.36f+Mathf.Max(0f,transportedSediment)*.08f);
-                float gravel=Mathf.Max(0f,groundWeights.w*(1f-moisture)*.32f+
-                    Mathf.Max(0f,-transportedSediment)*.04f);
-                float moss=groundWeights.w*moisture*(1f-stone)*.24f;
-                float forestHabitat=(regions[i]==0||regions[i]==3)?.28f:.08f;
-                float forestFloor=groundWeights.z*Mathf.SmoothStep(.35f,.68f,moisture)*forestHabitat;
+                Vector4 groundWeights = new Vector4(inland * (1f - grass), (1f - stone) * sand, inland * grass, stone);
+                baseGrassWeights[i] = groundWeights.z;
+                float transportedSediment = materialTransport[i] * 4f;
+                float mud = Mathf.Max(0f, groundWeights.x * moisture * .36f + Mathf.Max(0f, transportedSediment) * .08f);
+                mud += groundWeights.z * (1f - shoreBlend) * .06f;
+                float gravel = Mathf.Max(0f, groundWeights.w * (1f - moisture) * .32f + Mathf.Max(0f, -transportedSediment) * .04f);
+                gravel += slope * .05f * inland;
+                float moss = groundWeights.w * moisture * (1f - stone) * .24f;
+                moss += groundWeights.z * Mathf.SmoothStep(.52f, .86f, moisture) * .08f;
+                float forestHabitat = (regions[i] == 0 || regions[i] == 3) ? .32f : .10f;
+                float forestFloor = groundWeights.z * Mathf.SmoothStep(.40f, .82f, moisture) * Mathf.Lerp(.65f, 1f, meadowPatch) * forestHabitat;
                 SurfaceMaterialWeights normalized=WorldSurfaceSampler.NormalizeWeights(
                     new SurfaceMaterialWeights(groundWeights,new Vector4(mud,gravel,moss,roadSurface[i]),forestFloor));
                 weights[i]=new Color(normalized.Ground.x,normalized.Ground.y,
