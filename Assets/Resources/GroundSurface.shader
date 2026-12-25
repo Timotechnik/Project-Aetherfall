@@ -202,11 +202,19 @@ Shader "Aetherfall/GroundSurface"
             half pbrMix=saturate(_PbrBlend);
             half3 terrainLegacy=surface*(.58h+pbrTint*.72h)*(1.0h-surfaceWetness*.34h);
             half3 terrain=terrainLegacy;
+            half grassRough = 1.0h;
+            half rockRough = 1.0h;
+            half grassAO = 1.0h;
+            half rockAO = 1.0h;
             if(pbrMix>0.001h)
             {
                 half3 grassPbr = tex2D(_GrassTex, uv*1.8).rgb;
                 half3 soilPbr = tex2D(_SoilTex, uv*1.4).rgb;
                 half3 rockPbr = tex2D(_RockTex, uv*1.2).rgb;
+                grassRough = tex2D(_GrassRoughness, uv*1.8).r;
+                rockRough = tex2D(_RockRoughness, uv*1.2).r;
+                grassAO = tex2D(_GrassAO, uv*1.8).r;
+                rockAO = tex2D(_RockAO, uv*1.2).r;
                 half3 pbr = soilPbr*weights.r + lerp(soilPbr,grassPbr,.75h)*weights.b + rockPbr*weights.a + soilPbr*weights.g;
                 pbr = lerp(pbr, pbr*grassPatch, weights.b);
                 half3 terrainPbr=(surface*.35h + pbr*.95h + pbrTint*.20h)*(1.0h-surfaceWetness*.22h);
