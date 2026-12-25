@@ -124,6 +124,17 @@ namespace Aetherfall.World
                 regionalSky=new Material(skyShader){name="Regional procedural sky"};
                 RenderSettings.skybox=regionalSky;
             }
+            var hdri = Resources.Load<Cubemap>("PBR/kloppenheim_06_puresky_2k");
+            if(hdri!=null)
+            {
+                RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
+                RenderSettings.customReflection = hdri;
+            }
+            // Natural outdoor ambient (works on PC/Android without HDRI decode dependency).
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.55f,.67f,.86f);
+            RenderSettings.ambientEquatorColor = new Color(.45f,.50f,.42f);
+            RenderSettings.ambientGroundColor = new Color(.20f,.18f,.14f);
         }
 
         private void CreateWeatherParticles()

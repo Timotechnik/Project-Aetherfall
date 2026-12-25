@@ -11,6 +11,10 @@ Shader "Aetherfall/GroundSurface"
         _RockTex ("Rock/sand albedo (CC0 adapted)", 2D) = "white" {}
         _GrassNormal ("Grass normal", 2D) = "bump" {}
         _RockNormal ("Rock normal", 2D) = "bump" {}
+        _GrassRoughness ("Grass roughness", 2D) = "white" {}
+        _RockRoughness ("Rock roughness", 2D) = "white" {}
+        _GrassAO ("Grass AO", 2D) = "white" {}
+        _RockAO ("Rock AO", 2D) = "white" {}
         _HasSecondary ("Secondary available", Float) = 0
         _HasRoadForest ("Road forest available", Float) = 0
         _AetherfallReferenceMaterialBlend ("Reference sector material approval", Range(0,1)) = 1
@@ -24,6 +28,7 @@ Shader "Aetherfall/GroundSurface"
         #pragma multi_compile_local __ GROUND_BUMP
         sampler2D _MainTex, _DetailTex, _SecondaryTex, _RoadForestTex;
         sampler2D _GrassTex, _SoilTex, _RockTex, _GrassNormal, _RockNormal;
+        sampler2D _GrassRoughness, _RockRoughness, _GrassAO, _RockAO;
         half _HasSecondary, _HasRoadForest;
         float4 _MainTex_TexelSize, _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
@@ -195,9 +200,13 @@ Shader "Aetherfall/GroundSurface"
             half3 grassPbr = tex2D(_GrassTex, uv*1.8).rgb;
             half3 soilPbr = tex2D(_SoilTex, uv*1.4).rgb;
             half3 rockPbr = tex2D(_RockTex, uv*1.2).rgb;
+            half grassRough = tex2D(_GrassRoughness, uv*1.8).r;
+            half rockRough = tex2D(_RockRoughness, uv*1.2).r;
+            half grassAO = tex2D(_GrassAO, uv*1.8).r;
+            half rockAO = tex2D(_RockAO, uv*1.2).r;
             half3 pbr = soilPbr*weights.r + lerp(soilPbr,grassPbr,.75h)*weights.b + rockPbr*weights.a + soilPbr*weights.g;
             pbr = lerp(pbr, pbr*grassPatch, weights.b);
-            half3 terrain=surface*(.55h+pbr*.95h + pbrTint*.35h)*(1.0h-surfaceWetness*.24h);
+            half3 terrain=surface*(.50h+pbr*1.05h + pbrTint*.25h)*(1.0h-surfaceWetness*.20h);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,asphaltMask);
@@ -207,13 +216,17 @@ Shader "Aetherfall/GroundSurface"
                 .035h*smoothstep(.60h,.86h,macro.r)+surfaceWetness*.46h;
             terrainSmoothness=lerp(terrainSmoothness,.54h,mudMask);
             terrainSmoothness=lerp(terrainSmoothness,.05h,mossMask);
-            half grassSmoothness=lerp(.055h,.10h,smoothstep(.35h,.80h,macro.b))*grassPatch;
+            half grassSmoothness=lerp(.06h,.14h,1.0h-grassRough)*grassPatch;
+            half rockSmoothness=lerp(.10h,.22h,1.0h-rockRough);
             terrainSmoothness=lerp(terrainSmoothness,grassSmoothness,saturate(weights.b*.85h));
+            terrainSmoothness=lerp(terrainSmoothness,rockSmoothness,saturate(weights.a*.75h));
             half asphaltSmoothness=.12h+surfaceWetness*.50h;
             o.Smoothness=saturate(lerp(terrainSmoothness,asphaltSmoothness,asphaltMask));
             half terrainOcclusion=lerp(.78h,1.0h,macro.a)*lerp(1.0h,.90h,surfaceWetness);
             terrainOcclusion *= lerp(1.0h, .84h + .16h*soilHeight, soilCoverage);
             terrainOcclusion *= lerp(1.0h, .92h + .08h*micro.r, saturate(weights.b+forestFloorWeight));
+            terrainOcclusion *= lerp(1.0h, grassAO, saturate(weights.b*.75h));
+            terrainOcclusion *= lerp(1.0h, rockAO, saturate(weights.a*.75h));
             o.Occlusion=lerp(terrainOcclusion,lerp(.76h,.90h,surfaceWetness),asphaltMask);
             #ifdef GROUND_BUMP
             float2 stepX = float2(_DetailTex_TexelSize.x,0);
@@ -248,7 +261,11 @@ Shader "Aetherfall/GroundSurface"
             float roadDx=(lerp(tex2D(_DetailTex,(uv+stepX)*2.8).a,tex2D(_RoadForestTex,uv+stepX).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.x,1e-6);
             float roadDy=(lerp(tex2D(_DetailTex,(uv+stepY)*2.8).a,tex2D(_RoadForestTex,uv+stepY).g,saturate(_HasRoadForest))-roadHeight)*.003/max(3.5*_DetailTex_TexelSize.y,1e-6);
             float2 slope=lerp(float2(dx,dy),float2(roadDx,roadDy),asphaltMask);
-            o.Normal = normalize(float3(-slope,1));
+            half3 nGrass = UnpackNormal(tex2D(_GrassNormal, uv*1.8));
+            half3 nRock = UnpackNormal(tex2D(_RockNormal, uv*1.2));
+            half3 nPbr = normalize(lerp(nRock, nGrass, saturate(weights.b)));
+            half3 nBase = normalize(float3(-slope,1));
+            o.Normal = normalize(half3(nBase.xy + nPbr.xy*.35h, nBase.z*nPbr.z));
             #endif
             o.Alpha = 1;
         }
