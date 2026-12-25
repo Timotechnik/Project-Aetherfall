@@ -198,9 +198,8 @@ Shader "Aetherfall/GroundSurface"
                 +half3(.18h,.11h,.055h)*forestFloorWeight*(.60h+.85h*roadForest.r);
             half3 surface=lerp(legacySurface,advancedSurface,referenceBlend);
             // Real PBR albedo base (adapted CC0) + procedural detail as variation.
-            half3 pbrTint = tex2D(_MainTex,mainUV).rgb;
             half pbrMix=saturate(_PbrBlend);
-            half3 terrainLegacy=surface*(.58h+pbrTint*.72h)*(1.0h-surfaceWetness*.34h);
+            half3 terrainLegacy=surface*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h);
             half3 terrain=terrainLegacy;
             half grassRough = 1.0h;
             half rockRough = 1.0h;
@@ -208,6 +207,7 @@ Shader "Aetherfall/GroundSurface"
             half rockAO = 1.0h;
             if(pbrMix>0.001h)
             {
+                half3 pbrTint = tex2D(_MainTex,mainUV).rgb;
                 half3 grassPbr = tex2D(_GrassTex, uv*1.8).rgb;
                 half3 soilPbr = tex2D(_SoilTex, uv*1.4).rgb;
                 half3 rockPbr = tex2D(_RockTex, uv*1.2).rgb;
