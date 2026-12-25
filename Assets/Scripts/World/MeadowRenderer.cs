@@ -92,25 +92,31 @@ namespace Aetherfall.World
                 float wx = origin.x+dx, wz = origin.z+dz;
                 if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
                 float habitat = Mathf.PerlinNoise(wx*.045f+23f,wz*.045f+79f);
-                float coverage = Mathf.Clamp01(density*(.85f+.65f*habitat)*regionalCoverage);
+                float patchNoise = Mathf.PerlinNoise(wx*.11f+7f,wz*.11f+53f);
+                float coverage = Mathf.Clamp01(density*(.72f+.55f*habitat+.35f*patchNoise)*regionalCoverage);
                 if (Next()>coverage) continue;
                 populated = true;
                 var basePoint = new Vector3(dx,y-.025f,dz);
-                Color green = Color.Lerp(GrassBase[region],GrassSunlit[region],Mathf.Clamp01(habitat*.7f+Next()*.3f));
-                float angle = Next()*6.28f;
-                int blades = WorldRenderRange.LegacyMode ? 4 : density>.65f ? (detailTier==0?5:detailTier==1?4:3) : (detailTier==2?2:3);
+                Color dry = Color.Lerp(GrassBase[region]*.92f,new Color(.42f,.38f,.18f),.35f*(1f-habitat));
+                Color lush = Color.Lerp(GrassBase[region],GrassSunlit[region],Mathf.Clamp01(habitat*.75f+patchNoise*.25f));
+                Color green = Color.Lerp(dry,lush,Mathf.Clamp01(habitat*.8f+Next()*.2f));
+                float angle = Next()*6.2831853f;
+                int blades = WorldRenderRange.LegacyMode ? 4 : density>.65f ? (detailTier==0?6:detailTier==1?4:3) : (detailTier==2?2:3);
                 if(region==2)blades=Mathf.Max(2,blades-1);
-                else if((region==0||region==4)&&density>.45f)blades=Mathf.Min(detailTier==0?6:detailTier==1?5:4,blades+1);
+                else if((region==0||region==4)&&density>.45f)blades=Mathf.Min(detailTier==0?7:detailTier==1?5:4,blades+1);
                 for (int blade=0;blade<blades;blade++)
                 {
-                    angle += 2.4f;
+                    angle += 1.9f + Next()*1.2f;
                     Vector3 direction = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
                     float regionalHeight=GrassHeight[region];
-                    Vector3 axis=Vector3.up*(.14f+Next()*.26f+habitat*.10f)*regionalHeight+
-                        direction*(.10f+Next()*.09f)*regionalHeight;
-                    float bladeWidth=.018f+Next()*.010f;
-                    geometry.GrassBlade(basePoint+direction*.05f,axis,
-                        Vector3.Cross(Vector3.up,direction)*bladeWidth,green*(.92f+Next()*.16f));
+                    float height=(.12f+Next()*.24f+habitat*.10f)*regionalHeight;
+                    float lean=(.06f+Next()*.12f)*regionalHeight;
+                    Vector3 axis=Vector3.up*height + direction*lean;
+                    float bladeWidth=.012f+Next()*.010f+height*.02f;
+                    Vector3 rootOffset=direction*(.02f+Next()*.05f);
+                    Color bladeColor=Color.Lerp(green*.86f,green*1.12f,Next());
+                    geometry.GrassBlade(basePoint+rootOffset,axis,
+                        Vector3.Cross(Vector3.up,direction)*bladeWidth,bladeColor);
                 }
             }
             // Sample plants independently of blade density and visual quality.

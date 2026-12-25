@@ -1038,10 +1038,10 @@ namespace Aetherfall.Campaign
                     normalized.Secondary.z,normalized.Secondary.w);
                 forestFloorWeights[i]=normalized.ForestFloor;
                 // Exposed slopes reveal underlying rock without changing collision geometry.
-                float slope=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.98f,.76f,normals[i].y));
+                float rockExposure=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.98f,.76f,normals[i].y));
                 float elevation=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(1f,5f,vertices[i].y-.5f));
                 Color rock=Color.Lerp(colors[i],new Color(.34f,.32f,.30f),.65f);
-                colors[i]=Color.Lerp(colors[i],rock,slope*elevation);
+                colors[i]=Color.Lerp(colors[i],rock,rockExposure*elevation);
                 colors[i].a=1f;
             }
             // Cartographic hillshade uses the actual terrain normals, not invented elevation.
