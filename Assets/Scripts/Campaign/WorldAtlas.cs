@@ -560,13 +560,18 @@ namespace Aetherfall.Campaign
                 float chance=Mathf.Clamp01(UndergrowthDensity[region]*Mathf.Lerp(.35f,1.45f,habitat)*
                     Mathf.Lerp(.70f,1.2f,localHabitat)*Mathf.Lerp(.78f,1.18f,patch));
                 if(random.NextDouble()>chance)continue;
-                float scale=.72f+(float)random.NextDouble()*.72f;
+                float scale=.68f+(float)random.NextDouble()*.78f;
                 float angle=(float)random.NextDouble()*Mathf.PI*2f;
                 float choice=(float)random.NextDouble();
-                bool shrub=region==0?choice<.30f:region==3?choice<.20f:region==4?choice<.24f:region==2&&choice>.94f;
-                bool fern=!shrub&&((region==0&&choice<.66f)||(region==3&&choice<.58f)||
-                    (region==4&&choice<.60f)||(region==1&&choice>.78f));
-                float radius=(shrub?.62f:fern?.46f:.24f)*scale;
+                float shore=WaterLandscape.Shore(sx,sz);
+                bool bank=shore<18f;
+                bool shrub=region==0?choice<.24f:region==3?choice<.16f:region==4?choice<.18f:region==2&&choice>.95f;
+                bool fern=!shrub&&((region==0&&choice<.50f)||(region==3&&choice<.42f)||(region==4&&choice<.44f)||(region==1&&choice>.82f));
+                bool bankPlant=!shrub&&!fern&&bank&&choice>.62f;
+                bool moss=!shrub&&!fern&&!bankPlant&&bank&&choice>.48f;
+                bool ivy=!shrub&&!fern&&!bankPlant&&!moss&&((region==0||region==3)&&choice>.46f&&choice<.58f);
+                bool herb=!shrub&&!fern&&!bankPlant&&!moss&&!ivy&&choice>.34f;
+                float radius=(shrub?.62f:fern?.46f:bankPlant?.38f:bank?.30f:.24f)*scale;
                 bool crowded=false;
                 for(int existing=0;existing<footprints.Count;existing++)
                 {
@@ -577,9 +582,13 @@ namespace Aetherfall.Campaign
                 }
                 if(crowded)continue;
                 Vector3 local=new Vector3(sx-px,hit.point.y,sz-pz);
-                if(shrub)geometry.Shrub(local,scale,angle,localHabitat>.45f);
-                else if(fern)geometry.Fern(local,scale,angle);
-                else geometry.Flowers(local,scale,angle,((cellX+cellZ+i+region)&1)==0);
+                if(shrub) geometry.ShrubVariant(local,scale,angle,(cellX+cellZ+i+region)%3);
+                else if(fern) geometry.Fern(local,scale,angle);
+                else if(bankPlant) geometry.BankPlant(local,scale*.95f,angle,(cellX+i)%2);
+                else if(moss) geometry.MossPatch(local,scale*.9f,angle);
+                else if(ivy) geometry.IvyGround(local,scale*.9f,angle);
+                else if(herb) geometry.Herb(local,scale*.85f,angle,(cellX+i+region)%2);
+                else geometry.Wildflower(local,scale*.9f,angle,(cellX*3+cellZ*5+i+region)%5);
                 if(geometry.VertexCount>=MaxVerticesPerMesh)
                 {
                     geometryBatches.Add(geometry);

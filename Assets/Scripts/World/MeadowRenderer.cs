@@ -32,7 +32,8 @@ namespace Aetherfall.World
             if (!player) return;
             Vector3 p = player.transform.position;
             var center = new Vector2Int(Mathf.FloorToInt(p.x/PatchSize), Mathf.FloorToInt(p.z/PatchSize));
-            int radius = WorldRenderRange.LegacyMode ? 2 : 3;
+            int radius = WorldRenderRange.LegacyMode ? 2 : (QualitySettings.GetQualityLevel() <= 0 ? 2 : 3);
+            int budget = WorldRenderRange.LegacyMode ? 1 : (QualitySettings.GetQualityLevel() <= 0 ? 1 : 2);
             if (filled && center == previous && radius==previousRadius) return;
             if(previousRadius!=radius)
             {
@@ -45,7 +46,7 @@ namespace Aetherfall.World
             foreach (var pair in patches)
             {
                 int ring=Mathf.Max(Mathf.Abs(pair.Key.x-center.x),Mathf.Abs(pair.Key.y-center.y));
-                int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
+                int detailTier=WorldRenderRange.LegacyMode?0:(ring>=radius?2:(ring>=2?1:0));
                 if(ring>radius||!patchDetails.TryGetValue(pair.Key,out int previousTier)||previousTier!=detailTier)
                     retired.Add(pair.Key);
             }
@@ -57,7 +58,6 @@ namespace Aetherfall.World
             }
             previous = center;
             filled = false;
-            int budget = WorldRenderRange.LegacyMode ? 1 : 2;
             for (int ring=0;ring<=radius;ring++)
             for (int z=-ring;z<=ring;z++)
             for (int x=-ring;x<=ring;x++)
@@ -65,7 +65,7 @@ namespace Aetherfall.World
                 if (Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)) != ring) continue;
                 var key = center + new Vector2Int(x,z);
                 if (patches.ContainsKey(key)) continue;
-                int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0;
+                int detailTier=WorldRenderRange.LegacyMode?0:(ring>=radius?2:(ring>=2?1:0));
                 patches.Add(key,BuildTiered(key,detailTier));
                 patchDetails.Add(key,detailTier);
                 if (--budget==0) return;
@@ -121,7 +121,7 @@ namespace Aetherfall.World
             }
             // Sample plants independently of blade density and visual quality.
             var plants = new System.Random(unchecked(key.x*83492791 ^ key.y*26544357 ^ 719));
-            int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?8:detailTier==1?6:4;
+            int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?10:detailTier==1?7:4;
             var plantFootprints = new List<Vector3>(plantAttempts);
             for (int i=0;i<plantAttempts;i++)
             {
@@ -129,14 +129,20 @@ namespace Aetherfall.World
                 float wx = origin.x+dx, wz = origin.z+dz;
                 if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
                 float habitat = Mathf.PerlinNoise(wx*.033f+57f,wz*.033f+81f);
-                float plantDensity=region==2?.62f:region==4?1.18f:.92f;
-                if((float)plants.NextDouble()>Mathf.Clamp01(density*plantDensity))continue;
+                float edge = Mathf.PerlinNoise(wx*.018f+13f,wz*.018f+91f);
+                float plantDensity=region==2?.58f:region==4?1.15f:.95f;
+                if((float)plants.NextDouble()>Mathf.Clamp01(density*plantDensity*Mathf.Lerp(.7f,1.2f,edge)))continue;
                 float choice = (float)plants.NextDouble();
-                float scale = .70f+(float)plants.NextDouble()*.65f;
+                float scale = .65f+(float)plants.NextDouble()*.70f;
                 float angle = (float)plants.NextDouble()*2f*Mathf.PI;
-                bool shrub=choice<(region==0?.36f:.28f);
-                bool fern=!shrub&&(((region==1||region==4)&&density>.45f&&habitat>.38f)||(density>.55f&&habitat>.45f));
-                float radius=(shrub?.60f:fern?.80f:.30f)*scale;
+                bool bank = WorldAtlas.SampleSurface(wx,wz,out var sample) && sample.ShoreDistance < 18f;
+                bool shrub=choice<(region==0?.18f:region==3?.12f:.10f) && habitat>.45f;
+                bool fern=!shrub&&((region==0||region==3||region==4)&&choice<.34f && habitat>.35f);
+                bool bankPlant=!shrub&&!fern&&bank&&choice>.60f;
+                bool moss=!shrub&&!fern&&!bankPlant&&bank&&choice>.48f;
+                bool ivy=!shrub&&!fern&&!bankPlant&&!moss&&(region==0||region==3)&&choice>.42f&&choice<.56f;
+                bool herb=!shrub&&!fern&&!bankPlant&&!moss&&!ivy&&choice>.30f&&choice<.50f;
+                float radius=(shrub?.55f:fern?.50f:bank?.30f:.22f)*scale;
                 bool crowded=false;
                 for(int existing=0;existing<plantFootprints.Count;existing++)
                 {
@@ -147,9 +153,13 @@ namespace Aetherfall.World
                 }
                 if(crowded)continue;
                 Vector3 plant = new Vector3(dx,y-.025f,dz);
-                if (shrub) geometry.Shrub(plant,scale,angle,habitat>.50f);
+                if (shrub) geometry.ShrubVariant(plant,scale,angle,((key.x+i)%3));
                 else if (fern) geometry.Fern(plant,scale,angle);
-                else geometry.Flowers(plant,scale,angle,habitat<.48f);
+                else if (bankPlant) geometry.BankPlant(plant,scale*.95f,angle,(key.x+i)%2);
+                else if (moss) geometry.MossPatch(plant,scale*.9f,angle);
+                else if (ivy) geometry.IvyGround(plant,scale*.85f,angle);
+                else if (herb) geometry.Herb(plant,scale*.85f,angle,(key.y+i)%2);
+                else geometry.Wildflower(plant,scale*.88f,angle,(key.x*3+key.y*5+i)%5);
                 plantFootprints.Add(new Vector3(dx,radius,dz));
                 populated = true;
             }

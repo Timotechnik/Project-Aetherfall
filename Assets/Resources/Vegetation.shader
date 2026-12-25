@@ -35,17 +35,22 @@ Shader "Aetherfall/Vegetation"
         void vert(inout appdata_full v)
         {
             UNITY_SETUP_INSTANCE_ID(v);
-            // UV2.x stores bark; COLOR.r stores the base-anchored wind weight.
+            // UV2.x stores bark/stem mask; COLOR.r stores the base-anchored wind weight.
             float foliage=saturate(v.color.r);
+            float stemMask=saturate(v.uv2.x);
             float3 world=mul(unity_ObjectToWorld,v.vertex).xyz;
             float2 direction=_AetherfallWind.xy;
             direction*=rsqrt(max(dot(direction,direction),.0001));
             float strength=saturate(_AetherfallWind.z);
             float storm=saturate(_AetherfallWind.w);
-            float phase=dot(world.xz,direction)*.19+_Time.y*(1.15+strength*.8);
-            float gust=1+.22*sin(_Time.y*.47+dot(world.xz,direction)*.055)*storm;
-            float sway=sin(phase)*(.015+strength*.045)*foliage*gust;
-            float3 displacement=float3(direction.x*sway,cos(phase*.83)*sway*.28,direction.y*sway);
+            float phase=dot(world.xz,direction)*.19+_Time.y*(1.15+strength*.85);
+            float gust=1+.28*sin(_Time.y*.43+dot(world.xz,direction)*.055)*storm;
+            float sway=sin(phase)*(.012+strength*.05)*foliage*gust;
+            float flutter=sin(_Time.y*(3.4+strength*2.2)+world.x*1.7+world.z*1.3)*(.003+.012*strength)*foliage*(1.0-stemMask*.65);
+            float branchBend=sin(phase*.72+world.y*.08)*(.004+.01*strength)*foliage*stemMask;
+            float3 displacement=float3(direction.x*(sway+branchBend)+flutter*.35,
+                cos(phase*.83)*sway*.20+flutter*.15,
+                direction.y*(sway+branchBend)-flutter*.25);
             // Local foliage response to actual player movement; roots and bark remain fixed.
             float2 away=world.xz-_AetherfallPlayerMotion.xz;
             float distanceSquared=dot(away,away);
