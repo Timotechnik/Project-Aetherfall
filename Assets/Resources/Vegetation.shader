@@ -69,7 +69,7 @@ Shader "Aetherfall/Vegetation"
             fixed3 leaf=tex2D(_LeafTex,IN.uv_LeafTex).rgb;
             half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
             fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a);
-            fixed3 leafAlbedo=lerp(tint,leaf,.45h*referenceLeaf);
+            fixed3 leafAlbedo=lerp(tint,leaf,.55h*referenceLeaf+.15h);
             fixed3 barkAlbedo=tint*bark;
             fixed3 albedo=lerp(leafAlbedo,barkAlbedo,stem);
             o.Albedo = albedo * lerp(1.0h, .72h, wetness);

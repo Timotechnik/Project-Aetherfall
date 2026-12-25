@@ -71,8 +71,25 @@ def main():
                 'Rough': ('roughness', 'png'),
                 'AO': ('ao', 'jpg'),
                 'Displacement': ('displacement', 'png'),
+                'hdri': ('hdri', 'hdr'),
             }
             wanted = asset.get('maps', ['Diffuse','nor_gl','Rough','AO'])
+            # HDRI assets use different structure
+            if asset.get('type') == 'hdri':
+                res_key = res.lower() if res.lower() in files.get('hdri', {}) else ('2k' if '2k' in files.get('hdri',{}) else list(files.get('hdri',{}).keys())[0])
+                fmt = 'hdr' if 'hdr' in files['hdri'][res_key] else list(files['hdri'][res_key].keys())[0]
+                meta = files['hdri'][res_key][fmt]
+                url = meta['url']; ext='.'+fmt
+                dest = out / src / aid / f"{aid}_{res_key}{ext}"
+                print(('DRY ' if args.dry_run else '') + f'download {url} -> {dest.relative_to(ROOT)}')
+                if not args.dry_run:
+                    download(url, dest)
+                    digest = sha256(dest); size = dest.stat().st_size
+                else:
+                    digest = meta.get('md5',''); size = meta.get('size',0)
+                entry['files'].append({'map':'hdri','url':url,'path':str(dest.relative_to(ROOT)),'sha256':digest,'size':size,'remote_md5':meta.get('md5')})
+                lock['assets'].append(entry)
+                continue
             for m in wanted:
                 if m not in files:
                     print(f'skip missing map {m} for {aid}')
@@ -137,7 +154,9 @@ def main():
                     if fnl.endswith('.zip') and '1k' in fnl:
                         chosen=d; break
             if chosen is None:
-                raise SystemExit(f'no download for {aid} {res_key}')
+                # fallback to ambientCG direct naming convention
+                url = f"https://ambientcg.com/get?file={aid}_{res_key}-PNG.zip"
+                chosen = {'downloadLink': url, 'fileName': f"{aid}_{res_key}-PNG.zip"}
             url = chosen['downloadLink']
             dest = out / src / aid / chosen['fileName']
             print(('DRY ' if args.dry_run else '') + f'download {url} -> {dest.relative_to(ROOT)}')

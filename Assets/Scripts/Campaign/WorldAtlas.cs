@@ -1102,6 +1102,16 @@ namespace Aetherfall.Campaign
             var roadForest = Resources.Load<Texture2D>("GroundRoadForest");
             if (secondary != null) material.SetTexture("_SecondaryTex", secondary);
             if (roadForest != null) material.SetTexture("_RoadForestTex", roadForest);
+            var grassTex = Resources.Load<Texture2D>("PBR/grass_temperate_albedo");
+            var soilTex = Resources.Load<Texture2D>("PBR/soil_meadow_albedo");
+            var rockTex = Resources.Load<Texture2D>("PBR/rock_cliff_albedo");
+            var grassN = Resources.Load<Texture2D>("PBR/grass_temperate_normal");
+            var rockN = Resources.Load<Texture2D>("PBR/rock_cliff_normal");
+            if (grassTex) material.SetTexture("_GrassTex", grassTex);
+            if (soilTex) material.SetTexture("_SoilTex", soilTex);
+            if (rockTex) material.SetTexture("_RockTex", rockTex);
+            if (grassN) material.SetTexture("_GrassNormal", grassN);
+            if (rockN) material.SetTexture("_RockNormal", rockN);
             material.SetFloat("_HasSecondary", secondary != null ? 1f : 0f);
             material.SetFloat("_HasRoadForest", roadForest != null ? 1f : 0f);
             if (!WorldRenderRange.LegacyMode) material.EnableKeyword("GROUND_BUMP");

@@ -6,6 +6,11 @@ Shader "Aetherfall/GroundSurface"
         _DetailTex ("Soil / sand / grass / rock heights", 2D) = "gray" {}
         _SecondaryTex ("Mud / gravel / moss / asphalt detail", 2D) = "gray" {}
         _RoadForestTex ("Forest / asphalt", 2D) = "gray" {}
+        _GrassTex ("Grass albedo (CC0 adapted)", 2D) = "white" {}
+        _SoilTex ("Soil/forest albedo (CC0 adapted)", 2D) = "white" {}
+        _RockTex ("Rock/sand albedo (CC0 adapted)", 2D) = "white" {}
+        _GrassNormal ("Grass normal", 2D) = "bump" {}
+        _RockNormal ("Rock normal", 2D) = "bump" {}
         _HasSecondary ("Secondary available", Float) = 0
         _HasRoadForest ("Road forest available", Float) = 0
         _AetherfallReferenceMaterialBlend ("Reference sector material approval", Range(0,1)) = 1
@@ -18,6 +23,7 @@ Shader "Aetherfall/GroundSurface"
         #pragma target 3.0
         #pragma multi_compile_local __ GROUND_BUMP
         sampler2D _MainTex, _DetailTex, _SecondaryTex, _RoadForestTex;
+        sampler2D _GrassTex, _SoilTex, _RockTex, _GrassNormal, _RockNormal;
         half _HasSecondary, _HasRoadForest;
         float4 _MainTex_TexelSize, _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
@@ -184,7 +190,14 @@ Shader "Aetherfall/GroundSurface"
                 +half3(.15h,.30h,.095h)*secondaryWeights.b*(.60h+.85h*secondary.b)
                 +half3(.18h,.11h,.055h)*forestFloorWeight*(.60h+.85h*roadForest.r);
             half3 surface=lerp(legacySurface,advancedSurface,referenceBlend);
-            half3 terrain=surface*(.58h+tex2D(_MainTex,mainUV).rgb*.72h)*(1.0h-surfaceWetness*.34h);
+            // Real PBR albedo base (adapted CC0) + procedural detail as variation.
+            half3 pbrTint = tex2D(_MainTex,mainUV).rgb;
+            half3 grassPbr = tex2D(_GrassTex, uv*1.8).rgb;
+            half3 soilPbr = tex2D(_SoilTex, uv*1.4).rgb;
+            half3 rockPbr = tex2D(_RockTex, uv*1.2).rgb;
+            half3 pbr = soilPbr*weights.r + lerp(soilPbr,grassPbr,.75h)*weights.b + rockPbr*weights.a + soilPbr*weights.g;
+            pbr = lerp(pbr, pbr*grassPatch, weights.b);
+            half3 terrain=surface*(.55h+pbr*.95h + pbrTint*.35h)*(1.0h-surfaceWetness*.24h);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,asphaltMask);

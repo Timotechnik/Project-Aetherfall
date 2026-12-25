@@ -316,9 +316,29 @@ namespace Aetherfall.World
             }
         }
 
+        private static string PbrName(Surface surface)
+        {
+            switch(surface)
+            {
+                case Surface.Grass: return "PBR/grass_temperate_albedo";
+                case Surface.Soil: return "PBR/soil_meadow_albedo";
+                case Surface.Sand: return "PBR/shore_bank_albedo";
+                case Surface.Rock: return "PBR/rock_cliff_albedo";
+                case Surface.Bark: return "PBR/bark_european_albedo";
+                case Surface.Wood: return "PBR/bark_european_albedo";
+                default: return null;
+            }
+        }
+
         internal static Texture2D SurfaceTexture(Surface surface)
         {
             if(Textures.TryGetValue(surface,out Texture2D existing)&&existing)return existing;
+            string pbr=PbrName(surface);
+            if(!string.IsNullOrEmpty(pbr))
+            {
+                var loaded=Resources.Load<Texture2D>(pbr);
+                if(loaded){ Textures[surface]=loaded; return loaded; }
+            }
             int size=WorldRenderRange.LegacyMode?128:256;
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Procedural "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=WorldRenderRange.LegacyMode?1:4};
             var pixels=new Color32[size*size];

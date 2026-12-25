@@ -107,19 +107,6 @@
       ]
     },
     {
-      "id": "Moss002",
-      "source": "ambientcg",
-      "type": "texture",
-      "category": "moss",
-      "resolution": "1K",
-      "maps": [
-        "Color",
-        "NormalGL",
-        "Roughness",
-        "AmbientOcclusion"
-      ]
-    },
-    {
       "id": "Ground037",
       "source": "ambientcg",
       "type": "texture",
@@ -143,6 +130,29 @@
         "NormalGL",
         "Roughness",
         "AmbientOcclusion"
+      ]
+    },
+    {
+      "id": "Ground003",
+      "source": "ambientcg",
+      "type": "texture",
+      "category": "grass_ground",
+      "resolution": "1K",
+      "maps": [
+        "Color",
+        "NormalGL",
+        "Roughness",
+        "AmbientOcclusion"
+      ]
+    },
+    {
+      "id": "kloppenheim_06_puresky",
+      "source": "polyhaven",
+      "type": "hdri",
+      "category": "sky_light",
+      "resolution": "2k",
+      "maps": [
+        "hdr"
       ]
     }
   ]
