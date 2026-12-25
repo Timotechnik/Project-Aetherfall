@@ -37,7 +37,7 @@ Shader "Aetherfall/Vegetation"
             UNITY_SETUP_INSTANCE_ID(v);
             // UV2.x stores bark/stem mask; COLOR.r stores the base-anchored wind weight.
             float foliage=saturate(v.color.r);
-            float stemMask=saturate(v.uv2.x);
+            float stemMask=saturate(v.texcoord1.x);
             float3 world=mul(unity_ObjectToWorld,v.vertex).xyz;
             float2 direction=_AetherfallWind.xy;
             direction*=rsqrt(max(dot(direction,direction),.0001));
