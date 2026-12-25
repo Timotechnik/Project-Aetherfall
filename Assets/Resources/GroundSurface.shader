@@ -210,9 +210,9 @@ Shader "Aetherfall/GroundSurface"
             pbr = lerp(pbr, pbr*grassPatch, weights.b);
             // Weight-driven base stays dominant so material-blend/vertex-color regressions remain visible.
             half pbrMix=saturate(_PbrBlend);
-            half3 terrainLegacy=surface*(.72h + pbrTint*.18h);
-            half3 terrainPbr=lerp(surface,pbr,.85h)*(.55h + pbrTint*.20h) + surface*.35h;
-            half3 terrain=lerp(terrainLegacy,terrainPbr,pbrMix)*(1.0h-surfaceWetness*.22h);
+            half3 terrainLegacy=surface*(.58h+pbrTint*.72h)*(1.0h-surfaceWetness*.34h);
+            half3 terrainPbr=(surface*.35h + pbr*.95h + pbrTint*.20h)*(1.0h-surfaceWetness*.22h);
+            half3 terrain=lerp(terrainLegacy,terrainPbr,pbrMix);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,asphaltMask);
