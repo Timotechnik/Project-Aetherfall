@@ -33,6 +33,7 @@ namespace Aetherfall.World
             {
                 if(windowGlassMaterial)return windowGlassMaterial;
                 Shader shader=Shader.Find("Standard");
+                if(!shader) shader=Shader.Find("Diffuse");
                 if(!shader)return null;
                 windowGlassMaterial=new Material(shader){name="World Window Glass",enableInstancing=true};
                 windowGlassMaterial.SetOverrideTag("RenderType","Transparent");
@@ -61,6 +62,17 @@ namespace Aetherfall.World
                 splineSurfaceBase.color=Color.white;
                 return splineSurfaceBase;
             }
+        }
+
+        internal static Material SafeMaterial(string name, Color color)
+        {
+            Shader shader = Shader.Find("Standard");
+            if(!shader) shader = Shader.Find("Diffuse");
+            if(!shader) shader = Resources.Load<Shader>("GroundSurface");
+            var mat = new Material(shader){name=name, enableInstancing=true};
+            if(mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+            if(mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", .08f);
+            return mat;
         }
 
         internal static Material WorldSignMaterial(Font font)
@@ -99,14 +111,20 @@ namespace Aetherfall.World
         {
             if(!renderer)return;
             Material original=renderer.sharedMaterial;
-            if(!original || !original.HasProperty("_MainTex"))return;
+            if(!original) return;
+            if(!original.HasProperty("_MainTex"))
+            {
+                // fallback for unsupported shaders (e.g. missing Standard in some pipelines)
+                original = SplineSurfaceBase != null ? SplineSurfaceBase : original;
+                if(!original || !original.HasProperty("_MainTex")) return;
+            }
             if(BaseMaterials.TryGetValue(original,out var source))original=source;
             var key=(original,surface);
             if(!Surfaces.TryGetValue(key,out Material material)||!material)
             {
                 material=new Material(original){name="World "+surface,enableInstancing=true};
                 material.mainTexture=SurfaceTexture(surface);
-                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Facade?.31f:surface==Surface.Asphalt?.06f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.15f);
+                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Facade?.31f:surface==Surface.Asphalt?.08f:surface==Surface.Wood?.18f:surface==Surface.Soil?.05f:surface==Surface.Grass?.06f:surface==Surface.Sand?.05f:surface==Surface.Bark?.08f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.14f);
                 if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.55f:0f);
                 if(surface==Surface.Facade&&material.HasProperty(EmissionMapProperty)&&material.HasProperty(EmissionColorProperty))
                 {
@@ -118,7 +136,7 @@ namespace Aetherfall.World
                 {
                     material.SetTexture("_BumpMap",SurfaceNormal(surface));
                     material.EnableKeyword("_NORMALMAP");
-                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:surface==Surface.Asphalt?.16f:surface==Surface.Facade?.48f:surface==Surface.Fabric?.22f:.35f);
+                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.8f:surface==Surface.Grass?.35f:surface==Surface.Metal?.22f:surface==Surface.Asphalt?.18f:surface==Surface.Facade?.48f:surface==Surface.Fabric?.22f:.35f);
                 }
                 Surfaces[key]=material;
                 BaseMaterials[material]=original;
@@ -385,7 +403,8 @@ namespace Aetherfall.World
                 float dx=height[y*size+(x+1)%size]-height[y*size+(x+size-1)%size];
                 float dy=height[((y+1)%size)*size+x]-height[((y+size-1)%size)*size+x];
                 Vector3 n=new Vector3(-dx*2f,-dy*2f,1f).normalized;
-                pixels[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1f);
+                // DXT5nm-style packing for Unity UnpackNormal (x in alpha, y in green).
+                pixels[y*size+x]=new Color32(0,(byte)Mathf.RoundToInt(n.y*.5f*255f+127.5f),0,(byte)Mathf.RoundToInt(n.x*.5f*255f+127.5f));
             }
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
                 {name="Normal "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};

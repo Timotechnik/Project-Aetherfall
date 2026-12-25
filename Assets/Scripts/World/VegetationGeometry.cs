@@ -83,13 +83,21 @@ namespace Aetherfall.World
             return mesh;
         }
 
-        private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); uv.Add(new Vector2(p.x,p.y)); surfaceMask.Add(Vector2.zero); }
+        private void Vertex(Vector3 p, Color color)
+        {
+            vertices.Add(p);
+            Color32 c = color;
+            // Encode: R=wind weight (set later), GBA=albedo tint. Default weight 0.
+            colors.Add(new Color32(0,c.r,c.g,c.b));
+            uv.Add(new Vector2(p.x,p.y));
+            surfaceMask.Add(Vector2.zero);
+        }
 
         private void SetWindWeight(float weight)
         {
             Color32 tint=colors[colors.Count-1];
             colors[colors.Count-1]=new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(weight)*255f),
-                tint.r,tint.g,tint.b);
+                tint.g,tint.b,tint.a);
         }
 
         private void Triangle(int a, int b, int c)

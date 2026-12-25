@@ -80,7 +80,7 @@ Shader "Aetherfall/Vegetation"
             leafNormal.z*=faceSign;
             o.Normal=normalize(lerp(leafNormal,barkNormal,stem*.65h));
             o.Metallic = 0;
-            o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h;
+            o.Smoothness = lerp(.22h, .10h, stem) + wetness * .14h;
             o.Occlusion = 1;
             o.Alpha = 1;
         }

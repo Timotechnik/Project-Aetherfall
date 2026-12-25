@@ -81,7 +81,7 @@ namespace Aetherfall.World
             float Next() => (float)random.NextDouble();
             var geometry = new VegetationGeometry();
             bool populated = false;
-            int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 15 : 19;
+            int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 16 : 22;
             Vector3 origin = new Vector3(key.x*PatchSize,0,key.y*PatchSize);
             int region=Mathf.Clamp(DynamicWeatherAndZones.GetZone(origin+new Vector3(PatchSize*.5f,0,PatchSize*.5f)),0,GrassBase.Length-1);
             float regionalCoverage=region==2?.72f:region==4?1.12f:1f;
@@ -101,9 +101,9 @@ namespace Aetherfall.World
                 Color lush = Color.Lerp(GrassBase[region],GrassSunlit[region],Mathf.Clamp01(habitat*.75f+patchNoise*.25f));
                 Color green = Color.Lerp(dry,lush,Mathf.Clamp01(habitat*.8f+Next()*.2f));
                 float angle = Next()*6.2831853f;
-                int blades = WorldRenderRange.LegacyMode ? 4 : density>.65f ? (detailTier==0?6:detailTier==1?4:3) : (detailTier==2?2:3);
-                if(region==2)blades=Mathf.Max(2,blades-1);
-                else if((region==0||region==4)&&density>.45f)blades=Mathf.Min(detailTier==0?7:detailTier==1?5:4,blades+1);
+                int blades = WorldRenderRange.LegacyMode ? 4 : density>.65f ? (detailTier==0?8:detailTier==1?5:3) : (detailTier==2?3:4);
+                if(region==2)blades=Mathf.Max(3,blades-1);
+                else if((region==0||region==4)&&density>.45f)blades=Mathf.Min(detailTier==0?9:detailTier==1?6:4,blades+1);
                 for (int blade=0;blade<blades;blade++)
                 {
                     angle += 1.9f + Next()*1.2f;
