@@ -5,7 +5,7 @@
 - Bauplan: `docs/JUNIE-STORY-ABSCHLUSS-20261225.md`.
 - Statuswerte: `OFFEN`, `IN_ARBEIT`, `GEPRÜFT`.
 - Storytexte und Dialoge sind zu bewahren; Baseline-Hashes sind in `docs/JUNIE-STORY-TEXT-HASHES.md` gesichert.
-- Nächster konkreter Schritt: S05.1 `SaveData`, `SaveSystem`, `GameManager` und `CampaignSaveValidator` auf Migrations-, Integritäts- und Wiederaufnahmeverträge prüfen.
+- Nächster konkreter Schritt: S06.1 H25–H30 samt H28-Kühlstäben, H29-Boss/Nebenregister, H30-Netz/Exit und Epilogzustand gegen Monolith-Daten und Runtime abschließen.
 - Laufzeitgrenze: kein Unity-Editor `6000.3.31f1` installiert; echte Unity-EditMode-/PlayMode-Tests sind nicht ausführbar und bleiben offen.
 - Audio-Grenze: `Assets/Resources/Voice/` fehlt; `verify_audio.py` meldet `VOICE_BLOCKED`, `DialogueVoice` fällt auf Untertitel zurück, der Editor-Export-Guard verlangt jedoch ein Sprachpaket. Keine neue Sprachaufnahme gemäß Bauplan.
 - Baseline-Test S00.4: `python3 Tools/verify_campaign.py` → Exit 0 (86 Missionen, 264 Ziele, 70 Orte, 91 Gespräche, 10 Entscheidungen, 15 Ermittlungen); `python3 Tools/verify_mission_routes.py` → Exit 0 (23 Verteidigungsziele, 51 Wellen, 130 Angreifer, 20 Begleitziele).
@@ -59,10 +59,10 @@
 
 | Unterpunkt | Status | Nachweis / nächste Aktion |
 |---|---|---|
-| S05.1 SaveValidator, SaveData, GameManager und bestehende Verschlüsselung prüfen | IN_ARBEIT | Keine zweite Save-Wahrheit |
-| S05.2 Speichern/Laden vor/nach Zielen, Wahl, Kapitel, Side-Mission, Boss, Epilog | OFFEN | Rekonstruktion ohne doppelte Belohnungen |
-| S05.3 Ungültige IDs/Werte/Indizes/Voraussetzungen und alte gültige Saves | OFFEN | Validator-/Sicherheitsregeln erhalten |
-| S05.4 Save-Crypto und Storyzustand-Regressionen | OFFEN | `verify_save_crypto.py` plus Tests |
+| S05.1 SaveValidator, SaveData, GameManager und bestehende Verschlüsselung prüfen | GEPRÜFT | Alle Storyfelder, Versions-/Legacypfade, AES-GCM/Keystore und Recovery-Verträge nachvollzogen |
+| S05.2 Speichern/Laden vor/nach Zielen, Wahl, Kapitel, Side-Mission, Boss, Epilog | IN_ARBEIT | Sofortsaves/Autosave und Rebuild vorhanden; echte Unity-Reload-Szenarien fehlen |
+| S05.3 Ungültige IDs/Werte/Indizes/Voraussetzungen und alte gültige Saves | GEPRÜFT | Validator/Parser bounds, Normalisierung und passende Regressionfälle vorhanden |
+| S05.4 Save-Crypto und Storyzustand-Regressionen | IN_ARBEIT | `verify_save_crypto.py` + API-37-Compile bestehen; Unity-`SaveRegressionChecks` nicht ausführbar |
 
 ## S06 – Finale und Epilog
 
