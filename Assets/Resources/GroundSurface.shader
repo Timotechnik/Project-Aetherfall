@@ -199,20 +199,19 @@ Shader "Aetherfall/GroundSurface"
             half3 surface=lerp(legacySurface,advancedSurface,referenceBlend);
             // Real PBR albedo base (adapted CC0) + procedural detail as variation.
             half3 pbrTint = tex2D(_MainTex,mainUV).rgb;
-            half3 grassPbr = tex2D(_GrassTex, uv*1.8).rgb;
-            half3 soilPbr = tex2D(_SoilTex, uv*1.4).rgb;
-            half3 rockPbr = tex2D(_RockTex, uv*1.2).rgb;
-            half grassRough = tex2D(_GrassRoughness, uv*1.8).r;
-            half rockRough = tex2D(_RockRoughness, uv*1.2).r;
-            half grassAO = tex2D(_GrassAO, uv*1.8).r;
-            half rockAO = tex2D(_RockAO, uv*1.2).r;
-            half3 pbr = soilPbr*weights.r + lerp(soilPbr,grassPbr,.75h)*weights.b + rockPbr*weights.a + soilPbr*weights.g;
-            pbr = lerp(pbr, pbr*grassPatch, weights.b);
-            // Weight-driven base stays dominant so material-blend/vertex-color regressions remain visible.
             half pbrMix=saturate(_PbrBlend);
             half3 terrainLegacy=surface*(.58h+pbrTint*.72h)*(1.0h-surfaceWetness*.34h);
-            half3 terrainPbr=(surface*.35h + pbr*.95h + pbrTint*.20h)*(1.0h-surfaceWetness*.22h);
-            half3 terrain=lerp(terrainLegacy,terrainPbr,pbrMix);
+            half3 terrain=terrainLegacy;
+            if(pbrMix>0.001h)
+            {
+                half3 grassPbr = tex2D(_GrassTex, uv*1.8).rgb;
+                half3 soilPbr = tex2D(_SoilTex, uv*1.4).rgb;
+                half3 rockPbr = tex2D(_RockTex, uv*1.2).rgb;
+                half3 pbr = soilPbr*weights.r + lerp(soilPbr,grassPbr,.75h)*weights.b + rockPbr*weights.a + soilPbr*weights.g;
+                pbr = lerp(pbr, pbr*grassPatch, weights.b);
+                half3 terrainPbr=(surface*.35h + pbr*.95h + pbrTint*.20h)*(1.0h-surfaceWetness*.22h);
+                terrain=lerp(terrainLegacy,terrainPbr,pbrMix);
+            }
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,asphaltMask);
