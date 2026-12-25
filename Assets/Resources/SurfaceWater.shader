@@ -118,11 +118,11 @@ Shader "Aetherfall/SurfaceWater"
                 half3 transmission=exp(-max(0,i.depth)*half3(.95h,.38h,.23h));
                 half shoreBand = 1.0h - smoothstep(.0h, 2.2h, i.shoreDistance);
                 half shoreFoam = saturate(shoreBand * (.35h + .65h*abs(sin(longPhase*1.7h+shortPhase*.6h))) * (.35h + windStrength*.65h));
-                half3 shallow = half3(.12h,.24h,.20h);
-                half3 deep = half3(.03h,.09h,.14h);
+                half3 shallow = half3(.10h,.22h,.18h);
+                half3 deep = half3(.03h,.08h,.13h);
                 half3 body=lerp(shallow,deep,saturate(i.depth/10.0h));
-                body=lerp(body,body*half3(.80,.88,.92),storm*.25h);
-                body=lerp(body,half3(.20h,.30h,.24h),shoreBand*.18h);
+                body=lerp(body,body*half3(.82,.88,.92),storm*.22h);
+                body=lerp(body,half3(.18h,.28h,.22h),shoreBand*.14h);
                 half3 lighting=max(.12h,ShadeSH9(half4(0,1,0,1))+.4*_LightColor0.rgb);
                 half3 color=lerp(body*lighting,sky,fresnel);
                 // Subtle moving light bands in shallow water; fade before deep water.
