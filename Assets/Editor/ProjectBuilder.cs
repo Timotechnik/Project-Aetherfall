@@ -718,9 +718,12 @@ namespace Aetherfall.Editor
             for(float z=-700f; z<=700f; z+=60f)
             for(float x=-1000f; x<=900f; x+=60f)
             {
-                if(!WorldAtlas.MeadowSample(x,z,out float y,out float density)) continue;
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var s)) continue;
+                if(s.RoadMask>0.12f || s.ShoreDistance<8f) continue;
+                float density = s.VegetationDensity;
+                if(density < 0.25f) continue;
                 float score = density - Mathf.Abs(x-basePos.x)*0.0002f - Mathf.Abs(z-basePos.z)*0.0002f;
-                if(score>bestMeadow){ bestMeadow=score; meadowCenter=new Vector3(x,y,z); }
+                if(score>bestMeadow){ bestMeadow=score; meadowCenter=new Vector3(x,s.Height,z); }
             }
             Vector3 meadowP = groundAt(meadowCenter);
             shot(meadowP + new Vector3(-8,1.7f,-16), meadowP + new Vector3(8,1.0f,18), "01_wiese.png", Vector3.zero, Vector3.zero);
@@ -731,7 +734,7 @@ namespace Aetherfall.Editor
             for(float z=-700f; z<=700f; z+=70f)
             for(float x=-1000f; x<=900f; x+=70f)
             {
-                if(!WorldAtlas.SampleSurface(x,z,out var s)) continue;
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var s)) continue;
                 if(s.RoadMask>0.12f || s.ShoreDistance<18f) continue;
                 float forestScore = s.Materials.ForestFloor*2.0f + s.VegetationDensity + s.Materials.Secondary.z*0.5f;
                 if(forestScore>bestForest){ bestForest=forestScore; forestCenter=new Vector3(x,s.Height,z); }
@@ -745,9 +748,9 @@ namespace Aetherfall.Editor
             for(float z=-900f; z<=500f; z+=40f)
             for(float x=-1200f; x<=900f; x+=40f)
             {
-                float shore = Aetherfall.Campaign.WaterLandscape.Shore(x,z);
-                if(shore<0f || shore>10f) continue;
-                float score = Mathf.Abs(shore-3f) + Mathf.Abs(x+650f)*0.001f;
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var s)) continue;
+                if(s.ShoreDistance<0f || s.ShoreDistance>10f) continue;
+                float score = Mathf.Abs(s.ShoreDistance-3f) + Mathf.Abs(x+650f)*0.001f;
                 if(score<bestShore){ bestShore=score; shoreCenter=new Vector3(x, Aetherfall.Campaign.WaterLandscape.WaterLevel(x,z), z); }
             }
             Vector3 shoreCam = groundAt(shoreCenter + new Vector3(10f,0f,-10f)) + Vector3.up*2.0f;
