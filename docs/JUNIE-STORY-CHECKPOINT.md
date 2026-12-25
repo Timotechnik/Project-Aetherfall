@@ -5,7 +5,7 @@
 - Bauplan: `docs/JUNIE-STORY-ABSCHLUSS-20261225.md`.
 - Statuswerte: `OFFEN`, `IN_ARBEIT`, `GEPRÜFT`.
 - Storytexte und Dialoge sind zu bewahren; Baseline-Hashes sind in `docs/JUNIE-STORY-TEXT-HASHES.md` gesichert.
-- Nächster konkreter Schritt: S09.1 `docs/JUNIE-STORY-ABSCHLUSS.md` mit Soll/Ist, Commits, Tests, Hashmatrix und Runtime-/Assetgrenzen verfassen.
+- Nächster konkreter Schritt: S09.3 eigenen Branch pushen und remote verifizieren; danach S09.4 Issue #36 mit Bericht/Commit referenzieren.
 - Laufzeitgrenze: Unity Editor `6000.3.31f1` vorhanden; Compilation, Inhalts- und Editor-Regressions bestehen. PlayMode-Smoke scheitert vor CampaignDirector auf Mesa llvmpipe an `GroundTextureArrays.Validate` (Arraymaße/Mipmaps/Farbraum); volle Gameplay-E2E bleibt offen.
 - Audio-Grenze: `Assets/Resources/Voice/` fehlt; `verify_audio.py` meldet `VOICE_BLOCKED`, `DialogueVoice` fällt auf Untertitel zurück, der Editor-Export-Guard verlangt jedoch ein Sprachpaket. Keine neue Sprachaufnahme gemäß Bauplan.
 - Zusatzprüfungen: `verify_ground_materials.py` kann ohne `scipy` nicht importieren; `verify_performance.py` scheitert an seiner unveränderten Erwartung `48×24` gegenüber `WorldAtlas.cs` `96×48`. Keine Story-/Grafikassertion wurde angepasst.
@@ -95,7 +95,7 @@
 
 | Unterpunkt | Status | Nachweis / nächste Aktion |
 |---|---|---|
-| S09.1 Abschlussbericht mit Soll/Ist, Dateien, Commits, Tests, Matrix und Grenzen | IN_ARBEIT | `docs/JUNIE-STORY-ABSCHLUSS.md` folgt |
+| S09.1 Abschlussbericht mit Soll/Ist, Dateien, Commits, Tests, Matrix und Grenzen | GEPRÜFT | `docs/JUNIE-STORY-ABSCHLUSS.md` enthält Soll/Ist, alle Testergebnisse, Grenzen und Commitkette |
 | S09.2 100 % Integration und tatsächliche Prüfung | IN_ARBEIT | Daten/Editorintegration geprüft; Runtime-/Assetgrenzen verhindern 100-%-Abnahme |
-| S09.3 Kleine Commits, Push des eigenen Branches, Remote-Verifikation, eigene Daten bereinigen | OFFEN | Fremde Arbeit schützen; nichts vor Sicherung löschen |
+| S09.3 Kleine Commits, Push des eigenen Branches, Remote-Verifikation, eigene Daten bereinigen | IN_ARBEIT | Kleine Blockcommits vorhanden; Branch-Push/Remote-Abgleich folgen |
 | S09.4 Issue #36 mit Bericht und verifiziertem Commit kommentieren | OFFEN | Main nicht überschreiben |
