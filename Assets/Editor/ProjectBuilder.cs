@@ -26,6 +26,7 @@ namespace Aetherfall.Editor
         private const string CaptureSessionKey = "Aetherfall.VisualCapturePending";
         private const string CaptureEvidenceKey = "Aetherfall.VisualCaptureEvidence";
         private const string CapturePreflightKey = "Aetherfall.VisualCapturePreflightPassed";
+        private const string CaptureQuickModeKey = "Aetherfall.QuickCaptureMode";
         private const string CaptureFailuresKey = "Aetherfall.VisualCaptureFailures";
         private static bool capturePreflightPassed;
         private const int AndroidMinimumApi = 25;
@@ -335,6 +336,20 @@ namespace Aetherfall.Editor
                 return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
         }
 
+        public static void CaptureQuick720()
+        {
+            SessionState.SetBool(CaptureQuickModeKey,true);
+            SessionState.SetString("Aetherfall.QuickCaptureSize","720");
+            CaptureGameplayViews();
+        }
+
+        public static void CaptureQuick4K()
+        {
+            SessionState.SetBool(CaptureQuickModeKey,true);
+            SessionState.SetString("Aetherfall.QuickCaptureSize","4k");
+            CaptureGameplayViews();
+        }
+
         [MenuItem("Aetherfall/2. Capture rendered gameplay views")]
         public static void CaptureGameplayViews()
         {
@@ -476,6 +491,29 @@ namespace Aetherfall.Editor
             var menu = UnityEngine.Object.FindObjectOfType<Aetherfall.UI.MainMenuAndPauseUI>();
             if (menu) menu.OpenMenu(false);
             Physics.SyncTransforms();
+
+            if (SessionState.GetBool(CaptureQuickModeKey,false))
+            {
+                try
+                {
+                    CaptureQuickWorldViews(camera, VisualCaptureDirectory);
+                    Debug.Log("AETHERFALL_QUICK_CAPTURE_DONE " + VisualCaptureDirectory);
+                }
+                catch(System.Exception ex)
+                {
+                    Debug.LogException(ex);
+                    EditorApplication.Exit(12);
+                    return;
+                }
+                finally
+                {
+                    SessionState.SetBool(CaptureSessionKey,false);
+                    SessionState.SetBool(CaptureQuickModeKey,false);
+                    SessionState.SetString("Aetherfall.QuickCaptureSize","");
+                }
+                EditorApplication.Exit(0);
+                return;
+            }
 
             Gamepad verificationPad = InputSystem.AddDevice<Gamepad>();
             InputSystem.QueueStateEvent(verificationPad, new GamepadState());
@@ -629,12 +667,54 @@ namespace Aetherfall.Editor
             {
                 if(viewmodelRig)viewmodelRig.gameObject.SetActive(viewmodelWasActive);
             }
+            if (Application.isBatchMode)
+            {
+                Debug.LogWarning("ScreenCapture skipped in batch mode.");
+                BeginNightGameplayCapture();
+                return;
+            }
             string screenPath = Path.Combine(output, "gameplay-hud.png");
             if (File.Exists(screenPath)) File.Delete(screenPath);
             Screen.SetResolution(1280, 720, false);
             ScreenCapture.CaptureScreenshot(screenPath);
             awaitingScreenCapture = true;
             screenCaptureFrames = 0;
+        }
+
+        private static void CaptureQuickWorldViews(Camera camera, string output)
+        {
+            Directory.CreateDirectory(output);
+            string size = SessionState.GetString("Aetherfall.QuickCaptureSize","720");
+            bool is4k = size=="4k";
+            int w = is4k ? 3840 : 1280;
+            int h = is4k ? 2160 : 720;
+            System.Func<Vector3,Vector3> groundAt = p => {
+                if(Physics.Raycast(new Vector3(p.x,500f,p.z), Vector3.down, out var hit, 1000f, ~0, QueryTriggerInteraction.Ignore)) return hit.point;
+                return new Vector3(p.x,0f,p.z);
+            };
+            System.Action<Vector3,Vector3,string> shot = (pos,tgt,name)=>{
+                camera.transform.position=pos; camera.transform.LookAt(tgt);
+                camera.fieldOfView = 60f;
+                var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32);
+                var prevRT=camera.targetTexture; var prevA=camera.aspect; var prevActive=RenderTexture.active;
+                camera.targetTexture=rt; camera.aspect=(float)w/h;
+                RenderTexture.active=rt; camera.Render();
+                var tex=new Texture2D(w,h,TextureFormat.RGB24,false); tex.ReadPixels(new Rect(0,0,w,h),0,0); tex.Apply(false);
+                RenderTexture.active=prevActive; camera.targetTexture=prevRT; camera.aspect=prevA;
+                File.WriteAllBytes(Path.Combine(output,name), tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex); rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
+                Debug.Log("QUICK_CAPTURE_SAVED "+name+" "+w+"x"+h+" -> "+Path.Combine(output,name));
+            };
+            var player=PlayerController.Instance;
+            Vector3 basePos = player?player.transform.position:camera.transform.position;
+            Vector3 meadowP = groundAt(basePos + new Vector3(10,0,20));
+            shot(meadowP + new Vector3(-10,1.8f,-18), meadowP + new Vector3(8,1.1f,18), "01_wiese.png");
+            Vector3 forestP = groundAt(new Vector3(220f,0f,-120f));
+            shot(forestP + new Vector3(-8,2.0f,-16), forestP + new Vector3(10,1.2f,16), "02_wald.png");
+            float wx=-700f; float wz=-725f + 32f*Mathf.Sin(wx*.009f) + 10f*Mathf.Sin(wx*.022f);
+            Vector3 shoreP = new Vector3(wx+18f, Aetherfall.Campaign.WaterLandscape.WaterLevel(wx,wz), wz);
+            shot(shoreP + new Vector3(10,2.3f,-14), shoreP + new Vector3(-4,0.9f,10), "03_ufer.png");
+            Debug.Log("AETHERFALL_QUICK_CAPTURE_DONE " + output);
         }
 
         private static void BeginNightGameplayCapture()
