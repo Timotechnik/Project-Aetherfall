@@ -118,8 +118,8 @@ Shader "Aetherfall/SurfaceWater"
                 half3 transmission=exp(-max(0,i.depth)*half3(.95h,.38h,.23h));
                 half shoreBand = 1.0h - smoothstep(.0h, 2.2h, i.shoreDistance);
                 half shoreFoam = saturate(shoreBand * (.35h + .65h*abs(sin(longPhase*1.7h+shortPhase*.6h))) * (.35h + windStrength*.65h));
-                half3 shallow = half3(.10h,.22h,.18h);
-                half3 deep = half3(.03h,.08h,.13h);
+                half3 shallow = half3(.10h,.20h,.17h);
+                half3 deep = half3(.03h,.08h,.12h);
                 half3 body=lerp(shallow,deep,saturate(i.depth/10.0h));
                 body=lerp(body,body*half3(.82,.88,.92),storm*.22h);
                 body=lerp(body,half3(.18h,.28h,.22h),shoreBand*.14h);

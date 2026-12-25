@@ -336,8 +336,10 @@ namespace Aetherfall.Editor
                 return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
         }
 
+        private static bool quickCaptureHandled;
         public static void CaptureQuick720()
         {
+            quickCaptureHandled=false;
             SessionState.SetBool(CaptureQuickModeKey,true);
             SessionState.SetString("Aetherfall.QuickCaptureSize","720");
             CaptureGameplayViews();
@@ -494,6 +496,8 @@ namespace Aetherfall.Editor
 
             if (SessionState.GetBool(CaptureQuickModeKey,false))
             {
+                if(quickCaptureHandled) return;
+                quickCaptureHandled=true;
                 try
                 {
                     CaptureQuickWorldViews(camera, VisualCaptureDirectory);
@@ -692,7 +696,7 @@ namespace Aetherfall.Editor
                 if(Physics.Raycast(new Vector3(p.x,500f,p.z), Vector3.down, out var hit, 1000f, ~0, QueryTriggerInteraction.Ignore)) return hit.point;
                 return new Vector3(p.x,0f,p.z);
             };
-            System.Action<Vector3,Vector3,string> shot = (pos,tgt,name)=>{
+            System.Action<Vector3,Vector3,string,Vector3,Vector3> shot = (pos,tgt,name,_,__) => {
                 camera.transform.position=pos; camera.transform.LookAt(tgt);
                 camera.fieldOfView = 60f;
                 var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32);
@@ -703,18 +707,52 @@ namespace Aetherfall.Editor
                 RenderTexture.active=prevActive; camera.targetTexture=prevRT; camera.aspect=prevA;
                 File.WriteAllBytes(Path.Combine(output,name), tex.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(tex); rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
-                Debug.Log("QUICK_CAPTURE_SAVED "+name+" "+w+"x"+h+" -> "+Path.Combine(output,name));
+                Debug.Log("QUICK_CAPTURE_SAVED "+name+" "+w+"x"+h+" pos="+pos+" tgt="+tgt);
             };
             var player=PlayerController.Instance;
             Vector3 basePos = player?player.transform.position:camera.transform.position;
-            Vector3 meadowP = groundAt(basePos + new Vector3(10,0,20));
-            shot(meadowP + new Vector3(-10,1.8f,-18), meadowP + new Vector3(8,1.1f,18), "01_wiese.png");
-            Vector3 forestP = groundAt(new Vector3(220f,0f,-120f));
-            shot(forestP + new Vector3(-8,2.0f,-16), forestP + new Vector3(10,1.2f,16), "02_wald.png");
-            float wx=-700f; float wz=-725f + 32f*Mathf.Sin(wx*.009f) + 10f*Mathf.Sin(wx*.022f);
-            Vector3 shoreP = new Vector3(wx+18f, Aetherfall.Campaign.WaterLandscape.WaterLevel(wx,wz), wz);
-            shot(shoreP + new Vector3(10,2.3f,-14), shoreP + new Vector3(-4,0.9f,10), "03_ufer.png");
-            Debug.Log("AETHERFALL_QUICK_CAPTURE_DONE " + output);
+
+            // Actual meadow: sample real world meadow density.
+            Vector3 meadowCenter = basePos;
+            float bestMeadow = -1f;
+            for(float z=-700f; z<=700f; z+=60f)
+            for(float x=-1000f; x<=900f; x+=60f)
+            {
+                if(!WorldAtlas.MeadowSample(x,z,out float y,out float density)) continue;
+                float score = density - Mathf.Abs(x-basePos.x)*0.0002f - Mathf.Abs(z-basePos.z)*0.0002f;
+                if(score>bestMeadow){ bestMeadow=score; meadowCenter=new Vector3(x,y,z); }
+            }
+            Vector3 meadowP = groundAt(meadowCenter);
+            shot(meadowP + new Vector3(-8,1.7f,-16), meadowP + new Vector3(8,1.0f,18), "01_wiese.png", Vector3.zero, Vector3.zero);
+
+            // Actual forest: prefer dense forest-floor/vegetation away from roads/water.
+            Vector3 forestCenter = basePos + new Vector3(120,0,120);
+            float bestForest = -999f;
+            for(float z=-700f; z<=700f; z+=70f)
+            for(float x=-1000f; x<=900f; x+=70f)
+            {
+                if(!WorldAtlas.SampleSurface(x,z,out var s)) continue;
+                if(s.RoadMask>0.12f || s.ShoreDistance<18f) continue;
+                float forestScore = s.Materials.ForestFloor*2.0f + s.VegetationDensity + s.Materials.Secondary.z*0.5f;
+                if(forestScore>bestForest){ bestForest=forestScore; forestCenter=new Vector3(x,s.Height,z); }
+            }
+            Vector3 forestP = groundAt(forestCenter);
+            shot(forestP + new Vector3(-7,2.0f,-15), forestP + new Vector3(10,1.4f,16), "02_wald.png", Vector3.zero, Vector3.zero);
+
+            // Actual shore: find shoreline near main river/lake.
+            Vector3 shoreCenter = new Vector3(-682f,0f,-725f);
+            float bestShore = 999f;
+            for(float z=-900f; z<=500f; z+=40f)
+            for(float x=-1200f; x<=900f; x+=40f)
+            {
+                float shore = Aetherfall.Campaign.WaterLandscape.Shore(x,z);
+                if(shore<0f || shore>10f) continue;
+                float score = Mathf.Abs(shore-3f) + Mathf.Abs(x+650f)*0.001f;
+                if(score<bestShore){ bestShore=score; shoreCenter=new Vector3(x, Aetherfall.Campaign.WaterLandscape.WaterLevel(x,z), z); }
+            }
+            Vector3 shoreCam = groundAt(shoreCenter + new Vector3(10f,0f,-10f)) + Vector3.up*2.0f;
+            Vector3 shoreTarget = new Vector3(shoreCenter.x-2f, Aetherfall.Campaign.WaterLandscape.WaterLevel(shoreCenter.x,shoreCenter.z)+0.3f, shoreCenter.z+8f);
+            shot(shoreCam, shoreTarget, "03_ufer.png", Vector3.zero, Vector3.zero);
         }
 
         private static void BeginNightGameplayCapture()
