@@ -6,10 +6,10 @@
 - Statuswerte: `OFFEN`, `IN_ARBEIT`, `GEPRÜFT`.
 - Storytexte und Dialoge sind zu bewahren; Baseline-Hashes sind in `docs/JUNIE-STORY-TEXT-HASHES.md` gesichert.
 - Issue-Kommentar: `https://github.com/Timotechnik/Project-Aetherfall/issues/36#issuecomment-8050522467`.
-- Nächster konkreter Schritt: S09.2 bleibt bis zu einer unterstützten Ground-PBR-Laufzeit und einem Voicepaket offen; keine falsche 100-%-Abnahme behaupten.
-- Laufzeitgrenze: Unity Editor `6000.3.31f1` vorhanden; Compilation, Inhalts- und Editor-Regressions bestehen. PlayMode-Smoke scheitert vor CampaignDirector auf Mesa llvmpipe an `GroundTextureArrays.Validate` (Arraymaße/Mipmaps/Farbraum); volle Gameplay-E2E bleibt offen.
+- Nächster konkreter Schritt: S03.4/S05.2/S06.4/S07.3/S08.2/S08.3 mit begrenzten Runtime-/Reload-Szenarien ausführen; S09.2 bleibt offen, bis alle geforderten Läufe und fehlende Assets bewertet sind. Keine falsche 100-%-Abnahme behaupten.
+- Laufzeitgrenze: Unity Editor `6000.3.31f1`; `GroundPbrAcceptance.Validate` besteht mit Shader `supported=True`, null Compilerfehlern, 182 GPU-Mipvergleichen und 14 Textur-Importprüfungen auf OpenGLCore/llvmpipe im Linear-Farbraum. `StoryRuntimeSmokeChecks.Run` besteht nach drei Play-Frames: MainWorld/H01 Ziel 1/5 (Talk), Manager, Spieler, Input, Zielruntime und Save initialisiert. Unity-Search-Index meldete einen nichtblockierenden Editorfehler; vollständige Gameplay-E2E bleibt offen.
 - Audio-Grenze: `Assets/Resources/Voice/` fehlt; `verify_audio.py` meldet `VOICE_BLOCKED`, `DialogueVoice` fällt auf Untertitel zurück, der Editor-Export-Guard verlangt jedoch ein Sprachpaket. Keine neue Sprachaufnahme gemäß Bauplan.
-- Zusatzprüfungen: `verify_ground_materials.py` kann ohne `scipy` nicht importieren; `verify_performance.py` scheitert an seiner unveränderten Erwartung `48×24` gegenüber `WorldAtlas.cs` `96×48`. Keine Story-/Grafikassertion wurde angepasst.
+- Zusatzprüfungen: `verify_ground_materials.py` wurde in einer isolierten Umgebung mit `scipy 1.18.1` und `Pillow 13.0.0` ausgeführt und bestand für alle sieben 4096²-Materialpaare. `verify_performance.py` besteht nun mit dem belegten `96×48`-Felsnetz (9.024 Dreiecke), 48×48-Wiesenraster und aktuellen Vegetations-/Shaderpfaden; dies ist eine Quell-/Modellprüfung, kein FPS-Messwert. Keine Produktionsvalidierung gelockert.
 - Baseline-Test S00.4: `python3 Tools/verify_campaign.py` → Exit 0 (86 Missionen, 264 Ziele, 70 Orte, 91 Gespräche, 10 Entscheidungen, 15 Ermittlungen); `python3 Tools/verify_mission_routes.py` → Exit 0 (23 Verteidigungsziele, 51 Wellen, 130 Angreifer, 20 Begleitziele).
 
 ## S00 – Vollständigen Bestand erfassen

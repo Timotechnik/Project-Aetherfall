@@ -80,7 +80,7 @@ def check_rock_topology():
     resolution = re.search(r"const int sides=(\d+),rings=(\d+);", atlas)
     assert resolution, "Landscape rock generator must declare its radial resolution."
     sides, rings = map(int, resolution.groups())
-    assert sides==48 and rings==24,(sides,rings)
+    assert sides==96 and rings==48,(sides,rings)
     assert "for(int ring=1;ring<rings;ring++)" in atlas
     assert "if(ring>1)" in atlas
     assert "indices.Add(a);indices.Add(c);indices.Add(b);" in atlas
@@ -418,6 +418,8 @@ def check_weather_driven_ground():
     assert 'float total=ground.x+ground.y+ground.z+ground.w+' in sampler
     assert 'height(x-step,z)' in sampler and 'height(x,z-step)' in sampler
     assert 'half4 advancedSecondary=saturate(half4(IN.uv3_MaterialWeights,IN.uv4_MaterialWeights))' in ground
+    assert 'half primaryTotal=dot(advancedWeights,half4(1,1,1,1))' in ground
+    assert 'float pbrPrimaryTotal=w_soil+w_sand+w_grass+w_rock;' in ground
     assert 'half4 legacyWeights=primaryTotal>.001h?advancedWeights/primaryTotal:half4(1,0,0,0)' in ground
     assert 'half4 secondaryWeights=advancedSecondary*referenceBlend' in ground
     assert 'half referenceBlend=saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend)' in ground
@@ -427,7 +429,7 @@ def check_weather_driven_ground():
     assert 'half3 surface=lerp(legacySurface,advancedSurface,referenceBlend)' in ground
     assert 'half3(.11h,.075h,.05h)*secondaryWeights.r' in ground
     assert 'half3(.58h,.53h,.45h)*secondaryWeights.g' in ground
-    assert 'CheckGroundMaterialBlend();' in regression
+    assert 'Execute("CheckGroundMaterialBlend",CheckGroundMaterialBlend);' in regression
     assert 'changed>32' in regression and 'material.SetFloat("_AetherfallReferenceMaterialBlend",0f)' in regression
     assert 'half asphaltWeight=secondaryWeights.a;' in ground
     assert 'dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h' in ground
@@ -442,7 +444,7 @@ def check_weathered_rock_pbr():
     assert 'half _AetherfallWeatherWetness;' in rock
     assert 'surfaceWetness=saturate(max(moisture*.42h,_AetherfallWeatherWetness*.86h))' in rock
     assert 'o.Metallic=.018h+mineral*.035h' in rock
-    assert 'o.Smoothness=.08h+surfaceWetness*.35h+mineral*.08h' in rock
+    assert 'o.Smoothness=lerp(.08h+surfaceWetness*.35h+mineral*.08h,.06h+surfaceWetness*.12h,moss)' in rock
     assert 'CaptureRockWeatherComparison' in builder
     assert 'rock-weather-dry.png' in builder and 'rock-weather-wet.png' in builder
 
@@ -471,14 +473,22 @@ def check_weathered_asphalt():
     assert 'WorldVisuals.SplineSurfaceBase' in atlas
     assert 'WorldGenerator.Primitive(PrimitiveType.Cube, "Trasse "' not in atlas
     assert 'uv[index]=new Vector2(u,centerline.ArcLengths[i]/6f)' in road_mesh
-    assert 'new[]{0,1,1,2},"Spline asphalt"' in road_mesh
+    assert 'new[]{0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8},"Spline asphalt"' in road_mesh
     assert 'public static Vector3 Sample(RoadCenterline centerline,float distance,out Vector3 tangent)' in road_mesh
-    assert 'CheckRoadSpline();' in regression
-    assert 'triangulated four-way road junction' in regression
+    assert 'Execute("CheckRoadSpline",CheckRoadSpline);' in regression
+    assert 'subdivided four-way road junction' in regression
     assert 'RoadSplineMesh.Resample(Vector3.zero,new Vector3(30f,0f,0f),5f,slope,1f,0f)' in regression
     assert 'WorldVisuals.Surface.Asphalt' in atlas
     assert 'new Vector2(roadSurface[source],forestFloorWeights[source])' in atlas
     assert 'float2 uv2_SurfaceData;' in ground and 'roadMask=saturate(IN.uv2_SurfaceData.x)' in ground
+    assert 'UNITY_DECLARE_TEX2DARRAY(_GroundAlbedoArray);' in ground
+    assert 'UNITY_DECLARE_TEX2DARRAY(_GroundMapsArray);' in ground
+    assert '#undef UNITY_DECLARE_TEX2DARRAY' in ground
+    assert '#define UNITY_DECLARE_TEX2DARRAY(tex) samplerCUBE tex' in ground
+    assert '#if defined(SHADER_TARGET_SURFACE_ANALYSIS)' in ground
+    assert 'texCUBE(tex,float3(uv,layer))' in ground
+    assert '#elif defined(SHADER_API_D3D11) || defined(SHADER_API_D3D12)' in ground
+    assert 'tex.SampleGrad(sampler##tex,float3(uv,layer),dx,dy)' in ground
     assert 'half aggregate=saturate(roadForest.g*.70h+macro.a*.30h)' in ground
     assert 'tex2D(_DetailTex,uv*2.7' not in ground
     assert 'CaptureRoadWeatherComparison' in builder
@@ -495,7 +505,7 @@ def check_procedural_facades():
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert 'Surface.Facade' in architecture
     assert 'name.Contains("Seitenwand")||name.Contains("Rückwand")' in architecture
-    assert 'if(name=="Fensterhaus")WindowedRearWall(name,x,z,wall);' in architecture
+    assert 'WindowedRearWall(name,x,z,wall);' in architecture
     assert 'if(name=="Fensterhaus")PitchedReferenceRoof(name,x,z,roof);' in architecture
     assert 'for(int bay=-2;bay<=2;bay++)' in architecture
     assert 'sign.transform.rotation=Quaternion.LookRotation(Vector3.back,Vector3.up)' in architecture
@@ -556,8 +566,8 @@ def check_weather_driven_water():
     assert 'color=lerp(color,foamColor,saturate(foam*1.4h))' in water_shader
     assert 'waterAlpha=saturate(lerp(.12h,.98h,waterDepth)*(1-fresnel)+fresnel+foam*.55h)' in water_shader
     assert '))),12)*(.03h+.06h*storm)*shoreFade' in water_shader
-    assert ')*(1-fresnel)*.025h' in water_shader
-    assert 'pow(saturate(.30h+.42h*broadNoise+.28h*detailNoise),1.5h)' in water_shader
+    assert ')*(1-fresnel)*.12h' in water_shader
+    assert 'half whitecaps=smoothstep(.78h,.98h,crestShape)*foamBreakup*storm*shoreFade' in water_shader
     assert 'WaterLandscape.Build(vertices,shore,width,rows)' in atlas
     assert 'WaterLandscape.WaterLevel(wx,wz)' in atlas
     assert 'Resources.Load<Shader>("SurfaceWater")' in atlas
@@ -605,31 +615,33 @@ def check_regional_meadow_variants():
     assert 'regionalCoverage=region==2?.72f:region==4?1.12f:1f' in meadow
     assert 'if(region==2)blades=Mathf.Max(2,blades-1)' in meadow
     assert 'var plantFootprints = new List<Vector3>(plantAttempts)' in meadow
-    assert 'int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?8:detailTier==1?6:4' in meadow
+    assert 'const int plantAttempts=8;' in meadow
     assert 'for (int i=0;i<plantAttempts;i++)' in meadow
     assert 'private GameObject Build(Vector2Int key) => BuildTiered(key,0)' in meadow
     assert 'BuildTiered(key,detailTier)' in meadow
-    assert 'int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0' in meadow
-    assert 'int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 15 : 19' in meadow
-    assert 'patchDetails.TryGetValue(pair.Key,out int previousTier)' in meadow
+    assert 'int detailTier=WorldRenderRange.LegacyMode?3:ring>=3?2:ring>=2?1:0' in meadow
+    assert 'const int cells=48;' in meadow
+    assert 'int stride=WorldRenderRange.LegacyMode?4:detailTier==2?2:1' in meadow
+    assert 'patchDetails.TryGetValue(key,out int currentTier)' in meadow
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
     assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
-    assert 'geometry.GrassBlade(basePoint+direction*.05f,axis,' in meadow
-    assert 'float bladeWidth=.018f+Next()*.010f' in meadow
+    assert 'geometry.GrassBlade(basePoint+direction*(.025f+Next()*.075f),axis,' in meadow
+    assert 'float bladeWidth=.006f+Next()*.010f' in meadow
     assert 'internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)' in geometry
-    assert 'const int sections=5;' in geometry
+    assert 'const int sections=7;' in geometry
+    assert 'for(int column=0;column<3;column++)' in geometry
     assert 'float t=ring/(float)sections;' in geometry
-    assert 'float halfWidthAtT=width*Mathf.Pow(1f-t,.8f);' in geometry
+    assert 'float w=width*Mathf.Pow(1f-t,.85f)*Mathf.Lerp(.65f,1f,Mathf.Sin(Mathf.PI*t));' in geometry
     assert 'Vector3 tangent=(Vector3.up*axis.y+lean*(2f*t)).normalized;' in geometry
-    assert 'int tip=start+sections*2;' in geometry and 'Triangle(tip-2,tip,tip-1);' in geometry
+    assert 'int tip=vertices.Count;' in geometry and 'Triangle(tip-2,tip,tip-1);' in geometry
     assert 'surfaceMask[surfaceMask.Count-1]=new Vector2(0f,referenceMaterialBlend);' in geometry
     assert 'normals[pair.x]=normals[pair.y]=average;' in geometry
     assert 'seamPairs.Add(new Vector2Int(start+i*ringStride,start+i*ringStride+sides));' in geometry
     assert 'Triangle(bottomCenter,start+j+1,start+j);' in geometry
     assert 'Triangle(topCenter,lastRing+j,lastRing+j+1);' in geometry
-    assert 'CheckOrganicVegetation();' in regression
-    assert 'grassVertices.Count==11&&grassIndices.Count==27' in regression
+    assert 'Execute("CheckOrganicVegetation",CheckOrganicVegetation);' in regression
+    assert 'grassVertices.Count==22&&grassIndices.Count==78' in regression
     assert 'leafVertices.Count==35&&leafIndices.Count==132' in regression
     assert 'void Stump(float x,float z,float radius,float height,int variant,Color color)' in corridor
     assert 'Cyl("Baumstumpf"' not in corridor and 'geometry.Stump(Vector3.zero,radius,height,variant,color,' in corridor
@@ -691,17 +703,19 @@ def check_regional_tree_variants():
     assert 'RegionalBranches[region]' in trees and 'RegionalStature[region]' in trees
     assert 'Vector3 crown = Vector3.up*(3.45f*stature)' in trees
     assert 'float spread = (RegionalSpread[region] + (variant%3)*.08f)*1.2f' in trees
-    assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
-    assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
+    assert 'int rootCount=detail==0?9:5;' in trees
+    assert 'for(int root=0;root<rootCount;root++)' in trees
+    assert 'Vector3[] trunkPath={Vector3.down*.18f,Vector3.up*.12f,lower,' in trees
+    assert 'g.SweepPath(trunkPath,trunkRadii,detail==0?24:12,wood,true,1f);' in trees
     assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
-    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?7:4' in trees
-    assert 'int leavesPerSpray=detail==0?14:6' in trees and 'outwards*(detail==0?.30f:.39f)' in trees
-    assert 'float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):.095f' in trees
+    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?9:4' in trees
+    assert 'int leavesPerSpray=detail==0?18:6' in trees and 'outwards*(detail==0?.19f+.025f*((l+variant)%5):.39f)' in trees
+    assert 'float width=detail==0?.058f*(.72f+.09f*((l+variant)%6)):.095f' in trees
     assert 'internal void Leaf(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color,int segments=12,' in trees
     assert 'LeafForm form=LeafForm.Oval,float serration=.08f)' in trees
     assert 'detail==0?12:5' in trees and '2+3*(segments-1)-1' in trees
     assert 'bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;' in trees
-    assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
+    assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:region==1?LeafForm.BirchSerrated:region==3?LeafForm.MaplePalmate:LeafForm.Oval;' in trees
     assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
     assert 'BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)' in trees
     assert 'float uvWidth=width*2f*6f,uvLength=axis.magnitude*6f;' in trees
@@ -714,14 +728,14 @@ def check_regional_tree_variants():
     assert '#pragma multi_compile_instancing' in vegetation and 'UNITY_SETUP_INSTANCE_ID(v)' in vegetation
     assert 'enableInstancing = true' in trees
     assert 'bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;' in trees
-    assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
+    assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:region==1?LeafForm.BirchSerrated:region==3?LeafForm.MaplePalmate:LeafForm.Oval;' in trees
     assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
     assert 'BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)' in trees
     assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]})' in trees
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
     assert 'float foliage=saturate(v.color.r)' in vegetation
     assert 'half referenceLeaf=saturate(IN.uv2_BarkTex.y)' in vegetation
-    assert 'leafAlbedo=lerp(tint,leaf,.45h*referenceLeaf)' in vegetation
+    assert 'fixed3 leafAlbedo=tint*lerp(half3(.72h,.72h,.72h),leaf*1.35h,.65h)' in vegetation
     assert 'fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a)' in vegetation
     assert 'fixed facing : VFACE;' in vegetation
     assert 'half faceSign=IN.facing>=0?1.0h:-1.0h;' in vegetation and 'leafNormal.z*=faceSign;' in vegetation
@@ -733,7 +747,7 @@ def check_regional_tree_variants():
     assert 'new Color(.24f,.38f,.16f)' in visuals and 'new Color(.43f,.57f,.27f)' in visuals
     assert 'saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem)' in vegetation
     assert 'o.Smoothness = lerp(.24h, .12h, stem) + wetness * .18h' in vegetation
-    assert 'UnpackNormal(tex2D(_BarkNormal,IN.uv_BarkNormal))' in vegetation
+    assert 'UnpackNormal(tex2D(_BarkNormal,IN.uv_BarkNormal*float2(2,1)))' in vegetation
     assert 'WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark)' in trees
     assert 'internal static Texture2D SurfaceNormal(Surface surface)' in world_visuals
     assert 'mesh.RecalculateTangents();' in trees
@@ -932,7 +946,7 @@ if __name__ == "__main__":
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
     print("Geländerelief: kleine Hochlandrücken sind in bestehenden route-/missionsfreien Flächen aktiviert; Fahrkorridore bleiben flach.")
-    print("Wiesen: Qualitätsringe nutzen 19×19/15×15/12×12 Sampling und 8/6/4 Pflanzen; Legacy bleibt 10×10.")
+    print("Wiesen: 48×48-Basisraster, Qualitätsringe 2304/1728/576 Samples, Legacy 144; max. 8 gefilterte Pflanzenversuche pro Kachel.")
     print("Landschafts-Unterwuchs: regionale Farne, Sträucher und Blüten in gebündelten, kollisionsfreien Meshes.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")

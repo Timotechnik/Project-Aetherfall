@@ -103,7 +103,19 @@ namespace Aetherfall.Core
 
     public static class SaveSystem
     {
-        private static string SavePath => Path.Combine(Application.persistentDataPath, "aetherfall_save.json");
+#if UNITY_EDITOR
+        private static string regressionSavePath;
+#endif
+        private static string SavePath
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if(!string.IsNullOrEmpty(regressionSavePath))return regressionSavePath;
+#endif
+                return Path.Combine(Application.persistentDataPath, "aetherfall_save.json");
+            }
+        }
         private const int PlaintextStorageFormat = 2;
         private const int EncryptedStorageFormat = 3;
         private const long MaxFileBytes = 16 * 1024 * 1024;
@@ -111,6 +123,17 @@ namespace Aetherfall.Core
 #if UNITY_EDITOR
         private static Func<string, string, string> testPayloadEncryptor;
         private static Func<string, string, string> testPayloadDecryptor;
+
+        internal static bool IsRegressionSavePathActive
+        {
+            get { lock(SaveGate)return !string.IsNullOrEmpty(regressionSavePath); }
+        }
+
+        public static void SetTestSavePathForRegressionChecks(string path)
+        {
+            string resolved=string.IsNullOrWhiteSpace(path)?null:Path.GetFullPath(path);
+            lock(SaveGate)regressionSavePath=resolved;
+        }
 
         public static void SetTestEncryptionForRegressionChecks(
             Func<string, string, string> encrypt, Func<string, string, string> decrypt)

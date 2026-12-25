@@ -35,9 +35,22 @@ Shader "Aetherfall/GroundSurface"
         #pragma multi_compile_local __ GROUND_BUMP
         sampler2D _MainTex, _DetailTex, _SecondaryTex, _RoadForestTex;
         #pragma require 2darray
-        Texture2DArray _GroundAlbedoArray, _GroundMapsArray;
-        SamplerState sampler_GroundAlbedoArray, sampler_GroundMapsArray;
-        #define GROUND_GRAD(tex, layer, uv, dx, dy) tex.SampleGrad(sampler##tex, float3(uv,layer), dx, dy)
+        #if defined(SHADER_TARGET_SURFACE_ANALYSIS)
+            #undef UNITY_DECLARE_TEX2DARRAY
+            #define UNITY_DECLARE_TEX2DARRAY(tex) samplerCUBE tex
+        #endif
+        UNITY_DECLARE_TEX2DARRAY(_GroundAlbedoArray);
+        UNITY_DECLARE_TEX2DARRAY(_GroundMapsArray);
+        #if defined(SHADER_TARGET_SURFACE_ANALYSIS)
+            #define GROUND_GRAD(tex, layer, uv, dx, dy) texCUBE(tex,float3(uv,layer))
+        #elif defined(SHADER_API_D3D11) || defined(SHADER_API_D3D12) || defined(SHADER_API_GLCORE) || \
+            defined(SHADER_API_GLES3) || defined(SHADER_API_GLES) || defined(SHADER_API_METAL) || \
+            defined(SHADER_API_VULKAN) || defined(SHADER_API_SWITCH) || defined(SHADER_API_SWITCH2) || \
+            defined(SHADER_API_WEBGPU) || defined(SHADER_API_PSSL) || defined(SHADER_API_XBOXONE)
+            #define GROUND_GRAD(tex, layer, uv, dx, dy) tex.SampleGrad(sampler##tex,float3(uv,layer),dx,dy)
+        #else
+            #error Ground texture arrays require gradient sampling support.
+        #endif
         half _HasSecondary, _HasRoadForest;
         float4 _MainTex_TexelSize, _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
@@ -321,12 +334,12 @@ Shader "Aetherfall/GroundSurface"
             float secondaryTotal=w_mud+w_gravel+w_forest;
             float secondaryCoverage=saturate(secondaryTotal);
             float secondaryScale=secondaryCoverage/max(secondaryTotal,1e-6);
-            float primaryTotal=w_soil+w_sand+w_grass+w_rock;
-            float primaryScale=(1.0-secondaryCoverage)/max(primaryTotal,1e-6);
+            float pbrPrimaryTotal=w_soil+w_sand+w_grass+w_rock;
+            float primaryScale=(1.0-secondaryCoverage)/max(pbrPrimaryTotal,1e-6);
             w_soil*=primaryScale; w_sand*=primaryScale;
             w_grass*=primaryScale; w_rock*=primaryScale;
             w_mud*=secondaryScale; w_gravel*=secondaryScale; w_forest*=secondaryScale;
-            if(primaryTotal<1e-6)w_soil=1.0-secondaryCoverage;
+            if(pbrPrimaryTotal<1e-6)w_soil=1.0-secondaryCoverage;
             half pbrTotal = w_soil + w_sand + w_grass + w_rock + w_mud + w_gravel + w_forest;
             half pbrCoverage = saturate(pbrTotal)*(1.0h-asphaltMask)*(1.0h-mossMask);
             half4 pbr_soil=half4(0,0,0,0);
