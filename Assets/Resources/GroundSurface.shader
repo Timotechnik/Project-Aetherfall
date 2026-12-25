@@ -17,6 +17,7 @@ Shader "Aetherfall/GroundSurface"
         _RockAO ("Rock AO", 2D) = "white" {}
         _HasSecondary ("Secondary available", Float) = 0
         _HasRoadForest ("Road forest available", Float) = 0
+        _PbrBlend ("PBR blend", Range(0,1)) = 0
         _AetherfallReferenceMaterialBlend ("Reference sector material approval", Range(0,1)) = 1
     }
     SubShader
@@ -33,6 +34,7 @@ Shader "Aetherfall/GroundSurface"
         float4 _MainTex_TexelSize, _DetailTex_TexelSize;
         half _AetherfallWeatherWetness;
         half _AetherfallReferenceMaterialBlend;
+        half _PbrBlend;
         struct Input
         {
             float2 uv2_SurfaceData;
@@ -207,7 +209,8 @@ Shader "Aetherfall/GroundSurface"
             half3 pbr = soilPbr*weights.r + lerp(soilPbr,grassPbr,.75h)*weights.b + rockPbr*weights.a + soilPbr*weights.g;
             pbr = lerp(pbr, pbr*grassPatch, weights.b);
             // Weight-driven base stays dominant so material-blend/vertex-color regressions remain visible.
-            half3 terrain=surface*(.58h + pbr*.95h + pbrTint*.20h)*(1.0h-surfaceWetness*.22h);
+            half pbrMix=saturate(_PbrBlend);
+            half3 terrain=surface*(.78h + pbrTint*.20h + pbrMix*pbr*.85h)*(1.0h-surfaceWetness*.22h);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,asphaltMask);
