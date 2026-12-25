@@ -696,7 +696,23 @@ namespace Aetherfall.Editor
                 if(Physics.Raycast(new Vector3(p.x,500f,p.z), Vector3.down, out var hit, 1000f, ~0, QueryTriggerInteraction.Ignore)) return hit.point;
                 return new Vector3(p.x,0f,p.z);
             };
+            System.Action<Vector3> prepare = focus => {
+                var player = PlayerController.Instance;
+                if(player)
+                {
+                    player.transform.position = new Vector3(focus.x, focus.y + 1.8f, focus.z);
+                    if(player.playerCamera) player.playerCamera.transform.position = player.transform.position + Vector3.up*1.6f;
+                }
+                camera.transform.position = new Vector3(focus.x, focus.y + 2.0f, focus.z);
+                Physics.SyncTransforms();
+                foreach(var m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                    if(m && m.GetType().Name=="MeadowRenderer") { m.SendMessage("LateUpdate", SendMessageOptions.DontRequireReceiver); m.SendMessage("LateUpdate", SendMessageOptions.DontRequireReceiver); }
+                var rangeType = System.Type.GetType("Aetherfall.World.WorldRenderRange, Assembly-CSharp");
+                var inst = rangeType!=null ? rangeType.GetProperty("Instance", System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic)?.GetValue(null) as MonoBehaviour : null;
+                if(inst) inst.SendMessage("LateUpdate", SendMessageOptions.DontRequireReceiver);
+            };
             System.Action<Vector3,Vector3,string,Vector3,Vector3> shot = (pos,tgt,name,_,__) => {
+                prepare((pos+tgt)*0.5f);
                 camera.transform.position=pos; camera.transform.LookAt(tgt);
                 camera.fieldOfView = 60f;
                 var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32);
@@ -726,11 +742,25 @@ namespace Aetherfall.Editor
                 if(score>bestMeadow){ bestMeadow=score; meadowCenter=new Vector3(x,s.Height,z); }
             }
             Vector3 meadowP = groundAt(meadowCenter);
-            shot(meadowP + new Vector3(-8,1.7f,-16), meadowP + new Vector3(8,1.0f,18), "01_wiese.png", Vector3.zero, Vector3.zero);
+            shot(meadowP + new Vector3(-5,1.55f,-10), meadowP + new Vector3(6,0.9f,14), "01_wiese.png", Vector3.zero, Vector3.zero);
 
-            // Actual forest: prefer dense forest-floor/vegetation away from roads/water.
+            // Actual forest: prefer location with real tree renderers nearby.
             Vector3 forestCenter = basePos + new Vector3(120,0,120);
             float bestForest = -999f;
+            var renderers = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            for(int i=0;i<renderers.Length;i++)
+            {
+                var r = renderers[i];
+                if(!r || !r.enabled) continue;
+                string n = (r.gameObject.name+" "+(r.sharedMesh?r.sharedMesh.name:"")).ToLowerInvariant();
+                if(!(n.Contains("tree") || n.Contains("baum") || n.Contains("laubbaum") || n.Contains("pine") || n.Contains("oak") || n.Contains("birke") || n.Contains("eiche"))) continue;
+                Vector3 p = r.bounds.center;
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(p.x,p.z,out var s)) continue;
+                if(s.RoadMask>0.12f || s.ShoreDistance<18f) continue;
+                float score = s.Materials.ForestFloor*2.0f + s.VegetationDensity + 0.5f;
+                if(score>bestForest){ bestForest=score; forestCenter=new Vector3(p.x,s.Height,p.z); }
+            }
+            if(bestForest < -900f)
             for(float z=-700f; z<=700f; z+=70f)
             for(float x=-1000f; x<=900f; x+=70f)
             {
@@ -740,7 +770,7 @@ namespace Aetherfall.Editor
                 if(forestScore>bestForest){ bestForest=forestScore; forestCenter=new Vector3(x,s.Height,z); }
             }
             Vector3 forestP = groundAt(forestCenter);
-            shot(forestP + new Vector3(-7,2.0f,-15), forestP + new Vector3(10,1.4f,16), "02_wald.png", Vector3.zero, Vector3.zero);
+            shot(forestP + new Vector3(-6,2.2f,-12), forestP + new Vector3(8,1.2f,12), "02_wald.png", Vector3.zero, Vector3.zero);
 
             // Actual shore: find shoreline near main river/lake.
             Vector3 shoreCenter = new Vector3(-682f,0f,-725f);
