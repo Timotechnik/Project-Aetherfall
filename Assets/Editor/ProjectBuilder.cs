@@ -751,13 +751,14 @@ namespace Aetherfall.Editor
             for(int i=0;i<renderers.Length;i++)
             {
                 var r = renderers[i];
-                if(!r || !r.enabled) continue;
-                string n = (r.gameObject.name+" "+(r.sharedMesh?r.sharedMesh.name:"")).ToLowerInvariant();
-                if(!(n.Contains("tree") || n.Contains("baum") || n.Contains("laubbaum") || n.Contains("pine") || n.Contains("oak") || n.Contains("birke") || n.Contains("eiche"))) continue;
+                if(!r) continue;
+                var mf=r.GetComponent<MeshFilter>();
+                string n = (r.gameObject.name+" "+(mf&&mf.sharedMesh?mf.sharedMesh.name:"")).ToLowerInvariant();
+                if(!(n.Contains("tree") || n.Contains("baum") || n.Contains("laubbaum") || n.Contains("pine") || n.Contains("oak") || n.Contains("birke") || n.Contains("eiche") || n.Contains("nadel"))) continue;
                 Vector3 p = r.bounds.center;
                 if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(p.x,p.z,out var s)) continue;
                 if(s.RoadMask>0.12f || s.ShoreDistance<18f) continue;
-                float score = s.Materials.ForestFloor*2.0f + s.VegetationDensity + 0.5f;
+                float score = s.Materials.ForestFloor*2.0f + s.VegetationDensity + Mathf.Min(p.y, 20f)*0.01f;
                 if(score>bestForest){ bestForest=score; forestCenter=new Vector3(p.x,s.Height,p.z); }
             }
             if(bestForest < -900f)
@@ -770,7 +771,23 @@ namespace Aetherfall.Editor
                 if(forestScore>bestForest){ bestForest=forestScore; forestCenter=new Vector3(x,s.Height,z); }
             }
             Vector3 forestP = groundAt(forestCenter);
-            shot(forestP + new Vector3(-6,2.2f,-12), forestP + new Vector3(8,1.2f,12), "02_wald.png", Vector3.zero, Vector3.zero);
+            // look through nearby trees for actual forest framing
+            Vector3 forestTarget = forestP + new Vector3(8,1.4f,12);
+            int nearbyTrees=0; Vector3 treeSum=Vector3.zero;
+            foreach(var r in renderers)
+            {
+                if(!r) continue;
+                var mf=r.GetComponent<MeshFilter>();
+                string n = (r.gameObject.name+" "+(mf&&mf.sharedMesh?mf.sharedMesh.name:"")).ToLowerInvariant();
+                bool isTree = n.Contains("laubbaum") || n.Contains("nadelbaum") || n.Contains("tree") || n.Contains("eiche") || n.Contains("birke") || n.Contains("kiefer") || n.Contains("buche");
+                if(!isTree) continue;
+                Vector3 p = r.bounds.center;
+                float d = Vector3.Distance(new Vector3(p.x,0,p.z), new Vector3(forestP.x,0,forestP.z));
+                if(d < 30f) { nearbyTrees++; treeSum += p; }
+            }
+            if(nearbyTrees>0) forestTarget = (treeSum/nearbyTrees); forestTarget.y = forestP.y + 1.6f;
+            Debug.Log("FOREST_CAPTURE treesNearby="+nearbyTrees+" center="+forestCenter+" target="+forestTarget);
+            shot(forestP + new Vector3(-7,1.9f,-10), forestTarget + new Vector3(2,0,2), "02_wald.png", Vector3.zero, Vector3.zero);
 
             // Actual shore: find shoreline near main river/lake.
             Vector3 shoreCenter = new Vector3(-682f,0f,-725f);
