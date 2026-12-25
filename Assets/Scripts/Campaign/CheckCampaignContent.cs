@@ -5,10 +5,10 @@ using UnityEngine;
 
 namespace Aetherfall.Campaign
 {
-    internal static class CheckCampaignContent
+    public static class CheckCampaignContent
     {
         [MenuItem("Aetherfall/2. Kampagnendaten prüfen")]
-        private static void Run()
+        public static void Run()
         {
             var campaign = CampaignCatalog.Load();
             var dialogues = CampaignDialogues.Load(campaign);
