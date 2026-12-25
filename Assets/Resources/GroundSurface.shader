@@ -206,7 +206,8 @@ Shader "Aetherfall/GroundSurface"
             half rockAO = tex2D(_RockAO, uv*1.2).r;
             half3 pbr = soilPbr*weights.r + lerp(soilPbr,grassPbr,.75h)*weights.b + rockPbr*weights.a + soilPbr*weights.g;
             pbr = lerp(pbr, pbr*grassPatch, weights.b);
-            half3 terrain=surface*(.50h+pbr*1.05h + pbrTint*.25h)*(1.0h-surfaceWetness*.20h);
+            // Weight-driven base stays dominant so material-blend/vertex-color regressions remain visible.
+            half3 terrain=surface*(.58h + pbr*.95h + pbrTint*.20h)*(1.0h-surfaceWetness*.22h);
             half aggregate=saturate(roadForest.g*.70h+macro.a*.30h);
             half3 asphalt=lerp(half3(.075h,.082h,.086h),half3(.16h,.17h,.18h),aggregate*.7h)*(1.0h-surfaceWetness*.24h);
             o.Albedo=lerp(terrain,asphalt,asphaltMask);
