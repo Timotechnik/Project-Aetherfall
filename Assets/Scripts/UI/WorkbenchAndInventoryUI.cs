@@ -19,7 +19,6 @@ namespace Aetherfall.UI
 
         private int upgradeChoice;
         private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
-        private Vector2 scrollPosition;
         private static readonly string[] UpgradeIds =
             { InventoryRules.PlasmaUpgradeId, InventoryRules.SuitUpgradeId, InventoryRules.GloveUpgradeId };
 
@@ -130,7 +129,7 @@ namespace Aetherfall.UI
             else GetComponent<CampaignJournal>().Draw(x, y);
         }
 
-        private static void DrawWorkshop(float x, float y, GameManager game)
+        private void DrawWorkshop(float x, float y, GameManager game)
         {
             var state = game.CurrentSave;
             var player = PlayerController.Instance;
