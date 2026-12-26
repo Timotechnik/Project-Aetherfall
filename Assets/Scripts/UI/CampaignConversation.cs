@@ -61,6 +61,7 @@ namespace Aetherfall.UI
                 return;
             }
             var menuInput=menuNavigation.Read(pad);
+            var gameInput=GameInput.Current;
             cast?.Tick(CurrentLine?.Speaker,CurrentLine?.Text,Time.unscaledDeltaTime);
             if(autoAdvance&&!AwaitingChoice&&Time.unscaledTime>=advanceAt&&(!DialogueVoice.Instance||!DialogueVoice.Instance.Speaking))
             {
@@ -80,8 +81,18 @@ namespace Aetherfall.UI
             if(Application.isMobilePlatform)return;
             if (AwaitingChoice)
             {
+                if (gameInput&&gameInput.Interact)
+                {
+                    gameInput.ConsumeInteraction();
+                    Choose(controllerChoice);
+                }
                 if (Input.GetKeyDown(KeyCode.Alpha1)) Choose(0);
                 if (Input.GetKeyDown(KeyCode.Alpha2)) Choose(1);
+            }
+            else if (gameInput&&gameInput.Interact)
+            {
+                gameInput.ConsumeInteraction();
+                Next();
             }
             else if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return))
                 Next();

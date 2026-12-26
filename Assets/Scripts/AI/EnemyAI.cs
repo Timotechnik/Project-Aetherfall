@@ -253,7 +253,7 @@ namespace Aetherfall.AI
 
         private void UpdateTelegraph(PlayerController player,Vector3 target,float distance)
         {
-            if(Time.time<telegraphUntil)return;
+            if (Time.time < telegraphUntil) return;
             windingUp=false;
             bool hit=distance<=attackRange&&HasLineOfSight(target);
             if(hit)
@@ -358,7 +358,7 @@ namespace Aetherfall.AI
             if (Time.time >= nextThink)
             {
                 nextThink=Time.time+3f;
-                for(int i=0;i<8;i++)
+                for (int i = 0; i < 8; i++)
                 {
                     Vector2 patrol=Random.insideUnitCircle*profile.PatrolRadius;
                     Vector3 candidate=home+new Vector3(patrol.x,0f,patrol.y);
@@ -375,7 +375,7 @@ namespace Aetherfall.AI
         {
             var player=PlayerController.Instance;
             if(!player)return false;
-            for(int i=0;i<8;i++)
+            for (int i = 0; i < 8; i++)
             {
                 float angle=i*Mathf.PI/4f;
                 float radius=profile.CoverSearchRadius*(i%2==0?.72f:1f);
@@ -418,6 +418,18 @@ namespace Aetherfall.AI
                 target + Vector3.up * .4f, player.transform);
         }
 
+        private bool CanHit(PlayerController player, float distance)
+        {
+            if (distance > attackRange || !HasLineOfSight(player.transform.position)) return false;
+            if (archetype == EnemyArchetype.ResonanzMutant || profile.PrefersMelee) return true;
+            Vector3 origin = transform.position + Vector3.up * 0.75f;
+            Vector3 eye = player.transform.position + Vector3.up * 0.4f;
+            Vector3 direction = (eye - origin).normalized;
+            return Physics.Raycast(origin, direction, out RaycastHit hit, distance + 1f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && hit.collider.GetComponentInParent<PlayerController>() == player;
+        }
+
         private void MoveTowards(Vector3 target)
         {
             Vector3 current = transform.position;
@@ -425,7 +437,9 @@ namespace Aetherfall.AI
             Vector3 direct = Vector3.MoveTowards(current, target, moveSpeed * Time.deltaTime);
             Vector3 delta = direct - current;
             if (delta.sqrMagnitude < .000001f) return;
-            if (collisionProbe.TryStep(direct, navigationRadius, navigationHeight, out var grounded))
+            if (!Physics.SphereCast(transform.position + Vector3.up * 0.5f, 0.24f, (direct - transform.position).normalized, out _, (direct - transform.position).magnitude + 0.25f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                collisionProbe.TryStep(direct, navigationRadius, navigationHeight, out var grounded))
             {
                 transform.position = grounded;
                 return;
@@ -452,7 +466,7 @@ namespace Aetherfall.AI
             if (amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount) || health <= 0f) return;
             lastDamage=Time.time;
             lastDamageTime=Time.time;
-            health=Mathf.Max(0f,health-amount*(state==CombatState.Exposed?1.6f:1f));
+            health=Mathf.Max(0f,health-amount*(state == CombatState.Exposed ? 1.6f : 1f));
             if(state==CombatState.Telegraph)Enter(CombatState.Approach);
             if (health <= 0f)
             {

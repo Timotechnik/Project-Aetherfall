@@ -9,6 +9,16 @@ namespace Aetherfall.AI
 {
     public class BossMonolithCore : MonoBehaviour
     {
+        public string Status
+        {
+            get
+            {
+                if (defeated) return "Besiegt";
+                if (telegraphing) return "Ausweichen";
+                if (remainingShields > 0) return "Abgeschirmt";
+                return $"Phase {currentPhase}";
+            }
+        }
         public float maxHealth = 3500f;
         public float currentHealth = 3500f;
         public int currentPhase = 1;

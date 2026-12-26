@@ -167,6 +167,14 @@ namespace Aetherfall.Campaign
             }
             return points[progress];
         }
+#if UNITY_EDITOR
+        internal Vector3 E2EMarker(Vector3 player)
+        {
+            if (Complete) return station;
+            if (profile.Mode == "R" && progress < points.Length) return points[progress];
+            return Marker(player);
+        }
+#endif
         private void Confirm()
         {
             reviewed=true;Persist();if(root)root.gameObject.SetActive(false);

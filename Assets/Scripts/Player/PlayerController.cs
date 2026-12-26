@@ -141,7 +141,7 @@ namespace Aetherfall.Player
         }
 
         public PhysicalCarry PhysicalCarry { get; private set; }
-        private bool CarryingPhysically => PhysicalCarry && PhysicalCarry.Held;
+        public bool CarryingPhysically => PhysicalCarry && PhysicalCarry.Held;
 
         private void Awake()
         {

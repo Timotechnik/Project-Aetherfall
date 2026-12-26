@@ -7,6 +7,7 @@ using Aetherfall.Player;
 using Aetherfall.UI;
 using Aetherfall.World;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.Campaign
 {
@@ -41,6 +42,8 @@ namespace Aetherfall.Campaign
         internal int CompletedCount => Save.worldLifeEvents.Count(e=>e.stage==2);
         private Catalog content;
         private Trader openTrader;
+        private int traderChoice;
+        private readonly GamepadMenuNavigation traderNavigation = new GamepadMenuNavigation();
         private int closedFrame=-1;
         private float refreshAt;
         private SaveData Save => GameManager.Instance.CurrentSave;
@@ -96,19 +99,9 @@ namespace Aetherfall.Campaign
             float phase=Mathf.Repeat(hour+incident.Index*4.2f,24f);
             return phase>=3f&&phase<20f;
         }
-        private static bool Clear(Vector3 a,Vector3 b)
-        {
-            Vector3 delta=b-a;delta.y=0;
-            return delta.sqrMagnitude<.01f||!Physics.SphereCast(a+Vector3.up*.25f,.30f,delta.normalized,out _,delta.magnitude,~(1<<2),QueryTriggerInteraction.Ignore);
-        }
-        private static bool Ground(Vector3 p,out Vector3 point)
-        {
-            point=p;
-            if(!Physics.Raycast(new Vector3(p.x,4f,p.z),Vector3.down,out var hit,4.2f,~(1<<2),QueryTriggerInteraction.Ignore)||
-                hit.point.y>1.3f||Vector3.Angle(hit.normal,Vector3.up)>25f)return false;
-            point.y=hit.point.y+.78f;
-            return !Physics.CheckSphere(point+Vector3.up*.1f,.42f,~(1<<2),QueryTriggerInteraction.Ignore);
-        }
+        private static bool Clear(Vector3 a,Vector3 b)=>CivilianTraffic.RoadClear(a,b,false);
+        private static bool Ground(Vector3 p,out Vector3 point)=>
+            CivilianTraffic.TryRoadGround(p,out point)&&CivilianTraffic.RoadClear(point,point,false);
         private bool Prepare(Incident e)
         {
             var path=e.Journey.Path;
@@ -120,9 +113,9 @@ namespace Aetherfall.Campaign
                 Vector3 direction=q-p;direction.y=0;
                 if(direction.sqrMagnitude<4)continue;
                 Vector3 side=Vector3.Cross(Vector3.up,direction.normalized);
-                foreach(float offset in new[]{3.5f,-3.5f,5f,-5f})
+                foreach(float offset in new[]{3.5f,5f,6.5f})
                 {
-                    Vector3 a=p+side*offset,b=q+side*offset;
+                    Vector3 a=p+side*(offset*e.Journey.ShoulderSign),b=q+side*(offset*e.Journey.ShoulderSign);
                     if(!Ground(a,out a)||!Ground(b,out b)||!Clear(a,b)||!Clear(p,a)||!Clear(q,b))continue;
                     if(director.Catalog.Sites.Any(s=>Flat(s.Position,a)<39f||Flat(s.Position,b)<39f))continue;
                     if(content.Incidents.Any(other=>other!=e&&other.Prepared&&(Flat(other.First,a)<12||Flat(other.First,b)<12||Flat(other.Second,a)<12||Flat(other.Second,b)<12)))continue;
@@ -156,7 +149,9 @@ namespace Aetherfall.Campaign
                 bool near=e.Journey.Path.Count>0&&e.Journey.Path.Any(p=>Flat(p,player.transform.position)<100f);
                 if(unlocked&&near&&stage<2&&!e.Prepared)Prepare(e);
                 if(!e.Prepared||!e.Root)continue;
-                bool active=unlocked&&near&&stage<2&&Available(e);
+                bool active=unlocked&&near&&stage<2&&Available(e)&&
+                    (!WildLandscapeStreamer.Instance||
+                     WildLandscapeStreamer.Instance.SolidsReadyAt(e.First)&&WildLandscapeStreamer.Instance.SolidsReadyAt(e.Second));
                 e.Root.gameObject.SetActive(active);
                 if(active)WorldVisuals.SetColor(e.FirstLamp, stage==1?new Color(.2f,.84f,.54f):new Color(.93f,.57f,.17f));
             }
@@ -187,9 +182,23 @@ namespace Aetherfall.Campaign
         {
             NearbyPrompt=null;
             var player=PlayerController.Instance;var game=GameManager.Instance;var input=GameInput.Current;
+            var pad=GameInput.ActiveGamepad;
             if(openTrader!=null)
             {
                 if(!player||!game||!game.HasStarted||player.currentHealth<=0||Input.GetKeyDown(KeyCode.Escape))CloseTrader();
+                if(openTrader!=null&&pad!=null)
+                {
+                    if(pad.buttonEast.wasPressedThisFrame||pad.startButton.wasPressedThisFrame){CloseTrader();return;}
+                    GamepadMenuInput menuInput=traderNavigation.Read(pad);
+                    if(menuInput.Up)traderChoice=(traderChoice+2)%3;
+                    if(menuInput.Down)traderChoice=(traderChoice+1)%3;
+                    if(pad.buttonSouth.wasPressedThisFrame)
+                    {
+                        if(traderChoice==0)BuyMedical(player);
+                        else if(traderChoice==1)BuyCore(openTrader);
+                        else CloseTrader();
+                    }
+                }
                 return;
             }
             if(!player||!game||!input||!game.HasStarted||Time.timeScale==0||CampaignConversation.ConsumesInput||player.currentHealth<=0||player.IsInVehicle)return;
@@ -224,7 +233,11 @@ namespace Aetherfall.Campaign
             if(bestTrader!=null)
             {
                 NearbyPrompt="Aktion · "+bestTrader.Title+" · "+InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)+" Marken";
-                if(input.Interact){input.ConsumeInteraction();openTrader=bestTrader;MainMenuAndPauseUI.SetOverlayState(true);}
+                if(input.Interact)
+                {
+                    input.ConsumeInteraction();openTrader=bestTrader;traderChoice=0;
+                    traderNavigation.Reset(GameInput.ActiveGamepad);MainMenuAndPauseUI.SetOverlayState(true);
+                }
             }
             else if(bestIncident!=null)
             {
@@ -234,21 +247,24 @@ namespace Aetherfall.Campaign
         }
         private void CloseTrader()
         {
-            openTrader=null;closedFrame=Time.frameCount;MainMenuAndPauseUI.SetOverlayState(false);
+            openTrader=null;traderNavigation.Reset(GameInput.ActiveGamepad);
+            closedFrame=Time.frameCount;MainMenuAndPauseUI.SetOverlayState(false);
         }
         private bool CoreAvailable(Trader t)=>!Save.worldLifeCorePurchases.Contains(t.Resident.Id);
+        private bool CoreSpaceAvailable=>InventoryRules.Quantity(Save,InventoryRules.UpgradeCoreId)<
+            InventoryRules.StackCapacity(InventoryRules.UpgradeCoreId);
         private void BuyMedical(PlayerController player)
         {
-            if(player.currentHealth>=player.maxHealth-.01f||
-                !InventoryRules.Remove(Save,InventoryRules.SupplyTokenId,1))return;
+            if(player.currentHealth>=player.maxHealth-.01f||!InventoryRules.Remove(Save,InventoryRules.SupplyTokenId,1))return;
             player.Heal(35f);GameManager.Instance.SaveProgress();
         }
         private void BuyCore(Trader trader)
         {
-            if(!CoreAvailable(trader)||!InventoryRules.Remove(Save,InventoryRules.SupplyTokenId,3))return;
-            Save.worldLifeCorePurchases.Add(trader.Resident.Id);
-            InventoryRules.Add(Save,InventoryRules.UpgradeCoreId,1);
-            GameManager.Instance.SaveProgress();
+            if(InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)<3||!CoreAvailable(trader)||!CoreSpaceAvailable)return;
+            if(!InventoryRules.Add(Save,InventoryRules.UpgradeCoreId,1))return;
+            if(!InventoryRules.Remove(Save,InventoryRules.SupplyTokenId,3))
+            {InventoryRules.Remove(Save,InventoryRules.UpgradeCoreId,1);return;}
+            Save.worldLifeCorePurchases.Add(trader.Resident.Id);GameManager.Instance.SaveProgress();
         }
         private void OnGUI()
         {
@@ -259,13 +275,23 @@ namespace Aetherfall.Campaign
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             float x=(Screen.width/scale-540f)/2,y=(Screen.height/scale-365f)/2;
             GUI.Box(new Rect(x,y,540,365),openTrader.Title);
-            GUI.Label(new Rect(x+24,y+39,492,30),"Versorgungsmarken: "+InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)+" · Hilfeereignisse: "+CompletedCount+"/10");
+            int tokens=InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId);
+            GUI.Label(new Rect(x+24,y+39,492,30),"Marken: "+tokens+" · Kerne: "+
+                InventoryRules.Quantity(Save,InventoryRules.UpgradeCoreId)+" · Hilfe: "+CompletedCount+"/10");
             GUI.Label(new Rect(x+24,y+83,492,26),"Leben: "+Mathf.RoundToInt(player.currentHealth)+"/"+Mathf.RoundToInt(player.maxHealth));
+            if(GameInput.ActiveGamepad!=null)
+            {
+                float focusY=traderChoice==0?118:traderChoice==1?178:302;
+                InterfaceSurface.Fill(new Rect(x+14,y+focusY,4,38),InterfaceSurface.Accent);
+            }
             bool enabled=GUI.enabled;
-            GUI.enabled=enabled&&InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)>=1&&player.currentHealth<player.maxHealth-.01f;
+            GUI.enabled=enabled&&tokens>=1&&player.currentHealth<player.maxHealth-.01f;
             if(GUI.Button(new Rect(x+24,y+118,492,45),openTrader.Medical+" · +35 Leben · 1 Marke"))BuyMedical(player);
-            GUI.enabled=enabled&&InventoryRules.Quantity(Save,InventoryRules.SupplyTokenId)>=3&&CoreAvailable(openTrader);
-            if(GUI.Button(new Rect(x+24,y+178,492,45),CoreAvailable(openTrader)?openTrader.Core+" · 3 Marken":"Ersatzkern bereits ausgegeben"))BuyCore(openTrader);
+            bool coreAlreadyIssued=!CoreAvailable(openTrader);
+            bool coreSpace=CoreSpaceAvailable;
+            GUI.enabled=enabled&&tokens>=3&&!coreAlreadyIssued&&coreSpace;
+            string coreLabel=coreAlreadyIssued?"Ersatzkern bereits ausgegeben":!coreSpace?"Kernlager voll":openTrader.Core+" · 3 Marken";
+            if(GUI.Button(new Rect(x+24,y+178,492,45),coreLabel))BuyCore(openTrader);
             GUI.enabled=enabled;
             GUI.Label(new Rect(x+24,y+238,492,48),"Marken gibt es für freiwillige Hilfe an den zivilen Außenwegen. Keine Pflicht für die Kampagne.",new GUIStyle(GUI.skin.label){wordWrap=true});
             if(GUI.Button(new Rect(x+24,y+302,492,38),"Zurück"))CloseTrader();

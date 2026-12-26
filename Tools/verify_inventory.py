@@ -348,7 +348,7 @@ def check_sources():
     require("WorldLifeServices.ConsumesInput" in game_input and
             game_input.index("WorldLifeServices.ConsumesInput") < game_input.index("Input.GetMouseButton"),
             "Eingabepriorität für zivile Dienste fehlt")
-    require("InventoryRules.Quantity(game.CurrentSave, InventoryRules.SupplyTokenId)" in hud and
+    require("InventoryRules.Quantity(save,InventoryRules.SupplyTokenId)" in hud and
             "Stufe {save.characterLevel}" in hud, "HUD zeigt Ressourcen/Stufe nicht aus den Inventarregeln")
     require("CampaignConversation.ConsumesInput" in workbench and
             workbench.index("CampaignConversation.ConsumesInput") < workbench.index("input.Datapad"),

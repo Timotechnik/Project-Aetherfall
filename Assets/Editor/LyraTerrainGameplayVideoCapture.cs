@@ -478,7 +478,7 @@ namespace Aetherfall.Editor
                 {
                     Quaternion facing = Quaternion.Euler(0f,angle,0f);
                     Vector3 forward = facing * Vector3.forward;
-                    if (!Physics.Raycast(p + Vector3.up * 1.1f, forward, 2.5f, out var wall, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (!Physics.Raycast(p + Vector3.up * 1.1f, forward, out var wall, 2.5f, ~0, QueryTriggerInteraction.Ignore)) continue;
                     if (Mathf.Abs(wall.normal.y) > .25f || (wall.rigidbody && !wall.rigidbody.isKinematic)) continue;
                     rotation = facing;
                     return p;

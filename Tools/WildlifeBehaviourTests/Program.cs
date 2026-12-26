@@ -41,7 +41,7 @@ internal static class Program
         motion.Land(2f);Require(!motion.Recovering,"small steps don't trigger landing");
         motion.Land(12f);Require(motion.Locked&&motion.ImpactStrength==1f,"hard landing");
         Require(!motion.BeginRoll(),"recovery prevents roll");
-        for(int i=0;i<100;i++)motion.Advance(.02f);
+        for(int i=0;i<120;i++)motion.Advance(.02f);
         Require(!motion.Recovering&&!motion.Locked&&motion.ImpactStrength==0f,"recovery terminates");
         Require(motion.BeginRoll(),"roll after recovery");motion.Advance(2f);
         Require(!motion.Rolling&&motion.RollPhase==1f,"large delta finite");

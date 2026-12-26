@@ -52,12 +52,14 @@ namespace Aetherfall.Player
 
         public int CurrentWeaponIndex => (int)currentWeapon;
 
+        internal void CaptureToSave(SaveData save) => InventoryRules.StoreAmmo(save, currentAmmo, reserveAmmo);
+
         public void EquipWeapon(int index)
         {
             if(index<0||index>=currentAmmo.Length||index>=maxClipSize.Length)return;
             var save=GameManager.Instance?GameManager.Instance.CurrentSave:null;
             string weaponId=InventoryRules.WeaponId(index);
-            if(save!=null&&!InventoryRules.IsUnlocked(save,weaponId))return;
+            if(save!=null&&!InventoryRules.IsUnlocked(save, weaponId))return;
             currentWeapon=(WeaponType)index;
             if(save!=null)
             {

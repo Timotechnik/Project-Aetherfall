@@ -111,11 +111,45 @@ namespace Aetherfall.Core
             get
             {
 #if UNITY_EDITOR
-                if(!string.IsNullOrEmpty(regressionSavePath))return regressionSavePath;
+                if (!string.IsNullOrEmpty(regressionSavePath)) return regressionSavePath;
+                string e2ePath = Environment.GetEnvironmentVariable("AETHERFALL_E2E_SAVE_PATH");
+                if (!string.IsNullOrWhiteSpace(e2ePath))
+                {
+                    string fullPath = Path.GetFullPath(e2ePath);
+                    string allowedRoot = Path.GetFullPath(Path.Combine(
+                        Path.GetDirectoryName(Application.dataPath), "Library", "AetherfallE2E")) + Path.DirectorySeparatorChar;
+                    if (!fullPath.StartsWith(allowedRoot, StringComparison.Ordinal))
+                        throw new InvalidOperationException("E2E-Spielstände müssen unter Library/AetherfallE2E liegen.");
+                    return fullPath;
+                }
 #endif
                 return Path.Combine(Application.persistentDataPath, "aetherfall_save.json");
             }
         }
+
+#if UNITY_EDITOR
+        internal static bool IsRegressionSavePathActive
+        {
+            get { lock (SaveGate) return !string.IsNullOrEmpty(regressionSavePath); }
+        }
+
+        public static void SetTestSavePathForRegressionChecks(string path)
+        {
+            string resolved = string.IsNullOrWhiteSpace(path) ? null : Path.GetFullPath(path);
+            lock (SaveGate) regressionSavePath = resolved;
+        }
+
+        public static void SetEditorE2ESavePath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("E2E-Spielstandspfad fehlt.", nameof(path));
+            string fullPath = Path.GetFullPath(path);
+            string allowedRoot = Path.GetFullPath(Path.Combine(
+                Path.GetDirectoryName(Application.dataPath), "Library", "AetherfallE2E")) + Path.DirectorySeparatorChar;
+            if (!fullPath.StartsWith(allowedRoot, StringComparison.Ordinal))
+                throw new ArgumentException("E2E-Spielstände müssen unter Library/AetherfallE2E liegen.", nameof(path));
+            Environment.SetEnvironmentVariable("AETHERFALL_E2E_SAVE_PATH", fullPath);
+        }
+#endif
         private const int PlaintextStorageFormat = 2;
         private const int EncryptedStorageFormat = 3;
         private const long MaxFileBytes = 16 * 1024 * 1024;
@@ -123,17 +157,6 @@ namespace Aetherfall.Core
 #if UNITY_EDITOR
         private static Func<string, string, string> testPayloadEncryptor;
         private static Func<string, string, string> testPayloadDecryptor;
-
-        internal static bool IsRegressionSavePathActive
-        {
-            get { lock(SaveGate)return !string.IsNullOrEmpty(regressionSavePath); }
-        }
-
-        public static void SetTestSavePathForRegressionChecks(string path)
-        {
-            string resolved=string.IsNullOrWhiteSpace(path)?null:Path.GetFullPath(path);
-            lock(SaveGate)regressionSavePath=resolved;
-        }
 
         public static void SetTestEncryptionForRegressionChecks(
             Func<string, string, string> encrypt, Func<string, string, string> decrypt)
