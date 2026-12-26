@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import re
 
 import numpy as np
 from PIL import Image
@@ -49,7 +50,14 @@ def verify(directory: Path, size: int) -> None:
                 expected_colour_space = "  sRGBTexture: " + ("1" if path == albedo_path else "0")
                 if expected_colour_space not in settings:
                     errors.append(f"{meta.name}: incorrect colour-space setting")
-                for setting in ("enableMipMap: 1", "alphaSource: 1", "alphaIsTransparency: 0", "filterMode: 2", "aniso: 8", "wrapU: 0", "wrapV: 0"):
+                importer_version = re.search(r"(?m)^  serializedVersion: (\d+)$", settings)
+                if not importer_version:
+                    errors.append(f"{meta.name}: missing TextureImporter serialization version")
+                elif int(importer_version.group(1)) < 13 and "alphaSource: 1" not in settings:
+                    errors.append(f"{meta.name}: legacy importer must use alphaSource: 1")
+                elif int(importer_version.group(1)) >= 13 and "  alphaUsage: 1" not in settings:
+                    errors.append(f"{meta.name}: current importer must preserve alpha usage")
+                for setting in ("enableMipMap: 1", "alphaIsTransparency: 0", "filterMode: 2", "aniso: 8", "wrapU: 0", "wrapV: 0"):
                     if setting not in settings:
                         errors.append(f"{meta.name}: missing import setting {setting}")
                 if "    textureCompression: 0" not in settings:

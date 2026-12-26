@@ -1339,7 +1339,7 @@ namespace Aetherfall.Editor
                 case "terrain":return "WorldAtlas.CreateReliefAssets + WorldSurfaceSampler.ApplyConservativeErosion";
                 case "roads":return "WorldAtlas.Build + RoadSplineMesh.Resample/BuildSurface/BuildJunction";
                 case "water":return "WaterLandscape.Build + SurfaceWater.shader";
-                case "rocks":return "WorldAtlas.LandscapeRock (48x24 stratified profile)";
+                case "rocks":return "WorldAtlas.LandscapeRock (96x48 higher-resolution eroded strata profile)";
                 case "trees":return "VegetationGeometry.BuildTreeMesh + LeafForm";
                 case "undergrowth":return "WorldAtlas.BuildWildUndergrowth + VegetationGeometry";
                 case "fauna":return "WildlifeReference.SkinMeshData.AddTube + DeerReferenceMotion";

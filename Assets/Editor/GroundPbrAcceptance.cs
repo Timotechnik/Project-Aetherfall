@@ -9,10 +9,23 @@ namespace Aetherfall.Editor
         [MenuItem("Aetherfall/Validation/Ground PBR")]
         public static void Validate()
         {
+            Debug.Log("GROUND_PBR_RENDERER: "+Aetherfall.Campaign.GroundTextureArrays.DescribeGraphicsCapabilities());
             const string shaderPath = "Assets/Resources/GroundSurface.shader";
             var shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
-            if (!shader || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
-                throw new InvalidOperationException("Ground PBR shader missing, unsupported or contains compiler errors.");
+            if (!shader)
+                throw new InvalidOperationException("Ground PBR shader is missing: "+shaderPath);
+            bool shaderSupported=shader.isSupported;
+            bool shaderHasErrors=ShaderUtil.ShaderHasError(shader);
+            var shaderMessages=ShaderUtil.GetShaderMessages(shader);
+            if(shaderHasErrors)
+                foreach(var message in shaderMessages)
+                    Debug.LogError("GROUND_PBR_SHADER_ERROR: "+message.file+":"+message.line+" ["+
+                        message.platform+" / "+message.severity+"] "+message.message);
+            Debug.Log("GROUND_PBR_SHADER_STATUS: supported="+shaderSupported+", hasErrors="+
+                shaderHasErrors+", compilerMessages="+shaderMessages.Length);
+            if(!shaderSupported||shaderHasErrors)
+                throw new InvalidOperationException("Ground PBR shader unsupported or contains compiler errors; supported="+
+                    shaderSupported+", hasErrors="+shaderHasErrors+", compilerMessages="+shaderMessages.Length);
             string[] materials = { "soil", "sand", "grass", "forest", "mud", "gravel", "rock" };
             using (var scope = new MaterialScope(shader))
             {

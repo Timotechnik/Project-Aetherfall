@@ -25,6 +25,22 @@ namespace Aetherfall.Editor
             try
             {
                 SaveSystem.SetTestEncryptionForRegressionChecks(EncryptRegressionPayload, DecryptRegressionPayload);
+                try
+                {
+                    string isolatedPath=Path.Combine(root,"runtime-slot","aetherfall_save.json");
+                    SaveSystem.SetTestSavePathForRegressionChecks(isolatedPath);
+                    var isolated=new SaveData{trackedMissionId="H01",deathsCount=2};
+                    isolated.missionProgress.Add(new MissionProgress{id="H01",completedSteps=0});
+                    Require(SaveSystem.Save(isolated),"Editor-runtime-Save schreibt in den isolierten Testslot");
+                    Require(SaveSystem.TryLoad(out var isolatedReload)&&isolatedReload.trackedMissionId=="H01"&&
+                        isolatedReload.deathsCount==2&&isolatedReload.missionProgress.Count==1&&
+                        isolatedReload.missionProgress[0].id=="H01"&&isolatedReload.missionProgress[0].completedSteps==0,
+                        "Editor-runtime-Save lädt Missionszustand aus dem isolierten Testslot zurück");
+                }
+                finally
+                {
+                    SaveSystem.SetTestSavePathForRegressionChecks(null);
+                }
                 Require(CampaignSaveValidator.IsValid(new SaveData()), "Frischer Save passt zu den echten Spielkatalogen");
                 var validProgress = new SaveData { trackedMissionId = "H01" };
                 validProgress.missionProgress.Add(new MissionProgress { id = "H01", completedSteps = 0 });
@@ -445,6 +461,7 @@ namespace Aetherfall.Editor
             }
             finally
             {
+                SaveSystem.SetTestSavePathForRegressionChecks(null);
                 SaveSystem.SetTestEncryptionForRegressionChecks(null, null);
                 Directory.Delete(root, true);
             }
