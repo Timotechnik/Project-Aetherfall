@@ -2874,6 +2874,62 @@ namespace Aetherfall.Editor
             if(float.IsPositiveInfinity(closestShore))throw new InvalidOperationException("No real water shore sample.");
             CaptureWorldLocation(camera,roadTarget+Vector3.up*.1f,Path.Combine(output,"world-road-4k.png"));
             CaptureWorldLocation(camera,waterTarget,Path.Combine(output,"world-water-4k.png"),true);
+
+            // Four additional real detail views in the same MainWorld (V04).
+            string detailsDir=Path.Combine(Directory.GetParent(output).FullName,"details");
+            Directory.CreateDirectory(detailsDir);
+            Camera detailCamera=camera;
+            float previousFov=camera.fieldOfView;
+            try
+            {
+                // detail-ground.png: 0.30 m above real ground.
+                Vector3 groundPoint=coverage.regionalGrassPoints.Length>0?coverage.regionalGrassPoints[0]:Vector3.zero;
+                Vector3 groundPos=groundPoint+Vector3.up*0.30f;
+                CaptureViewWithoutViewmodel(detailCamera,groundPos,groundPos+Vector3.forward*1.2f+Vector3.down*0.12f,
+                    Path.Combine(detailsDir,"detail-ground.png"),width:1280,height:720,includeCulledWorld:true);
+
+                // detail-meadow.png: 1.65 m above ground, FOV 60.
+                detailCamera.fieldOfView=60f;
+                Vector3 meadowPos=groundPoint+Vector3.up*1.65f;
+                CaptureViewWithoutViewmodel(detailCamera,meadowPos,meadowPos+Vector3.forward*10f+Vector3.down*1.5f,
+                    Path.Combine(detailsDir,"detail-meadow.png"),width:1280,height:720,includeCulledWorld:true);
+
+                // detail-shore.png: 1.65 m above dry shore.
+                Vector3 shorePos=waterTarget;
+                for(int i=0;i<8;i++)
+                {
+                    Vector3 cand=waterTarget+new Vector3(Mathf.Cos(i*Mathf.PI/4f)*4f,0f,Mathf.Sin(i*Mathf.PI/4f)*4f);
+                    if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(cand.x,cand.z,out var surf))continue;
+                    if(surf.ShoreDistance<1.5f)continue;
+                    shorePos=new Vector3(cand.x,surf.Height+1.65f,cand.z);break;
+                }
+                CaptureViewWithoutViewmodel(detailCamera,shorePos,shorePos+Vector3.forward*8f+Vector3.down*1.2f,
+                    Path.Combine(detailsDir,"detail-shore.png"),width:1280,height:720,includeCulledWorld:true);
+
+                // detail-third-person.png: player in third person, Lyra body if available.
+                var player=Aetherfall.Player.PlayerController.Instance;
+                if(player)
+                {
+                    player.AttachLyraBody();
+                    player.SetThirdPersonBodyVisible(true);
+                    Vector3 pPos=player.transform.position;
+                    Vector3 camPos=pPos-player.transform.forward*3.2f+Vector3.up*1.9f;
+                    if(Aetherfall.Campaign.WorldAtlas.SampleSurface(camPos.x,camPos.z,out var surf))
+                        camPos.y=Mathf.Max(camPos.y,surf.Height+0.5f);
+                    CaptureViewWithoutViewmodel(detailCamera,camPos,pPos+Vector3.up*1.0f,
+                        Path.Combine(detailsDir,"detail-third-person.png"),width:1280,height:720,includeCulledWorld:true);
+                    player.SetThirdPersonBodyVisible(false);
+                }
+                else
+                {
+                    Debug.LogWarning("THIRD_PERSON_BLOCKED: PlayerController.Instance unavailable in MainWorld.");
+                }
+            }
+            finally
+            {
+                detailCamera.fieldOfView=previousFov;
+            }
+
             evidence.captures.AddRange(CaptureEvidence);
             if(evidence.captures.Count!=9||evidence.captures.Exists(c=>string.IsNullOrEmpty(c.fileSha256)))
                 throw new InvalidOperationException("Complete world preview is missing verified image data.");
