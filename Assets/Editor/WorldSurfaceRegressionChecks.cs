@@ -428,7 +428,7 @@ namespace Aetherfall.Editor
                 Mesh tm=(Mesh)finishMethod.Invoke(tuft,new object[]{"Meadow species regression"});
                 try
                 {
-                    Require((int)args[9]>0&&tm.vertexCount>0&&tm.triangles.Length>0,"species produces blades");
+                    Require((int)args[10]>0&&tm.vertexCount>0&&tm.triangles.Length>0,"species produces blades");
                     var data=new List<Vector2>(); tm.GetUVs(2,data);
                     Require(data.Count==tm.vertexCount,"meadow UV3 matches vertices");
                     Require(tm.colors32[0].r==0,"meadow blade root is anchored");
