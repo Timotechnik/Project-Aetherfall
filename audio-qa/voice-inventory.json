@@ -1,9 +1,9 @@
 {
   "status": "VOICE_INVENTORY_OK",
   "version": "voice-v2",
-  "lines": 402,
+  "lines": 352,
   "speakers": 51,
-  "characters": 37165,
+  "characters": 33865,
   "bySpeaker": {
     "Angehörige": 2,
     "Ankergruppe": 1,
@@ -15,7 +15,7 @@
     "Bo": 22,
     "Delegation": 2,
     "Ehemalige Ankerin": 1,
-    "Erzähler": 77,
+    "Erzähler": 27,
     "Fahrer": 1,
     "Familie": 1,
     "Funkerin": 1,
@@ -58,7 +58,7 @@
     "Zeichnerin Ada": 2
   },
   "toolchain": {
-    "ffmpeg": "/usr/bin/ffmpeg",
+    "ffmpeg": null,
     "espeakNg": null,
     "espeak": null,
     "piper": null

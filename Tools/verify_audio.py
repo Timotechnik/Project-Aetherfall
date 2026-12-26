@@ -16,53 +16,17 @@ MUSIC = ROOT / "Assets" / "Resources" / "Music"
 INVENTORY = ROOT / "audio-qa" / "voice-inventory.json"
 EXPECTED_REGIONS = ("hafen", "brueche", "industrie", "oberstadt", "monolith")
 EXPECTED_MOODS = ("exploration", "tension", "combat")
-EXPECTED_VOICE_LINES = 402
-EXPECTED_SPEAKERS = 51
 ALLOWED_PREFIXES = (
     "Assets/Scripts/Audio/",
     "Assets/Resources/Music",
     "Tools/",
     "audio-qa/",
     "Docs/",
-    "docs/",
     "README.md",
 )
 ALLOWED_FILES = {
     "Assets/Scripts/Core/GameExpansionBootstrap.cs",
-    "Assets/Scripts/Core/GameManager.cs",
-    "Assets/Scripts/Campaign/StoryActor.cs",
-    "Assets/Scripts/Campaign/CampaignSaveValidator.cs",
-    "Assets/Scripts/Campaign/StoryActorDesign.cs",
-    "Assets/Scripts/Campaign/StoryActorDesign.cs.meta",
-    "Assets/Scripts/Campaign/StoryActorPerformance.cs",
-    "Assets/Scripts/UI/ConversationCast.cs",
     "Assets/Scripts/UI/MainMenuAndPauseUI.cs",
-    "Assets/Editor/InventoryRegressionChecks.cs",
-    "Assets/Editor/SaveRegressionChecks.cs",
-    "Assets/Editor/DialogueVisemeRegressionChecks.cs",
-    "Assets/Editor/DialogueVisemeRegressionChecks.cs.meta",
-    "Assets/Editor/StoryActorDesignRegressionChecks.cs",
-    "Assets/Editor/StoryActorDesignRegressionChecks.cs.meta",
-    "Assets/Editor/ProjectBuilder.cs",
-    "Assets/Editor/TouchInputRegressionChecks.cs",
-    "Assets/Editor/TouchInputRegressionChecks.cs.meta",
-    "Assets/Scripts/Campaign/WorldLifeServices.cs",
-    "Assets/Scripts/Player/GameInput.cs",
-    "Assets/Scripts/UI/CampaignConversation.cs",
-    "Assets/Scripts/UI/InvestigationBoard.cs",
-    "Assets/Scripts/UI/WorkbenchAndInventoryUI.cs",
-    "Assets/Scripts/UI/WorldMapView.cs",
-    "Assets/Scripts/UI/GamepadMenuNavigation.cs",
-    "Assets/Scripts/UI/GamepadMenuNavigationRegressionChecks.cs",
-    "Assets/Scripts/UI/GamepadMenuNavigationRegressionChecks.cs.meta",
-    "Assets/Scripts/UI/CampaignJournal.cs",
-    "Assets/Scripts/UI/SettlementDirectory.cs",
-    "Assets/Scripts/Vehicles/BuggyController.cs",
-    "Assets/Editor/BuggyRegressionChecks.cs",
-    "Assets/Editor/BuggyRegressionChecks.cs.meta",
-    "Assets/Scripts/Campaign/MissionFieldwork.cs",
-    "Assets/Scripts/Campaign/SettlementWorld.cs",
-    "Assets/Scripts/World/RelayTowerSystem.cs",
 }
 FORBIDDEN = {
     "Assets/Scripts/AI/EnemyAI.cs",
@@ -98,27 +62,12 @@ def decode_wav(path):
 
 
 def check_changed_files(errors):
-    status = subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--name-only"],
-                            capture_output=True, text=True, check=False)
-    if status.returncode != 0:
-        errors.append("cannot inspect committed change scope: " + status.stderr.strip())
-        return
-    changed_paths = status.stdout.splitlines()
-    if not changed_paths:
-        parents = subprocess.run(["git", "-C", str(ROOT), "rev-list", "--parents", "-n", "1", "HEAD"],
-                                 capture_output=True, text=True, check=False).stdout.split()
-        if len(parents) > 2:
-            print("merge commit: changed-file scope check skipped")
-            return
-        status = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", "HEAD^", "HEAD"],
-                                capture_output=True, text=True, check=False)
-        if status.returncode != 0:
-            errors.append("cannot inspect committed change scope: " + status.stderr.strip())
-            return
-        changed_paths = status.stdout.splitlines()
-    for path in changed_paths:
-        if path in FORBIDDEN:
-            errors.append(f"forbidden file changed: {path}")
+    status = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True, check=False)
+    for line in status.stdout.splitlines():
+        path = line[3:].strip()
+        if not path or path in FORBIDDEN:
+            if path in FORBIDDEN:
+                errors.append(f"forbidden file changed: {path}")
             continue
         if path in ALLOWED_FILES or any(path.startswith(prefix) for prefix in ALLOWED_PREFIXES):
             continue
@@ -187,7 +136,7 @@ def check_voice_inventory(errors):
     speakers = len({speaker for speaker, _ in entries})
     if inventory.get("lines") != len(entries) or inventory.get("speakers") != speakers:
         errors.append("voice inventory does not match dialogue data")
-    if len(entries) != EXPECTED_VOICE_LINES or speakers != EXPECTED_SPEAKERS:
+    if len(entries) != 352 or speakers != 51:
         errors.append(f"unexpected voice inventory: {len(entries)} lines, {speakers} speakers")
     voice_dir = ROOT / "Assets" / "Resources" / "Voice"
     clips = sorted(voice_dir.glob("*.ogg")) if voice_dir.is_dir() else []

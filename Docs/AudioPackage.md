@@ -4,20 +4,20 @@
 
 `python3 Tools/generate_voices.py --inventory audio-qa/voice-inventory.json` zählt ausschließlich aus den tatsächlichen Dialog-, Siedlungs-, Entscheidungs-, Reaktions- und Epilogdaten:
 
-- 402 eindeutige Sprachzeilen
+- 352 eindeutige Sprachzeilen
 - 51 Sprecherrollen
-- 37.165 Zeichen
+- 33.865 Zeichen
 - vollständiger Aufnahmekatalog: `audio-qa/recording-script.tsv`
 
 Der Generator bevorzugt in dieser Reihenfolge lokal freigegebene Aufnahmen, lokale Piper-ONNX-Modelle und erst danach eSpeak-Entwicklungsstimmen. Es gibt keinen Netzwerk-, Cloud- oder kostenpflichtigen TTS-Fallback.
 
-Auf dem aktuellen Entwicklungsrechner ist `ffmpeg` unter `/usr/bin/ffmpeg` vorhanden. Es fehlen `espeak-ng`, `espeak`, `piper`, lokale Piper-Modelle und freigegebene Aufnahmen. Der ehrliche Blocker für den Standardgenerator ist:
+Auf dem aktuellen Entwicklungsrechner sind weder `ffmpeg`, `espeak-ng`, `espeak`, `piper` noch lokale TTS-Modelle installiert. Der ehrliche Blocker ist:
 
 ```text
-VOICE_TOOLCHAIN_BLOCKED: missing local tools: espeak; no download or paid fallback attempted
+VOICE_TOOLCHAIN_BLOCKED: missing local tools: ffmpeg, espeak; no download or paid fallback attempted
 ```
 
-Im aktuellen, git-ignorierten Arbeitsverzeichnis liegen bereits 402 `.ogg`-Clips mit Metadaten `voice-v2 espeak`; der lokale Verifikationslauf bestätigt 2.564,13 Sekunden decodierbare Sprache für alle 402 Zeilen. Diese Clips wurden in diesem Arbeitsblock weder neu erzeugt noch verändert und werden nicht in den Branch aufgenommen. Ein frischer Checkout enthält sie daher nicht; Herkunfts-/Weitergaberechte sind weiterhin ungeklärt. Die lokale Reproduktion bleibt bis zu einer verfügbaren Engine blockiert. Sobald eine lokale Engine oder freigegebene Aufnahmen vorliegen:
+Damit wurde kein fertiges Sprachpaket behauptet und keine leere oder stumme Datei erzeugt. Sobald eine lokale Engine oder freigegebene Aufnahmen vorliegen:
 
 ```bash
 python3 Tools/generate_voices.py --engine recorded --recordings /pfad/zu/aufnahmen
@@ -35,7 +35,7 @@ python3 Tools/generate_voices.py --verify --report audio-qa/verify-report.json
 
 ## Original-Soundtrack
 
-`python3 Tools/generate_soundtrack.py` erzeugt deterministisch 15 originale WAV-Schleifen. `--verify` regeneriert sie nur im Speicher und vergleicht Samples, Header, Metadaten und Manifest, ohne Dateien zu überschreiben:
+`python3 Tools/generate_soundtrack.py` erzeugt deterministisch 15 originale WAV-Schleifen:
 
 - fünf Regionen: Hafen, Brüche, Industrie, Oberstadt, Monolith
 - drei Stimmungen je Region: Erkundung, Spannung, Kampf
@@ -53,11 +53,6 @@ python3 Tools/verify_audio.py --report audio-qa/audio-qa.json
 
 Der QA-Bericht prüft vollständige WAV-Dekodierung, Format, Länge, Spitzenpegel, RMS, Stilleanteil, 16-Bucket-Hüllkurven, SHA-256, Lizenz und die erwartete Trackmenge.
 
-`audio-qa/audio-qa.json` hält den technischen Prüflauf fest. Die vorhandenen
-lokalen Voice-Clips werden mit `ffmpeg` dekodiert, aber wegen ihres ignorierten
-Status nicht in den Branch aufgenommen; eine bestandene Audio-QA ersetzt keine
-Rechte- oder Weitergabefreigabe.
-
 ## Laufzeit-Mix
 
 `MusicDirector` hält dauerhaft genau zwei AudioSources für weiche Crossfades. Die Musikauswahl folgt Region, aktueller Stimmung, Boss-/Kampfnähe, Gesundheit, Wetter und Tageszeit aus dem bestehenden `DynamicWeatherAndZones`-Zustand. Weltlogik wird dabei nicht verändert.
@@ -70,22 +65,6 @@ Rechte- oder Weitergabefreigabe.
 - neue dauerhafte Audioquellen: zwei, ausschließlich für den Musik-Crossfade
 
 Die vorhandenen regionalen Umgebungsbetten, räumlichen Ortsquellen, Schrittgeräusche, Fahrzeuggeräusche und Sprachclips bleiben unverändert nutzbar.
-
-## Dialog-Viseme
-
-`DialogueVoice` wertet während der Clipwiedergabe die Textsegmente über
-`DialogueVisemeTimeline` gegen `AudioSource.time` aus. Deutsche Vokale,
-Diphthonge, „sch“ und bilabiale Verschlüsse wählen offene, weite, runde,
-neutrale oder geschlossene Mundformen; die vorhandene 50-Hz-Hüllkurve steuert
-zusätzlich die Öffnungsstärke. `ConversationCast` animiert nur den aktiven
-Sprecher, und die Gesten verwenden unskalierte Zeit.
-
-Die Zuordnung ist eine deterministische Graphem-/Visem-Approximation, keine
-echte Phonemannotation oder artikulatorisch geprüfte Lippen-Synchronisation.
-`python3 Tools/verify_dialogue_visemes.py` kontrolliert die Runtime-Verdrahtung;
-der Editor-Menütest `Aetherfall/10. Dialogue viseme regressions` deckt
-Formen, Diphthonge sowie ungültige Clip-Zeitwerte ab. Eine manuelle
-Spiel-/Geräteabnahme bleibt offen.
 
 ## Budget
 

@@ -112,16 +112,16 @@
     "license": "CC0-1.0"
   },
   "voices": {
-    "lines": 402,
+    "lines": 352,
     "speakers": 51,
-    "clips": 402,
+    "clips": 0,
     "toolchain": {
-      "ffmpeg": "/usr/bin/ffmpeg",
+      "ffmpeg": null,
       "espeakNg": null,
       "espeak": null,
       "piper": null
     },
-    "status": "VOICE_COVERAGE_OK"
+    "status": "VOICE_BLOCKED"
   },
   "errors": []
 }

@@ -16,13 +16,14 @@ namespace Aetherfall.Audio
         private static readonly string[] MoodIds = { "exploration", "tension", "combat" };
         private readonly AudioSource[] layers = new AudioSource[2];
         private int active;
+        private int currentZone = -1;
+        private Mood currentMood;
         private string currentKey;
         private float master = .7f;
         private float music = .55f;
         private float duck = 1f;
         private float fade = 1f;
         private float nextThink;
-        private string missingKey;
         private const float CrossfadeSeconds = 2.4f;
 
         internal static MusicDirector Instance { get; private set; }
@@ -84,8 +85,7 @@ namespace Aetherfall.Audio
         {
             int zone = Mathf.Clamp(DynamicWeatherAndZones.GetZone(player.transform.position), 0, RegionIds.Length - 1);
             Mood mood = ResolveMood(player);
-            string key = RegionIds[zone] + "-" + MoodIds[(int)mood];
-            if (key == currentKey && layers[active].isPlaying) return;
+            if (zone == currentZone && mood == currentMood && !string.IsNullOrEmpty(currentKey)) return;
             Play(zone, mood);
         }
 
@@ -111,18 +111,17 @@ namespace Aetherfall.Audio
 
         private void Play(int zone, Mood mood)
         {
+            currentZone = zone;
+            currentMood = mood;
             string key = RegionIds[zone] + "-" + MoodIds[(int)mood];
             if (key == currentKey && layers[active].isPlaying) return;
+            currentKey = key;
             var clip = Resources.Load<AudioClip>("Music/" + key);
             if (!clip)
             {
-                if(missingKey!=key)
-                    Debug.LogWarning("Musikdatei fehlt: " + key + ". Zuerst Tools/generate_soundtrack.py ausführen.");
-                missingKey=key;
+                Debug.LogWarning("Musikdatei fehlt: " + key + ". Zuerst Tools/generate_soundtrack.py ausführen.");
                 return;
             }
-            missingKey=null;
-            currentKey = key;
             bool first = !layers[0].isPlaying && !layers[1].isPlaying;
             int next = 1 - active;
             layers[next].Stop();

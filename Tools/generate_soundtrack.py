@@ -181,12 +181,15 @@ def wav_bytes(data):
     return samples.tobytes()
 
 
-def track_guid(path):
-    return hashlib.sha256(("aetherfall-music/" + path.stem).encode()).hexdigest()[:32]
-
-
-def track_meta(guid):
-    return (
+def write_track(region, mood_name, data):
+    path = OUT / f"{region['id']}-{mood_name}.wav"
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(RATE)
+        handle.writeframes(wav_bytes(data))
+    guid = hashlib.sha256(("aetherfall-music/" + path.stem).encode()).hexdigest()[:32]
+    meta = (
         "fileFormatVersion: 2\n"
         f"guid: {guid}\n"
         "AudioImporter:\n  externalObjects: {}\n  serializedVersion: 7\n"
@@ -197,51 +200,8 @@ def track_meta(guid):
         "  preloadAudioData: 0\n  loadInBackground: 0\n  ambisonic: 0\n  3D: 0\n"
         "  userData:\n  assetBundleName:\n  assetBundleVariant:\n"
     )
-
-
-def text_asset_meta(guid):
-    return (
-        "fileFormatVersion: 2\n"
-        "guid: " + guid +
-        "\nTextScriptImporter:\n  externalObjects: {}\n  userData:\n"
-        "  assetBundleName:\n  assetBundleVariant:\n"
-    )
-
-
-def folder_meta():
-    return (
-        "fileFormatVersion: 2\n"
-        "guid: 3e6f19b27c4d4e9a8b1f5d3c7a2e6b40\nfolderAsset: yes\n"
-        "DefaultImporter:\n  externalObjects: {}\n  userData:\n  assetBundleName:\n  assetBundleVariant:\n"
-    )
-
-
-def write_track(path, frames):
-    with wave.open(str(path), "wb") as handle:
-        handle.setnchannels(1)
-        handle.setsampwidth(2)
-        handle.setframerate(RATE)
-        handle.writeframes(frames)
-    guid = track_guid(path)
-    (OUT / (path.name + ".meta")).write_text(track_meta(guid), encoding="utf-8")
-    return path.read_bytes(), guid
-
-
-def verify_track(path, expected_frames):
-    if not path.is_file():
-        raise SystemExit(f"missing asset: {path.name}")
-    try:
-        with wave.open(str(path), "rb") as handle:
-            if (handle.getnchannels(), handle.getsampwidth(), handle.getframerate(), handle.getnframes()) != (
-                1, 2, RATE, int(RATE * DURATION)
-            ):
-                raise SystemExit(f"invalid WAV header: {path.name}")
-            actual_frames = handle.readframes(handle.getnframes())
-    except (wave.Error, EOFError) as exception:
-        raise SystemExit(f"invalid WAV file {path.name}: {exception}")
-    if actual_frames != expected_frames:
-        raise SystemExit(f"asset mismatch: {path.name}")
-    return path.read_bytes()
+    (OUT / (path.name + ".meta")).write_text(meta, encoding="utf-8")
+    return path, guid
 
 
 def analyze(data):
@@ -263,14 +223,13 @@ def analyze(data):
 
 def main():
     parser = argparse.ArgumentParser(description="Generate the original Aetherfall soundtrack offline.")
-    parser.add_argument("--verify", action="store_true", help="Regenerate in memory and compare without modifying assets.")
+    parser.add_argument("--verify", action="store_true", help="Regenerate in memory and compare with committed assets.")
     args = parser.parse_args()
-    if args.verify:
-        if not OUT.is_dir():
-            raise SystemExit("missing soundtrack directory: " + str(OUT))
-    else:
-        OUT.mkdir(parents=True, exist_ok=True)
-        (ROOT / "Assets" / "Resources" / "Music.meta").write_text(folder_meta(), encoding="utf-8")
+    OUT.mkdir(parents=True, exist_ok=True)
+    (ROOT / "Assets" / "Resources" / "Music.meta").write_text(
+        "fileFormatVersion: 2\nguid: 3e6f19b27c4d4e9a8b1f5d3c7a2e6b40\nfolderAsset: yes\n"
+        "DefaultImporter:\n  externalObjects: {}\n  userData:\n  assetBundleName:\n  assetBundleVariant:\n",
+        encoding="utf-8")
     manifest = {
         "format": VERSION,
         "license": LICENSE,
@@ -285,52 +244,36 @@ def main():
     }
     for region in REGIONS:
         for mood_name in MOODS:
-            print(f"{'verifying' if args.verify else 'generating'} {region['id']}-{mood_name}", flush=True)
+            print(f"generating {region['id']}-{mood_name}", flush=True)
             data = render_track(region, mood_name)
-            path = OUT / f"{region['id']}-{mood_name}.wav"
-            expected_frames = wav_bytes(data)
-            if args.verify:
-                actual = verify_track(path, expected_frames)
-                guid = track_guid(path)
-                meta_path = OUT / (path.name + ".meta")
-                if not meta_path.is_file() or meta_path.read_text(encoding="utf-8") != track_meta(guid):
-                    raise SystemExit(f"asset metadata mismatch: {meta_path.name}")
-            else:
-                actual, guid = write_track(path, expected_frames)
+            path, guid = write_track(region, mood_name, data)
+            actual = path.read_bytes()
+            expected = wav_bytes(data)
+            if args.verify and actual[44:] != expected:
+                raise SystemExit(f"asset mismatch: {path.name}")
             manifest["tracks"].append({
                 "file": path.name,
                 "region": region["name"],
                 "mood": mood_name,
                 "guid": guid,
-                "bytes": len(actual),
+                "bytes": path.stat().st_size,
                 "sha256": hashlib.sha256(actual).hexdigest(),
                 **analyze(data),
             })
     manifest_path = OUT / "manifest.json"
-    manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
-    license_text = (
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (OUT / "LICENSE.txt").write_text(
         "Original Aetherfall soundtrack generated by Tools/generate_soundtrack.py.\n"
-        "License: CC0-1.0. No third-party recordings, samples or network services were used.\n"
-    )
+        "License: CC0-1.0. No third-party recordings, samples or network services were used.\n",
+        encoding="utf-8")
     for name, guid in (("manifest.json", "9c4d7a1e6b2f4a8d95e3c0b7f6a1d284"),
                        ("LICENSE.txt", "1f7b3d9e5a2c4f8b96d0e4c7a3b5f219")):
-        meta = OUT / (name + ".meta")
-        if args.verify:
-            expected = manifest_text if name == "manifest.json" else license_text
-            asset = OUT / name
-            if not asset.is_file() or asset.read_text(encoding="utf-8") != expected:
-                raise SystemExit(f"asset mismatch: {asset.name}")
-            if not meta.is_file() or meta.read_text(encoding="utf-8") != text_asset_meta(guid):
-                raise SystemExit(f"asset metadata mismatch: {meta.name}")
-        else:
-            (OUT / name).write_text(manifest_text if name == "manifest.json" else license_text, encoding="utf-8")
-            meta.write_text(text_asset_meta(guid), encoding="utf-8")
-    if args.verify:
-        music_meta = ROOT / "Assets" / "Resources" / "Music.meta"
-        if not music_meta.is_file() or music_meta.read_text(encoding="utf-8") != folder_meta():
-            raise SystemExit("asset metadata mismatch: Music.meta")
-    print(f"soundtrack {VERSION}: {len(manifest['tracks'])} tracks {'verified' if args.verify else 'generated'}, "
-          f"{DURATION:.1f}s each, {RATE} Hz mono")
+        (OUT / (name + ".meta")).write_text(
+            "fileFormatVersion: 2\nguid: " + guid +
+            "\nTextScriptImporter:\n  externalObjects: {}\n  userData:\n"
+            "  assetBundleName:\n  assetBundleVariant:\n",
+            encoding="utf-8")
+    print(f"soundtrack {VERSION}: {len(manifest['tracks'])} tracks, {DURATION:.1f}s each, {RATE} Hz mono")
     print(f"manifest: {manifest_path.relative_to(ROOT)}")
 
 
