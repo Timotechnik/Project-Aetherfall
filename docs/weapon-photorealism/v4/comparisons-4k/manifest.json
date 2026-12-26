@@ -1,0 +1,538 @@
+{
+  "schema": 1,
+  "absolute_root": "/home/developer/development/grafikprojekt/Project-Aetherfall-weapon-photorealism/docs/weapon-photorealism/v4/comparisons-4k",
+  "note": "Native-resolution Blender/Unity matched-camera comparisons; engine-specific lighting and shaders remain. This is not owner or photorealism acceptance.",
+  "comparison": "Left: Blender Cycles baked master. Right: Unity production imported model and baked PBR atlas.",
+  "views": [
+    "hero",
+    "side",
+    "front"
+  ],
+  "entries": [
+    {
+      "index": 0,
+      "slug": "impulse-pistol",
+      "view": "hero",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon0_impulse-pistol_hero.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon0_impulse-pistol_hero.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon0_impulse-pistol_hero_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "9d84acdf852096dfcf07710232df169d9cc38e19505a2d1df5553861891be8d6",
+      "unity_sha256": "3a4d4cc590073648d88d2013ff4a4c1f6a0582489d6e4e05676e567660c8aa2f",
+      "comparison_sha256": "25f0f2a263f97bafa07eb5938aa72160b303957c4972f8e6f799fec0dac0c8ac",
+      "camera_target": [
+        0.0121,
+        -0.030114606,
+        0.09284372
+      ],
+      "camera_distance": 0.681338251,
+      "blender_camera_position": [
+        0.46288812160491943,
+        0.21030572056770325,
+        0.5436318516731262
+      ],
+      "unity_camera_position": [
+        0.462888122,
+        0.210305721,
+        0.543631852
+      ]
+    },
+    {
+      "index": 0,
+      "slug": "impulse-pistol",
+      "view": "side",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon0_impulse-pistol_side.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon0_impulse-pistol_side.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon0_impulse-pistol_side_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "6b5083f35235d8a3802de711f7207bd2f4ed5c99b36b20d06c59d481388997a1",
+      "unity_sha256": "b6674a8d68d8186d1d81344214f7374591fc0e06e8f788021388f2e1fbe477d6",
+      "comparison_sha256": "f35f9c0f84d8095241ae8c3bdf4c4626eac97b0b3cdce51f72ea77f809549f88",
+      "camera_target": [
+        0.0121,
+        -0.030114606,
+        0.09284372
+      ],
+      "camera_distance": 0.681338251,
+      "blender_camera_position": [
+        0.6859407424926758,
+        0.0634743943810463,
+        0.1302793174982071
+      ],
+      "unity_camera_position": [
+        0.6859408,
+        0.0634743944,
+        0.130279317
+      ]
+    },
+    {
+      "index": 0,
+      "slug": "impulse-pistol",
+      "view": "front",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon0_impulse-pistol_front.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon0_impulse-pistol_front.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon0_impulse-pistol_front_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "6b4e83a73a609e1c0b630e0e058d26ff50f6d6401c40844042d8fcbf18a9eae6",
+      "unity_sha256": "24ba3b886a4a42ef16e1f594de26930b9549d725b6c52955eabfa1f9e278997b",
+      "comparison_sha256": "1cd3fd417c8ec3e99056901acc41ea9ba52a5126744b7cd2e49b9ef903f5965d",
+      "camera_target": [
+        0.0121,
+        -0.030114606,
+        0.09284372
+      ],
+      "camera_distance": 0.681338251,
+      "blender_camera_position": [
+        0.17448484897613525,
+        0.09618471562862396,
+        0.7423831224441528
+      ],
+      "unity_camera_position": [
+        0.174484864,
+        0.09618473,
+        0.7423832
+      ]
+    },
+    {
+      "index": 1,
+      "slug": "storm-rifle",
+      "view": "hero",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon1_storm-rifle_hero.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon1_storm-rifle_hero.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon1_storm-rifle_hero_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "5ecec5ac06486ccf9de8bd01d16e2d8827271ac7909a8f5bbcbd7771a866be6c",
+      "unity_sha256": "4a505ebb283774af0416c51cb802d59f6967914672b480d549ae5f8406d5a14f",
+      "comparison_sha256": "3d973d61f06f0e6529d48bdb12dd380636591fbdb0620f1ca3eac2fdb8e487f5",
+      "camera_target": [
+        0.0123749971,
+        -0.00341818482,
+        0.0482499748
+      ],
+      "camera_distance": 1.171349,
+      "blender_camera_position": [
+        0.7873648405075073,
+        0.40990975499153137,
+        0.823239803314209
+      ],
+      "unity_camera_position": [
+        0.787364841,
+        0.409909755,
+        0.8232398
+      ]
+    },
+    {
+      "index": 1,
+      "slug": "storm-rifle",
+      "view": "side",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon1_storm-rifle_side.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon1_storm-rifle_side.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon1_storm-rifle_side_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "50da4cf7a8963b7c338fe25467ace581735226a2eebb2f6e1c09b8d12064ab73",
+      "unity_sha256": "68e8d88953e4bd79ddf8a95c242cd57da489f17a7ac6a5aef6e54459d62b368a",
+      "comparison_sha256": "e82b741b8a0d1bdc53c3e8eefaf18bd029c80a106468e3a4c34dd72027368195",
+      "camera_target": [
+        0.0123749971,
+        -0.00341818482,
+        0.0482499748
+      ],
+      "camera_distance": 1.171349,
+      "blender_camera_position": [
+        1.1708345413208008,
+        0.15747898817062378,
+        0.11260884255170822
+      ],
+      "unity_camera_position": [
+        1.17083454,
+        0.157478988,
+        0.112608843
+      ]
+    },
+    {
+      "index": 1,
+      "slug": "storm-rifle",
+      "view": "front",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon1_storm-rifle_front.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon1_storm-rifle_front.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon1_storm-rifle_front_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "d114a35e5188be4a53320bedc69054f2b30ced013187983eca9c604bedbbfbb8",
+      "unity_sha256": "3a322f3c193896371412d9dc1415fe6e5192d16802af02d2906761a244942260",
+      "comparison_sha256": "8186840a6a7cec026a2da6d0b8cbb971e63d65a8ec12acee4963d3b4601863fc",
+      "camera_target": [
+        0.0123749971,
+        -0.00341818482,
+        0.0482499748
+      ],
+      "camera_distance": 1.171349,
+      "blender_camera_position": [
+        0.29154521226882935,
+        0.21371418237686157,
+        1.164930820465088
+      ],
+      "unity_camera_position": [
+        0.2915452,
+        0.213714212,
+        1.16493082
+      ]
+    },
+    {
+      "index": 2,
+      "slug": "scatter-shotgun",
+      "view": "hero",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon2_scatter-shotgun_hero.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon2_scatter-shotgun_hero.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon2_scatter-shotgun_hero_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "7b64f5773f294444ada2e6e3149baedb4a63ac23bf71a9c699da18ae9136df67",
+      "unity_sha256": "43bc1d034d8520e51f7989158595f000d78a470a14088d6c5e0675e56f795213",
+      "comparison_sha256": "de643e279537e223562f19604e88848e67ca8d37b6dd1edfbb86c68d2431b83d",
+      "camera_target": [
+        0.0115999989,
+        -0.0466145948,
+        0.0532500148
+      ],
+      "camera_distance": 1.20742977,
+      "blender_camera_position": [
+        0.8104616403579712,
+        0.37944495677948,
+        0.8521116375923157
+      ],
+      "unity_camera_position": [
+        0.81046164,
+        0.379444957,
+        0.852111638
+      ]
+    },
+    {
+      "index": 2,
+      "slug": "scatter-shotgun",
+      "view": "side",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon2_scatter-shotgun_side.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon2_scatter-shotgun_side.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon2_scatter-shotgun_side_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "5ba6f9fdfbbab6ba4badc89e503fb28461f1fce2cbb6e93b950df8d025cc8303",
+      "unity_sha256": "dab3c95c5549890df24e58287f3d47d1e28fc17a759e7d7d0328399bb26ad4d6",
+      "comparison_sha256": "5367d98d058bb739093b12d8a3bcadaa0daf2750fda63abfba22a032b897fad4",
+      "camera_target": [
+        0.0115999989,
+        -0.0466145948,
+        0.0532500148
+      ],
+      "camera_distance": 1.20742977,
+      "blender_camera_position": [
+        1.2057431936264038,
+        0.11923863738775253,
+        0.11959131062030792
+      ],
+      "unity_camera_position": [
+        1.20574331,
+        0.119238637,
+        0.119591311
+      ]
+    },
+    {
+      "index": 2,
+      "slug": "scatter-shotgun",
+      "view": "front",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon2_scatter-shotgun_front.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon2_scatter-shotgun_front.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon2_scatter-shotgun_front_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "1c88505a1315dbb74dac8291fb41d9a63d531e057870352c62f484d26b64504b",
+      "unity_sha256": "04b0701b47dec4dbc0eb5cde5c6471304173874a04e18ae0514f3da30fd7086a",
+      "comparison_sha256": "377597a301ac6e893469589cc71fdec219e4584ea8a2314b2d4e485a95acbfef",
+      "camera_target": [
+        0.0115999989,
+        -0.0466145948,
+        0.0532500148
+      ],
+      "camera_distance": 1.20742977,
+      "blender_camera_position": [
+        0.2993693947792053,
+        0.17720603942871094,
+        1.2043275833129883
+      ],
+      "unity_camera_position": [
+        0.299369425,
+        0.177206069,
+        1.20432782
+      ]
+    },
+    {
+      "index": 3,
+      "slug": "bolt-launcher",
+      "view": "hero",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon3_bolt-launcher_hero.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon3_bolt-launcher_hero.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon3_bolt-launcher_hero_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "136c815f35c8481fb6414b7cc343d1d6701f5537345b4ad0f4380404c6152191",
+      "unity_sha256": "31264af12fee26ec557e7a6ece96dc26752e0fc69f7501c10ff567b2fa12bdf7",
+      "comparison_sha256": "7d8a6b9157b1c5c71a0359d8e78aaa0d09cd9aa790c6d1d519680e44762097af",
+      "camera_target": [
+        0.0264999941,
+        0.00225934386,
+        0.078249976
+      ],
+      "camera_distance": 1.24739647,
+      "blender_camera_position": [
+        0.8518044948577881,
+        0.44242173433303833,
+        0.9035544991493225
+      ],
+      "unity_camera_position": [
+        0.8518045,
+        0.442421734,
+        0.9035545
+      ]
+    },
+    {
+      "index": 3,
+      "slug": "bolt-launcher",
+      "view": "side",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon3_bolt-launcher_side.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon3_bolt-launcher_side.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon3_bolt-launcher_side_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "8dbbb11edf85706953929c3dbeaeaf34e8c18fead49a0e4b7dec5e4c89f02c62",
+      "unity_sha256": "53fbe4d9a251e2578dfb7c55f2a8172a39a8b07da70a5d1961e717b20b1956cc",
+      "comparison_sha256": "9379ea3c9f9e722363d058e42ff537841a2a280f574e9f588a3c607619946e50",
+      "camera_target": [
+        0.0264999941,
+        0.00225934386,
+        0.078249976
+      ],
+      "camera_distance": 1.24739647,
+      "blender_camera_position": [
+        1.2601701021194458,
+        0.1736024171113968,
+        0.14678721129894257
+      ],
+      "unity_camera_position": [
+        1.2601701,
+        0.173602417,
+        0.146787211
+      ]
+    },
+    {
+      "index": 3,
+      "slug": "bolt-launcher",
+      "view": "front",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon3_bolt-launcher_front.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon3_bolt-launcher_front.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon3_bolt-launcher_front_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "38dbf7deeb4013f4087be99a69952d23769bb774488091c0640bbbafc24f25ab",
+      "unity_sha256": "3d70f52312b055b6e538732261b93276bf5402e7ab0954f514247d47de038d8f",
+      "comparison_sha256": "2dc01580c78c12735e46ffa583d9422f1f7518b67358de32024f63765698a50a",
+      "camera_target": [
+        0.0264999941,
+        0.00225934386,
+        0.078249976
+      ],
+      "camera_distance": 1.24739647,
+      "blender_camera_position": [
+        0.32379475235939026,
+        0.23348858952522278,
+        1.267428994178772
+      ],
+      "unity_camera_position": [
+        0.323794752,
+        0.2334886,
+        1.267429
+      ]
+    },
+    {
+      "index": 4,
+      "slug": "rocket-launcher",
+      "view": "hero",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon4_rocket-launcher_hero.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon4_rocket-launcher_hero.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon4_rocket-launcher_hero_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "9e4a779e08dfd6894397ca586876cf60a5ff7fc3954c053ec89025786f57436e",
+      "unity_sha256": "1f6055eccf3201842f382527444e425ed181840cb1f605bb0d937034ae4d794b",
+      "comparison_sha256": "b4b9d4d5d89fd83af6bd9279bde81b3c5eb8a02032fd002d4d60b73f2d0ffde8",
+      "camera_target": [
+        0.0,
+        -0.0383645967,
+        0.179549992
+      ],
+      "camera_distance": 0.9244641,
+      "blender_camera_position": [
+        0.6116454601287842,
+        0.28784629702568054,
+        0.7911954522132874
+      ],
+      "unity_camera_position": [
+        0.61164546,
+        0.2878463,
+        0.791195452
+      ]
+    },
+    {
+      "index": 4,
+      "slug": "rocket-launcher",
+      "view": "side",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon4_rocket-launcher_side.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon4_rocket-launcher_side.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon4_rocket-launcher_side_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "f602009069cf1972b9815a6ec1a119fd6cac5665368c8b91dac9d1e3fa1676fc",
+      "unity_sha256": "eec4d4ef53aa4073e7d3df4fd9fdde788f305ea87a12a1b95d67ef12df8619b0",
+      "comparison_sha256": "19dc783d81b00ecd8e87ac4ec83d5693eef59f588548105d10e72610725fb8fe",
+      "camera_target": [
+        0.0,
+        -0.0383645967,
+        0.179549992
+      ],
+      "camera_distance": 0.9244641,
+      "blender_camera_position": [
+        0.914291262626648,
+        0.08862031251192093,
+        0.23034395277500153
+      ],
+      "unity_camera_position": [
+        0.9142913,
+        0.08862031,
+        0.230343953
+      ]
+    },
+    {
+      "index": 4,
+      "slug": "rocket-launcher",
+      "view": "front",
+      "blender_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/blender/Weapon4_rocket-launcher_front.png",
+      "unity_source": "docs/weapon-photorealism/v4/comparisons-4k/sources/unity/Weapon4_rocket-launcher_front.png",
+      "comparison": "docs/weapon-photorealism/v4/comparisons-4k/Weapon4_rocket-launcher_front_blender_unity.png",
+      "source_size": [
+        3840,
+        2160
+      ],
+      "comparison_size": [
+        7680,
+        2160
+      ],
+      "blender_sha256": "9b0d5364a22751a50b6d9ad11f862110cb5b5a1fe803da5b8c7ec1a371172c90",
+      "unity_sha256": "b89425edea4981c5e69b9f20af772e7952b1e67d4a08dc4691e8f3dc3a59b16f",
+      "comparison_sha256": "cc4a11127bc835e27847e16ea18bbf6347ac4ee6b1952704a1b2257740d9b39d",
+      "camera_target": [
+        0.0,
+        -0.0383645967,
+        0.179549992
+      ],
+      "camera_distance": 0.9244641,
+      "blender_camera_position": [
+        0.22032958269119263,
+        0.1330028474330902,
+        1.060868263244629
+      ],
+      "unity_camera_position": [
+        0.220329583,
+        0.133002847,
+        1.06086826
+      ]
+    }
+  ]
+}

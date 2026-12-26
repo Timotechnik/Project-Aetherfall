@@ -1,0 +1,42 @@
+{
+  "schema": "aetherfall.lyra-pipeline-dependencies/v1",
+  "generated": "2026-12-20",
+  "blender": {
+    "version": "4.3.2",
+    "path": "/home/developer/.local/opt/blender-4.3.2-linux-x64/blender",
+    "source": "official blender.org Linux archive",
+    "license": "GPL-2.0-or-later"
+  },
+  "unity": {
+    "version": "6000.3.31f1",
+    "source": "ProjectSettings/ProjectVersion.txt"
+  },
+  "dependencies": [
+    {
+      "name": "MPFB2",
+      "version": "2.0.18",
+      "source": "https://github.com/makehumancommunity/mpfb2/archive/refs/tags/v2.0.18.tar.gz",
+      "sha256": "2909fdf3de140d7ba13b024f3316e8c9862b312d80b39469dfeaba25af30d1c8",
+      "license_code": "GPL-3.0-or-later",
+      "license_assets": "CC0-1.0",
+      "install_path": "~/.config/blender/4.3/extensions/user_default/mpfb/",
+      "install_method": "Blender extension (bl_ext.user_default.mpfb)",
+      "note": "Plugin is NOT embedded in game runtime; used only as authoring tool."
+    },
+    {
+      "name": "makehuman_system_assets",
+      "version": "cc0 (2024-04-14)",
+      "source": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+      "license": "CC0-1.0",
+      "install_path": "/tmp/mpfb/system_assets (configure via MPFB preference mpfb_second_root)",
+      "note": "Large binary asset pack; not committed to git. Download+verify hash to reproduce. Contains skins/eyes/hair/teeth/tongue/clothes."
+    }
+  ],
+  "reproduce": [
+    "curl -sL https://github.com/makehumancommunity/mpfb2/archive/refs/tags/v2.0.18.tar.gz -o mpfb2.tar.gz && echo '2909fdf3de140d7ba13b024f3316e8c9862b312d80b39469dfeaba25af30d1c8  mpfb2.tar.gz' | sha256sum -c -",
+    "tar xzf mpfb2.tar.gz && cp -r mpfb2-2.0.18/src/mpfb ~/.config/blender/4.3/extensions/user_default/mpfb/",
+    "curl -sL https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip -o system_assets.zip && echo 'b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107  system_assets.zip' | sha256sum -c -",
+    "unzip -q system_assets.zip -d /tmp/mpfb/system_assets"
+  ]
+}

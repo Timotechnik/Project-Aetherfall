@@ -1,0 +1,82 @@
+[
+  {
+    "index": 0,
+    "title": "Impulspistole",
+    "studies": [
+      "A_balanced",
+      "B_compact",
+      "C_elongated"
+    ],
+    "material_variants": [
+      "A_selected_original_PBR",
+      "B_dark_graphite_warm_accent"
+    ],
+    "selection": "A_balanced; preserves the slot-specific silhouette while retaining readable large/medium/small forms.",
+    "source": "Original project-generated Blender geometry and PBR maps; no external reference images.",
+    "rights": "Project-generated review artifact; owner confirmation required before redistribution."
+  },
+  {
+    "index": 1,
+    "title": "Sturmgewehr",
+    "studies": [
+      "A_balanced",
+      "B_compact",
+      "C_elongated"
+    ],
+    "material_variants": [
+      "A_selected_original_PBR",
+      "B_dark_graphite_warm_accent"
+    ],
+    "selection": "A_balanced; preserves the slot-specific silhouette while retaining readable large/medium/small forms.",
+    "source": "Original project-generated Blender geometry and PBR maps; no external reference images.",
+    "rights": "Project-generated review artifact; owner confirmation required before redistribution."
+  },
+  {
+    "index": 2,
+    "title": "Schrotflinte",
+    "studies": [
+      "A_balanced",
+      "B_compact",
+      "C_elongated"
+    ],
+    "material_variants": [
+      "A_selected_original_PBR",
+      "B_dark_graphite_warm_accent"
+    ],
+    "selection": "A_balanced; preserves the slot-specific silhouette while retaining readable large/medium/small forms.",
+    "source": "Original project-generated Blender geometry and PBR maps; no external reference images.",
+    "rights": "Project-generated review artifact; owner confirmation required before redistribution."
+  },
+  {
+    "index": 3,
+    "title": "Bolzenwerfer",
+    "studies": [
+      "A_balanced",
+      "B_compact",
+      "C_elongated"
+    ],
+    "material_variants": [
+      "A_selected_original_PBR",
+      "B_dark_graphite_warm_accent"
+    ],
+    "selection": "A_balanced; preserves the slot-specific silhouette while retaining readable large/medium/small forms.",
+    "source": "Original project-generated Blender geometry and PBR maps; no external reference images.",
+    "rights": "Project-generated review artifact; owner confirmation required before redistribution."
+  },
+  {
+    "index": 4,
+    "title": "Raketenwerfer",
+    "studies": [
+      "A_balanced",
+      "B_compact",
+      "C_elongated"
+    ],
+    "material_variants": [
+      "A_selected_original_PBR",
+      "B_dark_graphite_warm_accent"
+    ],
+    "selection": "A_balanced; preserves the slot-specific silhouette while retaining readable large/medium/small forms.",
+    "source": "Original project-generated Blender geometry and PBR maps; no external reference images.",
+    "rights": "Project-generated review artifact; owner confirmation required before redistribution."
+  }
+]

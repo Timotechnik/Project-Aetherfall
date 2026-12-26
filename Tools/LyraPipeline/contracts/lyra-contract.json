@@ -1,0 +1,44 @@
+{
+  "schema": "aetherfall.lyra-contract/v1",
+  "character": "Lyra",
+  "baseline_commit": "86501f879f555422db8b9fae42bf59b309723dfb",
+  "existing_contracts": {
+    "identity_source": "Assets/Scripts/Campaign/StoryActorDesign.cs :: For(\"Lyra\")",
+    "appearance": {
+      "clothing_rgb": [0.15, 0.48, 0.57],
+      "skin_rgb": [0.69, 0.46, 0.32],
+      "hair_rgb": [0.18, 0.08, 0.04],
+      "iris_rgb": [0.34, 0.55, 0.41],
+      "stature": 0.98,
+      "build": 0.92,
+      "hair_style": 1,
+      "equipment": 2
+    },
+    "prefab_path": "Assets/Resources/Characters/Lyra/LyraPrefab.prefab",
+    "runtime_components": [
+      "LyraCharacterRuntime", "LyraLodManager", "LyraHairPhysics", "LyraFootstepSystem",
+      "LyraLocomotionController", "LyraLipSyncAudio", "LyraHandIK", "LyraContactShadow",
+      "LyraEyeMaterial", "LyraClothController", "LyraWrinkleMuscleController"
+    ],
+    "blendshape_names": [
+      "Viseme_AA_JawOpen", "Viseme_EE_Wide", "Viseme_OU_Round", "Viseme_FV_TeethLip",
+      "Viseme_MBP_Closed", "Blink_Left", "Blink_Right", "Smile_Cheek", "Brow_Raise",
+      "Wrinkle_Forehead", "Wrinkle_Glabella", "Muscle_Bicep_L", "Muscle_Bicep_R",
+      "Muscle_Quad_L", "Muscle_Quad_R"
+    ],
+    "viseme_enum": ["Neutral", "Closed", "Open", "Wide", "Round"],
+    "bone_contract": {
+      "note": "Existing blockout rig bones: Root/Hips/Spine/Chest/Neck/Head/Jaw, Eye.Left/Right, UpperArm/LowerArm/Hand.Left/Right, Finger0-3_1-3.Left/Right, Thumb_1-2.Left/Right, Thigh/Calf/Foot/Toe0-4.Left/Right. MPFB rig must be mapped to these names via retarget adapter or replacement with regression."
+    },
+    "solver_references": [
+      "_AetherfallWind shader global (DynamicWeatherAndZones)",
+      "WorldSurfaceSampler for footstep surfaces",
+      "DialogueVisemeTimeline for lip sync timing"
+    ],
+    "prefab_guid": "see Assets/Resources/Characters/Lyra/LyraPrefab.prefab.meta"
+  },
+  "open_decisions": [
+    "Operator reference image not provided; final visual identity match is G6 owner gate.",
+    "MPFB rig bone names differ from blockout contract; retarget mapping required."
+  ]
+}

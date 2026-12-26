@@ -1,0 +1,366 @@
+{
+  "source": "Original project-generated Blender materials and PBR maps; no external references.",
+  "color_management": "AgX; albedo sRGB, data maps linear",
+  "records": [
+    {
+      "material": "metal",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/00_metal_soft_neutral.png"
+    },
+    {
+      "material": "metal",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/00_metal_soft_warm.png"
+    },
+    {
+      "material": "metal",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/00_metal_soft_cool.png"
+    },
+    {
+      "material": "metal",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/00_metal_hard_neutral.png"
+    },
+    {
+      "material": "metal",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/00_metal_hard_warm.png"
+    },
+    {
+      "material": "metal",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/00_metal_hard_cool.png"
+    },
+    {
+      "material": "dark",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/01_dark_soft_neutral.png"
+    },
+    {
+      "material": "dark",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/01_dark_soft_warm.png"
+    },
+    {
+      "material": "dark",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/01_dark_soft_cool.png"
+    },
+    {
+      "material": "dark",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/01_dark_hard_neutral.png"
+    },
+    {
+      "material": "dark",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/01_dark_hard_warm.png"
+    },
+    {
+      "material": "dark",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/01_dark_hard_cool.png"
+    },
+    {
+      "material": "polymer",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/02_polymer_soft_neutral.png"
+    },
+    {
+      "material": "polymer",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/02_polymer_soft_warm.png"
+    },
+    {
+      "material": "polymer",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/02_polymer_soft_cool.png"
+    },
+    {
+      "material": "polymer",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/02_polymer_hard_neutral.png"
+    },
+    {
+      "material": "polymer",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/02_polymer_hard_warm.png"
+    },
+    {
+      "material": "polymer",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/02_polymer_hard_cool.png"
+    },
+    {
+      "material": "composite",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/03_composite_soft_neutral.png"
+    },
+    {
+      "material": "composite",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/03_composite_soft_warm.png"
+    },
+    {
+      "material": "composite",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/03_composite_soft_cool.png"
+    },
+    {
+      "material": "composite",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/03_composite_hard_neutral.png"
+    },
+    {
+      "material": "composite",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/03_composite_hard_warm.png"
+    },
+    {
+      "material": "composite",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/03_composite_hard_cool.png"
+    },
+    {
+      "material": "wood",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/04_wood_soft_neutral.png"
+    },
+    {
+      "material": "wood",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/04_wood_soft_warm.png"
+    },
+    {
+      "material": "wood",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/04_wood_soft_cool.png"
+    },
+    {
+      "material": "wood",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/04_wood_hard_neutral.png"
+    },
+    {
+      "material": "wood",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/04_wood_hard_warm.png"
+    },
+    {
+      "material": "wood",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/04_wood_hard_cool.png"
+    },
+    {
+      "material": "rubber",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/05_rubber_soft_neutral.png"
+    },
+    {
+      "material": "rubber",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/05_rubber_soft_warm.png"
+    },
+    {
+      "material": "rubber",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/05_rubber_soft_cool.png"
+    },
+    {
+      "material": "rubber",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/05_rubber_hard_neutral.png"
+    },
+    {
+      "material": "rubber",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/05_rubber_hard_warm.png"
+    },
+    {
+      "material": "rubber",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/05_rubber_hard_cool.png"
+    },
+    {
+      "material": "accent",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/06_accent_soft_neutral.png"
+    },
+    {
+      "material": "accent",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/06_accent_soft_warm.png"
+    },
+    {
+      "material": "accent",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/06_accent_soft_cool.png"
+    },
+    {
+      "material": "accent",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/06_accent_hard_neutral.png"
+    },
+    {
+      "material": "accent",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/06_accent_hard_warm.png"
+    },
+    {
+      "material": "accent",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/06_accent_hard_cool.png"
+    },
+    {
+      "material": "cyan",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/07_cyan_soft_neutral.png"
+    },
+    {
+      "material": "cyan",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/07_cyan_soft_warm.png"
+    },
+    {
+      "material": "cyan",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/07_cyan_soft_cool.png"
+    },
+    {
+      "material": "cyan",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/07_cyan_hard_neutral.png"
+    },
+    {
+      "material": "cyan",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/07_cyan_hard_warm.png"
+    },
+    {
+      "material": "cyan",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/07_cyan_hard_cool.png"
+    },
+    {
+      "material": "glass",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/08_glass_soft_neutral.png"
+    },
+    {
+      "material": "glass",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/08_glass_soft_warm.png"
+    },
+    {
+      "material": "glass",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/08_glass_soft_cool.png"
+    },
+    {
+      "material": "glass",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/08_glass_hard_neutral.png"
+    },
+    {
+      "material": "glass",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/08_glass_hard_warm.png"
+    },
+    {
+      "material": "glass",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/08_glass_hard_cool.png"
+    },
+    {
+      "material": "warning",
+      "hardness": "soft",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/09_warning_soft_neutral.png"
+    },
+    {
+      "material": "warning",
+      "hardness": "soft",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/09_warning_soft_warm.png"
+    },
+    {
+      "material": "warning",
+      "hardness": "soft",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/09_warning_soft_cool.png"
+    },
+    {
+      "material": "warning",
+      "hardness": "hard",
+      "temperature": "neutral",
+      "path": "docs/weapon-photorealism/material-lab/09_warning_hard_neutral.png"
+    },
+    {
+      "material": "warning",
+      "hardness": "hard",
+      "temperature": "warm",
+      "path": "docs/weapon-photorealism/material-lab/09_warning_hard_warm.png"
+    },
+    {
+      "material": "warning",
+      "hardness": "hard",
+      "temperature": "cool",
+      "path": "docs/weapon-photorealism/material-lab/09_warning_hard_cool.png"
+    }
+  ]
+}

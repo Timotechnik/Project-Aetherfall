@@ -27,6 +27,10 @@ def asset_rows():
     voice_output = ROOT / "Assets/Resources/Voice"
     music_generator = ROOT / "Tools/generate_soundtrack.py"
     music_source = "Tools/generate_soundtrack.py SHA-256 " + sha256(music_generator)
+    weapon_generator = ROOT / "Tools/generate_weapon_textures.py"
+    blender_generator = ROOT / "Tools/build_weapon_blender.py"
+    weapon_source = "Tools/generate_weapon_textures.py SHA-256 " + sha256(weapon_generator)
+    blender_source = "Tools/build_weapon_blender.py SHA-256 " + sha256(blender_generator)
     engine_path = voice_output / "engine.txt"
     engine_description = engine_path.read_text(encoding="utf-8").strip() if engine_path.is_file() else "voice-v2 espeak"
 
@@ -63,6 +67,21 @@ def asset_rows():
                 content_type = "Original generated soundtrack audio"
             elif path.name in {"manifest.json", "LICENSE.txt"}:
                 content_type = "Soundtrack provenance or license declaration"
+        elif relative.startswith("Assets/Resources/Weapons/"):
+            if suffix == ".fbx":
+                source_evidence = blender_source + "; PROVENANCE.txt declares original fictional non-functional Blender geometry"
+                rights_status = "Original project-generated Blender export; no third-party model; owner confirmation of authorship and redistribution scope remains required"
+                content_type = "Original Blender-exported fictional weapon exterior mesh"
+            elif suffix in {".png", ".jpg", ".jpeg"} or path.name in {"PROVENANCE.txt", "manifest.json"}:
+                source_evidence = weapon_source + "; PROVENANCE.txt and manifest.json declare original deterministic generation without third-party source assets"
+                rights_status = "Original procedural generation; no third-party assets; owner confirmation of authorship and redistribution scope remains required"
+                if suffix in {".png", ".jpg", ".jpeg"}:
+                    content_type = "Original generated PBR texture or particle sprite"
+                else:
+                    content_type = "Weapon asset provenance or hash manifest"
+            else:
+                source_evidence = "Original project-authored Unity shader/source; no third-party asset incorporated"
+                rights_status = "Original project source; owner confirmation of authorship and redistribution scope remains required"
         rows.append({
             "path": relative,
             "evidence_sha256": sha256(path),
@@ -70,6 +89,22 @@ def asset_rows():
             "content_type": content_type,
             "source_evidence": source_evidence,
             "rights_attribution_status": rights_status,
+        })
+
+    # Committed generated ground maps are outside Assets to avoid packaging duplicate PNGs.
+    # The checked editor importer produces two ignored arrays from these exact hashed files.
+    from verify_ground_assets import verify as verify_ground_assets
+    ground_manifest=verify_ground_assets(ROOT)
+    ground_source="Tools/bake_ground_materials.py SHA-256 "+ground_manifest["sourceSha256"]
+    for relative in ["Tools/bake_ground_materials.py","GroundMaterials/Runtime/manifest.json"]+[
+        "GroundMaterials/Runtime/"+entry["name"] for entry in ground_manifest["files"]]:
+        rows.append({
+            "path": relative,
+            "evidence_sha256": sha256(ROOT/relative),
+            "evidence_type": "file-bytes-sha256",
+            "content_type": "Original procedural ground texture" if relative.endswith(".png") else "Ground generation/provenance",
+            "source_evidence": ground_source+"; deterministic procedural pigments, relief and geometry-derived normals, no third-party images",
+            "rights_attribution_status": "Original procedural generation documented; owner confirmation of authorship and redistribution scope remains required",
         })
 
     package_manifest = ROOT / "Packages/manifest.json"
@@ -154,6 +189,33 @@ def asset_rows():
                     "source_evidence": "File exists in generated output but is not present in the current dialogue voice catalog",
                     "rights_attribution_status": "Unexpected voice file; do not redistribute until source and rights are verified",
                 })
+    # Include the editable art masters and their review evidence as well as
+    # runtime assets. These are project-generated review artifacts, not external
+    # reference material; owner approval is still tracked separately.
+    for base in (ROOT / "art" / "weapon-photorealism", ROOT / "docs" / "weapon-photorealism"):
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            if not path.is_file() or path.name.endswith(".blend1"):
+                continue
+            relative = path.relative_to(ROOT).as_posix()
+            suffix = path.suffix.lower()
+            if relative.startswith("docs/weapon-photorealism/baseline/"):
+                source_evidence = "Original Vibe preview preserved unchanged as the V2 comparison baseline"
+            elif suffix == ".blend":
+                source_evidence = blender_source + "; editable original fictional exterior master"
+            elif suffix in {".png", ".jpg", ".jpeg"}:
+                source_evidence = "Original project-generated Blender/Unity review image; no external reference imagery"
+            else:
+                source_evidence = blender_source + "; project-authored pipeline documentation or manifest"
+            rows.append({
+                "path": relative,
+                "evidence_sha256": sha256(path),
+                "evidence_type": "file-bytes-sha256",
+                "content_type": "Editable Blender master" if suffix == ".blend" else "Weapon V2 review evidence or documentation",
+                "source_evidence": source_evidence,
+                "rights_attribution_status": "Original project-generated review artifact; owner confirmation of authorship and redistribution scope remains required",
+            })
     return rows
 
 
@@ -207,6 +269,21 @@ def main():
     try:
         unverified_generated_hashes = verify_inventory_rows(expected_rows, existing_rows)
     except ValueError as exception:
+        old_by_path = {row["path"]: row for row in existing_rows}
+        current_by_path = {row["path"]: row for row in expected_rows}
+        for path in sorted(current_by_path.keys() - old_by_path.keys()):
+            print(f"INVENTORY_MISSING {path} SHA256={current_by_path[path]['evidence_sha256']}")
+        for path in sorted(old_by_path.keys() - current_by_path.keys()):
+            print(f"INVENTORY_OBSOLETE {path}")
+        for path in sorted(old_by_path.keys() & current_by_path.keys()):
+            row, old = current_by_path[path], old_by_path[path]
+            if row["evidence_type"] in {"speaker-plus-text identity-key SHA-256; audio absent",
+                                       "generated-file-not-in-checkout"} and old["evidence_type"] in {
+                                       "audio-file-bytes-sha256", "file-bytes-sha256"}:
+                if all(row[field] == old[field] for field in FIELDS if field not in {"evidence_sha256", "evidence_type"}):
+                    continue
+            if row != old:
+                print(f"INVENTORY_STALE {path} SHA256={row['evidence_sha256']}")
         raise SystemExit(f"{exception}; run Tools/update_asset_rights_inventory.py --write")
     print(f"Asset inventory current: {len(rows)} rows; {unverified_generated_hashes} ignored generated-file hashes not present to recheck")
 

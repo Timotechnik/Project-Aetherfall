@@ -9,6 +9,27 @@ namespace Aetherfall.Campaign
         internal static Transform Create(Transform parent, string name, Vector3 position, bool solid = true)
         {
             name=string.IsNullOrWhiteSpace(name)?"Zivilist":name.Trim();
+            // Lyra P5 integration path: prefer the MPFB2 anatomical prefab when
+            // present (Issue #31), then the blockout prefab; missing both logs a
+            // diagnostic warning (never silent success) and falls back to the
+            // primitive construction. Other roles keep the existing primitives.
+            if (name == "Lyra")
+            {
+                GameObject lyraPrefab = UnityEngine.Resources.Load<GameObject>("Characters/Lyra/LyraMpfbPrefab");
+                if (!lyraPrefab)
+                    lyraPrefab = UnityEngine.Resources.Load<GameObject>("Characters/Lyra/LyraPrefab");
+                if (lyraPrefab)
+                {
+                    var lyraRoot = UnityEngine.Object.Instantiate(lyraPrefab, position, Quaternion.identity, parent).transform;
+                    lyraRoot.name = name;
+                    lyraRoot.gameObject.AddComponent<TransientCheckpointSurface>();
+                    var runtime = lyraRoot.GetComponent<LyraCharacterRuntime>();
+                    if (!runtime) runtime = lyraRoot.gameObject.AddComponent<LyraCharacterRuntime>();
+                    runtime.Initialize();
+                    return lyraRoot;
+                }
+                Debug.LogWarning("[StoryActor] Lyra prefabs 'Characters/Lyra/LyraMpfbPrefab' and 'Characters/Lyra/LyraPrefab' are missing; using primitive blockout fallback. This is NOT the final anatomical character.", parent);
+            }
             StoryActorAppearance appearance=StoryActorDesign.For(name);
             Color clothing=appearance.Clothing;
             var root = new GameObject(name).transform;

@@ -1,0 +1,35 @@
+{
+  "schema": "aetherfall.character-profile/v1",
+  "character": "Lyra",
+  "version": 1,
+  "seed": 20261220,
+  "units": "metres",
+  "coordinate_convention": "+Z local forward, +Y up (Unity)",
+  "source": {
+    "identity": "Assets/Scripts/Campaign/StoryActorDesign.cs :: For(\"Lyra\")",
+    "note": "RGB values are design hints, not absolute linear PBR measurements. Existing role/identity preserved."
+  },
+  "appearance": {
+    "clothing_rgb": [0.15, 0.48, 0.57],
+    "skin_rgb": [0.69, 0.46, 0.32],
+    "hair_rgb": [0.18, 0.08, 0.04],
+    "iris_rgb": [0.34, 0.55, 0.41],
+    "stature": 0.98,
+    "build": 0.92,
+    "hair_style": 1,
+    "equipment": 2,
+    "helmet": false,
+    "beard": false,
+    "face_mark": false
+  },
+  "role": "Contact person / radio operator of chapter H01; tasks at the wreck and radio bunker, later radio contact.",
+  "design_assumptions": [
+    "Height derived from existing collider/camera basis; exact metric landmarks pending confirmed reference image.",
+    "Hair style 1 = side parting (Seitenscheitel); equipment 2 = radio equipment variant per StoryActorDesign.",
+    "No confirmed operator reference image is attached to this plan; final visual match remains an open owner gate (G6)."
+  ],
+  "open_gates": [
+    "G0 reference image identification + SHA-256 + usage rights (operator to provide)",
+    "G6 visual owner approval against confirmed target image"
+  ]
+}

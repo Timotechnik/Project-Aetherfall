@@ -1,0 +1,42 @@
+{
+  "schema": "aetherfall.lyra-preset/v1",
+  "character": "Lyra",
+  "seed": 20261220,
+  "units": "metres",
+  "source": "MPFB2 hm08 basemesh via HumanService.create_human()",
+  "identity": {
+    "note": "Lyra identity from StoryActorDesign: teal/petrol clothing, warm skin, dark brown hair, green iris, stature .98, build .92. MPFB macro values are calibrated starting points, not final owner-approved design. Valid MPFB keys: african/asian/caucasian/age/gender/height/muscle/proportions/weight/firmness/cupsize.",
+    "caucasian": 0.7,
+    "african": 0.2,
+    "asian": 0.1,
+    "gender": 1.0,
+    "age": 0.35,
+    "muscle": 0.35,
+    "weight": 0.45,
+    "proportions": 0.45,
+    "height": 0.98,
+    "firmness": 0.5
+  },
+  "appearance": {
+    "skin": "young_caucasian_female",
+    "hair_style": "long01",
+    "eyes": "low-poly",
+    "teeth": "teeth_base",
+    "tongue": "tongue01",
+    "eyebrows": "eyebrow001",
+    "eyelashes": "eyelashes01",
+    "clothing": "female_casualsuit01"
+  },
+  "rig": "game_engine",
+  "material_type": "GAMEENGINE",
+  "export": {
+    "fbx_forward": "-Z",
+    "fbx_up": "Y",
+    "add_leaf_bones": false,
+    "bake_anim": false
+  },
+  "open_design_decisions": [
+    "Exact facial features/hair length/clothing cut await confirmed operator reference image (G0/G6).",
+    "MPFB macro values are starting points; final identity match is an owner gate."
+  ]
+}

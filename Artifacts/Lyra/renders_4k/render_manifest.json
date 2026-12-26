@@ -1,0 +1,99 @@
+{
+  "views": [
+    {
+      "name": "full_front",
+      "camera_location": [
+        0.0,
+        -3.9566650390625,
+        1.4690452814102173
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.088697910308838
+      ],
+      "file": "Artifacts/Lyra/renders_4k/lyra_full_front.png"
+    },
+    {
+      "name": "full_side",
+      "camera_location": [
+        3.803473949432373,
+        -0.15319108963012695,
+        1.4690452814102173
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.088697910308838
+      ],
+      "file": "Artifacts/Lyra/renders_4k/lyra_full_side.png"
+    },
+    {
+      "name": "full_back",
+      "camera_location": [
+        0.0,
+        3.650282859802246,
+        1.4690452814102173
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.088697910308838
+      ],
+      "file": "Artifacts/Lyra/renders_4k/lyra_full_back.png"
+    },
+    {
+      "name": "full_45",
+      "camera_location": [
+        2.672372579574585,
+        -2.825563669204712,
+        1.6613492965698242
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.088697910308838
+      ],
+      "file": "Artifacts/Lyra/renders_4k/lyra_full_45.png"
+    },
+    {
+      "name": "face",
+      "camera_location": [
+        0.4937012195587158,
+        -1.7988617420196533,
+        1.8971586227416992
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        1.8148751258850098
+      ],
+      "file": "Artifacts/Lyra/renders_4k/lyra_face.png"
+    },
+    {
+      "name": "hands",
+      "camera_location": [
+        0.8255221843719482,
+        -1.8042354583740234,
+        0.46135231852531433
+      ],
+      "target": [
+        0.0,
+        -0.15319108963012695,
+        0.9566656947135925
+      ],
+      "file": "Artifacts/Lyra/renders_4k/lyra_hands.png"
+    }
+  ],
+  "resolution": [
+    3840,
+    2160
+  ],
+  "samples": 64,
+  "center": [
+    0.0,
+    -0.15319108963012695,
+    1.088697910308838
+  ],
+  "radius": 1.3203222229277924
+}

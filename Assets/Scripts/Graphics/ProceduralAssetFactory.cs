@@ -443,8 +443,13 @@ noise, 1f);
             {
                 var obj=GameObject.CreatePrimitive(type);
                 obj.name=name;
-                obj.GetComponent<Collider>().enabled=false;
-                Object.Destroy(obj.GetComponent<Collider>());
+                var collider=obj.GetComponent<Collider>();
+                if(collider)
+                {
+                    collider.enabled=false;
+                    if(Application.isPlaying)Object.Destroy(collider);
+                    else Object.DestroyImmediate(collider);
+                }
                 obj.transform.SetParent(parent,false);
                 obj.transform.localPosition=position;
                 obj.transform.localScale=scale;
@@ -567,6 +572,7 @@ noise, 1f);
                 new Vector3(.009f,.016f,.009f),gloveColor,new Vector3(8f,0f,24f),WorldVisuals.Surface.Fabric);
             Part(firingArm,PrimitiveType.Cube,"Thumb armor",new Vector3(.03f,.15f,-.20f),
                 new Vector3(.012f,.007f,.009f),steel,new Vector3(8f,0f,38f));
+            WeaponVisualFactory.Enhance(root.transform);
             return root;
         }
     }

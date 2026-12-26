@@ -34,6 +34,7 @@ namespace Aetherfall.Campaign
         private readonly List<Action<CampaignDirector>> changes = new List<Action<CampaignDirector>>();
         private bool nonBlockingDetails;
         internal Transform Root => root;
+        internal Collider CourtyardFloor { get; }
 
         internal SettlementArchitecture(SettlementDefinition town, Transform parent)
         {
@@ -41,7 +42,7 @@ namespace Aetherfall.Campaign
             root = new GameObject(town.Name).transform;
             root.SetParent(parent, false);
 
-            Box("Zentraler Hof", 0, 0.49f, 0, 41, 0.14f, 34, Steel);
+            CourtyardFloor=Box("Zentraler Hof", 0, 0.49f, 0, 41, 0.14f, 34, Steel).GetComponent<Collider>();
             Box("Hofdurchgang", 0, 0.57f, -3, 5, 0.08f, 37, Pale);
             CourtyardDetails(town.Chapter);
             switch (town.Chapter)

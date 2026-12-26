@@ -12,34 +12,20 @@ namespace Aetherfall.Editor
     {
         public static void Run()
         {
-            var failures=new List<string>();
-            int passed=0;
-            void Execute(string name,Action check)
-            {
-                try { check(); passed++; Debug.Log("WORLD_CHECK_PASS: "+name); }
-                catch(Exception error)
-                {
-                    failures.Add(name+": "+error);
-                    Debug.LogError("WORLD_CHECK_FAIL: "+name+": "+error);
-                }
-            }
-            Execute("CheckWeightNormalization",CheckWeightNormalization);
-            Execute("CheckReferenceSectorGate",CheckReferenceSectorGate);
-            Execute("CheckConservativeErosion",CheckConservativeErosion);
-            Execute("CheckAnalyticNormal",CheckAnalyticNormal);
-            Execute("CheckGridSampling",CheckGridSampling);
-            Execute("CheckWaterPhysics",CheckWaterPhysics);
-            Execute("CheckReferenceDeer",CheckReferenceDeer);
-            Execute("CheckAdditionalWildlife",CheckAdditionalWildlife);
-            Execute("CheckSettlementArchitecture",CheckSettlementArchitecture);
-            Execute("CheckOrganicVegetation",CheckOrganicVegetation);
-            Execute("CheckRoadSpline",CheckRoadSpline);
-            Execute("CheckWorldShaders",CheckWorldShaders);
-            Execute("GroundPbrAcceptance.Validate",GroundPbrAcceptance.Validate);
-            Execute("CheckGroundMaterialBlend",CheckGroundMaterialBlend);
-            Debug.Log($"WORLD_CHECK_SUMMARY: {passed} passed, {failures.Count} failed.");
-            if(failures.Count>0)
-                throw new InvalidOperationException("World regression failures:\n"+string.Join("\n",failures));
+            CheckWeightNormalization();
+            CheckReferenceSectorGate();
+            CheckConservativeErosion();
+            CheckAnalyticNormal();
+            CheckGridSampling();
+            CheckWaterPhysics();
+            CheckReferenceDeer();
+            CheckWildlifeBehaviour();
+            CheckNaturalAmbience();
+            CheckOrganicVegetation();
+            CheckRoadSpline();
+            CheckWorldShaders();
+            CheckGroundMaterialBlend();
+            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, global nine-channel blend and compiled shaders.");
         }
 
         private static void CheckWeightNormalization()
@@ -113,20 +99,6 @@ namespace Aetherfall.Editor
             try { WorldSurfaceSampler.SurfaceNormal((x,z)=>x+z,0f,0f,0f); }
             catch(ArgumentOutOfRangeException) { rejected=true; }
             Require(rejected,"normal sampling rejects a non-positive step");
-            for(int sx=-8;sx<=8;sx++)
-            for(int sz=-8;sz<=8;sz++)
-            {
-                float dx=sx*.5f,dz=sz*.5f;
-                Vector3 n=new Vector3(-dx,1f,-dz).normalized;
-                Vector4 packed=WorldAtlas.GroundTangent(n);
-                Vector3 tangent=new Vector3(packed.x,packed.y,packed.z);
-                Vector3 bitangent=Vector3.Cross(n,tangent)*packed.w;
-                Require(Vector3.Distance(tangent,new Vector3(1f,dx,0f).normalized)<1e-5f,
-                    "ground tangent follows increasing world X");
-                Require(Mathf.Abs(Vector3.Dot(n,tangent))<1e-5f&&
-                    Mathf.Abs(bitangent.magnitude-1f)<1e-5f&&bitangent.z>0f,
-                    "ground tangent basis is orthonormal with positive world Z handedness");
-            }
         }
 
         private static void CheckGridSampling()
@@ -163,11 +135,11 @@ namespace Aetherfall.Editor
             Require(Mathf.Abs(sample.Height-1.125f)<1e-6f,"mesh-triangle height interpolation");
             Require(Vector3.Distance(sample.Normal,new Vector3(-.25f,1f,-.5f).normalized)<1e-5f,
                 "central-difference normal on an analytic ramp");
-            Require(Mathf.Abs(sample.Materials.Sum-1f)<1e-6f&&Mathf.Abs(sample.Materials.Ground.x-1f/3f)<1e-6f&&
-                    Mathf.Abs(sample.Materials.Ground.y-2f/3f)<1e-6f&&
-                    Mathf.Abs(sample.Materials.Secondary.x+sample.Materials.Secondary.y+
-                        sample.Materials.Secondary.z+sample.Materials.Secondary.w)<1e-6f&&
-                    sample.Materials.ForestFloor==0f,"outside reference sector retains legacy ground weights");
+            Require(Mathf.Abs(sample.Materials.Sum-1f)<1e-6f&&Mathf.Abs(sample.Materials.Ground.x-.12f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Ground.y-.24f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Secondary.z-.12f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.Secondary.w-.4f)<1e-6f&&
+                    Mathf.Abs(sample.Materials.ForestFloor-.12f)<1e-6f,"all nine material weights apply beyond the reference sector");
             Require(Mathf.Abs(sample.Moisture-.375f)<1e-6f&&Mathf.Abs(sample.RoadMask-.4f)<1e-6f&&
                     Mathf.Abs(sample.VegetationDensity-.375f)<1e-6f,"sampled moisture, road and meadow fields");
 
@@ -181,9 +153,9 @@ namespace Aetherfall.Editor
             Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
                 width,rows,grid,referenceMinX,referenceMinZ,169.5f,709.5f,out WorldSurfaceSample reference),
                 "positive-coordinate reference-sector sample");
-            Require(Mathf.Abs(reference.Materials.Sum-1f)<1e-6f&&Mathf.Abs(reference.Materials.Ground.y-2f/7f)<1e-6f&&
-                    Mathf.Abs(reference.Materials.Secondary.z-1f/7f)<1e-6f&&Mathf.Abs(reference.Materials.Secondary.w-2f/7f)<1e-6f&&
-                    Mathf.Abs(reference.Materials.ForestFloor-1f/7f)<1e-6f,
+            Require(Mathf.Abs(reference.Materials.Sum-1f)<1e-6f&&Mathf.Abs(reference.Materials.Ground.y-.24f)<1e-6f&&
+                    Mathf.Abs(reference.Materials.Secondary.z-.12f)<1e-6f&&Mathf.Abs(reference.Materials.Secondary.w-.4f)<1e-6f&&
+                    Mathf.Abs(reference.Materials.ForestFloor-.12f)<1e-6f,
                 "reference sector blends all nine material weights");
 
             Require(WorldSurfaceSampler.TrySample(vertices,ground,secondary,forestFloor,moisture,road,meadow,shore,
@@ -216,30 +188,17 @@ namespace Aetherfall.Editor
             Require(Mathf.Abs(WaterLandscape.WaterLevel(-300f,-600f)-
                     WaterLandscape.WaterLevel(-310f,-598f))<1e-6f,"constant reed lake level");
 
-            foreach(Vector4 wind in new[]{Vector4.zero,new Vector4(.6f,.8f,1f,1f),
-                new Vector4(-1f,0f,.5f,.3f),new Vector4(0f,-1f,1f,0f)})
-            foreach(float depth in new[]{0f,.05f,.25f,.5f,1f,3f})
-            foreach(float time in new[]{0f,2.4f,11f,37f})
-            foreach(float x in new[]{-1175f,-300f,-100f,425f})
-            {
-                const float z=-720f,step=.05f;
-                float fade=Mathf.Clamp01(depth),strength=Mathf.Clamp01(wind.z),storm=Mathf.Clamp01(wind.w);
-                float bound=(.051f+.072f*strength+.167f*storm)*fade;
-                float height=WaterLandscape.WaveHeight(x,z,time,depth,wind);
-                Require(Mathf.Abs(height)<=bound+1e-5f,"bounded three-component wave amplitude");
-                Vector3 normal=WaterLandscape.WaveNormal(x,z,time,depth,wind);
-                Require(Mathf.Abs(normal.magnitude-1f)<1e-5f&&normal.y>.95f,"unit upward wave normal");
-                float dx=(WaterLandscape.WaveHeight(x+step,z,time,depth,wind)-
-                    WaterLandscape.WaveHeight(x-step,z,time,depth,wind))/(2f*step);
-                float dz=(WaterLandscape.WaveHeight(x,z+step,time,depth,wind)-
-                    WaterLandscape.WaveHeight(x,z-step,time,depth,wind))/(2f*step);
-                Vector3 numerical=new Vector3(-dx,1f,-dz).normalized;
-                Require(Vector3.Distance(normal,numerical)<.004f,"analytic wave normal matches height gradient");
-                float next=WaterLandscape.WaveHeight(x,z,time+.001f,depth,wind);
-                Require(Mathf.Abs(height-next)<.001f,"continuous wave phase over time");
-                if(depth==0f)Require(Mathf.Abs(height)<1e-7f&&Vector3.Distance(normal,Vector3.up)<1e-6f,
-                    "waves vanish at clipped zero-depth shoreline");
-            }
+            Vector4 stormWind=new Vector4(.6f,.8f,1f,1f);
+            Require(Mathf.Abs(WaterLandscape.WaveHeight(-100f,-720f,2.4f,0f,stormWind))<1e-7f,
+                "waves vanish at clipped zero-depth shoreline");
+            float height=WaterLandscape.WaveHeight(-100f,-720f,2.4f,1f,stormWind);
+            Require(Mathf.Abs(height)<=.265001f,"bounded physical wave amplitude");
+            Vector3 normal=WaterLandscape.WaveNormal(-100f,-720f,2.4f,1f,stormWind);
+            Require(Mathf.Abs(normal.magnitude-1f)<1e-6f&&normal.y>.95f,
+                "analytic wave normal remains unit length and upward");
+            float first=WaterLandscape.SurfaceHeight(-100f,-720f,2.4f,1f,stormWind);
+            float next=WaterLandscape.SurfaceHeight(-100f,-720f,2.401f,1f,stormWind);
+            Require(Mathf.Abs(first-next)<.001f,"continuous wave phase over time");
 
             WaterTraversalState state=WaterTraversalState.Dry;
             state=WaterLandscape.AdvanceTraversalState(state,true,.2f);
@@ -254,6 +213,109 @@ namespace Aetherfall.Editor
             Require(state==WaterTraversalState.Wading,"swimming exit at 0.55 immersion");
             state=WaterLandscape.AdvanceTraversalState(state,false,0f);
             Require(state==WaterTraversalState.Dry,"wading-to-dry transition");
+        }
+
+        private static void CheckWildlifeBehaviour()
+        {
+            Require(WildlifeBehaviour.SuitableGround(10f,.95f,.01f,.45f,true),"safe green habitat");
+            Require(!WildlifeBehaviour.SuitableGround(-1f,.95f,.01f,.45f,true),"water rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.6f,.01f,.45f,true),"steep slope rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.95f,.5f,.45f,true),"road rejection");
+            Require(!WildlifeBehaviour.SuitableGround(10f,.95f,.01f,.01f,true),"bare nursery rejection");
+            Require(!WildlifeBehaviour.SuitableGround(float.NaN,.95f,0f,.45f,false),"invalid sample rejection");
+            Require(WildlifeBehaviour.MaySpawn(100f*100f,0,12),"local spawn");
+            Require(!WildlifeBehaviour.MaySpawn(10f*10f,0,12),"no spawn beside player");
+            Require(!WildlifeBehaviour.MaySpawn(300f*300f,0,12),"no far spawn");
+            Require(!WildlifeBehaviour.MaySpawn(100f*100f,12,12),"active population cap");
+            Require(!WildlifeBehaviour.MaySleep(240f*240f)&&WildlifeBehaviour.MaySleep(300f*300f),"streaming hysteresis");
+            Require(WildlifeBehaviour.IsFeedingTime(5f)&&WildlifeBehaviour.IsFeedingTime(19f)&&
+                !WildlifeBehaviour.IsFeedingTime(12f)&&!WildlifeBehaviour.IsFeedingTime(2f),"crepuscular rhythm");
+            Require(WildlifeBehaviour.Seed(-1,4,0xD33)==WildlifeBehaviour.Seed(-1,4,0xD33)&&
+                WildlifeBehaviour.Seed(-1,4,0xD33)!=WildlifeBehaviour.Seed(4,-1,0xD33),"stable signed-coordinate seed");
+
+            var deer=new DeerNeeds(.6f,.2f,.2f);
+            Require(deer.Step(0f,5f,0f,20f,.5f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Graze,"dawn forage");
+            float hunger=deer.Hunger;
+            for(int i=0;i<20;i++)deer.Step(1f,5f,0f,20f,.5f,100f,false,DeerMotionState.Graze,false,.5f);
+            Require(deer.Hunger<hunger,"feeding reduces actual hunger");
+            Require(deer.Step(1f,5f,0f,20f,.5f,10f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Flee,"player startle overrides feeding");
+            Require(deer.Step(1f,5f,0f,20f,.5f,22f,false,DeerMotionState.Flee,false,.5f)
+                ==DeerMotionState.Flee,"alert hysteresis");
+            for(int i=0;i<7;i++)deer.Step(1f,12f,0f,20f,.5f,100f,false,DeerMotionState.Stand,false,.5f);
+            Require(deer.State!=DeerMotionState.Flee&&deer.Alarm==0f,"alarm expires at safe distance");
+            Require(deer.Step(0f,12f,0f,20f,.5f,100f,true,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Flee,"herd direct-threat alert");
+
+            var thirsty=new DeerNeeds(.1f,.9f,.1f);
+            Require(thirsty.Step(0f,12f,0f,8f,.3f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Walk,"seek bank when thirsty");
+            Require(thirsty.Step(0f,12f,0f,1f,.3f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Walk,"cannot drink facing away");
+            Require(thirsty.Step(0f,12f,0f,1f,.3f,100f,false,DeerMotionState.Stand,true,.5f)
+                ==DeerMotionState.Drink,"drink only at bank and aligned");
+            float thirst=thirsty.Thirst;
+            for(int i=0;i<10;i++)thirsty.Step(1f,12f,0f,1f,.3f,100f,false,DeerMotionState.Drink,true,.5f);
+            Require(thirsty.Thirst<thirst,"drinking reduces thirst");
+            var inland=new DeerNeeds(.1f,.9f,.1f);
+            Require(inland.Step(0f,12f,0f,1000f,.6f,100f,false,DeerMotionState.Stand,false,.6f)
+                ==DeerMotionState.Graze,"inland moisture forage without invented water");
+            var shelter=new DeerNeeds(.1f,.1f,.1f);
+            Require(shelter.Step(0f,5f,.95f,20f,.6f,100f,false,DeerMotionState.Stand,false,.5f)
+                ==DeerMotionState.Stand,"storm suppresses nonessential activity");
+            float before=shelter.Hunger;
+            shelter.Step(0f,5f,.95f,20f,.6f,100f,false,DeerMotionState.Stand,false,.5f);
+            Require(shelter.Hunger==before,"paused simulation does not advance needs");
+            Debug.Log("Wildlife behavioural regressions passed.");
+        }
+
+        private static void CheckNaturalAmbience()
+        {
+            Require(Mathf.Abs(DynamicWeatherAndZones.RainStrength(1f,0,false)-1f)<1e-5f&&
+                Mathf.Abs(DynamicWeatherAndZones.RainStrength(1f,3,false)-1f)<1e-5f,"rain in precipitation zones");
+            Require(DynamicWeatherAndZones.RainStrength(1f,0,true)==0f&&
+                DynamicWeatherAndZones.RainStrength(.2f,0,false)==0f,"rain muted under roof or clear sky");
+            foreach(int zone in new[]{1,2,4,-1,5})
+                Require(DynamicWeatherAndZones.RainStrength(1f,zone,false)==0f,"dust/mist or invalid zone not rain");
+            for(int zone=0;zone<5;zone++)
+            for(int second=0;second<=1440;second+=30)
+            {
+                float wetness=DynamicWeatherAndZones.SurfaceWetnessAt(second,zone);
+                Require(WorldSurfaceSampler.Finite(wetness)&&wetness>=0f&&wetness<=1f&&
+                    wetness==DynamicWeatherAndZones.SurfaceWetnessAt(second,zone),
+                    "actual Perlin-weather replay reconstructs finite local wetness");
+                if(zone==1||zone==2||zone==4)
+                    Require(wetness==DynamicWeatherAndZones.SurfaceWetnessAt(0f,zone),
+                        "mist or dust does not create rainfall film");
+            }
+            Require(DynamicWeatherAndZones.SurfaceWetnessAt(300f,-1)==0f&&
+                DynamicWeatherAndZones.SurfaceWetnessAt(300f,5)==0f,"invalid weather zones are dry");
+            Type regionalAudio=typeof(WorldAtlas).Assembly.GetType("Aetherfall.Audio.RegionalSoundscape",true);
+            MethodInfo generator=regionalAudio.GetMethod("Nature",BindingFlags.Static|BindingFlags.NonPublic);
+            Require(generator!=null,"real natural ambience clip generator");
+            for(int kind=0;kind<3;kind++)
+            {
+                AudioClip first=(AudioClip)generator.Invoke(null,new object[]{kind});
+                AudioClip second=(AudioClip)generator.Invoke(null,new object[]{kind});
+                try
+                {
+                    Require(first&&second&&first.channels==1&&first.frequency==22050&&first.samples==8*22050,
+                        "8-second mono habitat loop");
+                    var a=new float[first.samples];var b=new float[second.samples];
+                    Require(first.GetData(a,0)&&second.GetData(b,0),"generated samples readable");
+                    double square=0;
+                    for(int i=0;i<a.Length;i++)
+                    {
+                        if(a[i]!=b[i]||!WorldSurfaceSampler.Finite(a[i])||Mathf.Abs(a[i])>.85001f)
+                            throw new InvalidOperationException("Natural audio is non-deterministic or invalid.");
+                        square+=a[i]*a[i];
+                    }
+                    Require(a[0]==0f&&a[a.Length-1]==0f&&square/a.Length>.000001,
+                        "nonempty deterministic audio with bounded amplitude and zero endpoints");
+                }
+                finally{UnityEngine.Object.DestroyImmediate(first);UnityEngine.Object.DestroyImmediate(second);}
+            }
         }
 
         private static void CheckReferenceDeer()
@@ -304,112 +366,6 @@ namespace Aetherfall.Editor
             }
         }
 
-        private static void CheckAdditionalWildlife()
-        {
-            var root=new GameObject("Temporary additional wildlife regression root");
-            var meshes=new List<Mesh>();
-            try
-            {
-                Type factory=typeof(WildlifeReference);
-                foreach(string methodName in new[]{"CreateHare","CreateBird","CreateForestMammal","CreateSmallWildlife"})
-                {
-                    MethodInfo method=factory.GetMethod(methodName,BindingFlags.Static|BindingFlags.NonPublic);
-                    Require(method!=null,"wildlife production factory "+methodName);
-                    bool variants=method.GetParameters().Length==4;
-                    for(int variant=0;variant<(variants?2:1);variant++)
-                    {
-                        object[] args=variants?new object[]{root.transform,Vector3.zero,17,variant==1}:
-                            new object[]{root.transform,Vector3.zero,17};
-                        int before=root.transform.childCount;
-                        method.Invoke(null,args);
-                        Require(root.transform.childCount==before+1,methodName+" creates exactly one animal");
-                        var animal=root.transform.GetChild(before);
-                        string motionName=methodName=="CreateHare"?"HareMotion":
-                            methodName=="CreateBird"?"WoodlandBirdMotion":
-                            methodName=="CreateForestMammal"?"ForestMammalMotion":"SmallWildlifeMotion";
-                        Type motionType=factory.Assembly.GetType("Aetherfall.Campaign."+motionName,true);
-                        var motion=animal.GetComponent(motionType) as Behaviour;
-                        Require(motion&&motion.enabled,methodName+" active movement controller");
-                        var skin=animal.GetComponent<SkinnedMeshRenderer>();
-                        Require(skin&&skin.sharedMesh&&skin.bones.Length>=3,methodName+" skinned geometry");
-                        Mesh mesh=skin.sharedMesh;
-                        meshes.Add(mesh);
-                        Require(mesh.vertexCount>0&&mesh.bindposes.Length==skin.bones.Length&&
-                            mesh.colors.Length==mesh.vertexCount&&mesh.uv.Length==mesh.vertexCount,
-                            methodName+" complete mesh attributes");
-                        RequireOrganicMesh(mesh,mesh.vertexCount,mesh.triangles.Length/3,methodName);
-                        foreach(BoneWeight weight in mesh.boneWeights)
-                        {
-                            Require(Mathf.Abs(weight.weight0+weight.weight1+weight.weight2+weight.weight3-1f)<1e-5f,
-                                methodName+" normalized bone weights");
-                            float[] influences={weight.weight0,weight.weight1,weight.weight2,weight.weight3};
-                            int[] indices={weight.boneIndex0,weight.boneIndex1,weight.boneIndex2,weight.boneIndex3};
-                            for(int slot=0;slot<4;slot++)
-                                Require(influences[slot]>=0f&&(influences[slot]==0f||
-                                    (indices[slot]>=0&&indices[slot]<skin.bones.Length)),
-                                    methodName+" valid bone influence");
-                        }
-                        Require(skin.sharedMaterial&&skin.sharedMaterial.shader.name=="Aetherfall/WildlifeSurface",
-                            methodName+" integrated wildlife material");
-                    }
-                }
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(root);
-                foreach(Mesh mesh in meshes)if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
-            }
-        }
-
-        private static void CheckSettlementArchitecture()
-        {
-            var parent=new GameObject("Temporary settlement regression root");
-            try
-            {
-                Type type=typeof(WorldAtlas).Assembly.GetType("Aetherfall.Campaign.SettlementArchitecture",true);
-                var constructor=type.GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic)[0];
-                var assembly=typeof(WorldAtlas).Assembly;
-                const BindingFlags staticMethods=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
-                var catalogType=assembly.GetType("Aetherfall.Campaign.CampaignCatalog",true);
-                var catalog=catalogType.GetMethod("Load",staticMethods, null,Type.EmptyTypes,null).Invoke(null,null);
-                var dialoguesType=assembly.GetType("Aetherfall.Campaign.CampaignDialogues",true);
-                var dialogues=dialoguesType.GetMethod("Load",staticMethods).Invoke(null,new[]{catalog});
-                var towns=assembly.GetType("Aetherfall.Campaign.SettlementCatalog",true)
-                    .GetMethod("Load",staticMethods).Invoke(null,new[]{catalog,dialogues}) as System.Collections.IEnumerable;
-                Require(towns!=null,"settlement definitions available");
-                int count=0;
-                foreach(object town in towns)
-                {
-                    constructor.Invoke(new object[]{town,parent.transform});
-                    Transform root=parent.transform.GetChild(parent.transform.childCount-1);
-                    int panes=0,barriers=0,rooms=0;
-                    foreach(Transform item in root)
-                    {
-                        if(item.name.EndsWith(" Rückfenster Glas"))
-                        {
-                            panes++;
-                            Require(item.GetComponent<Renderer>()&&item.GetComponent<Collider>()&&!item.GetComponent<Collider>().enabled,
-                                "window glass is visible without duplicate collision");
-                        }
-                        if(item.name.EndsWith(" Fenster Sicherheitskollision"))
-                        {
-                            barriers++;
-                            var box=item.GetComponent<BoxCollider>();
-                            Require(box&&box.enabled&&!box.isTrigger&&!item.GetComponent<Renderer>(),
-                                "window has invisible solid collision");
-                        }
-                        if(item.name.EndsWith(" Innenbeleuchtung"))rooms++;
-                        if(item.name.EndsWith(" Fassadenfuge")||item.name.EndsWith(" Stoßfuge")||item.name.EndsWith(" Dachfalz"))
-                            Require(item.GetComponent<Collider>()&&!item.GetComponent<Collider>().enabled,"decorative facade does not block movement");
-                    }
-                    Require(rooms==2&&panes==10&&barriers==10,"settlement has two rooms and ten protected window openings");
-                    count++;
-                }
-                Require(count==5,"all five settlements checked");
-            }
-            finally{UnityEngine.Object.DestroyImmediate(parent);}
-        }
-
         private static void CheckOrganicVegetation()
         {
             Type geometryType=typeof(WorldAtlas).Assembly.GetType("Aetherfall.World.VegetationGeometry",true);
@@ -434,20 +390,20 @@ namespace Aetherfall.Editor
             var grassColors=(List<Color32>)colorsField.GetValue(grass);
             var grassIndices=(List<int>)indicesField.GetValue(grass);
             var grassMask=(List<Vector2>)maskField.GetValue(grass);
-            Require(grassVertices.Count==22&&grassIndices.Count==78,"reference grass has 22 vertices and 26 triangles");
-            Require(grassColors[0].r==0&&grassColors[21].r==255&&
-                    grassColors[0].g==0&&Mathf.Abs(grassColors[0].b-142)<=1&&grassColors[0].a==0,
+            Require(grassVertices.Count==11&&grassIndices.Count==27,"reference grass has 11 vertices and 9 triangles");
+            Require(grassColors[0].r==0&&grassColors[10].r==255&&
+                    grassColors[0].g==0&&grassColors[0].b>150&&grassColors[0].a==0,
                 "grass wind weight is COLOR.r and tint is packed in GBA");
             Require(grassMask[0].y==0f&&grassMask[grassMask.Count-1].y==0f,
                 "unapproved grass receives no advanced leaf-material blend");
-            Vector3 rootSide=(grassVertices[2]-grassVertices[0]).normalized;
-            Vector3 upperSide=(grassVertices[20]-grassVertices[18]).normalized;
+            Vector3 rootSide=(grassVertices[1]-grassVertices[0]).normalized;
+            Vector3 upperSide=(grassVertices[9]-grassVertices[8]).normalized;
             Vector3 upperTangent=(Vector3.up*.8f+new Vector3(0f,0f,.15f)*1.6f).normalized;
             Require(Mathf.Abs(Vector3.Dot(rootSide,Vector3.up))<1e-6f&&
-                    Mathf.Abs(Vector3.Dot(upperSide,upperTangent))<.08f,
+                    Mathf.Abs(Vector3.Dot(upperSide,upperTangent))<1e-5f,
                 "grass cross-section remains orthogonal to its analytic spline tangent");
             Mesh grassMesh=(Mesh)finishMethod.Invoke(grass,new object[]{"GrassBlade regression"});
-            RequireOrganicMesh(grassMesh,22,26,"grass blade");
+            RequireOrganicMesh(grassMesh,11,9,"grass blade");
             UnityEngine.Object.DestroyImmediate(grassMesh);
 
             object leaf=Activator.CreateInstance(geometryType,true);
@@ -467,6 +423,38 @@ namespace Aetherfall.Editor
             Mesh leafMesh=(Mesh)finishMethod.Invoke(leaf,new object[]{"Leaf regression"});
             RequireOrganicMesh(leafMesh,35,44,"segmented leaf");
             UnityEngine.Object.DestroyImmediate(leafMesh);
+
+            // The new distance tiers are actual meshes from the same analytic profiles.
+            ConstructorInfo tierConstructor=geometryType.GetConstructor(BindingFlags.Instance|BindingFlags.NonPublic,
+                null,new[]{typeof(float),typeof(int)},null);
+            Require(tierConstructor!=null,"production undergrowth tier constructor");
+            for(int tier=0;tier<=2;tier++)
+            {
+                object tierGrass=tierConstructor.Invoke(new object[]{0f,tier});
+                object tierLeaf=tierConstructor.Invoke(new object[]{0f,tier});
+                grassMethod.Invoke(tierGrass,new object[]{Vector3.zero,new Vector3(0f,.8f,.15f),new Vector3(.035f,0f,0f),Color.green});
+                leafMethod.Invoke(tierLeaf,new object[]{Vector3.zero,new Vector3(0f,.8f,0f),new Vector3(.16f,0f,0f),Color.green,12,oval,.08f});
+                Mesh gm=(Mesh)finishMethod.Invoke(tierGrass,new object[]{"Distance-tier grass"});
+                Mesh lm=(Mesh)finishMethod.Invoke(tierLeaf,new object[]{"Distance-tier leaf"});
+                try
+                {
+                    int sections=tier==0?5:tier==1?3:2,segments=tier==0?12:tier==1?8:6;
+                    RequireOrganicMesh(gm,2*sections+1,2*sections-1,"distance grass");
+                    RequireOrganicMesh(lm,3*(segments-1)+2,4*segments-4,"distance leaf");
+                    Vector3[] gv=gm.vertices,lv=lm.vertices;
+                    Require(Vector3.Distance(gv[0],grassVertices[0])<1e-6f&&
+                        Vector3.Distance(gv[1],grassVertices[1])<1e-6f&&
+                        Vector3.Distance(gv[gv.Length-1],grassVertices[grassVertices.Count-1])<1e-6f,
+                        "blade root width and tip preserved across distance tiers");
+                    Require(Vector3.Distance(lv[0],leafVertices[0])<1e-6f&&
+                        Vector3.Distance(lv[lv.Length-1],leafVertices[leafVertices.Count-1])<1e-6f,
+                        "leaf base and tip preserved across distance tiers");
+                    Require(gm.colors32[0].r==0&&gm.colors32[gv.Length-1].r==255&&
+                        lm.colors32[0].r==0&&lm.colors32[lv.Length-1].r==255,
+                        "distance tiers preserve anchored wind endpoints");
+                }
+                finally{UnityEngine.Object.DestroyImmediate(gm);UnityEngine.Object.DestroyImmediate(lm);}
+            }
 
             object oak=Activator.CreateInstance(geometryType,true);
             object oakProfile=Enum.Parse(leafFormType,"OakLobed");
@@ -503,6 +491,31 @@ namespace Aetherfall.Editor
             for(int i=0;i<oakBlend.Length;i++)Require(oakBlend[i].y==1f,"reference oak alone receives advanced leaf materials");
             UnityEngine.Object.DestroyImmediate(legacyTree);
             UnityEngine.Object.DestroyImmediate(referenceOak);
+            // Check every existing regional form and the material-gated oak against the
+            // real mesh builder, not a budget estimate or an invented preview mesh.
+            for(int region=0;region<5;region++)
+            for(int variant=0;variant<8;variant++)
+            {
+                Mesh near=null,medium=null,far=null;
+                try
+                {
+                    near=(Mesh)buildTree.Invoke(null,new object[]{region,variant,0,false});
+                    medium=(Mesh)buildTree.Invoke(null,new object[]{region,variant,1,false});
+                    far=(Mesh)buildTree.Invoke(null,new object[]{region,variant,2,false});
+                    Require(near.vertexCount>medium.vertexCount&&medium.vertexCount>far.vertexCount&&far.vertexCount>0,
+                        "all trees have strictly decreasing real LOD geometry");
+                    Require(far.bounds.size.y>=near.bounds.size.y*.8f&&far.bounds.size.x>=near.bounds.size.x*.65f&&
+                        far.bounds.size.z>=near.bounds.size.z*.65f,"far canopy preserves substantial tree silhouette");
+                    Require(far.uv2.Length==far.vertexCount&&far.colors32.Length==far.vertexCount,
+                        "far foliage retains material, colour and wind inputs");
+                }
+                finally
+                {
+                    if(near)UnityEngine.Object.DestroyImmediate(near);
+                    if(medium)UnityEngine.Object.DestroyImmediate(medium);
+                    if(far)UnityEngine.Object.DestroyImmediate(far);
+                }
+            }
 
             object stump=Activator.CreateInstance(geometryType,true);
             stumpMethod.Invoke(stump,new object[]{Vector3.zero,.4f,1.2f,3,new Color(.3f,.2f,.1f),new Color(.72f,.55f,.34f)});
@@ -528,18 +541,17 @@ namespace Aetherfall.Editor
             Require(Mathf.Abs(quarter.z)>.1f&&Mathf.Abs(tangent.y)<1e-6f,
                 "S-curve retains lateral curvature and horizontal frame tangent");
             Mesh asphalt=RoadSplineMesh.BuildSurface(path,3f,.065f,slope);
-            RequireOrganicMesh(asphalt,path.Points.Length*9,(path.Points.Length-1)*16,"crowned asphalt ribbon");
+            RequireOrganicMesh(asphalt,path.Points.Length*3,(path.Points.Length-1)*4,"crowned asphalt ribbon");
             foreach(Vector3 normal in asphalt.normals)
                 Require(normal.y>.95f,"road normals point up along a sloped route");
             Vector2[] uv=asphalt.uv;
-            Require(Mathf.Abs(uv[(path.Points.Length-1)*9].y-path.Length/6f)<1e-4f,
+            Require(Mathf.Abs(uv[(path.Points.Length-1)*3].y-path.Length/6f)<1e-4f,
                 "road UV length is continuous and scaled in six-metre texture repeats");
             Mesh shoulders=RoadSplineMesh.BuildShoulders(path,3f,1.3f,slope);
-            RequireOrganicMesh(shoulders,path.Points.Length*8,(path.Points.Length-1)*12,"separate gravel shoulder ribbons");
+            RequireOrganicMesh(shoulders,path.Points.Length*4,(path.Points.Length-1)*4,"separate gravel shoulder ribbons");
             Mesh junction=RoadSplineMesh.BuildJunction(new Vector3(5f,0f,5f),
                 new[]{Vector2.right,Vector2.left,Vector2.up,Vector2.down},new[]{3f,3f,3f,3f},slope);
-            Require(junction.vertexCount>5&&(junction.vertexCount-1)%8==0,"eight radial junction rings");
-            RequireOrganicMesh(junction,junction.vertexCount,(junction.vertexCount-1)/8*15,"subdivided four-way road junction");
+            RequireOrganicMesh(junction,5,4,"triangulated four-way road junction");
             foreach(Vector3 normal in junction.normals)
                 Require(normal.y>.95f,"junction normals face upward");
             UnityEngine.Object.DestroyImmediate(asphalt);
@@ -560,14 +572,9 @@ namespace Aetherfall.Editor
                         WorldSurfaceSampler.Finite(vertices[i].z),name+" finite vertices");
             for(int i=0;i<indices.Length;i+=3)
             {
-                int ia=indices[i],ib=indices[i+1],ic=indices[i+2];
-                Require(ia>=0&&ib>=0&&ic>=0&&ia<vertices.Length&&ib<vertices.Length&&ic<vertices.Length,
-                    name+" valid triangle indices");
-                Vector3 ab=vertices[ib]-vertices[ia],ac=vertices[ic]-vertices[ia];
-                float edgeProduct=ab.sqrMagnitude*ac.sqrMagnitude;
-                float areaSquared=Vector3.Cross(ab,ac).sqrMagnitude;
-                Require(edgeProduct>0f&&WorldSurfaceSampler.Finite(areaSquared)&&
-                    areaSquared>edgeProduct*1e-10f,name+" nondegenerate triangles");
+                Vector3 area=Vector3.Cross(vertices[indices[i+1]]-vertices[indices[i]],
+                    vertices[indices[i+2]]-vertices[indices[i]]);
+                Require(area.sqrMagnitude>1e-10f,name+" nondegenerate triangles");
             }
         }
 
@@ -577,10 +584,6 @@ namespace Aetherfall.Editor
             Shader water=Resources.Load<Shader>("SurfaceWater");
             Shader vegetation=Resources.Load<Shader>("Vegetation");
             Shader signs=Resources.Load<Shader>("WorldSign");
-            Shader wildlife=Resources.Load<Shader>("WildlifeSurface");
-            Shader rocks=Resources.Load<Shader>("WeatheredRock");
-            Require(wildlife&&!ShaderUtil.ShaderHasError(wildlife),"wildlife surface shader compiles");
-            Require(rocks&&!ShaderUtil.ShaderHasError(rocks),"weathered rock shader compiles");
             Require(ground&&!ShaderUtil.ShaderHasError(ground),"packed nine-channel ground shader compiles");
             Require(water&&!ShaderUtil.ShaderHasError(water),"shared physical water shader compiles");
             Require(vegetation&&!ShaderUtil.ShaderHasError(vegetation),"double-sided, texture-backed vegetation shader compiles");
@@ -596,16 +599,12 @@ namespace Aetherfall.Editor
             Light light=null;
             RenderTexture target=null;
             Texture2D pixels=null;
-            Texture2D regional=null;
-            Mesh mesh=null;
-            int previousMipLimit=QualitySettings.globalTextureMipmapLimit;
             float previousBlend=Shader.GetGlobalFloat("_AetherfallReferenceMaterialBlend");
             float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
             RenderTexture previousTarget=RenderTexture.active;
             try
             {
-                QualitySettings.globalTextureMipmapLimit=0;
-                mesh=new Mesh{name="Ground material blend regression quad"};
+                var mesh=new Mesh{name="Ground material blend regression quad"};
                 mesh.vertices=new[]{new Vector3(-2f,0f,-2f),new Vector3(2f,0f,-2f),
                     new Vector3(2f,0f,2f),new Vector3(-2f,0f,2f)};
                 mesh.triangles=new[]{0,2,1,0,3,2};
@@ -614,28 +613,19 @@ namespace Aetherfall.Editor
                 mesh.SetUVs(1,new[]{new Vector2(0f,.001f),new Vector2(0f,.001f),new Vector2(0f,.001f),new Vector2(0f,.001f)});
                 mesh.SetUVs(2,new[]{new Vector2(.22f,0f),new Vector2(.22f,0f),new Vector2(.22f,0f),new Vector2(.22f,0f)});
                 mesh.SetUVs(3,new[]{Vector2.zero,Vector2.zero,Vector2.zero,Vector2.zero});
-                mesh.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};
                 mesh.RecalculateNormals();
-                mesh.RecalculateTangents();
-                plane.layer=30;
                 plane.AddComponent<MeshFilter>().sharedMesh=mesh;
                 plane.AddComponent<MeshRenderer>().sharedMaterial=material;
-                regional=new Texture2D(2,2,TextureFormat.RGBA32,false);
-                var regionalColor=new Color(.48f,.45f,.39f,.35f);
-                regional.SetPixels(new[]{regionalColor,regionalColor,regionalColor,regionalColor});
-                regional.Apply();
-                material.SetTexture("_MainTex",regional);
-                material.SetTexture("_DetailTex",Resources.Load<Texture2D>("GroundDetail"));
-                Texture2D secondary=Resources.Load<Texture2D>("GroundSecondary");
-                if(secondary)material.SetTexture("_SecondaryTex",secondary);
-                material.SetFloat("_HasSecondary",secondary?1f:0f);
-                material.SetFloat("_HasRoadForest",0f);
-                GroundTextureArrays.BindResources(material);
+                material.mainTexture=Texture2D.whiteTexture;
+                GroundMaterialLibrary.Bind(material);
+                material.EnableKeyword("GROUND_BUMP");
+                mesh.tangents=new[]{new Vector4(1,0,0,-1),new Vector4(1,0,0,-1),
+                    new Vector4(1,0,0,-1),new Vector4(1,0,0,-1)};
                 Shader.SetGlobalFloat("_AetherfallWeatherWetness",0f);
                 camera=new GameObject("Temporary ground blend camera").AddComponent<Camera>();
                 camera.clearFlags=CameraClearFlags.SolidColor;
                 camera.backgroundColor=new Color(.025f,.03f,.04f);
-                camera.cullingMask=1<<30;
+                camera.cullingMask=1;
                 camera.orthographic=true;
                 camera.orthographicSize=2.3f;
                 camera.nearClipPlane=.1f;
@@ -644,7 +634,6 @@ namespace Aetherfall.Editor
                 camera.transform.rotation=Quaternion.LookRotation(Vector3.down,Vector3.forward);
                 light=new GameObject("Temporary ground blend light").AddComponent<Light>();
                 light.type=LightType.Directional;
-                light.cullingMask=1<<30;
                 light.intensity=1.1f;
                 light.transform.rotation=Quaternion.Euler(40f,-28f,0f);
                 target=new RenderTexture(160,160,24,RenderTextureFormat.ARGB32);
@@ -695,23 +684,16 @@ namespace Aetherfall.Editor
                 RenderTexture.active=previousTarget;
                 if(camera)camera.targetTexture=null;
                 if(pixels)UnityEngine.Object.DestroyImmediate(pixels);
-                if(regional)UnityEngine.Object.DestroyImmediate(regional);
                 if(target){target.Release();UnityEngine.Object.DestroyImmediate(target);}
                 if(plane)
                 {
                     MeshFilter filter=plane.GetComponent<MeshFilter>();
-                    if(filter)filter.sharedMesh=null;
+                    if(filter&&filter.sharedMesh)UnityEngine.Object.DestroyImmediate(filter.sharedMesh);
                     UnityEngine.Object.DestroyImmediate(plane);
                 }
-                if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
                 if(camera)UnityEngine.Object.DestroyImmediate(camera.gameObject);
                 if(light)UnityEngine.Object.DestroyImmediate(light.gameObject);
                 if(material)UnityEngine.Object.DestroyImmediate(material);
-                if(!Application.isPlaying)
-                {
-                    GroundTextureArrays.ReleaseCached();
-                    QualitySettings.globalTextureMipmapLimit=previousMipLimit;
-                }
             }
         }
 

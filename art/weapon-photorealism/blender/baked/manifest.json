@@ -1,0 +1,37 @@
+[
+  {
+    "index": 0,
+    "slug": "impulse-pistol",
+    "source": "art/weapon-photorealism/blender/evaluated/Weapon0_impulse-pistol.blend",
+    "baked_master": "art/weapon-photorealism/blender/baked/Weapon0_impulse-pistol.blend",
+    "atlas_sha256": "25e5bc07714532ab5c2f20b9a02a543156cc60968217cc4bc60b23962c821777"
+  },
+  {
+    "index": 1,
+    "slug": "storm-rifle",
+    "source": "art/weapon-photorealism/blender/evaluated/Weapon1_storm-rifle.blend",
+    "baked_master": "art/weapon-photorealism/blender/baked/Weapon1_storm-rifle.blend",
+    "atlas_sha256": "25e5bc07714532ab5c2f20b9a02a543156cc60968217cc4bc60b23962c821777"
+  },
+  {
+    "index": 2,
+    "slug": "scatter-shotgun",
+    "source": "art/weapon-photorealism/blender/evaluated/Weapon2_scatter-shotgun.blend",
+    "baked_master": "art/weapon-photorealism/blender/baked/Weapon2_scatter-shotgun.blend",
+    "atlas_sha256": "25e5bc07714532ab5c2f20b9a02a543156cc60968217cc4bc60b23962c821777"
+  },
+  {
+    "index": 3,
+    "slug": "bolt-launcher",
+    "source": "art/weapon-photorealism/blender/evaluated/Weapon3_bolt-launcher.blend",
+    "baked_master": "art/weapon-photorealism/blender/baked/Weapon3_bolt-launcher.blend",
+    "atlas_sha256": "25e5bc07714532ab5c2f20b9a02a543156cc60968217cc4bc60b23962c821777"
+  },
+  {
+    "index": 4,
+    "slug": "rocket-launcher",
+    "source": "art/weapon-photorealism/blender/evaluated/Weapon4_rocket-launcher.blend",
+    "baked_master": "art/weapon-photorealism/blender/baked/Weapon4_rocket-launcher.blend",
+    "atlas_sha256": "25e5bc07714532ab5c2f20b9a02a543156cc60968217cc4bc60b23962c821777"
+  }
+]

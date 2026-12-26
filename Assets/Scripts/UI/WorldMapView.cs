@@ -1,6 +1,7 @@
 using System.Linq;
 using Aetherfall.Campaign;
 using Aetherfall.Player;
+using Aetherfall.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -264,52 +265,78 @@ namespace Aetherfall.UI
             detectedFloors.Sort();
         }
         private bool interiorMode;
-        private RenderTexture overhead;
-        private int capturedScene=-1;
+        private Texture2D overhead,partialOverhead;
+        private int capturedScene=-1,captureScene=-1,failedScene=-1,captureTile,lastCaptureFrame=-1;
         private float zoom=1f;
         private void CaptureOverhead()
         {
             int scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().handle;
-            if(overhead&&overhead.IsCreated()&&capturedScene==scene)return;
-            ReleaseOverhead();
-            var cameraObject=new GameObject("Atlas overhead capture");
+            if((overhead&&capturedScene==scene)||failedScene==scene||lastCaptureFrame==Time.frameCount)return;
+            if(captureScene!=scene)
+            {
+                ReleaseOverhead();
+                captureScene=scene;
+            }
+            lastCaptureFrame=Time.frameCount;
+            const int columns=LandscapeStreamingRules.AtlasColumns,rows=LandscapeStreamingRules.AtlasRows;
+            const int pixels=LandscapeStreamingRules.AtlasTilePixels;
+            int column=captureTile%columns,row=captureTile/columns;
+            float width=(WorldAtlas.MaxX-WorldAtlas.MinX)/columns;
+            float depth=(WorldAtlas.MaxZ-WorldAtlas.MinZ)/rows;
+            var center=new Vector3(
+                LandscapeStreamingRules.TileCenter(WorldAtlas.MinX,WorldAtlas.MaxX,columns,column),1800f,
+                LandscapeStreamingRules.TileCenter(WorldAtlas.MinZ,WorldAtlas.MaxZ,rows,row));
+            if(!partialOverhead)
+                partialOverhead=new Texture2D(columns*pixels,rows*pixels,TextureFormat.RGBA32,false)
+                    {name="Atlas actual world overhead",wrapMode=TextureWrapMode.Clamp};
+            var cameraObject=new GameObject("Atlas overhead tile capture");
             cameraObject.hideFlags=HideFlags.HideAndDontSave;
             var camera=cameraObject.AddComponent<Camera>();
             camera.enabled=false;
             camera.orthographic=true;
-            camera.orthographicSize=(WorldAtlas.MaxZ-WorldAtlas.MinZ)*.5f;
-            camera.aspect=(WorldAtlas.MaxX-WorldAtlas.MinX)/(WorldAtlas.MaxZ-WorldAtlas.MinZ);
-            camera.transform.position=new Vector3((WorldAtlas.MinX+WorldAtlas.MaxX)*.5f,1800f,(WorldAtlas.MinZ+WorldAtlas.MaxZ)*.5f);
+            camera.orthographicSize=depth*.5f;
+            camera.aspect=width/depth;
+            camera.transform.position=center;
             camera.transform.rotation=Quaternion.Euler(90f,0f,0f);
             camera.nearClipPlane=.3f;camera.farClipPlane=2500f;
             camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.07f,.13f,.17f);
             camera.allowHDR=false;camera.allowMSAA=false;
             camera.depthTextureMode=DepthTextureMode.None;
-            overhead=new RenderTexture(1024,768,24,RenderTextureFormat.ARGB32);
-            overhead.name="Atlas actual world overhead";overhead.wrapMode=TextureWrapMode.Clamp;
-            camera.targetTexture=overhead;
-            camera.aspect=(float)overhead.width/overhead.height;
+            var tile=RenderTexture.GetTemporary(pixels,pixels,24,RenderTextureFormat.ARGB32);
+            camera.targetTexture=tile;
+            RenderTexture previous=RenderTexture.active;
+            bool fog=RenderSettings.fog;
             try
             {
-                // The atlas is a geographic view, not a view through ground-level weather.
-                bool fog=RenderSettings.fog;
-                try
+                // Capture one real piece per frame, keeping the authored geography as fallback
+                // until every tile is available. The map stays independent of player residency.
+                RenderSettings.fog=false;
+                using var landscape=WildLandscapeStreamer.Instance?.PrepareAtlasTile(center,width*.5f,depth*.5f);
+                var range=WorldRenderRange.Instance;
+                if(range)range.RenderAtlas(camera);else camera.Render();
+                RenderTexture.active=tile;
+                partialOverhead.ReadPixels(new Rect(0,0,pixels,pixels),column*pixels,row*pixels,false);
+                captureTile++;
+                if(captureTile==columns*rows)
                 {
-                    RenderSettings.fog=false;
-                    var range=Aetherfall.World.WorldRenderRange.Instance;
-                    if(range)range.RenderAtlas(camera);else camera.Render();
+                    partialOverhead.Apply(false,true);
+                    overhead=partialOverhead;
+                    partialOverhead=null;
+                    capturedScene=scene;
                 }
-                finally{RenderSettings.fog=fog;}
-                capturedScene=scene;
             }
             catch(System.Exception ex)
             {
                 Debug.LogWarning("Atlas overhead unavailable ("+ex.GetType().Name+").");
                 ReleaseOverhead();
+                failedScene=scene;
             }
             finally
             {
+                RenderSettings.fog=fog;
+                RenderTexture.active=previous;
                 camera.targetTexture=null;
+                RenderTexture.ReleaseTemporary(tile);
                 UnityEngine.Object.Destroy(cameraObject);
             }
         }
@@ -320,8 +347,10 @@ namespace Aetherfall.UI
         }
         internal void ReleaseOverhead()
         {
-            if(overhead){overhead.Release();UnityEngine.Object.Destroy(overhead);}
-            overhead=null;capturedScene=-1;
+            if(overhead)UnityEngine.Object.Destroy(overhead);
+            if(partialOverhead)UnityEngine.Object.Destroy(partialOverhead);
+            overhead=null;partialOverhead=null;
+            capturedScene=-1;captureScene=-1;failedScene=-1;captureTile=0;lastCaptureFrame=-1;
             if(interiorTexture)UnityEngine.Object.Destroy(interiorTexture);
             interiorTexture=null;cachedFloor=int.MinValue;floorScanValid=false;
         }
@@ -416,8 +445,8 @@ namespace Aetherfall.UI
                 (minZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ),
                 (maxX-WorldAtlas.MinX)/(WorldAtlas.MaxX-WorldAtlas.MinX),
                 (maxZ-WorldAtlas.MinZ)/(WorldAtlas.MaxZ-WorldAtlas.MinZ));
-            if(Event.current.type==EventType.Repaint&&(!overhead||!overhead.IsCreated()))CaptureOverhead();
-            if(overhead&&overhead.IsCreated())GUI.DrawTextureWithTexCoords(imageRect,overhead,uv);
+            if(Event.current.type==EventType.Repaint&&!overhead)CaptureOverhead();
+            if(overhead)GUI.DrawTextureWithTexCoords(imageRect,overhead,uv);
             else if(atlas.MapTexture)GUI.DrawTextureWithTexCoords(imageRect,atlas.MapTexture,uv);
             // World-coordinate grid stays aligned when switching regional views.
             for(float gx=Mathf.Ceil(minX/200f)*200f;gx<maxX;gx+=200f)

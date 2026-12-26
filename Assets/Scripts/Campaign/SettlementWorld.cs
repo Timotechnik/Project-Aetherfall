@@ -100,6 +100,12 @@ namespace Aetherfall.Campaign
             });
         }
 
+        internal Collider CourtyardFloor(SettlementDefinition site)
+        {
+            for(int i=0;i<Sites.Count;i++)if(Sites[i]==site)return buildings[i].CourtyardFloor;
+            return null;
+        }
+
         internal bool Unlocked(SettlementDefinition site) => director.IsMissionComplete(site.Unlock);
         internal bool VisitAvailable(SettlementVisit visit) => director.IsMissionComplete(visit.Unlock);
         internal bool Heard(SettlementVisit visit) => Save.settlementVisits.Contains(visit.Id);

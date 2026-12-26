@@ -1,0 +1,6972 @@
+[
+  {
+    "index": 0,
+    "slug": "impulse-pistol",
+    "mesh_objects": 87,
+    "meshes": [
+      {
+        "name": "Receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.358991,
+          "min_v": 0.002,
+          "max_v": 0.319715
+        },
+        "surface_area_m2": 0.094874021,
+        "uv_area_fraction": 0.087664025,
+        "texels_per_meter_at_4k": 3937.286,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Upper receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.682278,
+          "max_u": 0.931578,
+          "min_v": 0.002,
+          "max_v": 0.225599
+        },
+        "surface_area_m2": 0.046627687,
+        "uv_area_fraction": 0.051352879,
+        "texels_per_meter_at_4k": 4298.534,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver side panel -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.607494,
+          "max_u": 0.772355,
+          "min_v": 0.323715,
+          "max_v": 0.487205
+        },
+        "surface_area_m2": 0.022545678,
+        "uv_area_fraction": 0.025203607,
+        "texels_per_meter_at_4k": 4330.715,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 01",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.70092,
+          "max_u": 0.722449,
+          "min_v": 0.925672,
+          "max_v": 0.948687
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000369791,
+        "texels_per_meter_at_4k": 3869.001,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 01",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.85409,
+          "max_u": 0.866079,
+          "min_v": 0.925672,
+          "max_v": 0.93965
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 0.000129405,
+        "texels_per_meter_at_4k": 3935.425,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 02",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.751977,
+          "max_u": 0.773505,
+          "min_v": 0.925672,
+          "max_v": 0.948687
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.00036979,
+        "texels_per_meter_at_4k": 3868.996,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 02",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.918046,
+          "max_u": 0.930035,
+          "min_v": 0.925672,
+          "max_v": 0.93965
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 0.000129406,
+        "texels_per_meter_at_4k": 3935.437,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 03",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.803034,
+          "max_u": 0.824562,
+          "min_v": 0.925672,
+          "max_v": 0.948687
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.00036979,
+        "texels_per_meter_at_4k": 3868.996,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 03",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.886068,
+          "max_u": 0.898057,
+          "min_v": 0.925672,
+          "max_v": 0.93965
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 0.000129406,
+        "texels_per_meter_at_4k": 3935.437,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ejection port inset -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.845724,
+          "max_u": 0.922956,
+          "min_v": 0.847709,
+          "max_v": 0.903984
+        },
+        "surface_area_m2": 0.00363557,
+        "uv_area_fraction": 0.004050947,
+        "texels_per_meter_at_4k": 4323.665,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver side panel 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.776355,
+          "max_u": 0.941216,
+          "min_v": 0.323715,
+          "max_v": 0.487205
+        },
+        "surface_area_m2": 0.022545678,
+        "uv_area_fraction": 0.025203607,
+        "texels_per_meter_at_4k": 4330.715,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 01.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.726449,
+          "max_u": 0.747977,
+          "min_v": 0.925672,
+          "max_v": 0.948687
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000369792,
+        "texels_per_meter_at_4k": 3869.004,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 01.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.870079,
+          "max_u": 0.882068,
+          "min_v": 0.925672,
+          "max_v": 0.93965
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 0.000129406,
+        "texels_per_meter_at_4k": 3935.437,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 02.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.777505,
+          "max_u": 0.799034,
+          "min_v": 0.925672,
+          "max_v": 0.948687
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000369791,
+        "texels_per_meter_at_4k": 3869.002,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 02.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.934035,
+          "max_u": 0.946024,
+          "min_v": 0.925672,
+          "max_v": 0.93965
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 0.000129406,
+        "texels_per_meter_at_4k": 3935.437,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 03.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.828562,
+          "max_u": 0.85009,
+          "min_v": 0.925672,
+          "max_v": 0.948687
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000369791,
+        "texels_per_meter_at_4k": 3868.999,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 03.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.902057,
+          "max_u": 0.914046,
+          "min_v": 0.925672,
+          "max_v": 0.93965
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 0.000129405,
+        "texels_per_meter_at_4k": 3935.414,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ejection port inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.079232,
+          "min_v": 0.925672,
+          "max_v": 0.981947
+        },
+        "surface_area_m2": 0.00363557,
+        "uv_area_fraction": 0.004050954,
+        "texels_per_meter_at_4k": 4323.668,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Charging handle",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.082497,
+          "min_v": 0.847709,
+          "max_v": 0.921672
+        },
+        "surface_area_m2": 0.004980205,
+        "uv_area_fraction": 0.004361531,
+        "texels_per_meter_at_4k": 3833.15,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Subtle edge wear strip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.086497,
+          "max_u": 0.120494,
+          "min_v": 0.847709,
+          "max_v": 0.920556
+        },
+        "surface_area_m2": 0.002071592,
+        "uv_area_fraction": 0.002232461,
+        "texels_per_meter_at_4k": 4252.064,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rounded slide",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.362991,
+          "max_u": 0.678279,
+          "min_v": 0.002,
+          "max_v": 0.291865
+        },
+        "surface_area_m2": 0.076446139,
+        "uv_area_fraction": 0.076333756,
+        "texels_per_meter_at_4k": 4092.988,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Short barrel",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.265413,
+          "max_u": 0.442301,
+          "min_v": 0.323715,
+          "max_v": 0.518877
+        },
+        "surface_area_m2": 0.028876753,
+        "uv_area_fraction": 0.025948305,
+        "texels_per_meter_at_4k": 3882.757,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.744171,
+          "max_u": 0.865153,
+          "min_v": 0.550176,
+          "max_v": 0.68295
+        },
+        "surface_area_m2": 0.013436546,
+        "uv_area_fraction": 0.010492791,
+        "texels_per_meter_at_4k": 3619.609,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 1",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.514752,
+          "max_u": 0.569891,
+          "min_v": 0.847709,
+          "max_v": 0.90685
+        },
+        "surface_area_m2": 0.002727729,
+        "uv_area_fraction": 0.000811774,
+        "texels_per_meter_at_4k": 2234.482,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 2",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.573891,
+          "max_u": 0.62903,
+          "min_v": 0.847709,
+          "max_v": 0.90685
+        },
+        "surface_area_m2": 0.002727729,
+        "uv_area_fraction": 0.000811773,
+        "texels_per_meter_at_4k": 2234.481,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 3",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.63303,
+          "max_u": 0.688168,
+          "min_v": 0.847709,
+          "max_v": 0.90685
+        },
+        "surface_area_m2": 0.002727729,
+        "uv_area_fraction": 0.000811774,
+        "texels_per_meter_at_4k": 2234.482,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ergonomic rounded grip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.261413,
+          "min_v": 0.323715,
+          "max_v": 0.546176
+        },
+        "surface_area_m2": 0.048272466,
+        "uv_area_fraction": 0.043653157,
+        "texels_per_meter_at_4k": 3895.095,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.124494,
+          "max_u": 0.156898,
+          "min_v": 0.847709,
+          "max_v": 0.914844
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.001770994,
+        "texels_per_meter_at_4k": 4040.824,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.160898,
+          "max_u": 0.193302,
+          "min_v": 0.847709,
+          "max_v": 0.914844
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.001770994,
+        "texels_per_meter_at_4k": 4040.825,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.197302,
+          "max_u": 0.229705,
+          "min_v": 0.847709,
+          "max_v": 0.914844
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.001770995,
+        "texels_per_meter_at_4k": 4040.826,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 4",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.233705,
+          "max_u": 0.266109,
+          "min_v": 0.847709,
+          "max_v": 0.914844
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.001770995,
+        "texels_per_meter_at_4k": 4040.826,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 5",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.270109,
+          "max_u": 0.302513,
+          "min_v": 0.847709,
+          "max_v": 0.914844
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.001770993,
+        "texels_per_meter_at_4k": 4040.824,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip end cap",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.319585,
+          "max_u": 0.45783,
+          "min_v": 0.550176,
+          "max_v": 0.688818
+        },
+        "surface_area_m2": 0.016032228,
+        "uv_area_fraction": 0.011961675,
+        "texels_per_meter_at_4k": 3538.01,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "MagazineBody",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.14745,
+          "min_v": 0.550176,
+          "max_v": 0.711241
+        },
+        "surface_area_m2": 0.019595899,
+        "uv_area_fraction": 0.0181877,
+        "texels_per_meter_at_4k": 3946.083,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "MagazineBasePlate",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.163205,
+          "max_u": 0.264197,
+          "min_v": 0.715241,
+          "max_v": 0.825277
+        },
+        "surface_area_m2": 0.009295587,
+        "uv_area_fraction": 0.008508667,
+        "texels_per_meter_at_4k": 3918.793,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.297745,
+          "max_u": 0.339259,
+          "min_v": 0.925672,
+          "max_v": 0.970216
+        },
+        "surface_area_m2": 0.00154681,
+        "uv_area_fraction": 0.001646618,
+        "texels_per_meter_at_4k": 4226.082,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.343259,
+          "max_u": 0.384773,
+          "min_v": 0.925672,
+          "max_v": 0.970216
+        },
+        "surface_area_m2": 0.00154681,
+        "uv_area_fraction": 0.001646617,
+        "texels_per_meter_at_4k": 4226.08,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.388773,
+          "max_u": 0.430287,
+          "min_v": 0.925672,
+          "max_v": 0.970216
+        },
+        "surface_area_m2": 0.001546809,
+        "uv_area_fraction": 0.001646616,
+        "texels_per_meter_at_4k": 4226.08,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Continuous trigger guard",
+        "vertices": 490,
+        "polygons": 480,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.352997,
+          "max_u": 0.448147,
+          "min_v": 0.715241,
+          "max_v": 0.808905
+        },
+        "surface_area_m2": 0.007454765,
+        "uv_area_fraction": 0.002081312,
+        "texels_per_meter_at_4k": 2164.271,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Trigger",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.203358,
+          "max_u": 0.248329,
+          "min_v": 0.925672,
+          "max_v": 0.976844
+        },
+        "surface_area_m2": 0.001924925,
+        "uv_area_fraction": 0.001857284,
+        "texels_per_meter_at_4k": 4023.39,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pulse capacitor",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.446301,
+          "max_u": 0.603494,
+          "min_v": 0.323715,
+          "max_v": 0.501504
+        },
+        "surface_area_m2": 0.023377097,
+        "uv_area_fraction": 0.023554589,
+        "texels_per_meter_at_4k": 4111.52,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Capacitor coil 1",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.375926,
+          "max_u": 0.441339,
+          "min_v": 0.847709,
+          "max_v": 0.913979
+        },
+        "surface_area_m2": 0.003626054,
+        "uv_area_fraction": 0.000793524,
+        "texels_per_meter_at_4k": 1916.121,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Capacitor coil 2",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.445339,
+          "max_u": 0.510752,
+          "min_v": 0.847709,
+          "max_v": 0.913979
+        },
+        "surface_area_m2": 0.003626054,
+        "uv_area_fraction": 0.000793524,
+        "texels_per_meter_at_4k": 1916.12,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Capacitor coil 3",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.306513,
+          "max_u": 0.371926,
+          "min_v": 0.847709,
+          "max_v": 0.913979
+        },
+        "surface_area_m2": 0.003626054,
+        "uv_area_fraction": 0.000793524,
+        "texels_per_meter_at_4k": 1916.12,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pulse charge lens",
+        "vertices": 482,
+        "polygons": 512,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.143454,
+          "max_u": 0.199358,
+          "min_v": 0.925672,
+          "max_v": 0.977841
+        },
+        "surface_area_m2": 0.002439559,
+        "uv_area_fraction": 0.001538752,
+        "texels_per_meter_at_4k": 3253.035,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Continuous rail spine",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.159205,
+          "min_v": 0.715241,
+          "max_v": 0.843709
+        },
+        "surface_area_m2": 0.016893225,
+        "uv_area_fraction": 0.01914369,
+        "texels_per_meter_at_4k": 4360.301,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 01",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.794539,
+          "max_u": 0.841724,
+          "min_v": 0.847709,
+          "max_v": 0.905604
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.002190696,
+        "texels_per_meter_at_4k": 4010.509,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 02",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.692168,
+          "max_u": 0.739354,
+          "min_v": 0.847709,
+          "max_v": 0.905604
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.002190692,
+        "texels_per_meter_at_4k": 4010.506,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 03",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.743354,
+          "max_u": 0.790539,
+          "min_v": 0.847709,
+          "max_v": 0.905604
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.002190688,
+        "texels_per_meter_at_4k": 4010.503,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight base",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.268197,
+          "max_u": 0.348997,
+          "min_v": 0.715241,
+          "max_v": 0.811376
+        },
+        "surface_area_m2": 0.006497475,
+        "uv_area_fraction": 0.005397748,
+        "texels_per_meter_at_4k": 3733.309,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.523697,
+          "max_u": 0.55783,
+          "min_v": 0.925672,
+          "max_v": 0.96249
+        },
+        "surface_area_m2": 0.001051187,
+        "uv_area_fraction": 0.00089693,
+        "texels_per_meter_at_4k": 3783.547,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.56183,
+          "max_u": 0.595963,
+          "min_v": 0.925672,
+          "max_v": 0.96249
+        },
+        "surface_area_m2": 0.001051187,
+        "uv_area_fraction": 0.00089693,
+        "texels_per_meter_at_4k": 3783.548,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight aperture bridge",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.252329,
+          "max_u": 0.293745,
+          "min_v": 0.925672,
+          "max_v": 0.973605
+        },
+        "surface_area_m2": 0.001660559,
+        "uv_area_fraction": 0.001757741,
+        "texels_per_meter_at_4k": 4214.153,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight base",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.685974,
+          "max_u": 0.758708,
+          "min_v": 0.715241,
+          "max_v": 0.795582
+        },
+        "surface_area_m2": 0.00488795,
+        "uv_area_fraction": 0.004258506,
+        "texels_per_meter_at_4k": 3823.184,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight blade",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.668109,
+          "max_u": 0.69692,
+          "min_v": 0.925672,
+          "max_v": 0.951437
+        },
+        "surface_area_m2": 0.000620939,
+        "uv_area_fraction": 0.000534531,
+        "texels_per_meter_at_4k": 3800.337,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.599963,
+          "max_u": 0.630036,
+          "min_v": 0.925672,
+          "max_v": 0.957647
+        },
+        "surface_area_m2": 0.000804355,
+        "uv_area_fraction": 0.000603636,
+        "texels_per_meter_at_4k": 3548.328,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.634036,
+          "max_u": 0.664109,
+          "min_v": 0.925672,
+          "max_v": 0.957647
+        },
+        "surface_area_m2": 0.000804355,
+        "uv_area_fraction": 0.000603635,
+        "texels_per_meter_at_4k": 3548.323,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Polymer side inset -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46183,
+          "max_u": 0.599,
+          "min_v": 0.550176,
+          "max_v": 0.688617
+        },
+        "surface_area_m2": 0.015884617,
+        "uv_area_fraction": 0.017783454,
+        "texels_per_meter_at_4k": 4333.907,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic window bezel -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.762708,
+          "max_u": 0.854792,
+          "min_v": 0.715241,
+          "max_v": 0.795203
+        },
+        "surface_area_m2": 0.006159113,
+        "uv_area_fraction": 0.006903695,
+        "texels_per_meter_at_4k": 4336.523,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Diffuse cyan window -1",
+        "vertices": 482,
+        "polygons": 512,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.434287,
+          "max_u": 0.474992,
+          "min_v": 0.925672,
+          "max_v": 0.969368
+        },
+        "surface_area_m2": 0.001487785,
+        "uv_area_fraction": 0.001349242,
+        "texels_per_meter_at_4k": 3900.629,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Polymer side inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.603,
+          "max_u": 0.740171,
+          "min_v": 0.550176,
+          "max_v": 0.688617
+        },
+        "surface_area_m2": 0.015884617,
+        "uv_area_fraction": 0.01778344,
+        "texels_per_meter_at_4k": 4333.906,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic window bezel 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.858792,
+          "max_u": 0.950875,
+          "min_v": 0.715241,
+          "max_v": 0.795203
+        },
+        "surface_area_m2": 0.006159113,
+        "uv_area_fraction": 0.006903699,
+        "texels_per_meter_at_4k": 4336.524,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Diffuse cyan window 1",
+        "vertices": 482,
+        "polygons": 512,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.478992,
+          "max_u": 0.519697,
+          "min_v": 0.925672,
+          "max_v": 0.969368
+        },
+        "surface_area_m2": 0.001487785,
+        "uv_area_fraction": 0.001349242,
+        "texels_per_meter_at_4k": 3900.63,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver recessed panel seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.455608,
+          "max_u": 0.466395,
+          "min_v": 0.715241,
+          "max_v": 0.803781
+        },
+        "surface_area_m2": 0.001311468,
+        "uv_area_fraction": 0.000745846,
+        "texels_per_meter_at_4k": 3088.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.950024,
+          "max_u": 0.963045,
+          "min_v": 0.925672,
+          "max_v": 0.937724
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 0.000114061,
+        "texels_per_meter_at_4k": 3818.069,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.001",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.967045,
+          "max_u": 0.980066,
+          "min_v": 0.925672,
+          "max_v": 0.937724
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 0.000114061,
+        "texels_per_meter_at_4k": 3818.066,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver recessed panel seam.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.477316,
+          "max_u": 0.488103,
+          "min_v": 0.715241,
+          "max_v": 0.803781
+        },
+        "surface_area_m2": 0.001311468,
+        "uv_area_fraction": 0.000745846,
+        "texels_per_meter_at_4k": 3088.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.002",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.984066,
+          "max_u": 0.997086,
+          "min_v": 0.925672,
+          "max_v": 0.937724
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 0.000114061,
+        "texels_per_meter_at_4k": 3818.071,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.003",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.015021,
+          "min_v": 0.985947,
+          "max_v": 0.998
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 0.000114061,
+        "texels_per_meter_at_4k": 3818.075,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.644501,
+          "max_u": 0.659977,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231102,
+        "uv_area_fraction": 0.000976353,
+        "texels_per_meter_at_4k": 3647.677,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.665658,
+          "max_u": 0.681134,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231102,
+        "uv_area_fraction": 0.000976363,
+        "texels_per_meter_at_4k": 3647.696,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration.002",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.496403,
+          "max_u": 0.51188,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231103,
+        "uv_area_fraction": 0.000976361,
+        "texels_per_meter_at_4k": 3647.69,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration.003",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.51756,
+          "max_u": 0.533036,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231103,
+        "uv_area_fraction": 0.000976359,
+        "texels_per_meter_at_4k": 3647.687,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration.004",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.538717,
+          "max_u": 0.554193,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231103,
+        "uv_area_fraction": 0.000976354,
+        "texels_per_meter_at_4k": 3647.677,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration.005",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.623344,
+          "max_u": 0.63882,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231102,
+        "uv_area_fraction": 0.000976354,
+        "texels_per_meter_at_4k": 3647.678,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration.006",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.602187,
+          "max_u": 0.617663,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231102,
+        "uv_area_fraction": 0.000976359,
+        "texels_per_meter_at_4k": 3647.687,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration.007",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.58103,
+          "max_u": 0.596507,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231102,
+        "uv_area_fraction": 0.000976363,
+        "texels_per_meter_at_4k": 3647.696,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Slide serration.008",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.559874,
+          "max_u": 0.57535,
+          "min_v": 0.715241,
+          "max_v": 0.801025
+        },
+        "surface_area_m2": 0.001231102,
+        "uv_area_fraction": 0.000976353,
+        "texels_per_meter_at_4k": 3647.677,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pistol lower frame inset",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.15145,
+          "max_u": 0.315585,
+          "min_v": 0.550176,
+          "max_v": 0.690529
+        },
+        "surface_area_m2": 0.019269726,
+        "uv_area_fraction": 0.019343442,
+        "texels_per_meter_at_4k": 4103.827,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.019021,
+          "max_u": 0.025081,
+          "min_v": 0.985947,
+          "max_v": 0.99329
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 3.7358e-05,
+        "texels_per_meter_at_4k": 4103.447,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.029081,
+          "max_u": 0.035142,
+          "min_v": 0.985947,
+          "max_v": 0.99329
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 3.7358e-05,
+        "texels_per_meter_at_4k": 4103.447,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.002",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.039142,
+          "max_u": 0.045203,
+          "min_v": 0.985947,
+          "max_v": 0.99329
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 3.7358e-05,
+        "texels_per_meter_at_4k": 4103.447,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.003",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.049203,
+          "max_u": 0.055263,
+          "min_v": 0.985947,
+          "max_v": 0.99329
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 3.7358e-05,
+        "texels_per_meter_at_4k": 4103.446,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 slide machining groove",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.101536,
+          "max_u": 0.106095,
+          "min_v": 0.925672,
+          "max_v": 0.980949
+        },
+        "surface_area_m2": 0.000511178,
+        "uv_area_fraction": 0.000187834,
+        "texels_per_meter_at_4k": 2482.909,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 slide machining groove.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.116591,
+          "max_u": 0.121151,
+          "min_v": 0.925672,
+          "max_v": 0.980949
+        },
+        "surface_area_m2": 0.000511178,
+        "uv_area_fraction": 0.000187834,
+        "texels_per_meter_at_4k": 2482.909,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 slide machining groove.002",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.131647,
+          "max_u": 0.136206,
+          "min_v": 0.925672,
+          "max_v": 0.980949
+        },
+        "surface_area_m2": 0.000511178,
+        "uv_area_fraction": 0.000187834,
+        "texels_per_meter_at_4k": 2482.908,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 slide machining groove.003",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.08648,
+          "max_u": 0.09104,
+          "min_v": 0.925672,
+          "max_v": 0.980949
+        },
+        "surface_area_m2": 0.000511178,
+        "uv_area_fraction": 0.000187834,
+        "texels_per_meter_at_4k": 2482.907,
+        "uv_island_overlap_loops": 0
+      }
+    ],
+    "uv_bounds_overlap_pairs": 0,
+    "texel_density": {
+      "resolution": 4096,
+      "overall": 3978.054,
+      "min": 1916.12,
+      "median": 3882.757,
+      "max": 4360.301
+    },
+    "uv_island_overlap_loops": 0,
+    "uv_padding": "Area-weighted shelf atlas with unique padded object cells; smart-project islands inside meshes; 4-8 px bake margin; mipmaps enabled in Unity texture importer",
+    "source": "Original project-generated geometry; no external UV or mesh asset"
+  },
+  {
+    "index": 1,
+    "slug": "storm-rifle",
+    "mesh_objects": 104,
+    "meshes": [
+      {
+        "name": "Receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.322563,
+          "min_v": 0.002,
+          "max_v": 0.364622
+        },
+        "surface_area_m2": 0.175892568,
+        "uv_area_fraction": 0.094331355,
+        "texels_per_meter_at_4k": 2999.606,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Upper receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.326563,
+          "max_u": 0.54253,
+          "min_v": 0.002,
+          "max_v": 0.264821
+        },
+        "surface_area_m2": 0.085887374,
+        "uv_area_fraction": 0.052142668,
+        "texels_per_meter_at_4k": 3191.478,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver side panel -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.610826,
+          "max_u": 0.752075,
+          "min_v": 0.368622,
+          "max_v": 0.562149
+        },
+        "surface_area_m2": 0.041362614,
+        "uv_area_fraction": 0.026001003,
+        "texels_per_meter_at_4k": 3247.514,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 01",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.46352,
+          "max_u": 0.479527,
+          "min_v": 0.970626,
+          "max_v": 0.987738
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000204422,
+        "texels_per_meter_at_4k": 2876.635,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 01",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.744226,
+          "max_u": 0.75314,
+          "min_v": 0.970626,
+          "max_v": 0.981019
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.1536e-05,
+        "texels_per_meter_at_4k": 2926.025,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 02",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.503533,
+          "max_u": 0.51954,
+          "min_v": 0.970626,
+          "max_v": 0.987738
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000204423,
+        "texels_per_meter_at_4k": 2876.642,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 02",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.705485,
+          "max_u": 0.714398,
+          "min_v": 0.970626,
+          "max_v": 0.981019
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.1536e-05,
+        "texels_per_meter_at_4k": 2926.024,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 03",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.543546,
+          "max_u": 0.559553,
+          "min_v": 0.970626,
+          "max_v": 0.987738
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000204422,
+        "texels_per_meter_at_4k": 2876.636,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 03",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.718398,
+          "max_u": 0.727312,
+          "min_v": 0.970626,
+          "max_v": 0.981019
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.1536e-05,
+        "texels_per_meter_at_4k": 2926.025,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ejection port inset -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.694975,
+          "max_u": 0.760065,
+          "min_v": 0.7845,
+          "max_v": 0.850313
+        },
+        "surface_area_m2": 0.006481933,
+        "uv_area_fraction": 0.003943117,
+        "texels_per_meter_at_4k": 3194.681,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver side panel 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.756075,
+          "max_u": 0.897325,
+          "min_v": 0.368622,
+          "max_v": 0.562149
+        },
+        "surface_area_m2": 0.041362614,
+        "uv_area_fraction": 0.026001009,
+        "texels_per_meter_at_4k": 3247.514,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 01.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.483527,
+          "max_u": 0.499533,
+          "min_v": 0.970626,
+          "max_v": 0.987738
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000204423,
+        "texels_per_meter_at_4k": 2876.637,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 01.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.731312,
+          "max_u": 0.740226,
+          "min_v": 0.970626,
+          "max_v": 0.981019
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.1536e-05,
+        "texels_per_meter_at_4k": 2926.028,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 02.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.52354,
+          "max_u": 0.539546,
+          "min_v": 0.970626,
+          "max_v": 0.987738
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000204421,
+        "texels_per_meter_at_4k": 2876.627,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 02.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.679657,
+          "max_u": 0.688571,
+          "min_v": 0.970626,
+          "max_v": 0.981019
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.1537e-05,
+        "texels_per_meter_at_4k": 2926.037,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 03.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.563553,
+          "max_u": 0.57956,
+          "min_v": 0.970626,
+          "max_v": 0.987738
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000204423,
+        "texels_per_meter_at_4k": 2876.642,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 03.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.692571,
+          "max_u": 0.701485,
+          "min_v": 0.970626,
+          "max_v": 0.981019
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.1536e-05,
+        "texels_per_meter_at_4k": 2926.027,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ejection port inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.764065,
+          "max_u": 0.829155,
+          "min_v": 0.7845,
+          "max_v": 0.850313
+        },
+        "surface_area_m2": 0.006481933,
+        "uv_area_fraction": 0.003943106,
+        "texels_per_meter_at_4k": 3194.677,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Charging handle",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.164368,
+          "max_u": 0.224219,
+          "min_v": 0.906891,
+          "max_v": 0.961884
+        },
+        "surface_area_m2": 0.004980206,
+        "uv_area_fraction": 0.002411081,
+        "texels_per_meter_at_4k": 2849.982,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Subtle edge wear strip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.833155,
+          "max_u": 0.858662,
+          "min_v": 0.7845,
+          "max_v": 0.847393
+        },
+        "surface_area_m2": 0.002427394,
+        "uv_area_fraction": 0.001397886,
+        "texels_per_meter_at_4k": 3108.319,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rifle barrel",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.835891,
+          "max_u": 0.991607,
+          "min_v": 0.002,
+          "max_v": 0.229048
+        },
+        "surface_area_m2": 0.053496952,
+        "uv_area_fraction": 0.027650312,
+        "texels_per_meter_at_4k": 2944.73,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ventilated handguard",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.289959,
+          "min_v": 0.368622,
+          "max_v": 0.595065
+        },
+        "surface_area_m2": 0.098666584,
+        "uv_area_fraction": 0.048400346,
+        "texels_per_meter_at_4k": 2868.792,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent -1 0",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.079498,
+          "max_u": 0.099558,
+          "min_v": 0.970626,
+          "max_v": 0.996397
+        },
+        "surface_area_m2": 0.000782262,
+        "uv_area_fraction": 0.000388328,
+        "texels_per_meter_at_4k": 2885.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent -1 1",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.031378,
+          "max_u": 0.051438,
+          "min_v": 0.970626,
+          "max_v": 0.996397
+        },
+        "surface_area_m2": 0.000782263,
+        "uv_area_fraction": 0.000388328,
+        "texels_per_meter_at_4k": 2885.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent -1 2",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.127618,
+          "max_u": 0.147678,
+          "min_v": 0.970626,
+          "max_v": 0.996397
+        },
+        "surface_area_m2": 0.000782262,
+        "uv_area_fraction": 0.000388328,
+        "texels_per_meter_at_4k": 2885.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent -1 3",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.175739,
+          "max_u": 0.195799,
+          "min_v": 0.970626,
+          "max_v": 0.996397
+        },
+        "surface_area_m2": 0.000782262,
+        "uv_area_fraction": 0.000388328,
+        "texels_per_meter_at_4k": 2885.911,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent 1 0",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.103558,
+          "max_u": 0.123618,
+          "min_v": 0.970626,
+          "max_v": 0.996397
+        },
+        "surface_area_m2": 0.000782262,
+        "uv_area_fraction": 0.000388328,
+        "texels_per_meter_at_4k": 2885.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent 1 1",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.055438,
+          "max_u": 0.075498,
+          "min_v": 0.970626,
+          "max_v": 0.996397
+        },
+        "surface_area_m2": 0.000782263,
+        "uv_area_fraction": 0.000388328,
+        "texels_per_meter_at_4k": 2885.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent 1 2",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.151678,
+          "max_u": 0.171739,
+          "min_v": 0.970626,
+          "max_v": 0.996397
+        },
+        "surface_area_m2": 0.000782262,
+        "uv_area_fraction": 0.000388328,
+        "texels_per_meter_at_4k": 2885.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent 1 3",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.199799,
+          "max_u": 0.219859,
+          "min_v": 0.970626,
+          "max_v": 0.996397
+        },
+        "surface_area_m2": 0.000782262,
+        "uv_area_fraction": 0.000388328,
+        "texels_per_meter_at_4k": 2885.912,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.339466,
+          "max_u": 0.43313,
+          "min_v": 0.7845,
+          "max_v": 0.886805
+        },
+        "surface_area_m2": 0.01449941,
+        "uv_area_fraction": 0.006189018,
+        "texels_per_meter_at_4k": 2676.059,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 1",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.529077,
+          "max_u": 0.573273,
+          "min_v": 0.906891,
+          "max_v": 0.950462
+        },
+        "surface_area_m2": 0.00291371,
+        "uv_area_fraction": 0.000398127,
+        "texels_per_meter_at_4k": 1514.077,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 2",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.432687,
+          "max_u": 0.476882,
+          "min_v": 0.906891,
+          "max_v": 0.950462
+        },
+        "surface_area_m2": 0.002913713,
+        "uv_area_fraction": 0.000398128,
+        "texels_per_meter_at_4k": 1514.077,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 3",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.480882,
+          "max_u": 0.525077,
+          "min_v": 0.906891,
+          "max_v": 0.950462
+        },
+        "surface_area_m2": 0.002913713,
+        "uv_area_fraction": 0.000398129,
+        "texels_per_meter_at_4k": 1514.079,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ergonomic rounded grip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.228134,
+          "max_u": 0.42101,
+          "min_v": 0.599065,
+          "max_v": 0.764467
+        },
+        "surface_area_m2": 0.048272465,
+        "uv_area_fraction": 0.024131718,
+        "texels_per_meter_at_4k": 2896.039,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.228219,
+          "max_u": 0.252311,
+          "min_v": 0.906891,
+          "max_v": 0.956807
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.000979017,
+        "texels_per_meter_at_4k": 3004.391,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.256311,
+          "max_u": 0.280404,
+          "min_v": 0.906891,
+          "max_v": 0.956807
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.000979017,
+        "texels_per_meter_at_4k": 3004.391,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.312496,
+          "max_u": 0.336589,
+          "min_v": 0.906891,
+          "max_v": 0.956807
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.000979017,
+        "texels_per_meter_at_4k": 3004.391,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 4",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.340589,
+          "max_u": 0.364681,
+          "min_v": 0.906891,
+          "max_v": 0.956807
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.000979014,
+        "texels_per_meter_at_4k": 3004.387,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 5",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.284404,
+          "max_u": 0.308496,
+          "min_v": 0.906891,
+          "max_v": 0.956807
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.000979017,
+        "texels_per_meter_at_4k": 3004.391,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip end cap",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.232679,
+          "max_u": 0.335466,
+          "min_v": 0.7845,
+          "max_v": 0.887581
+        },
+        "surface_area_m2": 0.016032227,
+        "uv_area_fraction": 0.006612486,
+        "texels_per_meter_at_4k": 2630.543,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "MagazineBody",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.224134,
+          "min_v": 0.599065,
+          "max_v": 0.7805
+        },
+        "surface_area_m2": 0.060984145,
+        "uv_area_fraction": 0.027036855,
+        "texels_per_meter_at_4k": 2727.279,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "MagazineBasePlate",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.107747,
+          "max_u": 0.228679,
+          "min_v": 0.7845,
+          "max_v": 0.899936
+        },
+        "surface_area_m2": 0.021123353,
+        "uv_area_fraction": 0.008843873,
+        "texels_per_meter_at_4k": 2650.329,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.060078,
+          "max_u": 0.090842,
+          "min_v": 0.906891,
+          "max_v": 0.965764
+        },
+        "surface_area_m2": 0.002740502,
+        "uv_area_fraction": 0.001515973,
+        "texels_per_meter_at_4k": 3046.426,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.094842,
+          "max_u": 0.125605,
+          "min_v": 0.906891,
+          "max_v": 0.965764
+        },
+        "surface_area_m2": 0.002740501,
+        "uv_area_fraction": 0.001515973,
+        "texels_per_meter_at_4k": 3046.427,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.129605,
+          "max_u": 0.160368,
+          "min_v": 0.906891,
+          "max_v": 0.965764
+        },
+        "surface_area_m2": 0.002740501,
+        "uv_area_fraction": 0.001515973,
+        "texels_per_meter_at_4k": 3046.426,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rifle stock",
+        "vertices": 104,
+        "polygons": 105,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.54653,
+          "max_u": 0.831891,
+          "min_v": 0.002,
+          "max_v": 0.237798
+        },
+        "surface_area_m2": 0.101815903,
+        "uv_area_fraction": 0.050498131,
+        "texels_per_meter_at_4k": 2884.628,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Butt plate",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.594664,
+          "max_u": 0.739575,
+          "min_v": 0.599065,
+          "max_v": 0.733778
+        },
+        "surface_area_m2": 0.029538536,
+        "uv_area_fraction": 0.012118672,
+        "texels_per_meter_at_4k": 2623.572,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Continuous rail spine",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.492103,
+          "max_u": 0.606826,
+          "min_v": 0.368622,
+          "max_v": 0.563499
+        },
+        "surface_area_m2": 0.033829278,
+        "uv_area_fraction": 0.020154778,
+        "texels_per_meter_at_4k": 3161.568,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 01",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.811769,
+          "max_u": 0.846851,
+          "min_v": 0.906891,
+          "max_v": 0.949937
+        },
+        "surface_area_m2": 0.002285087,
+        "uv_area_fraction": 0.001211029,
+        "texels_per_meter_at_4k": 2981.85,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 02",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.733603,
+          "max_u": 0.768686,
+          "min_v": 0.906891,
+          "max_v": 0.949937
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001211033,
+        "texels_per_meter_at_4k": 2981.855,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 03",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.577273,
+          "max_u": 0.612355,
+          "min_v": 0.906891,
+          "max_v": 0.949937
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001211029,
+        "texels_per_meter_at_4k": 2981.849,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 04",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.655438,
+          "max_u": 0.690521,
+          "min_v": 0.906891,
+          "max_v": 0.949937
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001211027,
+        "texels_per_meter_at_4k": 2981.848,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 05",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.694521,
+          "max_u": 0.729603,
+          "min_v": 0.906891,
+          "max_v": 0.949937
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001211029,
+        "texels_per_meter_at_4k": 2981.849,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 06",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.616355,
+          "max_u": 0.651438,
+          "min_v": 0.906891,
+          "max_v": 0.949937
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001211028,
+        "texels_per_meter_at_4k": 2981.849,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 07",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.772686,
+          "max_u": 0.807769,
+          "min_v": 0.906891,
+          "max_v": 0.949937
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.00121103,
+        "texels_per_meter_at_4k": 2981.851,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic mount",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.42501,
+          "max_u": 0.590664,
+          "min_v": 0.599065,
+          "max_v": 0.746844
+        },
+        "surface_area_m2": 0.037042143,
+        "uv_area_fraction": 0.020489649,
+        "texels_per_meter_at_4k": 3046.345,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic tube",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.293959,
+          "max_u": 0.488103,
+          "min_v": 0.368622,
+          "max_v": 0.569166
+        },
+        "surface_area_m2": 0.058913163,
+        "uv_area_fraction": 0.027052808,
+        "texels_per_meter_at_4k": 2775.62,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic objective lens",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.43713,
+          "max_u": 0.49268,
+          "min_v": 0.7845,
+          "max_v": 0.872572
+        },
+        "surface_area_m2": 0.007402894,
+        "uv_area_fraction": 0.003648322,
+        "texels_per_meter_at_4k": 2875.45,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic ocular lens",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.49668,
+          "max_u": 0.548814,
+          "min_v": 0.7845,
+          "max_v": 0.867682
+        },
+        "surface_area_m2": 0.006561832,
+        "uv_area_fraction": 0.003292977,
+        "texels_per_meter_at_4k": 2901.628,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic objective retaining rim",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.850851,
+          "max_u": 0.889611,
+          "min_v": 0.906891,
+          "max_v": 0.948109
+        },
+        "surface_area_m2": 0.002417369,
+        "uv_area_fraction": 0.000212871,
+        "texels_per_meter_at_4k": 1215.477,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic ocular retaining rim",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.893611,
+          "max_u": 0.931252,
+          "min_v": 0.906891,
+          "max_v": 0.946595
+        },
+        "surface_area_m2": 0.002261411,
+        "uv_area_fraction": 0.000210269,
+        "texels_per_meter_at_4k": 1248.988,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic elevation turret",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.368681,
+          "max_u": 0.428687,
+          "min_v": 0.906891,
+          "max_v": 0.955525
+        },
+        "surface_area_m2": 0.004415793,
+        "uv_area_fraction": 0.002265376,
+        "texels_per_meter_at_4k": 2933.768,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight base",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.6309,
+          "max_u": 0.690975,
+          "min_v": 0.7845,
+          "max_v": 0.855977
+        },
+        "surface_area_m2": 0.006497475,
+        "uv_area_fraction": 0.00298391,
+        "texels_per_meter_at_4k": 2775.751,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.970045,
+          "max_u": 0.995423,
+          "min_v": 0.906891,
+          "max_v": 0.934266
+        },
+        "surface_area_m2": 0.001051187,
+        "uv_area_fraction": 0.000495828,
+        "texels_per_meter_at_4k": 2813.1,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.027378,
+          "min_v": 0.970626,
+          "max_v": 0.998
+        },
+        "surface_area_m2": 0.001051187,
+        "uv_area_fraction": 0.000495827,
+        "texels_per_meter_at_4k": 2813.099,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight aperture bridge",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.935252,
+          "max_u": 0.966045,
+          "min_v": 0.906891,
+          "max_v": 0.94253
+        },
+        "surface_area_m2": 0.001660559,
+        "uv_area_fraction": 0.000971691,
+        "texels_per_meter_at_4k": 3133.263,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight base",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.056078,
+          "min_v": 0.906891,
+          "max_v": 0.966626
+        },
+        "surface_area_m2": 0.00488795,
+        "uv_area_fraction": 0.002354129,
+        "texels_per_meter_at_4k": 2842.573,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight blade",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.276578,
+          "max_u": 0.298,
+          "min_v": 0.970626,
+          "max_v": 0.989782
+        },
+        "surface_area_m2": 0.000620939,
+        "uv_area_fraction": 0.000295492,
+        "texels_per_meter_at_4k": 2825.584,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.223859,
+          "max_u": 0.246218,
+          "min_v": 0.970626,
+          "max_v": 0.9944
+        },
+        "surface_area_m2": 0.000804355,
+        "uv_area_fraction": 0.000333693,
+        "texels_per_meter_at_4k": 2638.211,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.250218,
+          "max_u": 0.272578,
+          "min_v": 0.970626,
+          "max_v": 0.9944
+        },
+        "surface_area_m2": 0.000804355,
+        "uv_area_fraction": 0.000333693,
+        "texels_per_meter_at_4k": 2638.211,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Cool grey handguard panel -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.889755,
+          "max_u": 0.991502,
+          "min_v": 0.599065,
+          "max_v": 0.717456
+        },
+        "surface_area_m2": 0.01822739,
+        "uv_area_fraction": 0.011206326,
+        "texels_per_meter_at_4k": 3211.658,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Cool grey handguard panel 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.103747,
+          "min_v": 0.7845,
+          "max_v": 0.902891
+        },
+        "surface_area_m2": 0.01822739,
+        "uv_area_fraction": 0.011206329,
+        "texels_per_meter_at_4k": 3211.659,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver recessed panel seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.557925,
+          "max_u": 0.564243,
+          "min_v": 0.7845,
+          "max_v": 0.867201
+        },
+        "surface_area_m2": 0.002069798,
+        "uv_area_fraction": 0.000411987,
+        "texels_per_meter_at_4k": 1827.418,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.75714,
+          "max_u": 0.766821,
+          "min_v": 0.970626,
+          "max_v": 0.979587
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 6.3054e-05,
+        "texels_per_meter_at_4k": 2838.778,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.001",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.770821,
+          "max_u": 0.780502,
+          "min_v": 0.970626,
+          "max_v": 0.979587
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 6.3054e-05,
+        "texels_per_meter_at_4k": 2838.773,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver recessed panel seam.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.578465,
+          "max_u": 0.584783,
+          "min_v": 0.7845,
+          "max_v": 0.867201
+        },
+        "surface_area_m2": 0.002069798,
+        "uv_area_fraction": 0.000411982,
+        "texels_per_meter_at_4k": 1827.407,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.002",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.784502,
+          "max_u": 0.794183,
+          "min_v": 0.970626,
+          "max_v": 0.979587
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 6.3054e-05,
+        "texels_per_meter_at_4k": 2838.777,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.003",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.798183,
+          "max_u": 0.807864,
+          "min_v": 0.970626,
+          "max_v": 0.979587
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 6.3053e-05,
+        "texels_per_meter_at_4k": 2838.765,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard recessed seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.597533,
+          "max_u": 0.604758,
+          "min_v": 0.7845,
+          "max_v": 0.857014
+        },
+        "surface_area_m2": 0.001591328,
+        "uv_area_fraction": 0.000412261,
+        "texels_per_meter_at_4k": 2084.808,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent rim",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.34238,
+          "max_u": 0.35857,
+          "min_v": 0.970626,
+          "max_v": 0.987814
+        },
+        "surface_area_m2": 0.00042109,
+        "uv_area_fraction": 7.1909e-05,
+        "texels_per_meter_at_4k": 1692.641,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent rim.001",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.42314,
+          "max_u": 0.43933,
+          "min_v": 0.970626,
+          "max_v": 0.987814
+        },
+        "surface_area_m2": 0.00042109,
+        "uv_area_fraction": 7.1909e-05,
+        "texels_per_meter_at_4k": 1692.639,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent rim.002",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.38276,
+          "max_u": 0.39895,
+          "min_v": 0.970626,
+          "max_v": 0.987814
+        },
+        "surface_area_m2": 0.00042109,
+        "uv_area_fraction": 7.1909e-05,
+        "texels_per_meter_at_4k": 1692.64,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent rim.003",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.302,
+          "max_u": 0.31819,
+          "min_v": 0.970626,
+          "max_v": 0.987814
+        },
+        "surface_area_m2": 0.00042109,
+        "uv_area_fraction": 7.1909e-05,
+        "texels_per_meter_at_4k": 1692.641,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard recessed seam.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.616036,
+          "max_u": 0.623261,
+          "min_v": 0.7845,
+          "max_v": 0.857014
+        },
+        "surface_area_m2": 0.001591328,
+        "uv_area_fraction": 0.000412261,
+        "texels_per_meter_at_4k": 2084.808,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent rim.004",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.36257,
+          "max_u": 0.37876,
+          "min_v": 0.970626,
+          "max_v": 0.987814
+        },
+        "surface_area_m2": 0.00042109,
+        "uv_area_fraction": 7.1909e-05,
+        "texels_per_meter_at_4k": 1692.64,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent rim.005",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.44333,
+          "max_u": 0.45952,
+          "min_v": 0.970626,
+          "max_v": 0.987814
+        },
+        "surface_area_m2": 0.00042109,
+        "uv_area_fraction": 7.1909e-05,
+        "texels_per_meter_at_4k": 1692.641,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent rim.006",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.40295,
+          "max_u": 0.41914,
+          "min_v": 0.970626,
+          "max_v": 0.987814
+        },
+        "surface_area_m2": 0.00042109,
+        "uv_area_fraction": 7.1909e-05,
+        "texels_per_meter_at_4k": 1692.642,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Handguard vent rim.007",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.32219,
+          "max_u": 0.33838,
+          "min_v": 0.970626,
+          "max_v": 0.987814
+        },
+        "surface_area_m2": 0.00042109,
+        "uv_area_fraction": 7.1909e-05,
+        "texels_per_meter_at_4k": 1692.639,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rifle adjustable cheek rest",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.743575,
+          "max_u": 0.885755,
+          "min_v": 0.599065,
+          "max_v": 0.725551
+        },
+        "surface_area_m2": 0.027212027,
+        "uv_area_fraction": 0.012375334,
+        "texels_per_meter_at_4k": 2762.218,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.811864,
+          "max_u": 0.81637,
+          "min_v": 0.970626,
+          "max_v": 0.976085
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 2.0652e-05,
+        "texels_per_meter_at_4k": 3050.952,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.82037,
+          "max_u": 0.824876,
+          "min_v": 0.970626,
+          "max_v": 0.976085
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 2.0652e-05,
+        "texels_per_meter_at_4k": 3050.971,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.002",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.828876,
+          "max_u": 0.833383,
+          "min_v": 0.970626,
+          "max_v": 0.976085
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 2.0652e-05,
+        "texels_per_meter_at_4k": 3050.971,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.003",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.837383,
+          "max_u": 0.841889,
+          "min_v": 0.970626,
+          "max_v": 0.976085
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 2.0652e-05,
+        "texels_per_meter_at_4k": 3050.966,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel flute",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.884565,
+          "max_u": 0.886108,
+          "min_v": 0.7845,
+          "max_v": 0.846748
+        },
+        "surface_area_m2": 0.001172614,
+        "uv_area_fraction": 6.4645e-05,
+        "texels_per_meter_at_4k": 961.72,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel flute.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.917464,
+          "max_u": 0.919007,
+          "min_v": 0.7845,
+          "max_v": 0.846748
+        },
+        "surface_area_m2": 0.001172614,
+        "uv_area_fraction": 6.4645e-05,
+        "texels_per_meter_at_4k": 961.72,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel flute.002",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.901015,
+          "max_u": 0.902557,
+          "min_v": 0.7845,
+          "max_v": 0.846748
+        },
+        "surface_area_m2": 0.001172614,
+        "uv_area_fraction": 6.4645e-05,
+        "texels_per_meter_at_4k": 961.72,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel flute.003",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.868116,
+          "max_u": 0.869658,
+          "min_v": 0.7845,
+          "max_v": 0.846748
+        },
+        "surface_area_m2": 0.001172614,
+        "uv_area_fraction": 6.4645e-05,
+        "texels_per_meter_at_4k": 961.72,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel flute.004",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.933914,
+          "max_u": 0.935456,
+          "min_v": 0.7845,
+          "max_v": 0.846748
+        },
+        "surface_area_m2": 0.001172614,
+        "uv_area_fraction": 6.4645e-05,
+        "texels_per_meter_at_4k": 961.72,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel flute.005",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.950363,
+          "max_u": 0.951906,
+          "min_v": 0.7845,
+          "max_v": 0.846748
+        },
+        "surface_area_m2": 0.001172614,
+        "uv_area_fraction": 6.4645e-05,
+        "texels_per_meter_at_4k": 961.72,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 handguard cooling slot",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.583559,
+          "max_u": 0.603584,
+          "min_v": 0.970626,
+          "max_v": 0.985487
+        },
+        "surface_area_m2": 0.000450307,
+        "uv_area_fraction": 0.000268815,
+        "texels_per_meter_at_4k": 3164.699,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 handguard cooling slot.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.607584,
+          "max_u": 0.627608,
+          "min_v": 0.970626,
+          "max_v": 0.985487
+        },
+        "surface_area_m2": 0.000450307,
+        "uv_area_fraction": 0.000268816,
+        "texels_per_meter_at_4k": 3164.703,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 handguard cooling slot.002",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.631608,
+          "max_u": 0.651632,
+          "min_v": 0.970626,
+          "max_v": 0.985487
+        },
+        "surface_area_m2": 0.000450307,
+        "uv_area_fraction": 0.000268814,
+        "texels_per_meter_at_4k": 3164.694,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 handguard cooling slot.003",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.655632,
+          "max_u": 0.675657,
+          "min_v": 0.970626,
+          "max_v": 0.985487
+        },
+        "surface_area_m2": 0.000450307,
+        "uv_area_fraction": 0.000268814,
+        "texels_per_meter_at_4k": 3164.694,
+        "uv_island_overlap_loops": 0
+      }
+    ],
+    "uv_bounds_overlap_pairs": 0,
+    "texel_density": {
+      "resolution": 4096,
+      "overall": 2928.369,
+      "min": 961.72,
+      "median": 2885.912,
+      "max": 3247.514
+    },
+    "uv_island_overlap_loops": 0,
+    "uv_padding": "Area-weighted shelf atlas with unique padded object cells; smart-project islands inside meshes; 4-8 px bake margin; mipmaps enabled in Unity texture importer",
+    "source": "Original project-generated geometry; no external UV or mesh asset"
+  },
+  {
+    "index": 2,
+    "slug": "scatter-shotgun",
+    "mesh_objects": 76,
+    "meshes": [
+      {
+        "name": "Receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.342994,
+          "min_v": 0.002,
+          "max_v": 0.317944
+        },
+        "surface_area_m2": 0.150845152,
+        "uv_area_fraction": 0.086514119,
+        "texels_per_meter_at_4k": 3101.971,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Upper receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.683435,
+          "max_u": 0.92898,
+          "min_v": 0.321944,
+          "max_v": 0.538509
+        },
+        "surface_area_m2": 0.074454486,
+        "uv_area_fraction": 0.049279383,
+        "texels_per_meter_at_4k": 3332.323,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver side panel -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.361264,
+          "max_u": 0.509775,
+          "min_v": 0.591131,
+          "max_v": 0.749367
+        },
+        "surface_area_m2": 0.032903179,
+        "uv_area_fraction": 0.022090241,
+        "texels_per_meter_at_4k": 3356.149,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 01",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.427807,
+          "max_u": 0.444447,
+          "min_v": 0.957506,
+          "max_v": 0.975295
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000220919,
+        "texels_per_meter_at_4k": 2990.456,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 01",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.531006,
+          "max_u": 0.540273,
+          "min_v": 0.957506,
+          "max_v": 0.96831
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.7309e-05,
+        "texels_per_meter_at_4k": 3041.795,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 02",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.448447,
+          "max_u": 0.465087,
+          "min_v": 0.957506,
+          "max_v": 0.975295
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000220919,
+        "texels_per_meter_at_4k": 2990.457,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 02",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.570806,
+          "max_u": 0.580073,
+          "min_v": 0.957506,
+          "max_v": 0.96831
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.731e-05,
+        "texels_per_meter_at_4k": 3041.82,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 03",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.489726,
+          "max_u": 0.506366,
+          "min_v": 0.957506,
+          "max_v": 0.975295
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000220919,
+        "texels_per_meter_at_4k": 2990.457,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 03",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.557539,
+          "max_u": 0.566806,
+          "min_v": 0.957506,
+          "max_v": 0.96831
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.731e-05,
+        "texels_per_meter_at_4k": 3041.819,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ejection port inset -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.068218,
+          "max_u": 0.136375,
+          "min_v": 0.896338,
+          "max_v": 0.950773
+        },
+        "surface_area_m2": 0.005194693,
+        "uv_area_fraction": 0.003472104,
+        "texels_per_meter_at_4k": 3348.701,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver side panel 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.513775,
+          "max_u": 0.662286,
+          "min_v": 0.591131,
+          "max_v": 0.749367
+        },
+        "surface_area_m2": 0.032903179,
+        "uv_area_fraction": 0.022090238,
+        "texels_per_meter_at_4k": 3356.149,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 01.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.407167,
+          "max_u": 0.423807,
+          "min_v": 0.957506,
+          "max_v": 0.975295
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000220919,
+        "texels_per_meter_at_4k": 2990.456,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 01.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.544273,
+          "max_u": 0.553539,
+          "min_v": 0.957506,
+          "max_v": 0.96831
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.7309e-05,
+        "texels_per_meter_at_4k": 3041.807,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 02.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.469087,
+          "max_u": 0.485726,
+          "min_v": 0.957506,
+          "max_v": 0.975295
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000220919,
+        "texels_per_meter_at_4k": 2990.457,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 02.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.584073,
+          "max_u": 0.593339,
+          "min_v": 0.957506,
+          "max_v": 0.96831
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.731e-05,
+        "texels_per_meter_at_4k": 3041.821,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 03.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.510366,
+          "max_u": 0.527006,
+          "min_v": 0.957506,
+          "max_v": 0.975295
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.00022092,
+        "texels_per_meter_at_4k": 2990.462,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 03.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.597339,
+          "max_u": 0.606606,
+          "min_v": 0.957506,
+          "max_v": 0.96831
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 7.7309e-05,
+        "texels_per_meter_at_4k": 3041.793,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ejection port inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.140375,
+          "max_u": 0.208531,
+          "min_v": 0.896338,
+          "max_v": 0.950773
+        },
+        "surface_area_m2": 0.005194693,
+        "uv_area_fraction": 0.003472103,
+        "texels_per_meter_at_4k": 3348.701,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Charging handle",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.064218,
+          "min_v": 0.896338,
+          "max_v": 0.953506
+        },
+        "surface_area_m2": 0.004980206,
+        "uv_area_fraction": 0.002605661,
+        "texels_per_meter_at_4k": 2962.752,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Subtle edge wear strip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.911649,
+          "max_u": 0.937782,
+          "min_v": 0.767078,
+          "max_v": 0.8399
+        },
+        "surface_area_m2": 0.002664596,
+        "uv_area_fraction": 0.001706291,
+        "texels_per_meter_at_4k": 3277.712,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Twin scatter barrel",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.562552,
+          "max_u": 0.77411,
+          "min_v": 0.002,
+          "max_v": 0.280765
+        },
+        "surface_area_m2": 0.082573853,
+        "uv_area_fraction": 0.044150987,
+        "texels_per_meter_at_4k": 2995.083,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Scatter muzzle collar",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.756254,
+          "max_u": 0.841196,
+          "min_v": 0.767078,
+          "max_v": 0.867703
+        },
+        "surface_area_m2": 0.011967531,
+        "uv_area_fraction": 0.00541589,
+        "texels_per_meter_at_4k": 2755.45,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Barrel muzzle lip -1",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.35776,
+          "max_u": 0.409152,
+          "min_v": 0.896338,
+          "max_v": 0.946189
+        },
+        "surface_area_m2": 0.003587062,
+        "uv_area_fraction": 0.000745062,
+        "texels_per_meter_at_4k": 1866.753,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Twin scatter barrel.001",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.346994,
+          "max_u": 0.558552,
+          "min_v": 0.002,
+          "max_v": 0.280765
+        },
+        "surface_area_m2": 0.082573853,
+        "uv_area_fraction": 0.044151008,
+        "texels_per_meter_at_4k": 2995.084,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Scatter muzzle collar.001",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.667312,
+          "max_u": 0.752254,
+          "min_v": 0.767078,
+          "max_v": 0.867703
+        },
+        "surface_area_m2": 0.011967531,
+        "uv_area_fraction": 0.005415889,
+        "texels_per_meter_at_4k": 2755.45,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Barrel muzzle lip 1",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.413152,
+          "max_u": 0.464543,
+          "min_v": 0.896338,
+          "max_v": 0.946189
+        },
+        "surface_area_m2": 0.003587062,
+        "uv_area_fraction": 0.000745063,
+        "texels_per_meter_at_4k": 1866.753,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine tube",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.57284,
+          "max_u": 0.679435,
+          "min_v": 0.321944,
+          "max_v": 0.560981
+        },
+        "surface_area_m2": 0.035676083,
+        "uv_area_fraction": 0.019493613,
+        "texels_per_meter_at_4k": 3027.733,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "PumpGrip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.32013,
+          "max_u": 0.56884,
+          "min_v": 0.321944,
+          "max_v": 0.577809
+        },
+        "surface_area_m2": 0.089099944,
+        "uv_area_fraction": 0.04450348,
+        "texels_per_meter_at_4k": 2894.798,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.491886,
+          "max_u": 0.520172,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303596,
+        "uv_area_fraction": 0.002293731,
+        "texels_per_meter_at_4k": 2990.305,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.265882,
+          "max_u": 0.294168,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303596,
+        "uv_area_fraction": 0.00229373,
+        "texels_per_meter_at_4k": 2990.304,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.298168,
+          "max_u": 0.326454,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303596,
+        "uv_area_fraction": 0.00229373,
+        "texels_per_meter_at_4k": 2990.304,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 4",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.330454,
+          "max_u": 0.358741,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303596,
+        "uv_area_fraction": 0.002293729,
+        "texels_per_meter_at_4k": 2990.304,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 5",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.362741,
+          "max_u": 0.391027,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303596,
+        "uv_area_fraction": 0.002293729,
+        "texels_per_meter_at_4k": 2990.304,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 6",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.395027,
+          "max_u": 0.423313,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303596,
+        "uv_area_fraction": 0.002293729,
+        "texels_per_meter_at_4k": 2990.304,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 7",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.427313,
+          "max_u": 0.4556,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303596,
+        "uv_area_fraction": 0.00229373,
+        "texels_per_meter_at_4k": 2990.304,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 8",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.4596,
+          "max_u": 0.487886,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303596,
+        "uv_area_fraction": 0.00229373,
+        "texels_per_meter_at_4k": 2990.304,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Pump rib 9",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.524172,
+          "max_u": 0.552459,
+          "min_v": 0.767078,
+          "max_v": 0.875741
+        },
+        "surface_area_m2": 0.004303595,
+        "uv_area_fraction": 0.002293734,
+        "texels_per_meter_at_4k": 2990.307,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ergonomic rounded grip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.202508,
+          "min_v": 0.591131,
+          "max_v": 0.763078
+        },
+        "surface_area_m2": 0.048272466,
+        "uv_area_fraction": 0.02607921,
+        "texels_per_meter_at_4k": 3010.63,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.212531,
+          "max_u": 0.237577,
+          "min_v": 0.896338,
+          "max_v": 0.948228
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.001058025,
+        "texels_per_meter_at_4k": 3123.269,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.241577,
+          "max_u": 0.266622,
+          "min_v": 0.896338,
+          "max_v": 0.948228
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.001058027,
+        "texels_per_meter_at_4k": 3123.272,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.299668,
+          "max_u": 0.324714,
+          "min_v": 0.896338,
+          "max_v": 0.948228
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.001058027,
+        "texels_per_meter_at_4k": 3123.272,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 4",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.328714,
+          "max_u": 0.35376,
+          "min_v": 0.896338,
+          "max_v": 0.948228
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.001058024,
+        "texels_per_meter_at_4k": 3123.267,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 5",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.270622,
+          "max_u": 0.295668,
+          "min_v": 0.896338,
+          "max_v": 0.948228
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.001058024,
+        "texels_per_meter_at_4k": 3123.267,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip end cap",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.556459,
+          "max_u": 0.663312,
+          "min_v": 0.767078,
+          "max_v": 0.874238
+        },
+        "surface_area_m2": 0.016032227,
+        "uv_area_fraction": 0.007146128,
+        "texels_per_meter_at_4k": 2734.629,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Wooden stock",
+        "vertices": 104,
+        "polygons": 105,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.31613,
+          "min_v": 0.321944,
+          "max_v": 0.587131
+        },
+        "surface_area_m2": 0.116636741,
+        "uv_area_fraction": 0.06087737,
+        "texels_per_meter_at_4k": 2959.172,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recoil pad",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.206508,
+          "max_u": 0.357264,
+          "min_v": 0.591131,
+          "max_v": 0.757813
+        },
+        "surface_area_m2": 0.035183468,
+        "uv_area_fraction": 0.015527699,
+        "texels_per_meter_at_4k": 2721.098,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Continuous rail spine",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.816564,
+          "max_u": 0.936917,
+          "min_v": 0.591131,
+          "max_v": 0.722304
+        },
+        "surface_area_m2": 0.022104318,
+        "uv_area_fraction": 0.014593102,
+        "texels_per_meter_at_4k": 3328.091,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 01",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.589956,
+          "max_u": 0.626427,
+          "min_v": 0.896338,
+          "max_v": 0.941087
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001308761,
+        "texels_per_meter_at_4k": 3099.836,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 02",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.468543,
+          "max_u": 0.505014,
+          "min_v": 0.896338,
+          "max_v": 0.941087
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001308761,
+        "texels_per_meter_at_4k": 3099.836,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 03",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.549485,
+          "max_u": 0.585956,
+          "min_v": 0.896338,
+          "max_v": 0.941087
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001308761,
+        "texels_per_meter_at_4k": 3099.836,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 04",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.509014,
+          "max_u": 0.545485,
+          "min_v": 0.896338,
+          "max_v": 0.941087
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.001308761,
+        "texels_per_meter_at_4k": 3099.835,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight base",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.845196,
+          "max_u": 0.907649,
+          "min_v": 0.767078,
+          "max_v": 0.841384
+        },
+        "surface_area_m2": 0.006497475,
+        "uv_area_fraction": 0.003224716,
+        "texels_per_meter_at_4k": 2885.582,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.265645,
+          "max_u": 0.292027,
+          "min_v": 0.957506,
+          "max_v": 0.985964
+        },
+        "surface_area_m2": 0.001051187,
+        "uv_area_fraction": 0.000535843,
+        "texels_per_meter_at_4k": 2924.413,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.296027,
+          "max_u": 0.322409,
+          "min_v": 0.957506,
+          "max_v": 0.985964
+        },
+        "surface_area_m2": 0.001051187,
+        "uv_area_fraction": 0.000535842,
+        "texels_per_meter_at_4k": 2924.411,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight aperture bridge",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.870629,
+          "max_u": 0.90264,
+          "min_v": 0.896338,
+          "max_v": 0.933387
+        },
+        "surface_area_m2": 0.001660559,
+        "uv_area_fraction": 0.001050107,
+        "texels_per_meter_at_4k": 3257.239,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight base",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.941782,
+          "max_u": 0.998,
+          "min_v": 0.767078,
+          "max_v": 0.829176
+        },
+        "surface_area_m2": 0.00488795,
+        "uv_area_fraction": 0.002544113,
+        "texels_per_meter_at_4k": 2955.05,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight blade",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.380898,
+          "max_u": 0.403167,
+          "min_v": 0.957506,
+          "max_v": 0.977421
+        },
+        "surface_area_m2": 0.000620939,
+        "uv_area_fraction": 0.000319338,
+        "texels_per_meter_at_4k": 2937.386,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.326409,
+          "max_u": 0.349654,
+          "min_v": 0.957506,
+          "max_v": 0.982221
+        },
+        "surface_area_m2": 0.000804355,
+        "uv_area_fraction": 0.000360622,
+        "texels_per_meter_at_4k": 2742.599,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.353654,
+          "max_u": 0.376898,
+          "min_v": 0.957506,
+          "max_v": 0.982221
+        },
+        "surface_area_m2": 0.000804355,
+        "uv_area_fraction": 0.000360622,
+        "texels_per_meter_at_4k": 2742.599,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Spare shell 1",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.690477,
+          "max_u": 0.746528,
+          "min_v": 0.896338,
+          "max_v": 0.940293
+        },
+        "surface_area_m2": 0.003449538,
+        "uv_area_fraction": 0.002034209,
+        "texels_per_meter_at_4k": 3145.41,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Spare shell 2",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.750528,
+          "max_u": 0.806578,
+          "min_v": 0.896338,
+          "max_v": 0.940293
+        },
+        "surface_area_m2": 0.003449538,
+        "uv_area_fraction": 0.002034209,
+        "texels_per_meter_at_4k": 3145.41,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Spare shell 3",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.810578,
+          "max_u": 0.866629,
+          "min_v": 0.896338,
+          "max_v": 0.940293
+        },
+        "surface_area_m2": 0.003449538,
+        "uv_area_fraction": 0.002034207,
+        "texels_per_meter_at_4k": 3145.409,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Spare shell 4",
+        "vertices": 256,
+        "polygons": 226,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.630427,
+          "max_u": 0.686477,
+          "min_v": 0.896338,
+          "max_v": 0.940293
+        },
+        "surface_area_m2": 0.003449538,
+        "uv_area_fraction": 0.002034207,
+        "texels_per_meter_at_4k": 3145.408,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Wood stock side grain panel",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.129941,
+          "min_v": 0.767078,
+          "max_v": 0.892338
+        },
+        "surface_area_m2": 0.022438598,
+        "uv_area_fraction": 0.015566904,
+        "texels_per_meter_at_4k": 3411.64,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Restrained muzzle witness mark",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.943029,
+          "max_u": 0.975417,
+          "min_v": 0.896338,
+          "max_v": 0.932449
+        },
+        "surface_area_m2": 0.001637571,
+        "uv_area_fraction": 0.000137829,
+        "texels_per_meter_at_4k": 1188.31,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Wood stock side grain panel.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.133941,
+          "max_u": 0.261882,
+          "min_v": 0.767078,
+          "max_v": 0.892338
+        },
+        "surface_area_m2": 0.022438598,
+        "uv_area_fraction": 0.015566905,
+        "texels_per_meter_at_4k": 3411.64,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Restrained muzzle witness mark.001",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.90664,
+          "max_u": 0.939029,
+          "min_v": 0.896338,
+          "max_v": 0.932449
+        },
+        "surface_area_m2": 0.001637571,
+        "uv_area_fraction": 0.000137829,
+        "texels_per_meter_at_4k": 1188.312,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Shotgun receiver lower seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.666286,
+          "max_u": 0.812564,
+          "min_v": 0.591131,
+          "max_v": 0.725052
+        },
+        "surface_area_m2": 0.027428589,
+        "uv_area_fraction": 0.01915075,
+        "texels_per_meter_at_4k": 3422.56,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel heat band",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.232689,
+          "max_u": 0.261645,
+          "min_v": 0.957506,
+          "max_v": 0.989243
+        },
+        "surface_area_m2": 0.001286664,
+        "uv_area_fraction": 0.000131921,
+        "texels_per_meter_at_4k": 1311.546,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel heat band.001",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.100867,
+          "max_u": 0.129822,
+          "min_v": 0.957506,
+          "max_v": 0.989243
+        },
+        "surface_area_m2": 0.001286666,
+        "uv_area_fraction": 0.000131921,
+        "texels_per_meter_at_4k": 1311.547,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel heat band.002",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.133822,
+          "max_u": 0.162778,
+          "min_v": 0.957506,
+          "max_v": 0.989243
+        },
+        "surface_area_m2": 0.001286666,
+        "uv_area_fraction": 0.000131921,
+        "texels_per_meter_at_4k": 1311.547,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel heat band.003",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.166778,
+          "max_u": 0.195734,
+          "min_v": 0.957506,
+          "max_v": 0.989243
+        },
+        "surface_area_m2": 0.001286666,
+        "uv_area_fraction": 0.000131921,
+        "texels_per_meter_at_4k": 1311.547,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel heat band.004",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.199734,
+          "max_u": 0.228689,
+          "min_v": 0.957506,
+          "max_v": 0.989243
+        },
+        "surface_area_m2": 0.001286665,
+        "uv_area_fraction": 0.000131921,
+        "texels_per_meter_at_4k": 1311.546,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel heat band.005",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.030956,
+          "min_v": 0.957506,
+          "max_v": 0.989243
+        },
+        "surface_area_m2": 0.001286666,
+        "uv_area_fraction": 0.000131921,
+        "texels_per_meter_at_4k": 1311.547,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel heat band.006",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.034956,
+          "max_u": 0.063911,
+          "min_v": 0.957506,
+          "max_v": 0.989243
+        },
+        "surface_area_m2": 0.001286666,
+        "uv_area_fraction": 0.000131921,
+        "texels_per_meter_at_4k": 1311.547,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 barrel heat band.007",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.067911,
+          "max_u": 0.096867,
+          "min_v": 0.957506,
+          "max_v": 0.989243
+        },
+        "surface_area_m2": 0.001286666,
+        "uv_area_fraction": 0.000131921,
+        "texels_per_meter_at_4k": 1311.546,
+        "uv_island_overlap_loops": 0
+      }
+    ],
+    "uv_bounds_overlap_pairs": 0,
+    "texel_density": {
+      "resolution": 4096,
+      "overall": 3054.93,
+      "min": 1188.31,
+      "median": 2990.457,
+      "max": 3422.56
+    },
+    "uv_island_overlap_loops": 0,
+    "uv_padding": "Area-weighted shelf atlas with unique padded object cells; smart-project islands inside meshes; 4-8 px bake margin; mipmaps enabled in Unity texture importer",
+    "source": "Original project-generated geometry; no external UV or mesh asset"
+  },
+  {
+    "index": 3,
+    "slug": "bolt-launcher",
+    "mesh_objects": 108,
+    "meshes": [
+      {
+        "name": "Receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.28937,
+          "min_v": 0.002,
+          "max_v": 0.313692
+        },
+        "surface_area_m2": 0.167593315,
+        "uv_area_fraction": 0.072247684,
+        "texels_per_meter_at_4k": 2689.327,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Upper receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.689093,
+          "max_u": 0.881764,
+          "min_v": 0.002,
+          "max_v": 0.228263
+        },
+        "surface_area_m2": 0.081568049,
+        "uv_area_fraction": 0.041153702,
+        "texels_per_meter_at_4k": 2909.406,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver side panel -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.200111,
+          "max_u": 0.328271,
+          "min_v": 0.544391,
+          "max_v": 0.708062
+        },
+        "surface_area_m2": 0.039247753,
+        "uv_area_fraction": 0.019571748,
+        "texels_per_meter_at_4k": 2892.46,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 01",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.850891,
+          "max_u": 0.865286,
+          "min_v": 0.94015,
+          "max_v": 0.955539
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000165317,
+        "texels_per_meter_at_4k": 2586.9,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 01",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.144522,
+          "max_u": 0.152538,
+          "min_v": 0.983549,
+          "max_v": 0.992895
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 5.7852e-05,
+        "texels_per_meter_at_4k": 2631.324,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 02",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.88768,
+          "max_u": 0.902074,
+          "min_v": 0.94015,
+          "max_v": 0.955539
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000165317,
+        "texels_per_meter_at_4k": 2586.899,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 02",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.18057,
+          "max_u": 0.188587,
+          "min_v": 0.983549,
+          "max_v": 0.992895
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 5.7852e-05,
+        "texels_per_meter_at_4k": 2631.322,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 03",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.924469,
+          "max_u": 0.938863,
+          "min_v": 0.94015,
+          "max_v": 0.955539
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000165317,
+        "texels_per_meter_at_4k": 2586.897,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 03",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.192587,
+          "max_u": 0.200603,
+          "min_v": 0.983549,
+          "max_v": 0.992895
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 5.7852e-05,
+        "texels_per_meter_at_4k": 2631.321,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ejection port inset -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.226985,
+          "max_u": 0.285196,
+          "min_v": 0.861346,
+          "max_v": 0.917904
+        },
+        "surface_area_m2": 0.006160124,
+        "uv_area_fraction": 0.003092752,
+        "texels_per_meter_at_4k": 2902.27,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver side panel 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.332271,
+          "max_u": 0.460432,
+          "min_v": 0.544391,
+          "max_v": 0.708062
+        },
+        "surface_area_m2": 0.039247753,
+        "uv_area_fraction": 0.019571747,
+        "texels_per_meter_at_4k": 2892.46,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 01.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.869286,
+          "max_u": 0.88368,
+          "min_v": 0.94015,
+          "max_v": 0.955539
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000165317,
+        "texels_per_meter_at_4k": 2586.899,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 01.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.132506,
+          "max_u": 0.140522,
+          "min_v": 0.983549,
+          "max_v": 0.992895
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 5.7852e-05,
+        "texels_per_meter_at_4k": 2631.324,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 02.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.906074,
+          "max_u": 0.920469,
+          "min_v": 0.94015,
+          "max_v": 0.955539
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000165317,
+        "texels_per_meter_at_4k": 2586.897,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 02.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.156538,
+          "max_u": 0.164554,
+          "min_v": 0.983549,
+          "max_v": 0.992895
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 5.7852e-05,
+        "texels_per_meter_at_4k": 2631.323,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Flush fastener 03.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.942863,
+          "max_u": 0.957258,
+          "min_v": 0.94015,
+          "max_v": 0.955539
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000165317,
+        "texels_per_meter_at_4k": 2586.902,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fastener inset 03.001",
+        "vertices": 128,
+        "polygons": 114,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.168554,
+          "max_u": 0.17657,
+          "min_v": 0.983549,
+          "max_v": 0.992895
+        },
+        "surface_area_m2": 0.000140181,
+        "uv_area_fraction": 5.7852e-05,
+        "texels_per_meter_at_4k": 2631.324,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ejection port inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.289196,
+          "max_u": 0.347407,
+          "min_v": 0.861346,
+          "max_v": 0.917904
+        },
+        "surface_area_m2": 0.006160124,
+        "uv_area_fraction": 0.003092754,
+        "texels_per_meter_at_4k": 2902.271,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Charging handle",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.619803,
+          "max_u": 0.673625,
+          "min_v": 0.861346,
+          "max_v": 0.9108
+        },
+        "surface_area_m2": 0.004980206,
+        "uv_area_fraction": 0.001949854,
+        "texels_per_meter_at_4k": 2562.933,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Subtle edge wear strip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.200047,
+          "max_u": 0.222985,
+          "min_v": 0.861346,
+          "max_v": 0.917905
+        },
+        "surface_area_m2": 0.002427394,
+        "uv_area_fraction": 0.001130479,
+        "texels_per_meter_at_4k": 2795.252,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt launcher barrel",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.29337,
+          "max_u": 0.429252,
+          "min_v": 0.002,
+          "max_v": 0.253187
+        },
+        "surface_area_m2": 0.063862927,
+        "uv_area_fraction": 0.025162816,
+        "texels_per_meter_at_4k": 2571.077,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.833252,
+          "max_u": 0.915925,
+          "min_v": 0.716027,
+          "max_v": 0.807457
+        },
+        "surface_area_m2": 0.014143036,
+        "uv_area_fraction": 0.004955558,
+        "texels_per_meter_at_4k": 2424.571,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 1",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.308496,
+          "max_u": 0.347879,
+          "min_v": 0.94015,
+          "max_v": 0.97885
+        },
+        "surface_area_m2": 0.002851719,
+        "uv_area_fraction": 0.000335906,
+        "texels_per_meter_at_4k": 1405.773,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 2",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.351879,
+          "max_u": 0.391262,
+          "min_v": 0.94015,
+          "max_v": 0.97885
+        },
+        "surface_area_m2": 0.002851719,
+        "uv_area_fraction": 0.000335906,
+        "texels_per_meter_at_4k": 1405.773,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Muzzle brake ring 3",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.395262,
+          "max_u": 0.434645,
+          "min_v": 0.94015,
+          "max_v": 0.97885
+        },
+        "surface_area_m2": 0.002851719,
+        "uv_area_fraction": 0.000335906,
+        "texels_per_meter_at_4k": 1405.773,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ergonomic rounded grip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.78201,
+          "max_u": 0.95546,
+          "min_v": 0.544391,
+          "max_v": 0.693134
+        },
+        "surface_area_m2": 0.048272465,
+        "uv_area_fraction": 0.019515461,
+        "texels_per_meter_at_4k": 2604.352,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.771044,
+          "max_u": 0.79271,
+          "min_v": 0.861346,
+          "max_v": 0.906234
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.000791736,
+        "texels_per_meter_at_4k": 2701.791,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.79671,
+          "max_u": 0.818376,
+          "min_v": 0.861346,
+          "max_v": 0.906234
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.000791734,
+        "texels_per_meter_at_4k": 2701.786,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.848042,
+          "max_u": 0.869708,
+          "min_v": 0.861346,
+          "max_v": 0.906234
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.000791737,
+        "texels_per_meter_at_4k": 2701.792,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 4",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.873708,
+          "max_u": 0.895374,
+          "min_v": 0.861346,
+          "max_v": 0.906234
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.000791736,
+        "texels_per_meter_at_4k": 2701.791,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 5",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.822376,
+          "max_u": 0.844042,
+          "min_v": 0.861346,
+          "max_v": 0.906234
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.000791734,
+        "texels_per_meter_at_4k": 2701.787,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip end cap",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.64102,
+          "max_u": 0.733454,
+          "min_v": 0.716027,
+          "max_v": 0.808726
+        },
+        "surface_area_m2": 0.016032227,
+        "uv_area_fraction": 0.005347554,
+        "texels_per_meter_at_4k": 2365.596,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "MagazineBody",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.722672,
+          "max_u": 0.865653,
+          "min_v": 0.317692,
+          "max_v": 0.497324
+        },
+        "surface_area_m2": 0.048056715,
+        "uv_area_fraction": 0.019069924,
+        "texels_per_meter_at_4k": 2580.224,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "MagazineBasePlate",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.535294,
+          "max_u": 0.63702,
+          "min_v": 0.716027,
+          "max_v": 0.808848
+        },
+        "surface_area_m2": 0.017667354,
+        "uv_area_fraction": 0.005878925,
+        "texels_per_meter_at_4k": 2362.779,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.677625,
+          "max_u": 0.704765,
+          "min_v": 0.861346,
+          "max_v": 0.909847
+        },
+        "surface_area_m2": 0.002462899,
+        "uv_area_fraction": 0.001166699,
+        "texels_per_meter_at_4k": 2819.137,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.708765,
+          "max_u": 0.735905,
+          "min_v": 0.861346,
+          "max_v": 0.909847
+        },
+        "surface_area_m2": 0.002462898,
+        "uv_area_fraction": 0.001166704,
+        "texels_per_meter_at_4k": 2819.142,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Magazine reinforcing rib 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.739905,
+          "max_u": 0.767044,
+          "min_v": 0.861346,
+          "max_v": 0.909847
+        },
+        "surface_area_m2": 0.002462898,
+        "uv_area_fraction": 0.001166701,
+        "texels_per_meter_at_4k": 2819.139,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt launcher stock",
+        "vertices": 104,
+        "polygons": 105,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.232064,
+          "max_u": 0.487632,
+          "min_v": 0.317692,
+          "max_v": 0.535462
+        },
+        "surface_area_m2": 0.104134811,
+        "uv_area_fraction": 0.042506521,
+        "texels_per_meter_at_4k": 2616.916,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Butt plate",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.153693,
+          "max_u": 0.276118,
+          "min_v": 0.716027,
+          "max_v": 0.848596
+        },
+        "surface_area_m2": 0.030366932,
+        "uv_area_fraction": 0.009951745,
+        "texels_per_meter_at_4k": 2344.818,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Continuous rail spine",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.105701,
+          "min_v": 0.544391,
+          "max_v": 0.712027
+        },
+        "surface_area_m2": 0.0325265,
+        "uv_area_fraction": 0.015631391,
+        "texels_per_meter_at_4k": 2839.488,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 01",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.166299,
+          "max_u": 0.197848,
+          "min_v": 0.94015,
+          "max_v": 0.97886
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.000979365,
+        "texels_per_meter_at_4k": 2681.519,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 02",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.237398,
+          "max_u": 0.268947,
+          "min_v": 0.94015,
+          "max_v": 0.97886
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.000979366,
+        "texels_per_meter_at_4k": 2681.52,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 03",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.095201,
+          "max_u": 0.12675,
+          "min_v": 0.94015,
+          "max_v": 0.97886
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.000979365,
+        "texels_per_meter_at_4k": 2681.518,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 04",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.201848,
+          "max_u": 0.233398,
+          "min_v": 0.94015,
+          "max_v": 0.97886
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.000979366,
+        "texels_per_meter_at_4k": 2681.519,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 05",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.13075,
+          "max_u": 0.162299,
+          "min_v": 0.94015,
+          "max_v": 0.97886
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.000979364,
+        "texels_per_meter_at_4k": 2681.517,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rail cross slot 06",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.272947,
+          "max_u": 0.304496,
+          "min_v": 0.94015,
+          "max_v": 0.97886
+        },
+        "surface_area_m2": 0.002285088,
+        "uv_area_fraction": 0.000979366,
+        "texels_per_meter_at_4k": 2681.52,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic mount",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.149693,
+          "min_v": 0.716027,
+          "max_v": 0.857346
+        },
+        "surface_area_m2": 0.039052888,
+        "uv_area_fraction": 0.017173742,
+        "texels_per_meter_at_4k": 2716.226,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic tube",
+        "vertices": 1024,
+        "polygons": 900,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.543383,
+          "max_u": 0.718672,
+          "min_v": 0.317692,
+          "max_v": 0.509765
+        },
+        "surface_area_m2": 0.062995603,
+        "uv_area_fraction": 0.023112413,
+        "texels_per_meter_at_4k": 2481.004,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic objective lens",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.919925,
+          "max_u": 0.96988,
+          "min_v": 0.716027,
+          "max_v": 0.795228
+        },
+        "surface_area_m2": 0.007402894,
+        "uv_area_fraction": 0.00295042,
+        "texels_per_meter_at_4k": 2585.837,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic ocular lens",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.048883,
+          "min_v": 0.861346,
+          "max_v": 0.93615
+        },
+        "surface_area_m2": 0.006561832,
+        "uv_area_fraction": 0.002663047,
+        "texels_per_meter_at_4k": 2609.377,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic objective retaining rim",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.438645,
+          "max_u": 0.473501,
+          "min_v": 0.94015,
+          "max_v": 0.977216
+        },
+        "surface_area_m2": 0.002417369,
+        "uv_area_fraction": 0.000172151,
+        "texels_per_meter_at_4k": 1093.057,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic ocular retaining rim",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.477501,
+          "max_u": 0.511351,
+          "min_v": 0.94015,
+          "max_v": 0.975855
+        },
+        "surface_area_m2": 0.002261411,
+        "uv_area_fraction": 0.000170045,
+        "texels_per_meter_at_4k": 1123.186,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Optic elevation turret",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.899374,
+          "max_u": 0.953336,
+          "min_v": 0.861346,
+          "max_v": 0.905082
+        },
+        "surface_area_m2": 0.004415793,
+        "uv_area_fraction": 0.001832022,
+        "texels_per_meter_at_4k": 2638.28,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "BoltHandle",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.147867,
+          "max_u": 0.196047,
+          "min_v": 0.861346,
+          "max_v": 0.921601
+        },
+        "surface_area_m2": 0.005431796,
+        "uv_area_fraction": 0.002340517,
+        "texels_per_meter_at_4k": 2688.711,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "BoltKnob",
+        "vertices": 482,
+        "polygons": 512,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.515351,
+          "max_u": 0.565049,
+          "min_v": 0.94015,
+          "max_v": 0.974468
+        },
+        "surface_area_m2": 0.003191216,
+        "uv_area_fraction": 0.001239969,
+        "texels_per_meter_at_4k": 2553.214,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Charged bolt guide -1",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.109701,
+          "max_u": 0.150906,
+          "min_v": 0.544391,
+          "max_v": 0.710594
+        },
+        "surface_area_m2": 0.012813785,
+        "uv_area_fraction": 0.0051205,
+        "texels_per_meter_at_4k": 2589.271,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt guide support -1 0.055",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.404039,
+          "max_u": 0.45398,
+          "min_v": 0.861346,
+          "max_v": 0.911706
+        },
+        "surface_area_m2": 0.004705751,
+        "uv_area_fraction": 0.002022125,
+        "texels_per_meter_at_4k": 2685.032,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt guide support -1 0.265",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.511921,
+          "max_u": 0.561862,
+          "min_v": 0.861346,
+          "max_v": 0.911706
+        },
+        "surface_area_m2": 0.00470575,
+        "uv_area_fraction": 0.002022122,
+        "texels_per_meter_at_4k": 2685.03,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Asymmetric decorative panel -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.407706,
+          "max_u": 0.531294,
+          "min_v": 0.716027,
+          "max_v": 0.825292
+        },
+        "surface_area_m2": 0.025266536,
+        "uv_area_fraction": 0.011624604,
+        "texels_per_meter_at_4k": 2778.281,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Charged bolt guide 1",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.154906,
+          "max_u": 0.196111,
+          "min_v": 0.544391,
+          "max_v": 0.710594
+        },
+        "surface_area_m2": 0.012813785,
+        "uv_area_fraction": 0.005120501,
+        "texels_per_meter_at_4k": 2589.271,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt guide support 1 0.055",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.45798,
+          "max_u": 0.507921,
+          "min_v": 0.861346,
+          "max_v": 0.911706
+        },
+        "surface_area_m2": 0.004705751,
+        "uv_area_fraction": 0.002022126,
+        "texels_per_meter_at_4k": 2685.033,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt guide support 1 0.265",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.565862,
+          "max_u": 0.615803,
+          "min_v": 0.861346,
+          "max_v": 0.911706
+        },
+        "surface_area_m2": 0.00470575,
+        "uv_area_fraction": 0.002022123,
+        "texels_per_meter_at_4k": 2685.031,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Asymmetric decorative panel 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.280118,
+          "max_u": 0.403706,
+          "min_v": 0.716027,
+          "max_v": 0.825292
+        },
+        "surface_area_m2": 0.025266536,
+        "uv_area_fraction": 0.011624605,
+        "texels_per_meter_at_4k": 2778.281,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Charged core lower housing",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.228064,
+          "min_v": 0.317692,
+          "max_v": 0.540391
+        },
+        "surface_area_m2": 0.094197864,
+        "uv_area_fraction": 0.044432463,
+        "texels_per_meter_at_4k": 2813.129,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Charged bolt core",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.491632,
+          "max_u": 0.539383,
+          "min_v": 0.317692,
+          "max_v": 0.510919
+        },
+        "surface_area_m2": 0.017263889,
+        "uv_area_fraction": 0.006474884,
+        "texels_per_meter_at_4k": 2508.457,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight base",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.089842,
+          "max_u": 0.143867,
+          "min_v": 0.861346,
+          "max_v": 0.925625
+        },
+        "surface_area_m2": 0.006497475,
+        "uv_area_fraction": 0.002413102,
+        "texels_per_meter_at_4k": 2496.177,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.600741,
+          "max_u": 0.623563,
+          "min_v": 0.94015,
+          "max_v": 0.964767
+        },
+        "surface_area_m2": 0.001051187,
+        "uv_area_fraction": 0.000400978,
+        "texels_per_meter_at_4k": 2529.766,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.627563,
+          "max_u": 0.650385,
+          "min_v": 0.94015,
+          "max_v": 0.964767
+        },
+        "surface_area_m2": 0.001051187,
+        "uv_area_fraction": 0.000400977,
+        "texels_per_meter_at_4k": 2529.762,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Rear sight aperture bridge",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.569049,
+          "max_u": 0.596741,
+          "min_v": 0.94015,
+          "max_v": 0.972199
+        },
+        "surface_area_m2": 0.001660559,
+        "uv_area_fraction": 0.000785813,
+        "texels_per_meter_at_4k": 2817.686,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight base",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.351407,
+          "max_u": 0.400039,
+          "min_v": 0.861346,
+          "max_v": 0.915064
+        },
+        "surface_area_m2": 0.00488795,
+        "uv_area_fraction": 0.001903797,
+        "texels_per_meter_at_4k": 2556.271,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight blade",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.827628,
+          "max_u": 0.846891,
+          "min_v": 0.94015,
+          "max_v": 0.957377
+        },
+        "surface_area_m2": 0.000620939,
+        "uv_area_fraction": 0.000238965,
+        "texels_per_meter_at_4k": 2540.987,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight wing -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.654385,
+          "max_u": 0.674492,
+          "min_v": 0.94015,
+          "max_v": 0.96153
+        },
+        "surface_area_m2": 0.000804355,
+        "uv_area_fraction": 0.00026986,
+        "texels_per_meter_at_4k": 2372.495,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Front sight wing 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.678492,
+          "max_u": 0.6986,
+          "min_v": 0.94015,
+          "max_v": 0.96153
+        },
+        "surface_area_m2": 0.000804355,
+        "uv_area_fraction": 0.000269859,
+        "texels_per_meter_at_4k": 2372.489,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver recessed panel seam",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.05725,
+          "max_u": 0.062996,
+          "min_v": 0.861346,
+          "max_v": 0.933745
+        },
+        "surface_area_m2": 0.001961465,
+        "uv_area_fraction": 0.00033539,
+        "texels_per_meter_at_4k": 1693.731,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.204603,
+          "max_u": 0.213309,
+          "min_v": 0.983549,
+          "max_v": 0.991608
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 5.0992e-05,
+        "texels_per_meter_at_4k": 2552.851,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.001",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.217309,
+          "max_u": 0.226015,
+          "min_v": 0.983549,
+          "max_v": 0.991608
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 5.0992e-05,
+        "texels_per_meter_at_4k": 2552.851,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Receiver recessed panel seam.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.075729,
+          "max_u": 0.081475,
+          "min_v": 0.861346,
+          "max_v": 0.933745
+        },
+        "surface_area_m2": 0.001961465,
+        "uv_area_fraction": 0.00033539,
+        "texels_per_meter_at_4k": 1693.731,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.002",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.230015,
+          "max_u": 0.238721,
+          "min_v": 0.983549,
+          "max_v": 0.991608
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 5.0992e-05,
+        "texels_per_meter_at_4k": 2552.851,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Recessed panel fastener.003",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.242721,
+          "max_u": 0.251427,
+          "min_v": 0.983549,
+          "max_v": 0.991608
+        },
+        "surface_area_m2": 0.000131271,
+        "uv_area_fraction": 5.0992e-05,
+        "texels_per_meter_at_4k": 2552.849,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt launcher angular barrel shroud",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.433252,
+          "max_u": 0.685093,
+          "min_v": 0.002,
+          "max_v": 0.238774
+        },
+        "surface_area_m2": 0.11157085,
+        "uv_area_fraction": 0.046602814,
+        "texels_per_meter_at_4k": 2647.224,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt core protective shroud",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.869653,
+          "max_u": 0.97967,
+          "min_v": 0.317692,
+          "max_v": 0.49326
+        },
+        "surface_area_m2": 0.036140501,
+        "uv_area_fraction": 0.01587947,
+        "texels_per_meter_at_4k": 2715.069,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt core status lens",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.807564,
+          "max_u": 0.823628,
+          "min_v": 0.94015,
+          "max_v": 0.957794
+        },
+        "surface_area_m2": 0.000530309,
+        "uv_area_fraction": 0.000202158,
+        "texels_per_meter_at_4k": 2528.957,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt launcher asymmetric side shell",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.623221,
+          "max_u": 0.77801,
+          "min_v": 0.544391,
+          "max_v": 0.698496
+        },
+        "surface_area_m2": 0.044631921,
+        "uv_area_fraction": 0.013878826,
+        "texels_per_meter_at_4k": 2284.092,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt launcher side accent insert",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.0446,
+          "min_v": 0.94015,
+          "max_v": 0.979549
+        },
+        "surface_area_m2": 0.003140416,
+        "uv_area_fraction": 0.00159492,
+        "texels_per_meter_at_4k": 2919.011,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt shroud vent",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.737588,
+          "max_u": 0.751082,
+          "min_v": 0.94015,
+          "max_v": 0.957876
+        },
+        "surface_area_m2": 0.00044756,
+        "uv_area_fraction": 0.000175307,
+        "texels_per_meter_at_4k": 2563.502,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt shroud vent.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.772576,
+          "max_u": 0.78607,
+          "min_v": 0.94015,
+          "max_v": 0.957876
+        },
+        "surface_area_m2": 0.00044756,
+        "uv_area_fraction": 0.000175306,
+        "texels_per_meter_at_4k": 2563.498,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt shroud vent.002",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.7026,
+          "max_u": 0.716094,
+          "min_v": 0.94015,
+          "max_v": 0.957876
+        },
+        "surface_area_m2": 0.00044756,
+        "uv_area_fraction": 0.000175307,
+        "texels_per_meter_at_4k": 2563.5,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt launcher asymmetric side shell.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.464432,
+          "max_u": 0.619221,
+          "min_v": 0.544391,
+          "max_v": 0.698496
+        },
+        "surface_area_m2": 0.044631921,
+        "uv_area_fraction": 0.013878842,
+        "texels_per_meter_at_4k": 2284.093,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt launcher side accent insert.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.0486,
+          "max_u": 0.091201,
+          "min_v": 0.94015,
+          "max_v": 0.979549
+        },
+        "surface_area_m2": 0.003140416,
+        "uv_area_fraction": 0.00159492,
+        "texels_per_meter_at_4k": 2919.011,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt shroud vent.003",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.755082,
+          "max_u": 0.768576,
+          "min_v": 0.94015,
+          "max_v": 0.957876
+        },
+        "surface_area_m2": 0.00044756,
+        "uv_area_fraction": 0.000175307,
+        "texels_per_meter_at_4k": 2563.501,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt shroud vent.004",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.79007,
+          "max_u": 0.803564,
+          "min_v": 0.94015,
+          "max_v": 0.957876
+        },
+        "surface_area_m2": 0.00044756,
+        "uv_area_fraction": 0.000175306,
+        "texels_per_meter_at_4k": 2563.498,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt shroud vent.005",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.720094,
+          "max_u": 0.733588,
+          "min_v": 0.94015,
+          "max_v": 0.957876
+        },
+        "surface_area_m2": 0.00044756,
+        "uv_area_fraction": 0.000175307,
+        "texels_per_meter_at_4k": 2563.5,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Bolt launcher stock crossbrace",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.737454,
+          "max_u": 0.829252,
+          "min_v": 0.716027,
+          "max_v": 0.8084
+        },
+        "surface_area_m2": 0.01586618,
+        "uv_area_fraction": 0.006816766,
+        "texels_per_meter_at_4k": 2684.806,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.255427,
+          "max_u": 0.259479,
+          "min_v": 0.983549,
+          "max_v": 0.988458
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 1.6701e-05,
+        "texels_per_meter_at_4k": 2743.678,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.263479,
+          "max_u": 0.267531,
+          "min_v": 0.983549,
+          "max_v": 0.988458
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 1.6701e-05,
+        "texels_per_meter_at_4k": 2743.678,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.002",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.271531,
+          "max_u": 0.275583,
+          "min_v": 0.983549,
+          "max_v": 0.988458
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 1.6701e-05,
+        "texels_per_meter_at_4k": 2743.678,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 fastener driver slot.003",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.279583,
+          "max_u": 0.283636,
+          "min_v": 0.983549,
+          "max_v": 0.988458
+        },
+        "surface_area_m2": 3.7223e-05,
+        "uv_area_fraction": 1.6701e-05,
+        "texels_per_meter_at_4k": 2743.678,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 shroud vent inset",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.02042,
+          "max_u": 0.030431,
+          "min_v": 0.983549,
+          "max_v": 0.996091
+        },
+        "surface_area_m2": 0.000234918,
+        "uv_area_fraction": 8.7561e-05,
+        "texels_per_meter_at_4k": 2500.671,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 shroud vent inset.001",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.034431,
+          "max_u": 0.044441,
+          "min_v": 0.983549,
+          "max_v": 0.996091
+        },
+        "surface_area_m2": 0.000234918,
+        "uv_area_fraction": 8.7561e-05,
+        "texels_per_meter_at_4k": 2500.671,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 shroud vent inset.002",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.048441,
+          "max_u": 0.058452,
+          "min_v": 0.983549,
+          "max_v": 0.996091
+        },
+        "surface_area_m2": 0.000234918,
+        "uv_area_fraction": 8.7561e-05,
+        "texels_per_meter_at_4k": 2500.671,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 shroud vent inset.003",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.062452,
+          "max_u": 0.072463,
+          "min_v": 0.983549,
+          "max_v": 0.996091
+        },
+        "surface_area_m2": 0.000234918,
+        "uv_area_fraction": 8.7561e-05,
+        "texels_per_meter_at_4k": 2500.67,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 shroud vent inset.004",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.076463,
+          "max_u": 0.086474,
+          "min_v": 0.983549,
+          "max_v": 0.996091
+        },
+        "surface_area_m2": 0.000234918,
+        "uv_area_fraction": 8.7561e-05,
+        "texels_per_meter_at_4k": 2500.671,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 shroud vent inset.005",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.090474,
+          "max_u": 0.100484,
+          "min_v": 0.983549,
+          "max_v": 0.996091
+        },
+        "surface_area_m2": 0.000234918,
+        "uv_area_fraction": 8.7561e-05,
+        "texels_per_meter_at_4k": 2500.671,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 shroud vent inset.006",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.104484,
+          "max_u": 0.114495,
+          "min_v": 0.983549,
+          "max_v": 0.996091
+        },
+        "surface_area_m2": 0.000234918,
+        "uv_area_fraction": 8.7561e-05,
+        "texels_per_meter_at_4k": 2500.671,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 shroud vent inset.007",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.118495,
+          "max_u": 0.128506,
+          "min_v": 0.983549,
+          "max_v": 0.996091
+        },
+        "surface_area_m2": 0.000234918,
+        "uv_area_fraction": 8.7561e-05,
+        "texels_per_meter_at_4k": 2500.67,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 core lens ring",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.961258,
+          "max_u": 0.975677,
+          "min_v": 0.94015,
+          "max_v": 0.954601
+        },
+        "surface_area_m2": 0.000389899,
+        "uv_area_fraction": 3.8688e-05,
+        "texels_per_meter_at_4k": 1290.249,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 core lens ring.001",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.979677,
+          "max_u": 0.994097,
+          "min_v": 0.94015,
+          "max_v": 0.954601
+        },
+        "surface_area_m2": 0.000389898,
+        "uv_area_fraction": 3.8688e-05,
+        "texels_per_meter_at_4k": 1290.252,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 core lens ring.002",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.01642,
+          "min_v": 0.983549,
+          "max_v": 0.998
+        },
+        "surface_area_m2": 0.000389897,
+        "uv_area_fraction": 3.8688e-05,
+        "texels_per_meter_at_4k": 1290.247,
+        "uv_island_overlap_loops": 0
+      }
+    ],
+    "uv_bounds_overlap_pairs": 0,
+    "texel_density": {
+      "resolution": 4096,
+      "overall": 2642.97,
+      "min": 1093.057,
+      "median": 2586.901,
+      "max": 2919.011
+    },
+    "uv_island_overlap_loops": 0,
+    "uv_padding": "Area-weighted shelf atlas with unique padded object cells; smart-project islands inside meshes; 4-8 px bake margin; mipmaps enabled in Unity texture importer",
+    "source": "Original project-generated geometry; no external UV or mesh asset"
+  },
+  {
+    "index": 4,
+    "slug": "rocket-launcher",
+    "mesh_objects": 55,
+    "meshes": [
+      {
+        "name": "Launcher tube",
+        "vertices": 1536,
+        "polygons": 1348,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.48647,
+          "min_v": 0.002,
+          "max_v": 0.517988
+        },
+        "surface_area_m2": 0.604462782,
+        "uv_area_fraction": 0.118173799,
+        "texels_per_meter_at_4k": 1811.072,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher muzzle ring",
+        "vertices": 1536,
+        "polygons": 1348,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.234583,
+          "max_u": 0.419726,
+          "min_v": 0.521988,
+          "max_v": 0.72761
+        },
+        "surface_area_m2": 0.09205299,
+        "uv_area_fraction": 0.020254751,
+        "texels_per_meter_at_4k": 1921.341,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher rear ring",
+        "vertices": 1536,
+        "polygons": 1348,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.423726,
+          "max_u": 0.586523,
+          "min_v": 0.521988,
+          "max_v": 0.715713
+        },
+        "surface_area_m2": 0.076259437,
+        "uv_area_fraction": 0.016488637,
+        "texels_per_meter_at_4k": 1904.608,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher receiver",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.49047,
+          "max_u": 0.765417,
+          "min_v": 0.002,
+          "max_v": 0.252993
+        },
+        "surface_area_m2": 0.166867534,
+        "uv_area_fraction": 0.056419072,
+        "texels_per_meter_at_4k": 2381.7,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Ergonomic rounded grip",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.154576,
+          "min_v": 0.745621,
+          "max_v": 0.876464
+        },
+        "surface_area_m2": 0.048272466,
+        "uv_area_fraction": 0.015101005,
+        "texels_per_meter_at_4k": 2290.937,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.597941,
+          "max_u": 0.617,
+          "min_v": 0.880464,
+          "max_v": 0.91995
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.000612643,
+        "texels_per_meter_at_4k": 2376.65,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 2",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.621,
+          "max_u": 0.640058,
+          "min_v": 0.880464,
+          "max_v": 0.91995
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.000612646,
+        "texels_per_meter_at_4k": 2376.655,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 3",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.644058,
+          "max_u": 0.663117,
+          "min_v": 0.880464,
+          "max_v": 0.91995
+        },
+        "surface_area_m2": 0.001819689,
+        "uv_area_fraction": 0.00061264,
+        "texels_per_meter_at_4k": 2376.644,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 4",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.667117,
+          "max_u": 0.686176,
+          "min_v": 0.880464,
+          "max_v": 0.91995
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.000612643,
+        "texels_per_meter_at_4k": 2376.65,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip traction inset 5",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.690176,
+          "max_u": 0.709234,
+          "min_v": 0.880464,
+          "max_v": 0.91995
+        },
+        "surface_area_m2": 0.001819688,
+        "uv_area_fraction": 0.000612646,
+        "texels_per_meter_at_4k": 2376.656,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Grip end cap",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.097582,
+          "max_u": 0.178892,
+          "min_v": 0.880464,
+          "max_v": 0.962008
+        },
+        "surface_area_m2": 0.016032227,
+        "uv_area_fraction": 0.004137918,
+        "texels_per_meter_at_4k": 2080.913,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher trigger guard",
+        "vertices": 490,
+        "polygons": 480,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.262613,
+          "max_u": 0.333174,
+          "min_v": 0.880464,
+          "max_v": 0.952012
+        },
+        "surface_area_m2": 0.012207302,
+        "uv_area_fraction": 0.000996525,
+        "texels_per_meter_at_4k": 1170.292,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher sight",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.158576,
+          "max_u": 0.297152,
+          "min_v": 0.745621,
+          "max_v": 0.847314
+        },
+        "surface_area_m2": 0.034075333,
+        "uv_area_fraction": 0.011388495,
+        "texels_per_meter_at_4k": 2367.953,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher sight lens",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.560105,
+          "max_u": 0.593941,
+          "min_v": 0.880464,
+          "max_v": 0.93054
+        },
+        "surface_area_m2": 0.004097038,
+        "uv_area_fraction": 0.001233228,
+        "texels_per_meter_at_4k": 2247.226,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "SideLoadingHatch",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.83169,
+          "max_u": 0.96286,
+          "min_v": 0.521988,
+          "max_v": 0.657709
+        },
+        "surface_area_m2": 0.043046976,
+        "uv_area_fraction": 0.011209521,
+        "texels_per_meter_at_4k": 2090.173,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher side rail -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.590523,
+          "max_u": 0.648578,
+          "min_v": 0.521988,
+          "max_v": 0.696322
+        },
+        "surface_area_m2": 0.024472889,
+        "uv_area_fraction": 0.007921335,
+        "texels_per_meter_at_4k": 2330.325,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher side handle -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.093582,
+          "min_v": 0.880464,
+          "max_v": 0.969763
+        },
+        "surface_area_m2": 0.019774986,
+        "uv_area_fraction": 0.006126286,
+        "texels_per_meter_at_4k": 2279.82,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher reinforcement screw -1",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.82612,
+          "max_u": 0.838782,
+          "min_v": 0.880464,
+          "max_v": 0.894001
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000127922,
+        "texels_per_meter_at_4k": 2275.588,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher side rail 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.652578,
+          "max_u": 0.710633,
+          "min_v": 0.521988,
+          "max_v": 0.696322
+        },
+        "surface_area_m2": 0.024472889,
+        "uv_area_fraction": 0.007921349,
+        "texels_per_meter_at_4k": 2330.327,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher side handle 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.895996,
+          "max_u": 0.987578,
+          "min_v": 0.745621,
+          "max_v": 0.83492
+        },
+        "surface_area_m2": 0.019774986,
+        "uv_area_fraction": 0.006126288,
+        "texels_per_meter_at_4k": 2279.82,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher reinforcement screw 1",
+        "vertices": 192,
+        "polygons": 170,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.842782,
+          "max_u": 0.855444,
+          "min_v": 0.880464,
+          "max_v": 0.894001
+        },
+        "surface_area_m2": 0.000414456,
+        "uv_area_fraction": 0.000127922,
+        "texels_per_meter_at_4k": 2275.586,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher reinforcement rib 1",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.598574,
+          "max_u": 0.693715,
+          "min_v": 0.745621,
+          "max_v": 0.841209
+        },
+        "surface_area_m2": 0.021990261,
+        "uv_area_fraction": 0.00114221,
+        "texels_per_meter_at_4k": 933.508,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher reinforcement rib 2",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.499433,
+          "max_u": 0.594574,
+          "min_v": 0.745621,
+          "max_v": 0.841209
+        },
+        "surface_area_m2": 0.021990261,
+        "uv_area_fraction": 0.00114221,
+        "texels_per_meter_at_4k": 933.507,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher reinforcement rib 3",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.697715,
+          "max_u": 0.792855,
+          "min_v": 0.745621,
+          "max_v": 0.841209
+        },
+        "surface_area_m2": 0.021990261,
+        "uv_area_fraction": 0.001142211,
+        "texels_per_meter_at_4k": 933.508,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher reinforcement rib 4",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.796855,
+          "max_u": 0.891996,
+          "min_v": 0.745621,
+          "max_v": 0.841209
+        },
+        "surface_area_m2": 0.02199026,
+        "uv_area_fraction": 0.00114221,
+        "texels_per_meter_at_4k": 933.507,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher reinforcement rib 5",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.301152,
+          "max_u": 0.396293,
+          "min_v": 0.745621,
+          "max_v": 0.841209
+        },
+        "surface_area_m2": 0.021990262,
+        "uv_area_fraction": 0.001142211,
+        "texels_per_meter_at_4k": 933.508,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher reinforcement rib 6",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.400293,
+          "max_u": 0.495433,
+          "min_v": 0.745621,
+          "max_v": 0.841209
+        },
+        "surface_area_m2": 0.021990262,
+        "uv_area_fraction": 0.001142211,
+        "texels_per_meter_at_4k": 933.508,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher rear exhaust",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.714633,
+          "max_u": 0.82769,
+          "min_v": 0.521988,
+          "max_v": 0.662432
+        },
+        "surface_area_m2": 0.038394045,
+        "uv_area_fraction": 0.013350096,
+        "texels_per_meter_at_4k": 2415.295,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Visible rocket tip",
+        "vertices": 384,
+        "polygons": 338,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.182892,
+          "max_u": 0.258613,
+          "min_v": 0.880464,
+          "max_v": 0.955353
+        },
+        "surface_area_m2": 0.013711847,
+        "uv_area_fraction": 0.003357583,
+        "texels_per_meter_at_4k": 2026.867,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fictional warning triangle",
+        "vertices": 6,
+        "polygons": 5,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.713234,
+          "max_u": 0.765677,
+          "min_v": 0.880464,
+          "max_v": 0.91526
+        },
+        "surface_area_m2": 0.004412316,
+        "uv_area_fraction": 0.000921034,
+        "texels_per_meter_at_4k": 1871.391,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Warning mark stem",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.859444,
+          "max_u": 0.873249,
+          "min_v": 0.880464,
+          "max_v": 0.893684
+        },
+        "surface_area_m2": 0.000441287,
+        "uv_area_fraction": 0.000154118,
+        "texels_per_meter_at_4k": 2420.614,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Warm coating variation -1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.337174,
+          "max_u": 0.39218,
+          "min_v": 0.880464,
+          "max_v": 0.936979
+        },
+        "surface_area_m2": 0.007516777,
+        "uv_area_fraction": 0.002939709,
+        "texels_per_meter_at_4k": 2561.511,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Fictional warning triangle.001",
+        "vertices": 6,
+        "polygons": 5,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.769677,
+          "max_u": 0.82212,
+          "min_v": 0.880464,
+          "max_v": 0.91526
+        },
+        "surface_area_m2": 0.004412316,
+        "uv_area_fraction": 0.000921033,
+        "texels_per_meter_at_4k": 1871.39,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Warning mark stem.001",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.877249,
+          "max_u": 0.891054,
+          "min_v": 0.880464,
+          "max_v": 0.893684
+        },
+        "surface_area_m2": 0.000441287,
+        "uv_area_fraction": 0.000154118,
+        "texels_per_meter_at_4k": 2420.614,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Warm coating variation 1",
+        "vertices": 96,
+        "polygons": 98,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.39618,
+          "max_u": 0.451185,
+          "min_v": 0.880464,
+          "max_v": 0.936979
+        },
+        "surface_area_m2": 0.007516777,
+        "uv_area_fraction": 0.002939709,
+        "texels_per_meter_at_4k": 2561.511,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher restrained warning band",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.455185,
+          "max_u": 0.503645,
+          "min_v": 0.880464,
+          "max_v": 0.934967
+        },
+        "surface_area_m2": 0.006386536,
+        "uv_area_fraction": 0.000117936,
+        "texels_per_meter_at_4k": 556.609,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher restrained warning band.001",
+        "vertices": 768,
+        "polygons": 768,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.507645,
+          "max_u": 0.556105,
+          "min_v": 0.880464,
+          "max_v": 0.934967
+        },
+        "surface_area_m2": 0.006386531,
+        "uv_area_fraction": 0.000117934,
+        "texels_per_meter_at_4k": 556.605,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher curved coating sleeve",
+        "vertices": 512,
+        "polygons": 450,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.769417,
+          "max_u": 0.998,
+          "min_v": 0.002,
+          "max_v": 0.221633
+        },
+        "surface_area_m2": 0.121396289,
+        "uv_area_fraction": 0.033422503,
+        "texels_per_meter_at_4k": 2149.199,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "Launcher curved coating sleeve.001",
+        "vertices": 512,
+        "polygons": 450,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.230583,
+          "min_v": 0.521988,
+          "max_v": 0.741621
+        },
+        "surface_area_m2": 0.121396289,
+        "uv_area_fraction": 0.033422506,
+        "texels_per_meter_at_4k": 2149.2,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.97836,
+          "max_u": 0.991021,
+          "min_v": 0.880464,
+          "max_v": 0.889858
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.127,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.001",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.895054,
+          "max_u": 0.907715,
+          "min_v": 0.880464,
+          "max_v": 0.889858
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.127,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.002",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.018661,
+          "max_u": 0.031322,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.13,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.003",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.911715,
+          "max_u": 0.924376,
+          "min_v": 0.880464,
+          "max_v": 0.889858
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.13,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.004",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.002,
+          "max_u": 0.014661,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.13,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.005",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.928376,
+          "max_u": 0.941037,
+          "min_v": 0.880464,
+          "max_v": 0.889858
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.127,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.006",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.961698,
+          "max_u": 0.97436,
+          "min_v": 0.880464,
+          "max_v": 0.889858
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.13,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.007",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.945037,
+          "max_u": 0.957698,
+          "min_v": 0.880464,
+          "max_v": 0.889858
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.126,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.008",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.068644,
+          "max_u": 0.081305,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.131,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.009",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.051983,
+          "max_u": 0.064644,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.13,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.010",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.101966,
+          "max_u": 0.114628,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.131,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.011",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.035322,
+          "max_u": 0.047983,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.131,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.012",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.085305,
+          "max_u": 0.097966,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.131,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.013",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.135289,
+          "max_u": 0.14795,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.131,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.014",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.118628,
+          "max_u": 0.131289,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.13,
+        "uv_island_overlap_loops": 0
+      },
+      {
+        "name": "V3 ring fastener.015",
+        "vertices": 160,
+        "polygons": 142,
+        "uv_layers": 1,
+        "uv_bounds": {
+          "min_u": 0.15195,
+          "max_u": 0.164611,
+          "min_v": 0.973763,
+          "max_v": 0.983156
+        },
+        "surface_area_m2": 0.000287572,
+        "uv_area_fraction": 9.3625e-05,
+        "texels_per_meter_at_4k": 2337.13,
+        "uv_island_overlap_loops": 0
+      }
+    ],
+    "uv_bounds_overlap_pairs": 0,
+    "texel_density": {
+      "resolution": 4096,
+      "overall": 1974.846,
+      "min": 556.605,
+      "median": 2337.126,
+      "max": 2561.511
+    },
+    "uv_island_overlap_loops": 0,
+    "uv_padding": "Area-weighted shelf atlas with unique padded object cells; smart-project islands inside meshes; 4-8 px bake margin; mipmaps enabled in Unity texture importer",
+    "source": "Original project-generated geometry; no external UV or mesh asset"
+  }
+]

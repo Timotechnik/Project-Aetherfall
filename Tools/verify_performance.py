@@ -3,9 +3,12 @@
 
 from collections import Counter
 import math
+import os
 from pathlib import Path
 import re
 import random
+import shutil
+import subprocess
 
 from verify_campaign import campaign_content
 
@@ -154,20 +157,22 @@ def check_regional_undergrowth():
     geometry = (root / "Assets/Scripts/World/VegetationGeometry.cs").read_text()
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     assert "private static readonly float[] UndergrowthDensity={.90f,.42f,.28f,.82f,.92f};" in atlas
-    assert "BuildWildUndergrowth(root,cellX,cellZ,px,pz);" in atlas
+    assert "internal IEnumerator BuildWildUndergrowth" in atlas
     assert "bool centerClear=!Places.Any" in atlas and "if(!centerClear)" in atlas
     assert "const int candidates=192;" in atlas
     assert "const int MaxVerticesPerMesh=60000;" in atlas
     assert "if(geometry.VertexCount>=MaxVerticesPerMesh)" in atlas
-    assert "foreach(VegetationGeometry batch in geometryBatches)" in atlas
+    assert "FinishBatch(geometry);" in atlas and "if(geometry.VertexCount>0)FinishBatch(geometry);" in atlas
     assert "float scale=.82f+(float)random.NextDouble()*.60f;" in atlas
     assert "unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791)" in atlas
     assert "WaterLandscape.Shore(sx,sz)<10f||hit.normal.y<.72f" in atlas
     assert "<90f)||" in atlas and "<70f)||" in atlas and "DistanceToRoute(footprint,route)<45f" in atlas
     assert "geometry.Shrub(local,scale,angle,localHabitat>.50f)" in atlas
     assert "geometry.Fern(local,scale,angle)" in atlas and "geometry.Flowers(local,scale,angle" in atlas
-    assert "landscapeUndergrowthMeshes.Add(mesh);" in atlas
-    assert "foreach(Mesh mesh in landscapeUndergrowthMeshes)if(mesh)UnityEngine.Object.Destroy(mesh);" in atlas
+    streamer = (root / "Assets/Scripts/World/WildLandscapeStreamer.cs").read_text()
+    assert "ownedMeshes.Add(mesh);" in atlas
+    assert "foreach(var mesh in stage.OwnedMeshes)DisposeObject(mesh,immediate);" in streamer
+    assert "stage.OwnedMeshes.Clear();" in streamer
     assert "internal void Fern(Vector3 p, float scale, float angle)" in geometry
     assert "internal void Flowers(Vector3 p, float scale, float angle, bool golden)" in geometry
     assert "internal void Shrub(Vector3 p, float scale, float angle, bool upright)" in geometry
@@ -245,9 +250,9 @@ def check_terrain_resolution():
     assert 'float scarpWidth=Mathf.Min(.34f,1f-rockLine)' in atlas
     assert 'rockLine + scarpWidth, bank' in atlas
     assert 'float talus=Mathf.SmoothStep(rockLine-.18f,rockLine,bank)*(1f-cliff)' in atlas
-    assert 'half duneColor=.80h+.40h*smoothstep(.28h,.76h,macro.r)' in ground_shader
-    assert 'sand*legacyTone.g*ripple*duneColor' in ground_shader
-    assert 'sand*advancedTone.g*ripple*duneColor' in ground_shader
+    baker=(root / "Tools/bake_ground_materials.py").read_text()
+    assert "21*y+2*x+.52*broad+.21*mid" in baker
+    assert "h=.36+.33*wave" in baker and "GroundLayer(IN.worldPos,n,layer" in ground_shader
 
     def peak_slope(rock_line, width):
         steps = 12000
@@ -312,11 +317,18 @@ def check_weather_driven_ground():
     builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
     ground = (root / "Assets/Resources/GroundSurface.shader").read_text()
     assert 'Shader.PropertyToID("_AetherfallWeatherWetness")' in weather
-    assert 'groundWetness=storm*GroundMoisture[currentZone]' in weather
+    rules = (root / "Assets/Scripts/World/RegionalWeatherRules.cs").read_text()
+    assert "RegionalWeatherRules.ReconstructWetness(elapsed,zone,GroundMoisture[zone]" in weather
+    assert "cachedWetness=SurfaceWetnessAt(elapsed,currentZone)" in weather
+    assert "RegionalWeatherRules.NeedsRefresh(wetnessZone,currentZone,lastWetnessElapsed,elapsed)" in weather
+    assert "renderedWetness=RegionalWeatherRules.BlendWetness(renderedWetness,cachedWetness,Time.deltaTime)" in weather
+    assert "float groundWetness=renderedWetness" in weather
+    assert "HistorySeconds = 600f" in rules and "HistoryStep = 10f" in rules
+    assert "wet = StepWetness(wet, rain, humidity, DaylightAt(midpoint), wind, (float)(next - t))" in rules
     assert 'Shader.SetGlobalFloat(GroundWetness,groundWetness)' in weather
     assert 'WorldVisuals.SetAsphaltWetness(groundWetness)' in weather
     assert 'Shader.SetGlobalFloat(GroundWetness,0f)' in weather
-    assert 'half _AetherfallWeatherWetness;' in ground
+    assert 'half _AetherfallWeatherWetness;' in (root / 'Assets/Resources/GroundPbr.cginc').read_text()
     assert '_AetherfallWeatherWetness (' not in ground.split("SubShader", 1)[0]
     assert 'saturate(_AetherfallWeatherWetness)*moistureResponse' in ground
     assert 'surfaceWetness*.34h' in ground and 'surfaceWetness*.48h' in ground
@@ -324,11 +336,10 @@ def check_weather_driven_ground():
     assert 'half _AetherfallReferenceMaterialBlend;' in ground
     assert 'saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend)' in ground
     assert 'primaryRock=saturate(1.0h-dot(primaryRgb,half3(1,1,1))-' in ground
-    assert 'half strataPhase=sin(IN.worldPos.y*(.88h+macro.g*.52h)+macro.b*3.0h)' in ground
-    assert 'half strataNoise=saturate(.5h+.5h*strataPhase+(macro.r-.5h)*.7h)' in ground
-    assert 'half rockStrata=lerp(1.0h,.88h+.14h*strataNoise,smoothstep(.12h,.64h,weights.a))' in ground
-    assert 'legacyTone.a*(.87h+.26h*macro.a)*rockStrata' in ground
-    assert 'advancedTone.a*(.87h+.26h*macro.a)*rockStrata' in ground
+    baker=(root / "Tools/bake_ground_materials.py").read_text()
+    assert "7*y+broad*.65+mid*.28" in baker and "h+=.16*strata" in baker
+    assert "GroundLayer(IN.worldPos,n,layer" in ground
+    assert "half puddle=smoothstep" in ground and "o.Occlusion=lerp(ao,1,puddle)" in ground
     assert 'public static bool Height(float x,float z,out float height)' in atlas
     assert 'public static bool SampleSurface(float x,float z,out WorldSurfaceSample sample)' in atlas
     assert 'WorldSurfaceSampler.TrySample(land.Vertices,land.GroundWeights' in atlas
@@ -345,17 +356,25 @@ def check_weather_driven_ground():
     assert 'RoadSplineMesh.Sample(centerline,distance,out Vector3 tangent)' in atlas
     assert 'public const float ReferenceSectorMinX=50f,ReferenceSectorMinZ=590f,ReferenceSectorSize=240f;' in sampler
     assert 'Mathf.SmoothStep(0f,1f,edge/ReferenceSectorFade)' in sampler
-    assert 'WorldSurfaceSampler.ReferenceBlend(vertex.x,vertex.z)' in atlas
+    assert 'colors[index]=new Color(materialWeights.r,materialWeights.g,materialWeights.b,1f)' in atlas
     assert 'weights[i]=new Color(normalized.Ground.x,normalized.Ground.y,' in atlas
     assert 'secondaryWeights[i]=new Color(normalized.Secondary.x,normalized.Secondary.y,' in atlas
     assert 'erosionProtection[index]=roadSurface[index]>.02f||developed[index]>.12f||shore[index]<8f?1f:0f' in atlas
     assert 'WorldSurfaceSampler.ApplyConservativeErosion(erosionHeights,erosionProtection,erosionBlend,' in atlas
     assert 'transportDelta[first]-=signed;' in sampler and 'transportDelta[second]+=signed;' in sampler
     assert 'Mathf.Max(0f,transportedSediment)*.08f' in atlas
-    assert 'float materialBlend=ReferenceBlend(x,z);' in sampler
-    assert 'Vector4.Lerp(legacyGround,advanced.Ground,materialBlend)' in sampler
-    assert 'WildlifeReference.SpawnReferenceDeer(parent,0x0D33)' in atlas
-    assert 'CaptureOptional(()=>CaptureWildlifeReference(camera,output),"single deer reference");' in builder
+    assert 'float asphalt=Mathf.Max(Mathf.Clamp01(road),advanced.Secondary.w)' in sampler
+    assert 'advanced.Ground*scale' in sampler and 'advanced.ForestFloor*scale' in sampler
+    population = (root / "Assets/Scripts/Campaign/WildlifePopulation.cs").read_text()
+    behaviour = (root / "Assets/Scripts/Campaign/WildlifeBehaviour.cs").read_text()
+    assert "MaxActive = 12" in behaviour and "LegacyMaxActive = 6" in behaviour
+    assert "SpawnRadius = 210f, SleepRadius = 275f" in behaviour
+    assert "Stack<DeerReferenceMotion>" in population and "pool.Push(a.Motion)" in population
+    assert "WildlifeBehaviour.SuitableGround" in population and "Physics.CheckCapsule" in population
+    assert "CheckWildlifeBehaviour();" in regression and "needs.Step(" in wildlife
+    assert "VerifyHabitatRecords();" in builder and "deer-habitat-herd-4k.png" in builder
+    assert 'WildlifePopulation.Install(parent,Current)' in atlas
+    assert 'CaptureOptional(()=>CaptureWildlifeReference(camera,output),"integrated deer habitat");' in builder
     assert 'deer-reference-{label}-4k.png' in builder and 'CaptureDeerPose' in builder
     assert 'deer-reference-walk-seq-{frame:00}.png' in builder and 'skin.BakeMesh(bakedPose)' in builder
     assert 'maximumGaitDisplacement<.015f' in builder
@@ -423,15 +442,39 @@ def check_weather_driven_ground():
     assert 'half referenceBlend=saturate(IN.color.a)*saturate(_AetherfallReferenceMaterialBlend)' in ground
     assert 'forestFloorWeight=advancedForest*referenceBlend;' in ground
     assert 'half3 primaryRgb=saturate(IN.color.rgb)' in ground and 'half4 advancedWeights=half4(primaryRgb,primaryRock)' in ground
-    assert 'half legacyMudMask=legacyWeights.r*smoothstep' in ground
-    assert 'half3 surface=lerp(legacySurface,advancedSurface,referenceBlend)' in ground
-    assert 'half3(.11h,.075h,.05h)*secondaryWeights.r' in ground
-    assert 'half3(.58h,.53h,.45h)*secondaryWeights.g' in ground
+    assert "half coverage[9]" in ground and "for(int layer=0;layer<9;layer++)" in ground
+    assert "color+=s.color*w;rough+=s.rough*w;ao+=s.ao*w" in ground
+    assert "weights*=invNatural;secondaryWeights*=invNatural;forestFloorWeight*=invNatural" in ground
+    assert "GroundMaterialLibrary.Bind(material)" in atlas
     assert 'CheckGroundMaterialBlend();' in regression
     assert 'changed>32' in regression and 'material.SetFloat("_AetherfallReferenceMaterialBlend",0f)' in regression
-    assert 'half asphaltWeight=secondaryWeights.a;' in ground
-    assert 'dot(advancedSecondary,half4(.90h,.42h,.78h,.12h))+advancedForest*.58h' in ground
+    assert 'half asphaltWeight=max(roadMask,secondaryWeights.a)' in ground
+    assert 'dot(secondaryWeights,half4(.90h,.42h,.78h,0))+forestFloorWeight*.58h+asphaltWeight*.74h' in ground
     assert 'Aetherfall.Campaign.WorldAtlas.SampleSurface(groundHit.point.x,groundHit.point.z' in player
+
+
+def check_production_ground_assets():
+    from verify_ground_assets import verify
+    verify()
+    root=Path(__file__).resolve().parents[1]
+    terrain=(root/"Assets/Resources/GroundSurface.shader").read_text()
+    shared=(root/"Assets/Resources/GroundPbr.cginc").read_text()
+    importer=(root/"Assets/Editor/GroundProductionImporter.cs").read_text()
+    builder=(root/"Assets/Editor/ProjectBuilder.cs").read_text()
+    library=(root/"Assets/Scripts/World/GroundMaterialLibrary.cs").read_text()
+    micro=(root/"Assets/Scripts/World/GroundMicroDetail.cs").read_text()
+    assert "m.masterSize!=4096" in importer and "Hash(data)!=entry.sha256" in importer
+    assert "array.Apply(true,true)" in importer and "array.SetPixels32" in importer
+    assert builder.count("GroundProductionImporter.Prepare();")>=3
+    assert 'Resources.Load<Texture2DArray>("GeneratedGround/ColorRough")' in library
+    assert "detail>.001h" in shared and "bump>.001h" in shared
+    assert "smoothstep(42,95" in terrain and "smoothstep(14,32" in terrain
+    assert "pow(abs(n),4)" in shared and "GroundLayer" in terrain
+    assert "Candidates=12" in micro and "WorldRenderRange.LegacyMode?2:3" in micro
+    assert "s.RoadMask>.12f" in micro and "s.ShoreDistance<1.5f" in micro
+    assert "GroundMicroDetail.RefreshForCamera(position)" in builder
+    assert "GroundMicroDetail.RefreshForCamera(previousPosition)" in builder
+    assert "mesh.SetTriangles(indices,0)" in micro and "MeshCollider" not in micro
 
 
 def check_weathered_rock_pbr():
@@ -479,7 +522,7 @@ def check_weathered_asphalt():
     assert 'WorldVisuals.Surface.Asphalt' in atlas
     assert 'new Vector2(roadSurface[source],forestFloorWeights[source])' in atlas
     assert 'float2 uv2_SurfaceData;' in ground and 'roadMask=saturate(IN.uv2_SurfaceData.x)' in ground
-    assert 'half aggregate=saturate(roadForest.g*.70h+macro.a*.30h)' in ground
+    assert 'GroundLayer(IN.worldPos,n,7,detail,bump,qx,qy)' in (root / 'Assets/Resources/GroundRoad.shader').read_text()
     assert 'tex2D(_DetailTex,uv*2.7' not in ground
     assert 'CaptureRoadWeatherComparison' in builder
     assert 'road-weather-dry.png' in builder and 'road-weather-wet.png' in builder
@@ -608,17 +651,36 @@ def check_regional_meadow_variants():
     assert 'int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?8:detailTier==1?6:4' in meadow
     assert 'for (int i=0;i<plantAttempts;i++)' in meadow
     assert 'private GameObject Build(Vector2Int key) => BuildTiered(key,0)' in meadow
-    assert 'BuildTiered(key,detailTier)' in meadow
-    assert 'int detailTier=WorldRenderRange.LegacyMode?0:ring>=3?2:ring>=2?1:0' in meadow
-    assert 'int cells = WorldRenderRange.LegacyMode ? 10 : detailTier==2 ? 12 : detailTier==1 ? 15 : 19' in meadow
-    assert 'patchDetails.TryGetValue(pair.Key,out int previousTier)' in meadow
+    assert 'private GameObject BuildTiered(Vector2Int key,int detailTier,int ring)' in meadow
+    assert 'return BuildTiered(key,detailTier,ring)' in meadow
+    assert 'BuildQualityTiered' in meadow and 'BuildLegacyTiered' in meadow
+    assert 'MeadowStreamingRules.Tier(ring,exists?previousTier:-1,WorldRenderRange.LegacyMode)' in meadow
+    assert 'MeadowStreamingRules.LegacyCells : MeadowStreamingRules.QualityCells' in meadow
+    assert 'patchDetails.TryGetValue(key,out int previousTier)' in meadow
+    assert 'MeadowStreamingRules.KeepLoaded(ring,radius)' in meadow
+    assert 'MeadowStreamingRules.KeepCandidate(stream,detailTier)' in meadow
+    assert meadow.index('GameObject replacement=BuildTiered(key,detailTier,ring)') < meadow.index('Release(before)')
+    assert 'TargetDensity(' in meadow and 'ChooseSpecies(' in meadow
+    assert 'geometry.MeadowTuft(' in meadow and 'geometry.MeadowHerb(' in meadow
+    assert 'VegetationGeometry.MeadowMaterial' in meadow
+    assert 'MeadowTuft(' in geometry and 'MeadowBlade(' in geometry and 'MeadowHerb(' in geometry
+    assert 'private readonly List<Vector2> grassData' in geometry
+    assert 'mesh.SetUVs(2, grassData)' in geometry
+    assert '_MeadowMode' in (root / 'Assets/Resources/Vegetation.shader').read_text()
+    assert 'stopwatch.Elapsed.TotalMilliseconds>=budgetMilliseconds' in meadow
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
     assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
     assert 'geometry.GrassBlade(basePoint+direction*.05f,axis,' in meadow
     assert 'float bladeWidth=.018f+Next()*.010f' in meadow
     assert 'internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)' in geometry
-    assert 'const int sections=5;' in geometry
+    rules = (root / "Assets/Scripts/World/LandscapeStreamingRules.cs").read_text()
+    assert 'int sections=LandscapeStreamingRules.GrassSections(undergrowthTier);' in geometry
+    assert 'tier==FullDetail?5:tier==MediumDetail?3:2;' in rules
+    assert 'new VegetationGeometry(0f,detailTier)' in meadow
+    assert 'segments=LandscapeStreamingRules.LeafSegments(segments,undergrowthTier);' in geometry
+    assert 'sides=LandscapeStreamingRules.StemSides(sides,undergrowthTier);' in geometry
+    assert 'distance tiers preserve anchored wind endpoints' in regression
     assert 'float t=ring/(float)sections;' in geometry
     assert 'float halfWidthAtT=width*Mathf.Pow(1f-t,.8f);' in geometry
     assert 'Vector3 tangent=(Vector3.up*axis.y+lean*(2f*t)).normalized;' in geometry
@@ -694,12 +756,12 @@ def check_regional_tree_variants():
     assert 'for(int root=0;root<(detail==0?5:4);root++)' in trees
     assert 'g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood)' in trees
     assert 'int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4)' in trees
-    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?7:4' in trees
-    assert 'int leavesPerSpray=detail==0?14:6' in trees and 'outwards*(detail==0?.30f:.39f)' in trees
-    assert 'float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):.095f' in trees
+    assert 'int lateralCount=3' in trees and 'int spraysPerBranch=detail==0?7:detail==1?4:3' in trees
+    assert 'int leavesPerSpray=detail==0?14:detail==1?6:3' in trees and 'outwards*(detail==0?.30f:detail==1?.39f:.43f)' in trees
+    assert 'float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):detail==1?.095f:.155f' in trees
     assert 'internal void Leaf(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color,int segments=12,' in trees
     assert 'LeafForm form=LeafForm.Oval,float serration=.08f)' in trees
-    assert 'detail==0?12:5' in trees and '2+3*(segments-1)-1' in trees
+    assert 'detail==0?12:detail==1?5:3' in trees and '2+3*(segments-1)-1' in trees
     assert 'bool referenceOak=WorldSurfaceSampler.ReferenceBlend(ground.point.x,ground.point.z)>.999f;' in trees
     assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
     assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
@@ -717,7 +779,8 @@ def check_regional_tree_variants():
     assert 'LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;' in trees
     assert 'var g=new VegetationGeometry(referenceOak?1f:0f);' in trees
     assert 'BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)' in trees
-    assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]})' in trees
+    assert 'new LOD(.08f,new[] {renderers[0]}),new LOD(.025f,new[] {renderers[1]})' in trees
+    assert 'BuildTreeMesh(region,variant,2,referenceOak)' in trees and 'new LOD(.008f,new[] {renderers[2]})' in trees
     assert 'SurfaceOutputStandard o' in vegetation and 'o.Metallic = 0' in vegetation
     assert 'float foliage=saturate(v.color.r)' in vegetation
     assert 'half referenceLeaf=saturate(IN.uv2_BarkTex.y)' in vegetation
@@ -805,6 +868,8 @@ def check_android_privacy_surface():
     found = []
     for source in (root / "Assets").rglob("*.cs"):
         content = source.read_text().lower()
+        content = "\n".join(line for line in content.splitlines()
+                            if not line.strip().startswith(("//", "/*", "*")))
         found.extend(f"{source.relative_to(root)}:{marker}" for marker in markers if marker in content)
     manifest = (root / "Packages/manifest.json").read_text().lower()
     found.extend(name for name in ("com.unity.services.analytics", "com.unity.ads") if name in manifest)
@@ -835,7 +900,8 @@ def check_procedural_gameplay_models():
     assert "new InterfaceSurface(1120f, 630f)" in hud
     assert "CaptureGameplayViews" in builder and "CaptureView(camera" in builder
     assert "CaptureWeaponStyleViews" in builder and '"weapon-viewmodel-{selected}.png"' in builder
-    assert "GetComponentsInChildren<Renderer>(true).Length<9" in builder
+    assert "GetComponentsInChildren<Renderer>(true).Length<20" in builder
+    assert 'Find("DetailedWeapon")' in builder
     ground_shader = (root / "Assets/Resources/GroundSurface.shader").read_text()
     ground_generator = (root / "Tools/generate_ground_detail.py").read_text()
     assert "#pragma surface surf Standard fullforwardshadows" in ground_shader
@@ -867,6 +933,31 @@ def check_weathered_rock_capture_isolation():
     assert 'hidden.Key.enabled=hidden.Value' in builder
 
 
+def check_natural_habitat_audio():
+    root = Path(__file__).resolve().parents[1]
+    audio = (root / "Assets/Scripts/Audio/RegionalSoundscape.cs").read_text()
+    weather = (root / "Assets/Scripts/World/DynamicWeatherAndZones.cs").read_text()
+    assert "WorldAtlas.SampleSurface(p.x,p.z,out WorldSurfaceSample sample)" in audio
+    assert "sample.RoadMask<.15f" in audio and "WaterLandscape.Shore(p.x,p.z)" in audio
+    assert "DynamicWeatherAndZones.RainAtListener" in audio
+    rules = (root / "Assets/Scripts/World/RegionalWeatherRules.cs").read_text()
+    assert "RainStrength(storm,currentZone,sheltered)" in weather
+    assert "RegionalWeatherRules.RainStrength(storm,zone,underRoof)" in weather
+    assert "RegionalWeatherRules.RainEmission(storm,currentZone,sheltered,legacy)" in weather
+    assert "RegionalWeatherRules.AerosolEmission(storm,currentZone,sheltered,legacy)" in weather
+    assert "zone == 0 || zone == 3" in rules and "sheltered ? 0f" in rules
+    assert "rainParticles=CreateWeatherEmitter(" in weather
+    assert "renderer.renderMode=ParticleSystemRenderMode.Stretch" in weather
+    assert "velocity.y=rain?-8.5f:-.3f" in weather
+    assert "rain?RegionalWeatherRules.RainParticleCap:RegionalWeatherRules.AerosolParticleCap" in weather
+    assert "if(sheltered&&!previous)ClearWeatherParticles()" in weather
+    assert "if(rainParticles)Destroy(rainParticles.gameObject)" in weather
+    assert "VerifyPrecipitationEmitters()" in (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "new AudioSource[3]" in audio and "source.volume=Mathf.MoveTowards" in audio
+    assert "if(natureClips[i])Destroy(natureClips[i]);" in audio
+    assert "UpdateNaturalAmbience(player.transform.position,playing,mix,dt)" in audio
+
+
 def check_story_actor_hand_detail():
     root = Path(__file__).resolve().parents[1]
     actor = (root / "Assets/Scripts/Campaign/StoryActor.cs").read_text()
@@ -892,6 +983,105 @@ def check_story_actor_hand_detail():
     assert 'UnityEngine.Object.DestroyImmediate(previewRoot)' in builder
 
 
+def check_landscape_streaming():
+    root = Path(__file__).resolve().parents[1]
+    atlas = (root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
+    stream = (root / "Assets/Scripts/World/WildLandscapeStreamer.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    bootstrap = (root / "Assets/Scripts/Core/GameBootstrap.cs").read_text()
+    player = (root / "Assets/Scripts/Player/PlayerController.cs").read_text()
+    wildlife = (root / "Assets/Scripts/Campaign/WildlifePopulation.cs").read_text()
+    map_source = (root / "Assets/Scripts/UI/WorldMapView.cs").read_text()
+    render_range = (root / "Assets/Scripts/World/WorldRenderRange.cs").read_text()
+    assert "WildLandscapeStreamer.Install(parent,Current);" in atlas and "BuildWildLandscape(parent)" not in atlas
+    assert "terrainColliders.Add(terrainCollider);" in atlas and "terrain.Raycast(ray" in atlas
+    wild = atlas[atlas.index("internal IEnumerator BuildWildSolids"):atlas.index("private float DistanceToRoute")]
+    assert "Physics.Raycast" not in wild and wild.count("TryLandscapeGround(") == 5
+    assert "const int meadowGrid=64;" in wild and "blade<5" in wild
+    assert wild.count("yield return null;") >= 5
+    assert 'root.SetActive(false);' in stream and 'stage.Root.gameObject.SetActive(true);' in stream
+    assert stream.index("if(stage.Work.MoveNext())return false;") < stream.index("stage.Root.gameObject.SetActive(true);")
+    assert "LandscapeStreamingRules.Continue(slices,timer.Elapsed.TotalMilliseconds,budgetMs)" in stream
+    assert "if(detail&&!cell.Solid.Ready)continue;" in stream
+    assert "WorldRenderRange.Instance?.Unregister(stage.Root);" in stream and "groups.RemoveAt(index);" in render_range
+    assert "EnsureSolidsNear(requested)" in bootstrap and bootstrap.index("EnsureSolidsNear(requested)") < bootstrap.index("CheckpointPlacement.TryResolve")
+    assert "EnsureSolidsNear(position)" in player
+    assert "!streamer.SolidsReadyAt(point)" in wildlife and "FindLiveHabitat(a,out Vector3 position,spawnCenter)" in wildlife
+    assert "Activate(a,player);" in wildlife and "WildlifeBehaviour.MaySpawn(FlatSquared(p,spawnCenter.Value)" in wildlife
+    assert "IndexLandscapeObstacles(parent);" in atlas and "blocker.Raycast(ray,out var obstruction,best)" in atlas
+    assert "PrepareAtlasTile(center,width*.5f,depth*.5f)" in map_source and "scope.HideDetail(cell.Detail);" in stream
+    assert "LandscapeStreamingRules.TileIntersects(" in stream and "lastCaptureFrame==Time.frameCount" in map_source
+    assert "partialOverhead.ReadPixels" in map_source and "captureTile==columns*rows" in map_source
+    assert "RenderTexture.ReleaseTemporary(tile);" in map_source
+    assert "VerifyRoundTrip();" in builder and "PrepareCaptureReferences();" in builder
+    assert "WILDLAND_STREAMING_ROUNDTRIP_PASS" in stream and "Fingerprint(solid)" in stream
+    assert atlas.count("new VegetationGeometry(0f,detailTier)") == 3
+    assert "atlas.BuildWildUndergrowth(stage.Root,cell.X,cell.Z,stage.OwnedMeshes,tier,stage.Counts)" in stream
+    assert "LandscapeStreamingRules.UndergrowthTier(viewDistance,current,legacy)" in stream
+    assert "LandscapeStreamingRules.RequestDetail(cell.ViewDistance,legacy)" in stream
+    assert "LandscapeStreamingRules.RetainDetail(viewDistance,legacy)" in stream
+    assert "LandscapeStreamingRules.StratumPosition(MinX,MaxX,cellX,meadowGrid,gx," in wild
+    assert "LandscapeStreamingRules.MeadowGround(density,sample.RoadMask,sample.ShoreDistance,sample.Normal.y)" in atlas
+    assert "Step(cell,true,replacement,cell.WantedTier,false)" in stream
+    assert stream.index("try{Activate(replacement);}") < stream.index("Release(previous,immediate);")
+    assert "Release(cell.PendingDetail)" in stream and "LandscapeStreamingRules.PreemptUndergrowth" in stream
+    assert "CaptureFullDetail(cell,scope)" in stream and "Step(cell,true,full,LandscapeStreamingRules.FullDetail,false)" in stream
+    assert "VerifyDetailTransition(cell,LandscapeStreamingRules.MediumDetail,nearVertices)" in stream
+    assert "VerifyDetailTransition(cell,LandscapeStreamingRules.FarDetail,mediumVertices)" in stream
+    assert "Fingerprint(cell.Detail)!=detailHash" in stream
+    assert "AuditCompleteWorld()" in stream and "result.generatedCells!=result.eligibleCells" in stream
+    assert "while(!Step(cell,true,detail,LandscapeStreamingRules.FarDetail,false))" in stream
+    assert "finally{Release(detail,true);Release(solid,true);}" in stream
+    assert "CaptureCompleteWorldCore(camera)" in builder and "WildLandscapeStreamer.Instance.AuditCompleteWorld()" in builder
+    assert "WildLandscapeStreamer.Instance.PrepareWorldCamera(position)" in builder
+    assert "MeadowRenderer.PrepareWorldCamera(position)" in builder
+    assert "RenderInspection(Camera camera)" in render_range and "GeometryUtility.TestPlanesAABB(frustum,group.Bounds)" in render_range
+    assert "width:3840,height:2160,prepareLandscape:false" in builder
+    print("Wildland: 90 m deterministic cells / 240 m ownership, sliced main-thread generation, collider prefetch and temporary capture residency.")
+
+
+
+def check_civilian_world():
+    root = Path(__file__).resolve().parents[1]
+    campaign = root / "Assets/Scripts/Campaign"
+    life = (campaign / "SettlementLife.cs").read_text()
+    navigation = (campaign / "CourtyardNavigation.cs").read_text()
+    workplace = (campaign / "ResidentWorkplace.cs").read_text()
+    traffic = (campaign / "CivilianTraffic.cs").read_text()
+    services = (campaign / "WorldLifeServices.cs").read_text()
+    performance = (campaign / "StoryActorPerformance.cs").read_text()
+    builder = (root / "Assets/Editor/ProjectBuilder.cs").read_text()
+    assert "floor.Raycast(" in navigation and "SettlementDefinition town,Collider floor" in navigation
+    assert "ResidentRoutineRules.Route(Edges,start,goal,blocked)" in navigation
+    assert "ReserveFixture(a.day)" in life and "court.FinishFixtures();" in life
+    assert "director.IsMissionComplete(resident.Town.Unlock)&&director.IsMissionComplete(resident.Unlock)" in life
+    assert "ResidentRoutineRules.WeatherHold(DynamicWeatherAndZones.StormAt(" in life
+    assert "ResidentRoutineRules.SpeakingTurn(elapsed,r.Slot)" in life and "Arrived(other)" in life
+    assert "CrowdClear(r,next,player,false)" in life and "r.Court.Clear(position,r.Probe,true,r.Actor)" in life
+    assert "r.DayStation.Root.gameObject.SetActive(true)" in life and "Root.SetPositionAndRotation(anchor" in workplace
+    assert workplace.count("case CivilDuty.") >= 8 and "obj.GetComponent<Collider>().enabled=false;" in workplace
+    assert "SetCivilianPose" in performance and "if(now-lastPerformance>.15f)" in performance
+    assert "RoadSplineMesh.Sample(centerline,s,out var tangent)" in traffic and "j.Route.HalfWidth+Mathf.Abs(offset)" in traffic
+    assert "TryLandscapeGround(p.x,p.z,out var hit)" in traffic and "j.RetryAt=Time.time+5f" in traffic
+    assert "ResidentRoutineRules.TravellerNear(flat*flat,active)" in traffic and "CrowdClear(j,p,player)" in traffic
+    assert "offset*e.Journey.ShoulderSign" in services and "SolidsReadyAt(e.First)" in services
+    assert "VerifyCourtyardRoutes();" in builder and "settlement-workplace-reference-4k.png" in builder
+    assert "settlement-social-reference-4k.png" in builder and "SETTLEMENT_COURTYARD_ROUTES_PASS" in life
+    print("Ziviles Leben: 30 bestehende Bewohner, feste Berufsplätze, Hofwege, Treffzeiten, splinebasierte zivile Reisen und geprüfte Integrationspfade.")
+
+
+
+def check_compiled_wildlife_rules():
+    dotnet = shutil.which("dotnet")
+    if dotnet is None:
+        print("Wildlife C# rules: NOT_RUN (no .NET SDK here; Unity checks also remain separate).")
+        return
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run([dotnet, "run", "--project", str(root / "Tools/WildlifeBehaviourTests/WildlifeBehaviourTests.csproj"),
+                    "--configuration", "Release", "-p:RestoreIgnoreFailedSources=true", "-p:NuGetAudit=false"],
+                   cwd=root, check=True, env=dict(os.environ,DOTNET_CLI_TELEMETRY_OPTOUT="1",DOTNET_NOLOGO="1"))
+
+
 if __name__ == "__main__":
     _, registered_sites, _ = campaign_content()
     before, after = check_clearance(atlas_routes(registered_sites))
@@ -905,6 +1095,7 @@ if __name__ == "__main__":
     check_regional_detail_integration()
     check_weather_driven_foliage()
     check_weather_driven_ground()
+    check_production_ground_assets()
     check_weathered_rock_pbr()
     check_weathered_asphalt()
     check_procedural_facades()
@@ -919,11 +1110,16 @@ if __name__ == "__main__":
     check_starting_wreck_visuals()
     check_weathered_rock_capture_isolation()
     check_story_actor_hand_detail()
+    check_natural_habitat_audio()
+    check_landscape_streaming()
+    subprocess.run([__import__("sys").executable, str(Path(__file__).with_name("test_complete_world_preview.py"))], check=True)
+    check_civilian_world()
+    check_compiled_wildlife_rules()
     print(f"Geländeraster: {tiles} Kacheln, {triangles} Legacy- / {normal_triangles} Standard-Dreiecke, lückenlose Zellabdeckung.")
     print(f"Routenprojektionen im Rastermodell: {before:,} → {after:,} bei identischer Freihaltezone.")
     print("Zonen-Cache: 3.000 kontrollierte Positionswechsel. Statische Datenprüfung, kein FPS-Messwert.")
     print("Vegetationswind: regionaler Windvektor und Sturmstärke sind shadergekoppelt; animierte Laufzeitmessung offen.")
-    print("Bodenfeuchte: regionale Wetterstärke steuert ausschließlich Terrain-Albedo, Smoothness und Occlusion.")
+    print("Bodenfeuchte: zeitlich rekonstruierter Niederschlagsfilm und geglättete Regionswechsel steuern Terrain-/Fels-/Vegetations- und Straßenmaterialien.")
     print("Felsmaterial: PBR-Rauigkeit, Runoff und Moss reagieren auf den globalen Wetterfeuchtewert.")
     print("Straßen: geteiltes Asphaltmaterial und UV-Maske reagieren auf zonale Feuchte.")
     print("Architektur: Fassadenfenster nutzen eine tag-/sturmabhängige Emissionsmaske ohne zusätzliche Lichtquellen.")
@@ -932,7 +1128,7 @@ if __name__ == "__main__":
     print("Wächter: geschichtete Brustplatten-Meshes bleiben innerhalb des bestehenden Hitbox-/Rendererpfads.")
     print("Wasser: regionaler Wind steuert Wellen, Reflexionsnormalen und Sturmfoam; Qualitätsküste wird auf 3,75 m abgetastet.")
     print("Geländerelief: kleine Hochlandrücken sind in bestehenden route-/missionsfreien Flächen aktiviert; Fahrkorridore bleiben flach.")
-    print("Wiesen: Qualitätsringe nutzen 19×19/15×15/12×12 Sampling und 8/6/4 Pflanzen; Legacy bleibt 10×10.")
+    print("Wiesen: identische 19×19 Masterpositionen mit verschachtelter 225/361- bzw. 144/361-LOD-Stichprobe, 8/6/4 Pflanzen, Legacy 10×10; Hysterese und Mesh-Tausch nach Erzeugung.")
     print("Landschafts-Unterwuchs: regionale Farne, Sträucher und Blüten in gebündelten, kollisionsfreien Meshes.")
     print("Tag-/Mondzyklus: Sonnenhöhe und phasengesteuerte Mondbahn sind im Runtime-/Shaderpfad verknüpft.")
     print("Baumarten: regionale Meshvarianten mit Bark-PBR und GPU-Instancing; Draw-Call-/FPS-Gewinn ungemessen.")

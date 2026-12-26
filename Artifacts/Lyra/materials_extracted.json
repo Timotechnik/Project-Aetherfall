@@ -1,0 +1,82 @@
+{
+  "Lyra.body": {
+    "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "roughness": 0.5,
+    "metallic": 0.0
+  },
+  "Lyra.eyebrow001": {
+    "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "roughness": 0.5,
+    "metallic": 0.0
+  },
+  "Lyra.eyelashes01": {
+    "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "roughness": 0.5,
+    "metallic": 0.0
+  },
+  "Lyra.female_casualsuit01": {
+    "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "roughness": 0.804,
+    "metallic": 0.0
+  },
+  "Lyra.long01": {
+    "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "roughness": 0.7,
+    "metallic": 0.0
+  },
+  "Lyra.low-poly": {
+    "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "roughness": 0.7,
+    "metallic": 0.0
+  },
+  "Lyra.teeth_base": {
+    "base_color": [
+      0.64,
+      0.64,
+      0.64,
+      1.0
+    ],
+    "roughness": 0.2,
+    "metallic": 0.0
+  },
+  "Lyra.tongue01": {
+    "base_color": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "roughness": 0.804,
+    "metallic": 0.0
+  }
+}

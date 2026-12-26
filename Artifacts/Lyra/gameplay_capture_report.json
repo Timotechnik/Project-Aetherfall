@@ -1,0 +1,17 @@
+{
+  "commit": "01d551067805dfff3f9c0203757cb0fab2dde98c",
+  "unityVersion": "6000.3.31f1",
+  "resolution": "3840x2160",
+  "nominalFps": 30,
+  "frames": 30,
+  "wallSeconds": 698.95,
+  "renderFpsAchieved": 0.043,
+  "frameSecondsAvg": 15.352,
+  "frameSecondsP95": 29.301,
+  "managedMemoryMB": 74.3,
+  "graphicsDevice": "OpenGLCore / llvmpipe (LLVM 19.1.7, 256 bits)",
+  "systemMemoryMB": 11967,
+  "meshIntegrityChecks": 2,
+  "ffprobe": "codec_name=h264|width=3840|height=2160|r_frame_rate=30/1|duration=1.000000|nb_frames=30",
+  "documentedGaps": ["HUD is IMGUI and is not captured into the headless RenderTexture", "roll, get-up and ragdoll are not implemented", "animal visibility depends on procedural spawn along the route"]
+}
