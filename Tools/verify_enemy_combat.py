@@ -62,6 +62,10 @@ check(boss.count("ReportBossDefeated()") == 1, "BossMonolithCore.cs: expected ex
 has(boss, r"telegraphUntil", "BossMonolithCore.cs: boss telegraph missing")
 has(boss, r"HasLineOfSight\(player\.transform\.position\)", "BossMonolithCore.cs: boss line-of-sight gate missing")
 has(boss, r"encounterVariant", "BossMonolithCore.cs: encounter variation missing")
+# Merge regression: retain the actual warning/cleanup path, not just a status string.
+for token in ("lockedDirection", "Vector3 direction = lockedDirection", "warningTimer", "ClearEncounterObjects()", "ResetEncounter()", "sightProbe.ClearSight", "BossDestructionVisual.Spawn", "projectile.owner=this", "owner.Fighting", "public string Status"):
+    check(token in boss, "BossMonolithCore.cs: missing encounter behavior " + token)
+check("archon.Fighting" in (ROOT/"Assets/Scripts/UI/GameHUD.cs").read_text(), "boss warning is not connected to HUD")
 has(boss, r"projectile\.damage = 14f \+ currentPhase \* 5f", "BossMonolithCore.cs: phase-scaled projectile damage missing")
 
 try:

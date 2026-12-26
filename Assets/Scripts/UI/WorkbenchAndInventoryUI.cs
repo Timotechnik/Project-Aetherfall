@@ -2,6 +2,7 @@ using Aetherfall.Campaign;
 using Aetherfall.Core;
 using Aetherfall.Player;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -16,16 +17,72 @@ namespace Aetherfall.UI
         private bool fieldLore;
         private Vector2 scrollPosition;
 
+        private int upgradeChoice;
+        private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
+        private Vector2 scrollPosition;
+        private static readonly string[] UpgradeIds =
+            { InventoryRules.PlasmaUpgradeId, InventoryRules.SuitUpgradeId, InventoryRules.GloveUpgradeId };
+
         private void Update()
         {
+            if(!IsOpen&&Time.timeScale>0f)worldMap.RecordPosition();
             var input = GameInput.Current;
             if (!input || CampaignConversation.ConsumesInput || GetComponent<MainMenuAndPauseUI>().IsMenuOpen) return;
-            if (input.Datapad || IsOpen && input.Pause) Toggle();
+            var pad=GameInput.ActiveGamepad;
+            if (input.Datapad || IsOpen && (input.Pause || (pad!=null&&pad.buttonEast.wasPressedThisFrame))) {Toggle();return;}
+            if(!IsOpen||pad==null)return;
+            GamepadMenuInput menuInput=menuNavigation.Read(pad);
+            if(pad.leftShoulder.wasPressedThisFrame)selectedTab=(selectedTab+3)%4;
+            if(pad.rightShoulder.wasPressedThisFrame)selectedTab=(selectedTab+1)%4;
+            if(selectedTab==0)
+            {
+                if(menuInput.Up)upgradeChoice=(upgradeChoice+2)%3;
+                if(menuInput.Down)upgradeChoice=(upgradeChoice+1)%3;
+                if(pad.buttonSouth.wasPressedThisFrame)BuyUpgrade(GameManager.Instance,UpgradeIds[upgradeChoice]);
+                if(menuInput.Left||menuInput.Right)
+                {
+                    var player=PlayerController.Instance;
+                    var weapon=player?player.GetComponent<WeaponSystem>():null;
+                    if(weapon)
+                    {
+                        int count=InventoryRules.WeaponCount;
+                        int direction=menuInput.Left?-1:1;
+                        var game=GameManager.Instance;
+                        if(game)
+                            for(int i=1;i<count;i++)
+                            {
+                                int index=(weapon.CurrentWeaponIndex+direction*i+count)%count;
+                                if(!InventoryRules.IsUnlocked(game.CurrentSave,InventoryRules.WeaponId(index)))continue;
+                                weapon.EquipWeapon(index);game.SaveProgress();break;
+                            }
+                    }
+                }
+            }
+            if(selectedTab==1)
+            {
+                if(menuInput.Left||menuInput.Right){fieldLore=!fieldLore;scrollPosition=Vector2.zero;}
+                scrollPosition.y=Mathf.Max(0,scrollPosition.y-pad.rightStick.ReadValue().y*260f*Time.unscaledDeltaTime);
+            }
+            if(selectedTab==3)GetComponent<CampaignJournal>().ReadController(pad);
+            if(selectedTab==2)
+            {
+                if(pad.leftTrigger.wasPressedThisFrame)sectorPage=(sectorPage+2)%3;
+                if(pad.rightTrigger.wasPressedThisFrame)sectorPage=(sectorPage+1)%3;
+                if(sectorPage==0)worldMap.ReadController(pad);
+                else if(sectorPage==1)settlements.ReadController(pad);
+            }
         }
+
+        internal bool TryReturnTarget(out Vector3 target)=>worldMap.TryReturnTarget(out target);
+
+        private void OnDestroy(){worldMap.ReleaseOverhead();}
 
         private void Toggle()
         {
+            menuNavigation.Reset(GameInput.ActiveGamepad);
             IsOpen = !IsOpen;
+            if(!IsOpen)worldMap.ReleaseOverhead();
+            else worldMap.PrepareOpen();
             MainMenuAndPauseUI.SetOverlayState(IsOpen);
         }
 
@@ -40,7 +97,7 @@ namespace Aetherfall.UI
             Rect panel = surface.Centered(720f, 425f);
             float x = panel.x;
             float y = panel.y;
-            InterfaceSurface.Panel(panel, "DATAPAD");
+            InterfaceSurface.Panel(panel, GameInput.ActiveGamepad!=null?"DATAPAD · L1/R1 Register · Kreis Schließen":"DATAPAD");
             if (GUI.Button(new Rect(x + 551, y + 34, 144, 37), "Schließen"))
             {
                 Toggle();
@@ -86,6 +143,7 @@ namespace Aetherfall.UI
             GUI.Label(new Rect(x + 25, y + 105, 670, 22),
                 $"Waffenstärke ×{damage:F2} · Plasma {state.plasmaUpgrades} · Anzug {state.suitUpgrades} · Kinetik {state.gloveUpgrades}");
 
+            if(GameInput.ActiveGamepad!=null)InterfaceSurface.Fill(new Rect(x+16,y+134+48*upgradeChoice,4,41),InterfaceSurface.Accent);
             DrawUpgrade(x + 25, y + 134, game, InventoryRules.PlasmaUpgradeId, "Plasma-Lauf · +25 % Schaden", player);
             DrawUpgrade(x + 25, y + 182, game, InventoryRules.SuitUpgradeId, "Anzug-Reaktor · +25 maximales Leben", player);
             DrawUpgrade(x + 25, y + 230, game, InventoryRules.GloveUpgradeId, "Kinetik-Kondensator · +35 % Wurfkraft", player);
@@ -130,17 +188,21 @@ namespace Aetherfall.UI
                 : $"{effect} · Stufe {level}/{max} · {cost} Kern(e)";
             if (GUI.Button(new Rect(x, y, 450, 41), label))
             {
-                if (InventoryRules.TryUpgrade(state, id))
-                {
-                    if (id == InventoryRules.SuitUpgradeId && player)
-                    {
-                        player.maxHealth = 100f + state.suitUpgrades * 25f;
-                        player.Heal(25f);
-                    }
-                    game.SaveProgress();
-                }
+                BuyUpgrade(game,id);
             }
             GUI.enabled = enabled;
+        }
+
+        private static void BuyUpgrade(GameManager game,string id)
+        {
+            if(!game||!InventoryRules.TryUpgrade(game.CurrentSave,id))return;
+            var player=PlayerController.Instance;
+            if(id==InventoryRules.SuitUpgradeId&&player)
+            {
+                player.maxHealth=100f+game.CurrentSave.suitUpgrades*25f;
+                player.Heal(25f);
+            }
+            game.SaveProgress();
         }
 
         private void DrawLore(float x, float y, SaveData state)

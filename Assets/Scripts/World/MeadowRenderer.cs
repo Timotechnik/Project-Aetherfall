@@ -331,13 +331,23 @@ namespace Aetherfall.World
         }
 
 #if UNITY_EDITOR
+        private sealed class InspectionFocusScope : System.IDisposable
+        {
+            private readonly Vector3? previousFocus=inspectionFocus;
+            private bool disposed;
+            internal InspectionFocusScope(Vector3 position){inspectionFocus=position;}
+            public void Dispose(){if(!disposed){disposed=true;inspectionFocus=previousFocus;}}
+        }
+        public static System.IDisposable OverrideInspectionFocus(Vector3 position)=>new InspectionFocusScope(position);
+
         private sealed class CameraScope : System.IDisposable
         {
+            internal System.IDisposable Focus;
             internal readonly List<GameObject> Created=new List<GameObject>();
             internal readonly List<GameObject> Hidden=new List<GameObject>();
             public void Dispose()
             {
-                inspectionFocus=null;
+                Focus?.Dispose();
                 foreach(var patch in Created)
                 {
                     if(!patch)continue;
@@ -357,7 +367,7 @@ namespace Aetherfall.World
             var meadow=FindFirstObjectByType<MeadowRenderer>();
             if(!meadow)throw new System.InvalidOperationException("MainWorld meadow renderer absent.");
             var scope=new CameraScope();
-            inspectionFocus=position;
+            scope.Focus=OverrideInspectionFocus(position);
             try
             {
                 foreach(var patch in meadow.patches.Values)

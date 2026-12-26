@@ -1,0 +1,669 @@
+Quelle: unity_realistic_meadow.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 8>
+
+Unity Fotorealistischer Wiesen-Generator (C# Editor-Tool)
+
+  Direkt anwendbar in Unity Hub (Unity 2022.3 LTS & Unity 6 – Built-in, URP & HDRP):
+  Dieses Skript generiert ohne externe Assets ein komplettes, spielfertiges .prefab einer naturgetreuen Wildblumenwiese
+  inklusive Bodenwellen-Mesh mit PBR-Erde/Moos-Normalmap, feuchtigkeitsabhängigen Grasbüscheln, 3-blättrigen
+  Kleepolstern, plastischen 3D-Wildblumen (Margeriten, Löwenzahn, Klatschmohn) sowie integrierter LODGroup (LOD0–
+  LOD2).
+
+
+1. Enthaltene Vegetation & Realismus-Merkmale
+ Ebene                Botanische Elemente                         Technische Umsetzung im C#-Generator
+
+ Boden &              Gewellter Wiesenboden mit Erde, Moos &      Perlin-Noise-Heightmap + prozedurale 512px Albedo- &
+ Mikroklima           trockenem Mulch                             Normal-Map + MeshCollider
+
+ Gräser (Ober-/       Mehrhalmige Grasbüschel (5–11 Halme pro     5-segmentige, spitz zulaufende & gebogene Halme mit
+ Untergras)           Horst) mit Mittelrippe                      Feuchtigkeits-Farbverlauf
+
+                      Weißklee- & Rotklee-Polster mit typischer   Prozedurale 3-blättrige Klee-Rosetten im unteren rechten
+ Bodenkraut
+                      heller Blattzeichnung                       Atlas-Quadranten
+
+                      Margeriten/Gänseblümchen, Löwenzahn &       Natürliche Cluster-Verteilung, Stiele mit Stielblättern & 3x3
+ Wildblumen-Inseln
+                      Klatschmohn                                 gewölbte 3D-Blütenkelche
+
+                      Echtzeit-taugliche Distanz-Skalierung für   Automatische 3-stufige LODGroup (LOD0 100%, LOD1
+ Performance
+                      offene Spielwelten                          55%, LOD2 25% Dichte)
+
+
+2. Anwendung in Unity Hub (3 Schritte)
+
+ 1. Öffne dein Projekt über Unity Hub und erstelle im Projektfenster den Ordner Assets/Editor.
+ 2. Lege darin die Datei RealisticMeadowGeneratorUnity.cs an und kopiere den untenstehenden C#-Code hinein.
+ 3. Klicke in der oberen Unity-Menüleiste auf Tools → Environment → Generate Realistic Meadow Prefab und drücke auf
+ „Naturgetreue Wiese als Prefab generieren“. Das fertige Prefab liegt anschließend unter Assets/GeneratedMeadow/.
+
+
+3. Vollständiger C#-Code (Assets/Editor/RealisticMeadowGeneratorUnity.cs)
+
+ // Assets/Editor/RealisticMeadowGeneratorUnity.cs
+ // Unity 2022.3 LTS / Unity 6 (Built-in, URP & HDRP kompatibel)
+ // Erzeugt auf Knopfdruck eine fotorealistische, naturgetreue Wiesenflaeche als Prefab
+ // inkl. gewelltem Boden-Terrain, prozeduralen PBR-Textur-Atlanten (Gras, Klee,
+ // Gaensebluemchen, Loewenzahn, Mohn, Schafgarbe), organischen Grasbuescheln,
+ // mehrteiligen 3D-Wildblumen und integrierter LODGroup (LOD0 - LOD2).
+
+ using System.Collections.Generic;
+ using System.IO;
+ using UnityEditor;
+ using UnityEngine;
+
+ public class RealisticMeadowGeneratorUnity : EditorWindow
+ {
+     private int seed = 4207;
+     private float patchSize = 12.0f;
+     private int grassClusterCount = 3200;
+     private int wildflowerCount = 950;
+     private int cloverPatchCount = 650;
+     private float baseGrassHeight = 0.48f;
+     private float terrainUndulation = 0.28f;
+     private bool generateTerrainMesh = true;
+     private string outputFolder = "Assets/GeneratedMeadow";
+
+      [MenuItem("Tools/Environment/Generate Realistic Meadow Prefab")]
+      public static void ShowWindow()
+      {
+          GetWindow<RealisticMeadowGeneratorUnity>("Realistic Meadow");
+
+
+
+
+                                                                                                                    Seite 1 von 8
+
+<PARSED TEXT FOR PAGE: 2 / 8>
+
+    }
+
+    private void OnGUI()
+    {
+        GUILayout.Label("Fotorealistischer Wiesen-Generator (Unity C#)", EditorStyles.boldLabel);
+        seed = EditorGUILayout.IntField("Random Seed", seed);
+        patchSize = EditorGUILayout.Slider("Wiesenflaeche (m x m)", patchSize, 4.0f, 30.0f);
+        grassClusterCount = EditorGUILayout.IntSlider("Grasbueschel-Anzahl", grassClusterCount, 500, 8000);
+        wildflowerCount = EditorGUILayout.IntSlider("Wildblumen (Mohn/Loewenzahn/Margeriten)",
+wildflowerCount, 100, 3000);
+        cloverPatchCount = EditorGUILayout.IntSlider("Klee- & Krautpolster", cloverPatchCount, 100, 2000);
+        baseGrassHeight = EditorGUILayout.Slider("Mittlere Grashoehe (m)", baseGrassHeight, 0.2f, 0.9f);
+        terrainUndulation = EditorGUILayout.Slider("Boden-Bodenwellen (m)", terrainUndulation, 0.0f, 0.8f);
+        generateTerrainMesh = EditorGUILayout.Toggle("Boden-Mesh mit Wald-/Wiesenerde erzeugen",
+generateTerrainMesh);
+        outputFolder = EditorGUILayout.TextField("Ausgabeordner", outputFolder);
+
+        GUILayout.Space(12);
+        if (GUILayout.Button("Naturgetreue Wiese als Prefab generieren", GUILayout.Height(36)))
+        {
+            GenerateMeadowPrefab();
+        }
+    }
+
+    private void GenerateMeadowPrefab()
+    {
+        Directory.CreateDirectory(outputFolder);
+        Random.InitState(seed);
+
+        // 1. Prozedurale Texturen (Boden-Erde/Moos + Pflanzen-Atlas Albedo & Normal)
+        Texture2D soilTex = GenerateSoilAlbedoTexture(512);
+        Texture2D soilNorm = GenerateSoilNormalTexture(soilTex, 2.2f);
+        Texture2D foliageAtlas = GenerateFoliageAtlasTexture(1024);
+
+        AssetDatabase.CreateAsset(soilTex, $"{outputFolder}/MeadowSoil_Albedo.asset");
+        AssetDatabase.CreateAsset(soilNorm, $"{outputFolder}/MeadowSoil_Normal.asset");
+        AssetDatabase.CreateAsset(foliageAtlas, $"{outputFolder}/MeadowFoliage_Atlas.asset");
+
+        // 2. Materialien (URP Lit & Standard Fallback)
+        Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+        Material soilMat = new Material(litShader);
+        soilMat.mainTexture = soilTex;
+        soilMat.SetTexture("_BumpMap", soilNorm);
+        soilMat.SetFloat("_BumpScale", 1.15f);
+        soilMat.SetFloat("_Smoothness", 0.14f);
+        AssetDatabase.CreateAsset(soilMat, $"{outputFolder}/MeadowSoil_Mat.mat");
+
+        Material foliageMat = new Material(litShader);
+        foliageMat.mainTexture = foliageAtlas;
+        foliageMat.SetFloat("_AlphaClip", 1.0f);
+        foliageMat.SetFloat("_Cutoff", 0.42f);
+        foliageMat.SetFloat("_Cull", 0.0f); // Double-Sided fuer Blaetter & Blueten
+        foliageMat.SetFloat("_Smoothness", 0.28f);
+        if (litShader.name == "Standard")
+        {
+             foliageMat.SetFloat("_Mode", 1.0f); // Cutout
+             foliageMat.EnableKeyword("_ALPHATEST_ON");
+        }
+        else
+        {
+             foliageMat.EnableKeyword("_ALPHATEST_ON");
+        }
+        AssetDatabase.CreateAsset(foliageMat, $"{outputFolder}/MeadowFoliage_Mat.mat");
+
+        // 3. Meshes fuer LOD0 (Voll), LOD1 (Mittel) und LOD2 (Fern) bauen
+        Mesh soilMesh = BuildGroundMesh(patchSize, 48, terrainUndulation, seed);
+        Mesh foliageLod0 = BuildMeadowFoliageMesh(1.0f, 5);
+        Mesh foliageLod1 = BuildMeadowFoliageMesh(0.55f, 3);
+        Mesh foliageLod2 = BuildMeadowFoliageMesh(0.25f, 2);
+
+        AssetDatabase.CreateAsset(soilMesh, $"{outputFolder}/Meadow_SoilMesh.asset");
+        AssetDatabase.CreateAsset(foliageLod0, $"{outputFolder}/Meadow_Foliage_LOD0.asset");
+        AssetDatabase.CreateAsset(foliageLod1, $"{outputFolder}/Meadow_Foliage_LOD1.asset");
+        AssetDatabase.CreateAsset(foliageLod2, $"{outputFolder}/Meadow_Foliage_LOD2.asset");
+
+        // 4. Prefab-Hierarchie & LODGroup
+        GameObject root = new GameObject($"RealisticMeadow_{seed}");
+
+
+
+                                                                                                      Seite 2 von 8
+
+<PARSED TEXT FOR PAGE: 3 / 8>
+
+    if (generateTerrainMesh)
+    {
+        GameObject groundObj = new GameObject("GroundSurface");
+        groundObj.transform.SetParent(root.transform, false);
+        groundObj.AddComponent<MeshFilter>().sharedMesh = soilMesh;
+        groundObj.AddComponent<MeshRenderer>().sharedMaterial = soilMat;
+        groundObj.AddComponent<MeshCollider>().sharedMesh = soilMesh;
+    }
+
+    GameObject go0 = CreateSubMeshObj("MeadowFoliage_LOD0", foliageLod0, foliageMat, root.transform);
+    GameObject go1 = CreateSubMeshObj("MeadowFoliage_LOD1", foliageLod1, foliageMat, root.transform);
+    GameObject go2 = CreateSubMeshObj("MeadowFoliage_LOD2", foliageLod2, foliageMat, root.transform);
+
+    LODGroup lodGroup = root.AddComponent<LODGroup>();
+    LOD[] lods = new LOD[3];
+    lods[0] = new LOD(0.45f, new Renderer[] { go0.GetComponent<Renderer>() });
+    lods[1] = new LOD(0.18f, new Renderer[] { go1.GetComponent<Renderer>() });
+    lods[2] = new LOD(0.03f, new Renderer[] { go2.GetComponent<Renderer>() });
+    lodGroup.SetLODs(lods);
+    lodGroup.RecalculateBounds();
+
+    string prefabPath = $"{outputFolder}/RealisticMeadow_{seed}.prefab";
+    PrefabUtility.SaveAsPrefabAssetAndConnect(root, prefabPath, InteractionMode.AutomatedAction);
+    AssetDatabase.SaveAssets();
+    AssetDatabase.Refresh();
+
+    Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+    Debug.Log($"[DevOrchestra/Unity] Naturgetreue Wiese gespeichert: {prefabPath}");
+}
+
+private GameObject CreateSubMeshObj(string name, Mesh mesh, Material mat, Transform parent)
+{
+    GameObject go = new GameObject(name);
+    go.transform.SetParent(parent, false);
+    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+    MeshRenderer mr = go.AddComponent<MeshRenderer>();
+    mr.sharedMaterial = mat;
+    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
+    return go;
+}
+
+private float SampleGroundHeight(float x, float z, float amp, int s)
+{
+    float nx = (x + s * 13.7f) * 0.14f;
+    float nz = (z + s * 29.3f) * 0.14f;
+    float h1 = (Mathf.PerlinNoise(nx, nz) - 0.5f) * amp;
+    float h2 = (Mathf.PerlinNoise(nx * 2.8f + 5.1f, nz * 2.8f + 9.4f) - 0.5f) * (amp * 0.35f);
+    return h1 + h2;
+}
+
+private Mesh BuildGroundMesh(float size, int res, float amp, int s)
+{
+    Mesh m = new Mesh { name = "MeadowGround" };
+    int vCount = (res + 1) * (res + 1);
+    Vector3[] verts = new Vector3[vCount];
+    Vector2[] uvs = new Vector2[vCount];
+    int[] tris = new int[res * res * 6];
+
+    float half = size * 0.5f;
+    int vi = 0;
+    for (int z = 0; z <= res; z++)
+    {
+        for (int x = 0; x <= res; x++)
+        {
+            float u = (float)x / res;
+            float v = (float)z / res;
+            float wx = -half + u * size;
+            float wz = -half + v * size;
+            float wy = SampleGroundHeight(wx, wz, amp, s);
+            verts[vi] = new Vector3(wx, wy, wz);
+            uvs[vi] = new Vector2(u * 6.0f, v * 6.0f);
+            vi++;
+        }
+    }
+
+    int ti = 0;
+    for (int z = 0; z < res; z++)
+
+
+
+                                                                                                    Seite 3 von 8
+
+<PARSED TEXT FOR PAGE: 4 / 8>
+
+         {
+             for (int x = 0; x < res; x++)
+             {
+                 int i0 = z * (res + 1) + x;
+                 int i1 = i0 + 1;
+                 int i2 = i0 + (res + 1);
+                 int i3 = i2 + 1;
+                 tris[ti++] = i0; tris[ti++] = i2; tris[ti++] = i1;
+                 tris[ti++] = i1; tris[ti++] = i2; tris[ti++] = i3;
+             }
+         }
+         m.vertices = verts;
+         m.uv = uvs;
+         m.triangles = tris;
+         m.RecalculateNormals();
+         m.RecalculateBounds();
+         return m;
+    }
+
+    // Atlas-Quadranten:
+    // (0,0)-(0.5,0.5): Saftige & trockene Grashalme mit Mittelrippe
+    // (0.5,0)-(1.0,0.5): Weissklee / Rotklee-Blaetter mit heller Blattzeichnung
+    // (0,0.5)-(0.5,1.0): Margerite / Gaensebluemchen + Loewenzahn-Bluetenkopf
+    // (0.5,0.5)-(1.0,1.0): Klatschmohn & Wiesen-Schafgarbe
+    private Mesh BuildMeadowFoliageMesh(float densityFactor, int bladeSegments)
+    {
+        Random.InitState(seed + 101);
+        List<Vector3> verts = new List<Vector3>();
+        List<Vector2> uvs = new List<Vector2>();
+        List<Color> colors = new List<Color>();
+        List<int> tris = new List<int>();
+
+         float half = patchSize * 0.5f;
+         int clusters = Mathf.RoundToInt(grassClusterCount * densityFactor);
+         int flowers = Mathf.RoundToInt(wildflowerCount * densityFactor);
+         int clovers = Mathf.RoundToInt(cloverPatchCount * densityFactor);
+
+         // A. Organische Grasbueschel (mehrere gebogene Halme pro Horst)
+         for (int c = 0; c < clusters; c++)
+         {
+             float cx = Random.Range(-half, half);
+             float cz = Random.Range(-half, half);
+             float moisture = Mathf.PerlinNoise((cx + seed) * 0.18f, (cz + seed) * 0.18f);
+             float cy = SampleGroundHeight(cx, cz, terrainUndulation, seed);
+
+             int bladesInTuft = Random.Range(5, 11);
+             float tuftHeight = baseGrassHeight * Mathf.Lerp(0.55f, 1.45f, moisture) * Random.Range(0.8f,
+1.2f);
+             Color tint = Color.Lerp(new Color(0.95f, 0.88f, 0.65f), new Color(0.72f, 0.98f, 0.68f), moisture);
+
+            for (int b = 0; b < bladesInTuft; b++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float offsetR = Random.Range(0.0f, 0.06f);
+                Vector3 basePos = new Vector3(cx + Mathf.Cos(angle) * offsetR, cy - 0.01f, cz +
+Mathf.Sin(angle) * offsetR);
+                Vector3 dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                Vector3 side = new Vector3(-dir.z, 0f, dir.x);
+
+                 float h = tuftHeight * Random.Range(0.75f, 1.15f);
+                 float w = Random.Range(0.014f, 0.026f);
+                 float bend = Random.Range(0.06f, 0.22f) * (h / 0.5f);
+
+                 int baseIdx = verts.Count;
+                 for (int s = 0; s <= bladeSegments; s++)
+                 {
+                     float t = (float)s / bladeSegments;
+                     float widthT = w * (1.0f - Mathf.Pow(t, 1.35f));
+                     float arch = Mathf.Pow(t, 1.85f) * bend;
+                     Vector3 center = basePos + Vector3.up * (h * t) + dir * arch;
+
+                     verts.Add(center - side * widthT);
+                     verts.Add(center + side * widthT);
+                     uvs.Add(new Vector2(0.04f, t * 0.48f));
+                     uvs.Add(new Vector2(0.46f, t * 0.48f));
+                     Color cVert = Color.Lerp(tint * 0.68f, tint * 1.12f, t);
+                     colors.Add(cVert);
+                     colors.Add(cVert);
+
+
+
+                                                                                                       Seite 4 von 8
+
+<PARSED TEXT FOR PAGE: 5 / 8>
+
+                }
+
+                for (int s = 0; s < bladeSegments; s++)
+                {
+                    int r0 = baseIdx + s * 2;
+                    int r1 = r0 + 2;
+                    tris.Add(r0); tris.Add(r1); tris.Add(r0 + 1);
+                    tris.Add(r0 + 1); tris.Add(r1); tris.Add(r1 + 1);
+                }
+            }
+        }
+
+        // B. Klee- & Bodenkraut-Rosetten (3-blaettrige Klee-Polster)
+        for (int k = 0; k < clovers; k++)
+        {
+            float kx = Random.Range(-half, half);
+            float kz = Random.Range(-half, half);
+            float ky = SampleGroundHeight(kx, kz, terrainUndulation, seed) + 0.02f;
+            int leaves = Random.Range(3, 6);
+            for (int l = 0; l < leaves; l++)
+            {
+                float a = Random.Range(0f, Mathf.PI * 2f);
+                Vector3 pos = new Vector3(kx + Mathf.Cos(a) * 0.04f, ky + Random.Range(0.01f, 0.06f), kz +
+Mathf.Sin(a) * 0.04f);
+                Quaternion rot = Quaternion.Euler(Random.Range(-18f, 18f), a * Mathf.Rad2Deg,
+Random.Range(-18f, 18f));
+                AddTexturedQuad(verts, uvs, colors, tris, pos, rot, Random.Range(0.07f, 0.12f), new
+Rect(0.52f, 0.02f, 0.46f, 0.46f), Color.white);
+            }
+        }
+
+        // C. Naturgetreue Wildblumen (Stiel + schmale Stielblaetter + 3D-Bluetenkrone)
+        for (int f = 0; f < flowers; f++)
+        {
+            float fx = Random.Range(-half, half);
+            float fz = Random.Range(-half, half);
+            float fy = SampleGroundHeight(fx, fz, terrainUndulation, seed);
+
+            // Cluster-Verteilung ueber Perlin-Noise (natuerliche Blueteninseln statt Gleichverteilung)
+            float patchVal = Mathf.PerlinNoise((fx + seed * 3.1f) * 0.25f, (fz + seed * 1.7f) * 0.25f);
+            if (patchVal < 0.36f) continue;
+
+            float stemH = baseGrassHeight * Random.Range(0.85f, 1.55f);
+            Vector3 lean = new Vector3(Random.Range(-0.08f, 0.08f), 0f, Random.Range(-0.08f, 0.08f));
+            Vector3 p0 = new Vector3(fx, fy - 0.01f, fz);
+            Vector3 p1 = p0 + Vector3.up * (stemH * 0.5f) + lean * 0.35f;
+            Vector3 p2 = p0 + Vector3.up * stemH + lean;
+
+            // Gruener Blumenstiel (2 Segmente)
+            AddStemSegment(verts, uvs, colors, tris, p0, p1, 0.006f, 0.005f);
+            AddStemSegment(verts, uvs, colors, tris, p1, p2, 0.005f, 0.0035f);
+
+            // Zwei feine Stielblaetter am Mittelstiel
+            Quaternion leafRot = Quaternion.Euler(28f, Random.Range(0f, 360f), 12f);
+            AddTexturedQuad(verts, uvs, colors, tris, p1, leafRot, 0.065f, new Rect(0.04f, 0.02f, 0.42f,
+0.44f), new Color(0.85f, 0.95f, 0.8f));
+
+            // Bluetentyp waehlen: 0 = Margerite/Gaensebluemchen, 1 = Loewenzahn, 2 = Klatschmohn
+            int species = (patchVal > 0.68f) ? 2 : ((f % 3 == 0) ? 1 : 0);
+            Rect uvRect = (species == 2)
+                ? new Rect(0.52f, 0.52f, 0.46f, 0.46f)   // Klatschmohn (rot)
+                : new Rect(0.02f, 0.52f, 0.46f, 0.46f); // Margerite / Loewenzahn
+
+            Color flowerTint = (species == 1) ? new Color(1.0f, 0.88f, 0.18f) : Color.white;
+            float bloomSize = (species == 2) ? Random.Range(0.085f, 0.13f) : Random.Range(0.055f, 0.095f);
+
+            // Gekreuzte 3D-Bluetenkelch-Geometrie (kein flaches Billboard!)
+            Quaternion headRot = Quaternion.LookRotation(Vector3.forward + lean * 2.0f, Vector3.up) *
+Quaternion.Euler(Random.Range(-22f, 22f), Random.Range(0f, 360f), Random.Range(-22f, 22f));
+            AddCuppedFlowerHead(verts, uvs, colors, tris, p2, headRot, bloomSize, uvRect, flowerTint);
+        }
+
+        Mesh mesh = new Mesh { name = "MeadowFoliage" };
+        if (verts.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        mesh.SetVertices(verts);
+        mesh.SetUVs(0, uvs);
+        mesh.SetColors(colors);
+        mesh.SetTriangles(tris, 0);
+
+
+
+                                                                                                         Seite 5 von 8
+
+<PARSED TEXT FOR PAGE: 6 / 8>
+
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private void AddStemSegment(List<Vector3> verts, List<Vector2> uvs, List<Color> colors, List<int> tris,
+Vector3 a, Vector3 b, float r0, float r1)
+    {
+        Vector3 side = Vector3.right * r0;
+        Vector3 sideTop = Vector3.right * r1;
+        int idx = verts.Count;
+        verts.Add(a - side); verts.Add(a + side);
+        verts.Add(b - sideTop); verts.Add(b + sideTop);
+        uvs.Add(new Vector2(0.1f, 0.02f)); uvs.Add(new Vector2(0.2f, 0.02f));
+        uvs.Add(new Vector2(0.1f, 0.25f)); uvs.Add(new Vector2(0.2f, 0.25f));
+        Color stemCol = new Color(0.62f, 0.82f, 0.52f);
+        colors.Add(stemCol); colors.Add(stemCol); colors.Add(stemCol); colors.Add(stemCol);
+        tris.Add(idx); tris.Add(idx + 2); tris.Add(idx + 1);
+        tris.Add(idx + 1); tris.Add(idx + 2); tris.Add(idx + 3);
+    }
+
+    private void AddTexturedQuad(List<Vector3> verts, List<Vector2> uvs, List<Color> colors, List<int> tris,
+Vector3 center, Quaternion rot, float size, Rect uv, Color col)
+    {
+        float h = size * 0.5f;
+        int idx = verts.Count;
+        verts.Add(center + rot * new Vector3(-h, 0f, -h));
+        verts.Add(center + rot * new Vector3(h, 0f, -h));
+        verts.Add(center + rot * new Vector3(-h, 0.012f, h));
+        verts.Add(center + rot * new Vector3(h, 0.012f, h));
+
+        uvs.Add(new Vector2(uv.xMin, uv.yMin));
+        uvs.Add(new Vector2(uv.xMax, uv.yMin));
+        uvs.Add(new Vector2(uv.xMin, uv.yMax));
+        uvs.Add(new Vector2(uv.xMax, uv.yMax));
+
+        colors.Add(col); colors.Add(col); colors.Add(col); colors.Add(col);
+        tris.Add(idx); tris.Add(idx + 2); tris.Add(idx + 1);
+        tris.Add(idx + 1); tris.Add(idx + 2); tris.Add(idx + 3);
+    }
+
+    private void AddCuppedFlowerHead(List<Vector3> verts, List<Vector2> uvs, List<Color> colors, List<int>
+tris, Vector3 center, Quaternion rot, float size, Rect uv, Color col)
+    {
+        // 3x3 gewölbtes Blueten-Grid fuer plastische Kelchform
+        float h = size * 0.5f;
+        int idx = verts.Count;
+        for (int gz = 0; gz < 3; gz++)
+        {
+            for (int gx = 0; gx < 3; gx++)
+            {
+                float u = gx * 0.5f;
+                float v = gz * 0.5f;
+                float lx = (u - 0.5f) * size;
+                float lz = (v - 0.5f) * size;
+                float cup = ((gx == 1 && gz == 1) ? -0.18f : 0.16f) * h;
+                verts.Add(center + rot * new Vector3(lx, cup, lz));
+                uvs.Add(new Vector2(Mathf.Lerp(uv.xMin, uv.xMax, u), Mathf.Lerp(uv.yMin, uv.yMax, v)));
+                colors.Add(col);
+            }
+        }
+        int[] q = { 0, 1, 3, 4, 1, 2, 4, 5, 3, 4, 6, 7, 4, 5, 7, 8 };
+        for (int i = 0; i < q.Length; i += 4)
+        {
+            tris.Add(idx + q[i]); tris.Add(idx + q[i + 2]); tris.Add(idx + q[i + 1]);
+            tris.Add(idx + q[i + 1]); tris.Add(idx + q[i + 2]); tris.Add(idx + q[i + 3]);
+        }
+    }
+
+    private Texture2D GenerateSoilAlbedoTexture(int size)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+        Color[] px = new Color[size * size];
+        Color earthDark = new Color(0.14f, 0.11f, 0.07f);
+        Color earthMid = new Color(0.24f, 0.18f, 0.11f);
+        Color mossGreen = new Color(0.16f, 0.26f, 0.10f);
+        Color dryThatch = new Color(0.36f, 0.31f, 0.18f);
+
+
+
+
+                                                                                                      Seite 6 von 8
+
+<PARSED TEXT FOR PAGE: 7 / 8>
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float u = (float)x / size;
+                float v = (float)y / size;
+                float n1 = Mathf.PerlinNoise(u * 10f + 1.3f, v * 10f + 4.7f);
+                float n2 = Mathf.PerlinNoise(u * 38f + 9.1f, v * 38f + 2.4f);
+                Color c = Color.Lerp(earthDark, earthMid, n1);
+                if (n2 > 0.58f) c = Color.Lerp(c, mossGreen, (n2 - 0.58f) * 2.1f);
+                if (n1 * n2 > 0.42f) c = Color.Lerp(c, dryThatch, 0.35f);
+                px[y * size + x] = c;
+            }
+        }
+        tex.SetPixels(px);
+        tex.Apply();
+        return tex;
+    }
+
+    private Texture2D GenerateSoilNormalTexture(Texture2D heightSrc, float strength)
+    {
+        int w = heightSrc.width;
+        int h = heightSrc.height;
+        Texture2D norm = new Texture2D(w, h, TextureFormat.RGBA32, true, true);
+        Color[] src = heightSrc.GetPixels();
+        Color[] dst = new Color[w * h];
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float hl = src[y * w + ((x - 1 + w) % w)].grayscale;
+                float hr = src[y * w + ((x + 1) % w)].grayscale;
+                float hd = src[((y - 1 + h) % h) * w + x].grayscale;
+                float hu = src[((y + 1) % h) * w + x].grayscale;
+                Vector3 n = new Vector3((hl - hr) * strength, (hd - hu) * strength, 1.0f).normalized;
+                dst[y * w + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1.0f);
+            }
+        }
+        norm.SetPixels(dst);
+        norm.Apply();
+        return norm;
+    }
+
+    private Texture2D GenerateFoliageAtlasTexture(int size)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+        Color[] px = new Color[size * size];
+        int half = size / 2;
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                Color col = new Color(0.18f, 0.35f, 0.12f, 0.0f);
+
+                if (x < half && y < half)
+                {
+                    // Quadrant 1 (unten links): Grashalm mit Mittelrippe & Farbverlauf
+                    float u = (float)x / half;
+                    float v = (float)y / half;
+                    float halfW = 0.44f * (1.0f - v * 0.85f);
+                    float dist = Mathf.Abs(u - 0.5f);
+                    if (dist <= halfW)
+                    {
+                        float rib = 1.0f - Mathf.Clamp01(dist / 0.06f);
+                        float grain = Mathf.PerlinNoise(u * 40f, v * 12f) * 0.12f;
+                        Color baseG = new Color(0.14f, 0.34f, 0.09f, 1.0f);
+                        Color tipG = new Color(0.38f, 0.56f, 0.18f, 1.0f);
+                        col = Color.Lerp(baseG, tipG, v) + new Color(rib * 0.08f + grain, rib * 0.12f + grain,
+0.02f, 0f);
+                       col.a = 1.0f;
+                   }
+                }
+                else if (x >= half && y < half)
+                {
+                    // Quadrant 2 (unten rechts): 3-blaettriges Kleeblatt mit weisser Blattzeichnung
+                    float u = (float)(x - half) / half - 0.5f;
+
+
+
+                                                                                                       Seite 7 von 8
+
+<PARSED TEXT FOR PAGE: 8 / 8>
+
+                     float v = (float)y / half - 0.5f;
+                     bool inside = false;
+                     float mark = 0f;
+                     for (int l = 0; l < 3; l++)
+                     {
+                         float a = l * (Mathf.PI * 2f / 3f) + Mathf.PI * 0.5f;
+                         Vector2 center = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.21f;
+                         float d = Vector2.Distance(new Vector2(u, v), center);
+                         if (d < 0.22f)
+                         {
+                             inside = true;
+                             if (Mathf.Abs(d - 0.11f) < 0.022f) mark = 1.0f;
+                         }
+                     }
+                     if (inside)
+                     {
+                         col = Color.Lerp(new Color(0.15f, 0.39f, 0.11f, 1.0f), new Color(0.68f, 0.82f, 0.62f,
+1.0f), mark * 0.65f);
+                         col.a = 1.0f;
+                     }
+                }
+                else if (x < half && y >= half)
+                {
+                     // Quadrant 3 (oben links): Margerite / Gaensebluemchen (Bluetenblaetter + gelbes Zentrum)
+                     float u = (float)x / half - 0.5f;
+                     float v = (float)(y - half) / half - 0.5f;
+                     float r = Mathf.Sqrt(u * u + v * v);
+                     float ang = Mathf.Atan2(v, u);
+                     float petals = Mathf.Abs(Mathf.Cos(ang * 9.0f));
+                     float maxR = 0.20f + petals * 0.26f;
+                     if (r < 0.11f)
+                     {
+                         float pollen = Mathf.PerlinNoise((u + 1f) * 45f, (v + 1f) * 45f);
+                         col = Color.Lerp(new Color(0.85f, 0.58f, 0.05f, 1f), new Color(1.0f, 0.86f, 0.15f,
+1f), pollen);
+                         col.a = 1.0f;
+                     }
+                     else if (r <= maxR)
+                     {
+                         float shade = Mathf.Lerp(0.86f, 1.0f, (r - 0.11f) / 0.35f);
+                         col = new Color(0.98f * shade, 0.97f * shade, 0.93f * shade, 1.0f);
+                     }
+                }
+                else
+                {
+                     // Quadrant 4 (oben rechts): Klatschmohn (4 breite seidene Bluetenblaetter + dunkle
+Kapsel)
+                     float u = (float)(x - half) / half - 0.5f;
+                     float v = (float)(y - half) / half - 0.5f;
+                     float r = Mathf.Sqrt(u * u + v * v);
+                     float ang = Mathf.Atan2(v, u);
+                     float wave = Mathf.Abs(Mathf.Sin(ang * 2.0f)) * 0.12f + Mathf.PerlinNoise((u + 2f) * 18f,
+(v + 2f) * 18f) * 0.07f;
+                     if (r < 0.085f)
+                     {
+                         col = new Color(0.08f, 0.06f, 0.05f, 1.0f); // dunkles Mohn-Zentrum
+                     }
+                     else if (r <= 0.35f + wave)
+                     {
+                         float vein = Mathf.Abs(Mathf.Sin(ang * 16f)) * 0.12f;
+                         col = new Color(Mathf.Clamp01(0.86f - vein), 0.09f, 0.07f, 1.0f);
+                     }
+                }
+
+                px[y * size + x] = col;
+            }
+        }
+
+        tex.SetPixels(px);
+        tex.Apply();
+        return tex;
+    }
+}
+
+
+
+
+                                                                                                       Seite 8 von 8

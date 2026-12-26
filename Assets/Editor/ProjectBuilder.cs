@@ -239,13 +239,18 @@ namespace Aetherfall.Editor
         public static void BuildFromCI()
         {
             VerifyWorldCodeAndAssets();
-            VerifyAndroidJdkSecurity();
+            BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
+            if(target==BuildTarget.Android)VerifyAndroidJdkSecurity();
             TouchInputRegressionChecks.Run();
             DialogueVoice.ValidatePackagedVoices();
             // The one combined build must never reuse another branch's generated scene.
             GenerateScene();
 
-            BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
+            if(target==BuildTarget.StandaloneLinux64||target==BuildTarget.StandaloneWindows64)
+            {
+                BuildDesktopPlayer(target);
+                return;
+            }
             if (target != BuildTarget.Android)
                 throw new InvalidOperationException($"Nicht unterstütztes Build-Ziel: {target}");
 
@@ -287,6 +292,20 @@ namespace Aetherfall.Editor
                 throw new InvalidOperationException($"Build für {target} fehlgeschlagen: {report.summary.result}");
             if (!File.Exists(apkPath) || new FileInfo(apkPath).Length == 0)
                 throw new IOException("Build meldet Erfolg, aber APK fehlt oder ist leer.");
+        }
+
+        private static void BuildDesktopPlayer(BuildTarget target)
+        {
+            string name=target==BuildTarget.StandaloneLinux64?"ProjectAetherfall.x86_64":"ProjectAetherfall.exe";
+            string output=Path.Combine("build",target.ToString());
+            Directory.CreateDirectory(output);
+            string playerPath=Path.Combine(output,name);
+            var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes=new[]{ScenePath},locationPathName=playerPath,target=target,options=BuildOptions.None
+            });
+            if(result.summary.result!=BuildResult.Succeeded||!File.Exists(playerPath)||new FileInfo(playerPath).Length==0)
+                throw new InvalidOperationException("Desktop build missing or failed: "+target);
         }
 
         public static void VerifyAndroidJdkSecurity()
@@ -1506,6 +1525,7 @@ namespace Aetherfall.Editor
                     if(component&&component.GetType()==meadowType){driver=component;break;}
             if(!driver||build==null)throw new InvalidOperationException("The production meadow mesh builder is unavailable for the selected reference sector.");
             var key=new Vector2Int(Mathf.FloorToInt(sector.MeadowPoint.x/12f),Mathf.FloorToInt(sector.MeadowPoint.z/12f));
+            using var focus=MeadowRenderer.OverrideInspectionFocus(sector.MeadowPoint);
             var patch=(GameObject)build.Invoke(driver,new object[]{key,0});
             MeshFilter filter=patch?patch.GetComponent<MeshFilter>():null;
             if(!patch||!filter||!filter.sharedMesh||filter.sharedMesh.vertexCount<24)
@@ -2020,6 +2040,7 @@ namespace Aetherfall.Editor
                 return;
             }
 
+            using var focus=MeadowRenderer.OverrideInspectionFocus(new Vector3((bestKey.x+.5f)*12f,0f,(bestKey.y+.5f)*12f));
             GameObject patch=(GameObject)build.Invoke(driver,new object[]{bestKey});
             if(!patch)
             {

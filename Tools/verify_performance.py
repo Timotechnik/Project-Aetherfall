@@ -167,8 +167,8 @@ def check_regional_undergrowth():
     assert "unchecked(0x5EED31 ^ cellX*19349663 ^ cellZ*83492791)" in atlas
     assert "WaterLandscape.Shore(sx,sz)<10f||hit.normal.y<.72f" in atlas
     assert "<90f)||" in atlas and "<70f)||" in atlas and "DistanceToRoute(footprint,route)<45f" in atlas
-    assert "geometry.Shrub(local,scale,angle,localHabitat>.50f)" in atlas
-    assert "geometry.Fern(local,scale,angle)" in atlas and "geometry.Flowers(local,scale,angle" in atlas
+    assert "geometry.ShrubVariant(local,scale,angle," in atlas
+    assert "geometry.Fern(local,scale,angle)" in atlas and "geometry.Wildflower(local,scale*.9f,angle" in atlas
     streamer = (root / "Assets/Scripts/World/WildLandscapeStreamer.cs").read_text()
     assert "ownedMeshes.Add(mesh);" in atlas
     assert "foreach(var mesh in stage.OwnedMeshes)DisposeObject(mesh,immediate);" in streamer
@@ -467,6 +467,14 @@ def check_production_ground_assets():
     assert "array.Apply(true,true)" in importer and "array.SetPixels32" in importer
     assert builder.count("GroundProductionImporter.Prepare();")>=3
     assert 'Resources.Load<Texture2DArray>("GeneratedGround/ColorRough")' in library
+    for property_name in ("_GroundColorRough", "_GroundNormalHeightAO"):
+        assert property_name in terrain and property_name in shared and property_name in library
+        assert property_name in (root/"Assets/Resources/GroundRoad.shader").read_text()
+    assert "_GroundAlbedoArray" not in terrain and "_GroundMapsArray" not in terrain
+    assert "half coverage[9]" in terrain and "layer<9" in terrain
+    assert "cr.a,detail" in shared and "s.height=nh.b" in shared
+    assert 'Resources.LoadAll<GameObject>("SoilAggregates")' in micro and 'VertexBudget=60000' in micro
+
     assert "detail>.001h" in shared and "bump>.001h" in shared
     assert "smoothstep(42,95" in terrain and "smoothstep(14,32" in terrain
     assert "pow(abs(n),4)" in shared and "GroundLayer" in terrain

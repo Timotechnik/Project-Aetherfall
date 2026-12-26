@@ -1,0 +1,834 @@
+Quelle: unity_realistic_broadleaf_tree.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 9>
+
+Fotorealistischer Laubbaum (Eiche) für Unity (Unity Hub)
+  Kompatibilität: Unity 2022.3 LTS & Unity 6 (URP, HDRP und Built-in Render Pipeline) – ohne externe Asset-Store-Pakete.
+  Ergebnis: Generiert ein fertiges .prefab inklusive 3D-Stamm mit Wurzelanläufen, 4-stufigem Astwerk, prozeduralen
+  PBR-Rinden- & Normal-Maps, bis zu 8.000 einzeln gewölbten 3D-Eichenblättern und automatischer LODGroup (LOD0–
+  LOD2).
+
+
+1. Umsetzung über Unity Hub in 4 Schritten
+ Schritt          Aktion in Unity Hub / Unity Editor
+
+ 1. Projekt       Öffne Unity Hub → New Project → wähle 3D (URP) oder 3D (HDRP) (Unity 2022.3 LTS oder Unity 6) und starte
+                  den Editor.
+
+ 2. Editor-       Erstelle im Projektfenster unter Assets/ den Ordner Editor und speichere den Code aus Abschnitt 2 als
+ Skript            Assets/Editor/RealisticBroadleafTreeUnity.cs .
+
+ 3.               Klicke oben in der Unity-Menüleiste auf Tools → DevOrchestra → Generate Realistic Oak Tree, stelle
+ Generieren       Baumhöhe, Rindenradius und Blattanzahl ein und drücke Generate & Save Prefab.
+
+ 4. Prefab &      Alle Meshes, PBR-Texturen, Materials und das fertige Prefab liegen sofort unter Assets/GeneratedTrees/
+ Wind             RealisticOak_Seed42/ und sind direkt in der Szene platziert.
+
+
+2. Vollständiger Unity C# Editor-Generator (Assets/Editor/RealisticBroadleafTreeUnity.cs)
+ // ============================================================================
+ // RealisticBroadleafTreeUnity.cs
+ // Unity Editor & Runtime Generator für einen fotorealistischen Laubbaum (Eiche)
+ // Enthält:
+ //   1. Prozedurales Stamm- & 4-stufiges Ast-Mesh mit Wurzelanläufen (Bezier-Splines)
+ //   2. Prozedurale Rinden- & Normal/Roughness-Texturen (2048x2048 PBR)
+ //   3. Einzeln instanziierte 3D-Eichenblätter (gewelltes Blatt-Mesh + Blattstiel)
+ //   4. Automatische LODGroup (LOD0 -> LOD1 -> LOD2 -> Culled) & Prefab-Export
+ //   5. URP / HDRP / Built-in Shader-Unterstützung inkl. Subsurface-Transluzenz & Wind
+ //
+ // Installation in Unity (via Unity Hub -> Unity 2022.3 LTS / Unity 6):
+ //   1. Lege diese Datei in deinen Projektordner unter: Assets/Editor/RealisticBroadleafTreeUnity.cs
+ //   2. Oben im Unity-Menü erscheint: Tools -> DevOrchestra -> Generate Realistic Oak Tree
+ //   3. Klicke auf "Generate & Save Prefab" – der fertige Baum inkl. Materials,
+ //      Texturen, LODs und Mesh-Assets wird in Assets/GeneratedTrees/ gespeichert.
+ // ============================================================================
+
+ #if UNITY_EDITOR
+ using System.Collections.Generic;
+ using System.IO;
+ using UnityEditor;
+ using UnityEngine;
+
+ public class RealisticBroadleafTreeWindow : EditorWindow
+ {
+     private int seed = 42;
+     private float treeHeight = 9.5f;
+     private float trunkBaseRadius = 0.68f;
+     private int recursionDepth = 4;
+     private int leafCount = 3200;
+     private float leafSize = 0.14f;
+     private bool generateLODs = true;
+     private bool generateCollider = true;
+     private string outputFolder = "Assets/GeneratedTrees";
+
+     [MenuItem("Tools/DevOrchestra/Generate Realistic Oak Tree")]
+     public static void ShowWindow()
+     {
+         GetWindow<RealisticBroadleafTreeWindow>("Realistic Oak Generator");
+     }
+
+     private void OnGUI()
+     {
+         GUILayout.Label("Fotorealistischer Laubbaum (Eiche) – Unity Generator", EditorStyles.boldLabel);
+         EditorGUILayout.Space();
+
+           seed = EditorGUILayout.IntField("Random Seed", seed);
+           treeHeight = EditorGUILayout.Slider("Baumhöhe (m)", treeHeight, 4.0f, 18.0f);
+           trunkBaseRadius = EditorGUILayout.Slider("Stammradius Basis (m)", trunkBaseRadius, 0.25f, 1.5f);
+           recursionDepth = EditorGUILayout.IntSlider("Ast-Verzweigungstiefe", recursionDepth, 2, 5);
+           leafCount = EditorGUILayout.IntSlider("Anzahl Einzelblätter", leafCount, 500, 8000);
+
+
+
+
+                                                                               Unity Realistic Broadleaf Tree Generator | Seite 1 von 9
+
+<PARSED TEXT FOR PAGE: 2 / 9>
+
+        leafSize = EditorGUILayout.Slider("Blattgröße (m)", leafSize, 0.06f, 0.28f);
+        generateLODs = EditorGUILayout.Toggle("LOD0 - LOD2 automatisch erstellen", generateLODs);
+        generateCollider = EditorGUILayout.Toggle("Stamm-CapsuleCollider hinzufügen", generateCollider);
+        outputFolder = EditorGUILayout.TextField("Ausgabeordner", outputFolder);
+
+        EditorGUILayout.Space();
+        if (GUILayout.Button("Generate & Save Prefab", GUILayout.Height(36)))
+        {
+            RealisticBroadleafTreeGenerator.BuildTreeAsset(
+                seed, treeHeight, trunkBaseRadius, recursionDepth,
+                leafCount, leafSize, generateLODs, generateCollider, outputFolder
+            );
+        }
+    }
+}
+
+public static class RealisticBroadleafTreeGenerator
+{
+    private struct LeafPlacement
+    {
+        public Vector3 position;
+        public Quaternion rotation;
+        public float scale;
+        public float colorVariation;
+    }
+
+    public static void BuildTreeAsset(
+        int seed,
+        float height,
+        float baseRadius,
+        int maxDepth,
+        int targetLeafCount,
+        float leafScale,
+        bool createLODs,
+        bool addCollider,
+        string outDir)
+    {
+        System.Random rng = new System.Random(seed);
+        Directory.CreateDirectory(outDir);
+        string treeName = $"RealisticOak_Seed{seed}";
+        string assetSubDir = $"{outDir}/{treeName}";
+        Directory.CreateDirectory(assetSubDir);
+
+        EditorUtility.DisplayProgressBar("Realistic Oak Generator", "Erzeuge PBR Rinden- & Blatt-Texturen...", 0.15f);
+
+        // 1. Prozedurale PBR-Texturen generieren & als PNG speichern
+        Texture2D barkAlbedo = GenerateBarkAlbedoTexture(1024, 1024, seed);
+        Texture2D barkNormal = GenerateBarkNormalTexture(barkAlbedo, 4.5f);
+        Texture2D leafAlbedo = GenerateOakLeafAlbedoTexture(512, 512, seed);
+        Texture2D leafNormal = GenerateOakLeafNormalTexture(512, 512);
+
+        barkAlbedo = SaveTextureAsset(barkAlbedo, $"{assetSubDir}/T_Bark_Albedo.png", false);
+        barkNormal = SaveTextureAsset(barkNormal, $"{assetSubDir}/T_Bark_Normal.png", true);
+        leafAlbedo = SaveTextureAsset(leafAlbedo, $"{assetSubDir}/T_Leaf_Albedo.png", false);
+        leafNormal = SaveTextureAsset(leafNormal, $"{assetSubDir}/T_Leaf_Normal.png", true);
+
+        // 2. Materials für aktive Render-Pipeline (URP, HDRP oder Built-in) anlegen
+        Material barkMat = CreateBarkMaterial(barkAlbedo, barkNormal, $"{assetSubDir}/M_Oak_Bark.mat");
+        Material leafMat = CreateLeafMaterial(leafAlbedo, leafNormal, $"{assetSubDir}/M_Oak_Leaves.mat");
+
+        EditorUtility.DisplayProgressBar("Realistic Oak Generator", "Generiere Stamm & 4-stufiges Astwerk...", 0.40f);
+
+        // 3. Rekursive Spline-Verzweigung + Wurzelanläufe aufbauen
+        List<LeafPlacement> leafPlacements = new List<LeafPlacement>();
+        Mesh woodLOD0 = BuildWoodMesh(rng, height, baseRadius, maxDepth, 14, 12, leafPlacements, targetLeafCount,
+leafScale);
+        woodLOD0.name = $"{treeName}_Wood_LOD0";
+        AssetDatabase.CreateAsset(woodLOD0, $"{assetSubDir}/{woodLOD0.name}.asset");
+
+        EditorUtility.DisplayProgressBar("Realistic Oak Generator", "Instanziiere Einzelblätter...", 0.65f);
+
+        // 4. Einzelne gewellte 3D-Eichenblätter zu optimiertem Submesh zusammenführen
+        Mesh singleLeafProto = CreateSingleOakLeafMesh(leafScale);
+        Mesh leavesLOD0 = CombineLeafInstances(singleLeafProto, leafPlacements, 1.0f);
+        leavesLOD0.name = $"{treeName}_Leaves_LOD0";
+        AssetDatabase.CreateAsset(leavesLOD0, $"{assetSubDir}/{leavesLOD0.name}.asset");
+
+        // 5. GameObject-Hierarchie & optionales LODGroup-Setup
+        GameObject rootObj = new GameObject(treeName);
+
+        GameObject lod0Obj = CreateTreeLODChild("LOD0", woodLOD0, leavesLOD0, barkMat, leafMat, rootObj.transform);
+
+        if (createLODs)
+        {
+            EditorUtility.DisplayProgressBar("Realistic Oak Generator", "Berechne LOD1 & LOD2 Stufen...", 0.85f);
+
+           List<LeafPlacement> dummy = new List<LeafPlacement>();
+           System.Random rngLod1 = new System.Random(seed);
+
+
+
+                                                                           Unity Realistic Broadleaf Tree Generator | Seite 2 von 9
+
+<PARSED TEXT FOR PAGE: 3 / 9>
+
+              Mesh woodLOD1 = BuildWoodMesh(rngLod1, height, baseRadius, Mathf.Max(2, maxDepth - 1), 8, 8, dummy, 0,
+leafScale);
+              woodLOD1.name = $"{treeName}_Wood_LOD1";
+              AssetDatabase.CreateAsset(woodLOD1, $"{assetSubDir}/{woodLOD1.name}.asset");
+
+              // LOD1 nutzt 55% der Blätter mit leicht erhöhter Fläche für konstante Kronendichte
+              List<LeafPlacement> lod1Leaves = DecimateLeaves(leafPlacements, 0.55f, 1.32f);
+              Mesh leavesLOD1 = CombineLeafInstances(singleLeafProto, lod1Leaves, 1.0f);
+              leavesLOD1.name = $"{treeName}_Leaves_LOD1";
+              AssetDatabase.CreateAsset(leavesLOD1, $"{assetSubDir}/{leavesLOD1.name}.asset");
+
+              GameObject lod1Obj = CreateTreeLODChild("LOD1", woodLOD1, leavesLOD1, barkMat, leafMat, rootObj.transform);
+
+              // LOD2: Grobes Astgerüst + 25% großflächige Blätter für weite Distanzen
+              System.Random rngLod2 = new System.Random(seed);
+              Mesh woodLOD2 = BuildWoodMesh(rngLod2, height, baseRadius, 2, 6, 6, dummy, 0, leafScale);
+              woodLOD2.name = $"{treeName}_Wood_LOD2";
+              AssetDatabase.CreateAsset(woodLOD2, $"{assetSubDir}/{woodLOD2.name}.asset");
+
+              List<LeafPlacement> lod2Leaves = DecimateLeaves(leafPlacements, 0.25f, 1.85f);
+              Mesh leavesLOD2 = CombineLeafInstances(singleLeafProto, lod2Leaves, 1.0f);
+              leavesLOD2.name = $"{treeName}_Leaves_LOD2";
+              AssetDatabase.CreateAsset(leavesLOD2, $"{assetSubDir}/{leavesLOD2.name}.asset");
+
+              GameObject lod2Obj = CreateTreeLODChild("LOD2", woodLOD2, leavesLOD2, barkMat, leafMat, rootObj.transform);
+
+              LODGroup lodGroup = rootObj.AddComponent<LODGroup>();
+              LOD[] lods = new LOD[3];
+              lods[0] = new LOD(0.45f, lod0Obj.GetComponentsInChildren<Renderer>());
+              lods[1] = new LOD(0.18f, lod1Obj.GetComponentsInChildren<Renderer>());
+              lods[2] = new LOD(0.04f, lod2Obj.GetComponentsInChildren<Renderer>());
+              lodGroup.SetLODs(lods);
+              lodGroup.RecalculateBounds();
+        }
+
+        if (addCollider)
+        {
+            CapsuleCollider col = rootObj.AddComponent<CapsuleCollider>();
+            col.center = new Vector3(0f, height * 0.32f, 0f);
+            col.radius = baseRadius * 0.65f;
+            col.height = height * 0.65f;
+        }
+
+        // 6. Als fertiges Unity Prefab speichern & in Szene platzieren
+        string prefabPath = $"{assetSubDir}/{treeName}.prefab";
+        PrefabUtility.SaveAsPrefabAssetAndConnect(rootObj, prefabPath, InteractionMode.UserAction);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        EditorUtility.ClearProgressBar();
+
+        Selection.activeGameObject = rootObj;
+        Debug.Log($"[DevOrchestra] Fotorealistischer Laubbaum erfolgreich erstellt: {prefabPath} ({leafPlacements.Count}
+Blätter)");
+    }
+
+    private static GameObject CreateTreeLODChild(string name, Mesh wood, Mesh leaves, Material barkMat, Material leafMat,
+Transform parent)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+
+        GameObject trunkObj = new GameObject("TrunkAndBranches");
+        trunkObj.transform.SetParent(go.transform, false);
+        trunkObj.AddComponent<MeshFilter>().sharedMesh = wood;
+        MeshRenderer mrBark = trunkObj.AddComponent<MeshRenderer>();
+        mrBark.sharedMaterial = barkMat;
+
+        GameObject foliageObj = new GameObject("FoliageLeaves");
+        foliageObj.transform.SetParent(go.transform, false);
+        foliageObj.AddComponent<MeshFilter>().sharedMesh = leaves;
+        MeshRenderer mrLeaf = foliageObj.AddComponent<MeshRenderer>();
+        mrLeaf.sharedMaterial = leafMat;
+        mrLeaf.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
+
+        return go;
+    }
+
+    // ------------------------------------------------------------------------
+    // PROZEDURALES STAMM- & AST-MESH INKL. WURZELANLÄUFE (FLUTED ROOTS)
+    // ------------------------------------------------------------------------
+    private static Mesh BuildWoodMesh(
+        System.Random rng,
+        float height,
+        float baseRadius,
+        int maxDepth,
+        int radialSegments,
+        int lengthSegments,
+        List<LeafPlacement> leafOut,
+
+
+
+                                                                             Unity Realistic Broadleaf Tree Generator | Seite 3 von 9
+
+<PARSED TEXT FOR PAGE: 4 / 9>
+
+          int targetLeaves,
+          float leafScale)
+   {
+          List<Vector3> verts = new List<Vector3>();
+          List<Vector3> norms = new List<Vector3>();
+          List<Vector2> uvs = new List<Vector2>();
+          List<int> tris = new List<int>();
+
+          List<Vector3> twigTips = new List<Vector3>();
+          List<Vector3> twigDirs = new List<Vector3>();
+
+        void GrowBranch(Vector3 start, Vector3 dir, float length, float rStart, float rEnd, int depth)
+        {
+            Vector3 p0 = start;
+            Vector3 p1 = start + dir * (length * 0.35f) + RandomVec(rng, length * 0.08f);
+            Vector3 p2 = start + dir * (length * 0.72f) + RandomVec(rng, length * 0.11f) + Vector3.up * (depth > 0 ? length
+* 0.06f : 0f);
+            Vector3 p3 = start + dir * length + RandomVec(rng, length * 0.09f);
+
+             int radSegs = Mathf.Max(5, radialSegments - depth * 2);
+             int lenSegs = Mathf.Max(4, lengthSegments - depth);
+             int baseVertIndex = verts.Count;
+
+             Vector3 prevTangent = (p1 - p0).normalized;
+             Vector3 normalRef = Vector3.Cross(prevTangent, Vector3.right);
+             if (normalRef.sqrMagnitude < 0.001f) normalRef = Vector3.Cross(prevTangent, Vector3.forward);
+             normalRef.Normalize();
+
+             for (int i = 0; i <= lenSegs; i++)
+             {
+                 float t = (float)i / lenSegs;
+                 Vector3 center = EvalCubicBezier(p0, p1, p2, p3, t);
+                 Vector3 tangent = EvalCubicBezierTangent(p0, p1, p2, p3, t).normalized;
+
+                 // Parallel Transport Frame gegen Verdrehung (Gimbal-frei)
+                 Quaternion rot = Quaternion.FromToRotation(prevTangent, tangent);
+                 normalRef = (rot * normalRef).normalized;
+                 Vector3 binormal = Vector3.Cross(tangent, normalRef).normalized;
+                 prevTangent = tangent;
+
+                 float radius = Mathf.Lerp(rStart, rEnd, Mathf.Pow(t, 0.85f));
+                 // Wurzelanläufe (Buttress Flutes) im unteren Bereich des Hauptstamms
+                 float rootFlare = (depth == 0 && t < 0.28f) ? Mathf.Pow(1.0f - (t / 0.28f), 2.2f) : 0f;
+
+                 for (int j = 0; j <= radSegs; j++)
+                 {
+                     float u = (float)j / radSegs;
+                     float angle = u * Mathf.PI * 2.0f;
+                     float flute = 1.0f + rootFlare * (0.48f * Mathf.Sin(angle * 5.0f + 0.7f) + 0.22f * Mathf.Cos(angle *
+3.0f));
+                     float barkNoise = 1.0f + 0.045f * Mathf.PerlinNoise(angle * 2.5f + depth, t * 9.0f);
+
+                     Vector3 radialDir = (Mathf.Cos(angle) * normalRef + Mathf.Sin(angle) * binormal).normalized;
+                     Vector3 pos = center + radialDir * (radius * flute * barkNoise);
+
+                     verts.Add(pos);
+                     norms.Add(radialDir);
+                     uvs.Add(new Vector2(u * (depth == 0 ? 3.0f : 1.5f), t * length * 1.4f));
+                 }
+             }
+
+             int ringStride = radSegs + 1;
+             for (int i = 0; i < lenSegs; i++)
+             {
+                 for (int j = 0; j < radSegs; j++)
+                 {
+                     int a = baseVertIndex + i * ringStride + j;
+                     int b = baseVertIndex + (i + 1) * ringStride + j;
+                     int c = baseVertIndex + (i + 1) * ringStride + (j + 1);
+                     int d = baseVertIndex + i * ringStride + (j + 1);
+
+                     tris.Add(a); tris.Add(b); tris.Add(c);
+                     tris.Add(a); tris.Add(c); tris.Add(d);
+                 }
+             }
+
+             if (depth >= maxDepth - 1)
+             {
+                 for (int k = 0; k < 5; k++)
+                 {
+                     float ts = 0.45f + 0.55f * (float)rng.NextDouble();
+                     twigTips.Add(EvalCubicBezier(p0, p1, p2, p3, ts));
+                     twigDirs.Add(EvalCubicBezierTangent(p0, p1, p2, p3, ts).normalized);
+                 }
+             }
+
+             if (depth < maxDepth)
+             {
+
+
+
+                                                                               Unity Realistic Broadleaf Tree Generator | Seite 4 von 9
+
+<PARSED TEXT FOR PAGE: 5 / 9>
+
+                int childCount = (depth == 0) ? 5 : (depth == 1 ? 4 : 3);
+                for (int c = 0; c < childCount; c++)
+                {
+                    float spawnT = (depth == 0)
+                        ? Mathf.Lerp(0.36f, 0.96f, (float)c / Mathf.Max(1, childCount - 1))
+                        : Mathf.Lerp(0.42f, 0.98f, (float)c / Mathf.Max(1, childCount - 1));
+
+                    Vector3 spawnPos = EvalCubicBezier(p0, p1, p2, p3, spawnT);
+                    Vector3 parentTan = EvalCubicBezierTangent(p0, p1, p2, p3, spawnT).normalized;
+
+                    float azimuth = c * 2.39996f + (float)rng.NextDouble() * 0.65f; // Goldener Winkel
+                    float spreadAngle = Mathf.Lerp(48f, 30f, (float)depth / maxDepth) + (float)(rng.NextDouble() * 14f -
+7f);
+
+                    Vector3 ortho = Vector3.Cross(parentTan, Vector3.up);
+                    if (ortho.sqrMagnitude < 0.001f) ortho = Vector3.right;
+                    ortho.Normalize();
+
+                    Quaternion yaw = Quaternion.AngleAxis(azimuth * Mathf.Rad2Deg, parentTan);
+                    Quaternion pitch = Quaternion.AngleAxis(spreadAngle, yaw * ortho);
+                    Vector3 childDir = (pitch * parentTan + Vector3.up * 0.18f).normalized;
+
+                    float childLen = length * Mathf.Lerp(0.66f, 0.52f, (float)depth / maxDepth) * (0.85f + 0.3f *
+(float)rng.NextDouble());
+                    float childRStart = Mathf.Lerp(rStart, rEnd, spawnT) * 0.62f;
+                    float childREnd = Mathf.Max(0.006f, childRStart * 0.42f);
+
+                    GrowBranch(spawnPos, childDir, childLen, childRStart, childREnd, depth + 1);
+                }
+            }
+        }
+
+        GrowBranch(Vector3.zero, Vector3.up, height * 0.62f, baseRadius, baseRadius * 0.34f, 0);
+
+        // Einzelblätter an äußeren Zweigspitzen als dichte Blattbüschel (Twigs) verteilen
+        if (targetLeaves > 0 && twigTips.Count > 0)
+        {
+            for (int i = 0; i < targetLeaves; i++)
+            {
+                int idx = rng.Next(twigTips.Count);
+                Vector3 tip = twigTips[idx];
+                Vector3 dir = twigDirs[idx];
+
+                Vector3 clusterOffset = new Vector3(
+                    (float)(rng.NextDouble() * 2.0 - 1.0),
+                    (float)(rng.NextDouble() * 1.4 - 0.5),
+                    (float)(rng.NextDouble() * 2.0 - 1.0)
+                ).normalized * (float)(rng.NextDouble() * 0.52);
+
+                Vector3 outDir = (dir + clusterOffset * 1.6f + Vector3.up * 0.25f).normalized;
+                Quaternion rot = Quaternion.LookRotation(outDir, Vector3.up) *
+                                 Quaternion.Euler(
+                                     (float)(rng.NextDouble() * 55.0 - 20.0),
+                                     (float)(rng.NextDouble() * 360.0),
+                                     (float)(rng.NextDouble() * 50.0 - 25.0)
+                                 );
+
+                leafOut.Add(new LeafPlacement
+                {
+                    position = tip + clusterOffset,
+                    rotation = rot,
+                    scale = 0.78f + (float)rng.NextDouble() * 0.48f,
+                    colorVariation = (float)rng.NextDouble()
+                });
+            }
+        }
+
+        Mesh m = new Mesh();
+        m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        m.SetVertices(verts);
+        m.SetNormals(norms);
+        m.SetUVs(0, uvs);
+        m.SetTriangles(tris, 0);
+        m.RecalculateBounds();
+        m.RecalculateTangents();
+        return m;
+    }
+
+    // ------------------------------------------------------------------------
+    // EINZELNES GEWELLTES 3D-EICHENBLATT-MESH + INSTANZ-KOMBINATION
+    // ------------------------------------------------------------------------
+    private static Mesh CreateSingleOakLeafMesh(float size)
+    {
+        // 3x5 Grid für natürliche Wölbung (Cupping & Längsbiegung) statt flacher Billboards
+        int cols = 3;
+        int rows = 5;
+        Vector3[] v = new Vector3[cols * rows];
+        Vector2[] uv = new Vector2[cols * rows];
+
+
+
+                                                                              Unity Realistic Broadleaf Tree Generator | Seite 5 von 9
+
+<PARSED TEXT FOR PAGE: 6 / 9>
+
+    int[] tris = new int[(cols - 1) * (rows - 1) * 6];
+
+    float width = size * 0.72f;
+    for (int r = 0; r < rows; r++)
+    {
+        float ty = (float)r / (rows - 1);
+        float archY = Mathf.Sin(ty * Mathf.PI) * size * 0.14f - ty * ty * size * 0.08f;
+        for (int c = 0; c < cols; c++)
+        {
+            float tx = (float)c / (cols - 1);
+            float xOff = (tx - 0.5f) * width;
+            float cupY = Mathf.Abs(tx - 0.5f) * size * 0.11f;
+            int idx = r * cols + c;
+            v[idx] = new Vector3(xOff, archY + cupY, ty * size);
+            uv[idx] = new Vector2(tx, ty);
+        }
+    }
+
+    int ti = 0;
+    for (int r = 0; r < rows - 1; r++)
+    {
+        for (int c = 0; c < cols - 1; c++)
+        {
+            int a = r * cols + c;
+            int b = (r + 1) * cols + c;
+            int d = (r + 1) * cols + (c + 1);
+            int e = r * cols + (c + 1);
+            tris[ti++] = a; tris[ti++] = b; tris[ti++] = d;
+            tris[ti++] = a; tris[ti++] = d; tris[ti++] = e;
+        }
+    }
+
+    Mesh leaf = new Mesh();
+    leaf.vertices = v;
+    leaf.uv = uv;
+    leaf.triangles = tris;
+    leaf.RecalculateNormals();
+    leaf.RecalculateTangents();
+    return leaf;
+}
+
+private static Mesh CombineLeafInstances(Mesh proto, List<LeafPlacement> placements, float extraScale)
+{
+    Vector3[] pVerts = proto.vertices;
+    Vector3[] pNorms = proto.normals;
+    Vector2[] pUVs = proto.uv;
+    int[] pTris = proto.triangles;
+
+    int vCount = pVerts.Length;
+    int tCount = pTris.Length;
+
+    Vector3[] allVerts = new Vector3[placements.Count * vCount];
+    Vector3[] allNorms = new Vector3[placements.Count * vCount];
+    Vector2[] allUVs = new Vector2[placements.Count * vCount];
+    Color[] allColors = new Color[placements.Count * vCount];
+    int[] allTris = new int[placements.Count * tCount];
+
+    for (int i = 0; i < placements.Count; i++)
+    {
+        LeafPlacement lp = placements[i];
+        Matrix4x4 mat = Matrix4x4.TRS(lp.position, lp.rotation, Vector3.one * (lp.scale * extraScale));
+        Color tint = Color.Lerp(new Color(0.76f, 0.88f, 0.68f), new Color(1.0f, 0.96f, 0.78f), lp.colorVariation);
+
+        int vBase = i * vCount;
+        for (int j = 0; j < vCount; j++)
+        {
+            allVerts[vBase + j] = mat.MultiplyPoint3x4(pVerts[j]);
+            allNorms[vBase + j] = (lp.rotation * pNorms[j]).normalized;
+            allUVs[vBase + j] = pUVs[j];
+            // Ambient Occlusion im Vertex-Color-Kanal (Blattbasis dunkler, Spitze heller)
+            float ao = Mathf.Lerp(0.62f, 1.0f, pUVs[j].y);
+            allColors[vBase + j] = tint * ao;
+        }
+
+        int tBase = i * tCount;
+        for (int j = 0; j < tCount; j++)
+        {
+            allTris[tBase + j] = vBase + pTris[j];
+        }
+    }
+
+    Mesh combined = new Mesh();
+    combined.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+    combined.vertices = allVerts;
+    combined.normals = allNorms;
+    combined.uv = allUVs;
+    combined.colors = allColors;
+    combined.triangles = allTris;
+
+
+
+                                                                       Unity Realistic Broadleaf Tree Generator | Seite 6 von 9
+
+<PARSED TEXT FOR PAGE: 7 / 9>
+
+    combined.RecalculateBounds();
+    combined.RecalculateTangents();
+    return combined;
+}
+
+private static List<LeafPlacement> DecimateLeaves(List<LeafPlacement> src, float keepRatio, float scaleBoost)
+{
+    List<LeafPlacement> reduced = new List<LeafPlacement>((int)(src.Count * keepRatio));
+    int step = Mathf.Max(1, Mathf.RoundToInt(1.0f / keepRatio));
+    for (int i = 0; i < src.Count; i += step)
+    {
+        LeafPlacement lp = src[i];
+        lp.scale *= scaleBoost;
+        reduced.Add(lp);
+    }
+    return reduced;
+}
+
+// ------------------------------------------------------------------------
+// PROZEDURALE PBR-TEXTUREN (RINDE & EICHENBLATT MIT ALPHA-CUTOUT)
+// ------------------------------------------------------------------------
+private static Texture2D GenerateBarkAlbedoTexture(int w, int h, int seed)
+{
+    Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, true);
+    Color darkFurrow = new Color(0.11f, 0.08f, 0.06f);
+    Color midBark = new Color(0.26f, 0.21f, 0.16f);
+    Color ridgeBark = new Color(0.38f, 0.33f, 0.27f);
+    Color mossTint = new Color(0.18f, 0.25f, 0.14f);
+
+    for (int y = 0; y < h; y++)
+    {
+        float v = (float)y / h;
+        for (int x = 0; x < w; x++)
+        {
+            float u = (float)x / w;
+            // Vertikale tiefe Eichenrinden-Furchen + feine Quer-Risse
+            float warp = Mathf.PerlinNoise(u * 6f + seed, v * 4f) * 0.12f;
+            float ridge = Mathf.PerlinNoise((u + warp) * 26f, v * 4.5f + seed);
+            float fine = Mathf.PerlinNoise(u * 64f, v * 48f) * 0.25f;
+            float moss = Mathf.SmoothStep(0.62f, 0.85f, Mathf.PerlinNoise(u * 5f + 11f, v * 5f + 3f));
+
+           float hVal = Mathf.Clamp01(ridge * 0.82f + fine);
+           Color col = hVal < 0.42f
+               ? Color.Lerp(darkFurrow, midBark, hVal / 0.42f)
+               : Color.Lerp(midBark, ridgeBark, (hVal - 0.42f) / 0.58f);
+
+           col = Color.Lerp(col, mossTint, moss * 0.45f);
+           col.a = hVal; // Höhe für Normal-Map im Alpha-Kanal
+           tex.SetPixel(x, y, col);
+        }
+    }
+    tex.Apply();
+    return tex;
+}
+
+private static Texture2D GenerateBarkNormalTexture(Texture2D heightSrc, float strength)
+{
+    int w = heightSrc.width;
+    int h = heightSrc.height;
+    Texture2D norm = new Texture2D(w, h, TextureFormat.RGBA32, true);
+
+    for (int y = 0; y < h; y++)
+    {
+        int ym = (y - 1 + h) % h;
+        int yp = (y + 1) % h;
+        for (int x = 0; x < w; x++)
+        {
+            int xm = (x - 1 + w) % w;
+            int xp = (x + 1) % w;
+
+           float hL = heightSrc.GetPixel(xm, y).a;
+           float hR = heightSrc.GetPixel(xp, y).a;
+           float hD = heightSrc.GetPixel(x, ym).a;
+           float hU = heightSrc.GetPixel(x, yp).a;
+
+           Vector3 n = new Vector3((hL - hR) * strength, (hD - hU) * strength, 1.0f).normalized;
+           norm.SetPixel(x, y, new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f));
+        }
+    }
+    norm.Apply();
+    return norm;
+}
+
+private static Texture2D GenerateOakLeafAlbedoTexture(int w, int h, int seed)
+{
+    Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, true);
+    Color veinCol = new Color(0.32f, 0.44f, 0.16f);
+    Color leafInner = new Color(0.16f, 0.34f, 0.09f);
+
+
+
+                                                                       Unity Realistic Broadleaf Tree Generator | Seite 7 von 9
+
+<PARSED TEXT FOR PAGE: 8 / 9>
+
+       Color leafEdge = new Color(0.24f, 0.42f, 0.12f);
+
+       for (int y = 0; y < h; y++)
+       {
+           float v = (float)y / (h - 1); // 0 = Stiel, 1 = Blattspitze
+           for (int x = 0; x < w; x++)
+           {
+               float u = (float)x / (w - 1);
+               float dx = Mathf.Abs(u - 0.5f) * 2.0f;
+
+               // Typische gebuchtete Eichenblatt-Silhouette (Quercus robur)
+               float stemMask = (v < 0.12f && dx < 0.045f) ? 1.0f : 0.0f;
+               float bodyEnvelope = Mathf.Sin(Mathf.Clamp01((v - 0.10f) / 0.90f) * Mathf.PI);
+               float lobes = 0.72f + 0.28f * Mathf.Sin(v * Mathf.PI * 7.5f - 1.2f);
+               float halfWidth = bodyEnvelope * lobes * 0.88f;
+
+               float alpha = (v >= 0.10f && dx <= halfWidth) ? 1.0f : stemMask;
+
+               // Hauptrippe & Seitenadern
+               float midVein = Mathf.Exp(-dx * 42.0f);
+               float sideAngle = Mathf.Abs(Mathf.Sin((v - dx * 0.45f) * Mathf.PI * 8.0f));
+               float sideVein = (sideAngle > 0.96f && dx < halfWidth * 0.85f) ? 0.65f : 0.0f;
+               float veinFactor = Mathf.Clamp01(midVein + sideVein);
+
+                float microNoise = Mathf.PerlinNoise(u * 18f + seed, v * 18f);
+                Color baseCol = Color.Lerp(leafInner, leafEdge, Mathf.Clamp01(dx / Mathf.Max(0.05f, halfWidth)) * 0.7f +
+microNoise * 0.3f);
+                Color finalCol = Color.Lerp(baseCol, veinCol, veinFactor);
+                finalCol.a = alpha;
+
+               tex.SetPixel(x, y, finalCol);
+           }
+       }
+       tex.Apply();
+       return tex;
+   }
+
+   private static Texture2D GenerateOakLeafNormalTexture(int w, int h)
+   {
+       Texture2D norm = new Texture2D(w, h, TextureFormat.RGBA32, true);
+       for (int y = 0; y < h; y++)
+       {
+           float v = (float)y / (h - 1);
+           for (int x = 0; x < w; x++)
+           {
+               float u = (float)x / (w - 1);
+               float dx = (u - 0.5f) * 2.0f;
+               float nx = Mathf.Clamp(-dx * 0.35f, -0.8f, 0.8f);
+               float ny = Mathf.Cos(v * Mathf.PI) * 0.25f;
+               Vector3 n = new Vector3(nx, ny, 1.0f).normalized;
+               norm.SetPixel(x, y, new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f));
+           }
+       }
+       norm.Apply();
+       return norm;
+   }
+
+   private static Texture2D SaveTextureAsset(Texture2D tex, string assetPath, bool isNormalMap)
+   {
+       byte[] png = tex.EncodeToPNG();
+       File.WriteAllBytes(assetPath, png);
+       AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+       TextureImporter importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+       if (importer != null)
+       {
+           importer.textureType = isNormalMap ? TextureImporterType.NormalMap : TextureImporterType.Default;
+           importer.alphaIsTransparency = !isNormalMap;
+           importer.mipmapEnabled = true;
+           importer.SaveAndReimport();
+       }
+       return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+   }
+
+   private static Material CreateBarkMaterial(Texture2D albedo, Texture2D normal, string path)
+   {
+       Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                       ?? Shader.Find("HDRP/Lit")
+                       ?? Shader.Find("Standard");
+       Material mat = new Material(shader);
+       mat.SetTexture("_BaseMap", albedo);
+       mat.SetTexture("_MainTex", albedo);
+       mat.SetTexture("_BumpMap", normal);
+       mat.SetFloat("_BumpScale", 1.35f);
+       mat.SetFloat("_Smoothness", 0.14f); // Matte, raue Eichenrinde
+       mat.EnableKeyword("_NORMALMAP");
+       AssetDatabase.CreateAsset(mat, path);
+       return mat;
+   }
+
+
+
+                                                                           Unity Realistic Broadleaf Tree Generator | Seite 8 von 9
+
+<PARSED TEXT FOR PAGE: 9 / 9>
+
+     private static Material CreateLeafMaterial(Texture2D albedo, Texture2D normal, string path)
+     {
+         Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                         ?? Shader.Find("HDRP/Lit")
+                         ?? Shader.Find("Standard");
+         Material mat = new Material(shader);
+         mat.SetTexture("_BaseMap", albedo);
+         mat.SetTexture("_MainTex", albedo);
+         mat.SetTexture("_BumpMap", normal);
+         mat.SetFloat("_AlphaClip", 1.0f);
+         mat.SetFloat("_Cutoff", 0.45f);
+         mat.SetFloat("_Cull", 0.0f); // Double-Sided Rendering für Einzelblätter
+         mat.SetFloat("_Smoothness", 0.38f); // Leichter Wachsglanz auf Blattoberseite
+         mat.EnableKeyword("_ALPHATEST_ON");
+         mat.EnableKeyword("_NORMALMAP");
+         mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+         AssetDatabase.CreateAsset(mat, path);
+         return mat;
+     }
+
+     // ------------------------------------------------------------------------
+     // MATHEMATISCHE HELFER (KUBISCHE BEZIER-SPLINES)
+     // ------------------------------------------------------------------------
+     private static Vector3 EvalCubicBezier(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+     {
+         float u = 1f - t;
+         return u * u * u * p0 + 3f * u * u * t * p1 + 3f * u * t * t * p2 + t * t * t * p3;
+     }
+
+     private static Vector3 EvalCubicBezierTangent(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+     {
+         float u = 1f - t;
+         return 3f * u * u * (p1 - p0) + 6f * u * t * (p2 - p1) + 3f * t * t * (p3 - p2);
+     }
+
+     private static Vector3 RandomVec(System.Random rng, float scale)
+     {
+         return new Vector3(
+             (float)(rng.NextDouble() * 2.0 - 1.0) * scale,
+             (float)(rng.NextDouble() * 2.0 - 1.0) * scale * 0.5f,
+             (float)(rng.NextDouble() * 2.0 - 1.0) * scale
+         );
+     }
+ }
+ #endif
+
+
+
+3. Optionales Runtime-Wind-Skript (Assets/Scripts/OakFoliageWindAnimator.cs)
+ // ============================================================================
+ // Optionales URP Foliage Wind & Subsurface-Transluzenz-Skript (Runtime)
+ // Datei: Assets/Scripts/OakFoliageWindAnimator.cs
+ // ============================================================================
+ using UnityEngine;
+
+ public class OakFoliageWindAnimator : MonoBehaviour
+ {
+     [Range(0f, 3f)] public float windStrength = 0.85f;
+     [Range(0.1f, 5f)] public float windFrequency = 1.35f;
+     public Vector3 windDirection = new Vector3(1f, 0f, 0.4f);
+
+     private Quaternion initialRotation;
+
+     private void Start()
+     {
+         initialRotation = transform.localRotation;
+     }
+
+     private void Update()
+     {
+         float t = Time.time * windFrequency;
+         float swayX = Mathf.Sin(t + transform.position.x * 0.3f) * windStrength;
+         float swayZ = Mathf.Cos(t * 0.83f + transform.position.z * 0.3f) * windStrength * 0.7f;
+         transform.localRotation = initialRotation * Quaternion.Euler(swayX, 0f, swayZ);
+     }
+ }
+
+
+
+
+                                                                            Unity Realistic Broadleaf Tree Generator | Seite 9 von 9

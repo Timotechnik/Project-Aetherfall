@@ -1,0 +1,653 @@
+Quelle: unity_weather_and_explorer.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 8>
+
+Unity Nature Engine – Dynamisches Wettersystem & Erkundungs-
+Controller
+
+  Kompatibilität: Unity 2022.3 LTS / Unity 6 (URP) • Externe Pakete: Keine (100 % prozedural inkl. 44,1-kHz-DSP-
+  Audio)
+  Zieldatei im Unity-Projekt: Assets/Scripts/NatureWeatherAndPlayerController.cs
+  Einrichtung in Unity: Menü Tools → Nature → Setup Weather & Exploration Controller
+
+
+Enthaltene Systeme & Steuerung
+
+ Modul / Funktion               Beschreibung                                        Steuerung / Parameter
+
+                                Automatischer oder manueller Wechsel
+                                zwischen Clear, Overcast, Rain, Thunderstorm
+                                                                                    targetWeather & autoCycleWeather
+ DynamicWeatherController       inkl. Regenpartikeln, Nebeldichte, Sturmwind
+                                                                                    im Inspector
+                                und Nässe-Glanz (_GlobalWetness &
+                                Terrain-Smoothness).
+
+                                Direktionale Blitz-Entladungen gekoppelt an
+ Gewitter & Prozedural-         tiefpassgefilterten Subbass-Donner und 44,1-        Automatisch bei
+ Audio                          kHz-Regenrauschen mit feinen                        WeatherState.Thunderstorm
+                                Tropfenimpulsen.
+
+                                First-Person- & Third-Person-Kamera mit             WASD = Laufen, Shift = Sprint, Space =
+ NatureExplorationController
+                                Kollisionsabfrage, Sprint und Schwerkraft.          Springen, V = 1st/3rd-Person, ESC = Maus
+
+                                Liest live die Splatmap-Gewichtung unter dem
+ Untergrund-                                                                        Automatisch über Terrain-Alphamap &
+                                Spieler aus und erzeugt passende Schritte für
+ Schrittgeräusche                                                                   waterLevelY
+                                Gras, Waldboden, Fels und Bachwasser.
+
+
+Vollständiger C#-Quellcode (Assets/Scripts/NatureWeatherAndPlayerController.cs)
+
+ // Assets/Scripts/NatureWeatherAndPlayerController.cs
+ // Unity 2022.3 LTS / Unity 6 (URP) - Dynamisches Wettersystem & First-/Third-Person-Controller
+ // Mit prozeduralen Schrittgeraeuschen (Gras, Waldboden, Fels, Wasser), Regenpartikeln,
+ // nassen Oberflaechen-Parametern, Gewitterblitzen & prozeduralem Regen-/Donner-Audio.
+
+ using System;
+ using UnityEngine;
+
+ #if UNITY_EDITOR
+ using UnityEditor;
+ #endif
+
+ namespace NatureEngine
+ {
+     public enum WeatherState
+     {
+         Clear = 0,
+         Overcast = 1,
+         Rain = 2,
+         Thunderstorm = 3
+     }
+
+     public enum SurfaceType
+     {
+         Grass = 0,
+         ForestFloor = 1,
+         Rock = 2,
+         Water = 3
+     }
+
+     // =========================================================================
+
+
+                                                                             Unity Nature Engine – Wetter & Controller | Seite 1 von 8
+
+<PARSED TEXT FOR PAGE: 2 / 8>
+
+// 1. DYNAMISCHES WETTERSYSTEM (Partikel, Nässe, Blitze, Regen-/Donner-Audio)
+// =========================================================================
+[DisallowMultipleComponent]
+public class DynamicWeatherController : MonoBehaviour
+{
+    [Header("Wetter-Zustand & Automatik")]
+    public WeatherState targetWeather = WeatherState.Clear;
+    public bool autoCycleWeather = true;
+    [Range(15f, 600f)] public float stateDurationSeconds = 120f;
+    [Range(0.05f, 1f)] public float transitionSpeed = 0.25f;
+
+    [Header("Referenzen (werden automatisch gefunden)")]
+    public Transform followTarget;
+    public Light sunLight;
+    public NatureDayNightAndAudioController dayNightController;
+
+    [Header("Regen & Gewitter")]
+    public int maxRainParticles = 3500;
+    public float minLightningInterval = 7f;
+    public float maxLightningInterval = 22f;
+
+    private ParticleSystem _rainPS;
+    private ParticleSystem.EmissionModule _rainEmission;
+    private ParticleSystem.MainModule _rainMain;
+    private Light _lightningLight;
+    private AudioSource _weatherAudio;
+
+    private float _wetness = 0f;
+    private float _rainIntensity = 0f;
+    private float _stateTimer = 0f;
+    private float _lightningTimer = 10f;
+    private float _lightningFlash = 0f;
+
+    // Audio DSP State
+    private int _sampleRate = 44100;
+    private uint _rng = 0x13579BDFu;
+    private float _rainLp = 0f;
+    private float _thunderEnv = 0f;
+    private float _thunderLp = 0f;
+    private float _thunderSubPhase = 0f;
+
+    private static readonly int GlobalWetnessID = Shader.PropertyToID("_GlobalWetness");
+    private static readonly int GlobalWindStrengthID = Shader.PropertyToID("_WindStrength");
+
+    private void Awake()
+    {
+        _sampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 44100;
+        if (!followTarget && Camera.main) followTarget = Camera.main.transform;
+        if (!sunLight)
+        {
+            var lights = FindObjectsByType(FindObjectsSortMode.None);
+            foreach (var l in lights) { if (l.type == LightType.Directional) { sunLight = l; break; } }
+        }
+        if (!dayNightController)
+            dayNightController = FindFirstObjectByType();
+
+        SetupRainParticles();
+        SetupLightningLight();
+        SetupWeatherAudio();
+    }
+
+    private void SetupRainParticles()
+    {
+        var go = new GameObject("Weather_RainParticles");
+        go.transform.SetParent(transform, false);
+        _rainPS = go.AddComponent();
+        _rainMain = _rainPS.main;
+        _rainMain.loop = true;
+        _rainMain.maxParticles = maxRainParticles;
+        _rainMain.startLifetime = 1.15f;
+        _rainMain.startSpeed = new ParticleSystem.MinMaxCurve(14f, 19f);
+        _rainMain.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.045f);
+        _rainMain.startColor = new Color(0.78f, 0.85f, 0.94f, 0.42f);
+        _rainMain.simulationSpace = ParticleSystemSimulationSpace.World;
+
+        _rainEmission = _rainPS.emission;
+
+
+                                                                  Unity Nature Engine – Wetter & Controller | Seite 2 von 8
+
+<PARSED TEXT FOR PAGE: 3 / 8>
+
+            _rainEmission.rateOverTime = 0f;
+
+            var shape = _rainPS.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(36f, 1f, 36f);
+            shape.rotation = new Vector3(90f, 0f, 0f);
+
+            var vel = _rainPS.velocityOverLifetime;
+            vel.enabled = true;
+            vel.x = new ParticleSystem.MinMaxCurve(1.5f);
+            vel.z = new ParticleSystem.MinMaxCurve(0.8f);
+
+            var renderer = go.GetComponent();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.lengthScale = 6.5f;
+            renderer.velocityScale = 0.08f;
+
+            Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (!particleShader) particleShader = Shader.Find("Particles/Standard Unlit");
+            if (particleShader)
+            {
+                var mat = new Material(particleShader);
+                mat.SetColor("_BaseColor", new Color(0.8f, 0.88f, 0.96f, 0.35f));
+                renderer.sharedMaterial = mat;
+            }
+        }
+
+        private void SetupLightningLight()
+        {
+            var go = new GameObject("Weather_LightningFlash");
+            go.transform.SetParent(transform, false);
+            go.transform.rotation = Quaternion.Euler(65f, -35f, 0f);
+            _lightningLight = go.AddComponent();
+            _lightningLight.type = LightType.Directional;
+            _lightningLight.color = new Color(0.75f, 0.85f, 1.0f);
+            _lightningLight.intensity = 0f;
+            _lightningLight.shadows = LightShadows.None;
+        }
+
+        private void SetupWeatherAudio()
+        {
+            _weatherAudio = gameObject.GetComponent();
+            if (!_weatherAudio) _weatherAudio = gameObject.AddComponent();
+            _weatherAudio.loop = true;
+            _weatherAudio.playOnAwake = true;
+            _weatherAudio.spatialBlend = 0f;
+            _weatherAudio.volume = 0.55f;
+
+            var clip = AudioClip.Create("ProceduralWeatherDSP", _sampleRate * 2, 1, _sampleRate, true,
+OnAudioRead);
+            _weatherAudio.clip = clip;
+            _weatherAudio.Play();
+        }
+
+        private void Update()
+        {
+            if (followTarget)
+                _rainPS.transform.position = followTarget.position + Vector3.up * 14f;
+
+            if (autoCycleWeather)
+            {
+                _stateTimer += Time.deltaTime;
+                if (_stateTimer >= stateDurationSeconds)
+                {
+                    _stateTimer = 0f;
+                    int next = ((int)targetWeather + 1) % 4;
+                    targetWeather = (WeatherState)next;
+                }
+            }
+
+            float targetRain = targetWeather switch
+            {
+                WeatherState.Clear => 0f,
+                WeatherState.Overcast => 0f,
+                WeatherState.Rain => 0.7f,
+                WeatherState.Thunderstorm => 1.0f,
+
+
+                                                                      Unity Nature Engine – Wetter & Controller | Seite 3 von 8
+
+<PARSED TEXT FOR PAGE: 4 / 8>
+
+                 _ => 0f
+            };
+
+            float targetCloud = targetWeather == WeatherState.Clear ? 0f : 1f;
+            _rainIntensity = Mathf.MoveTowards(_rainIntensity, targetRain, Time.deltaTime * transitionSpeed);
+
+            // Oberflächen trocknen langsamer ab als sie nass werden
+            float wetRate = _rainIntensity > 0.05f ? transitionSpeed * 0.6f : transitionSpeed * 0.15f;
+            _wetness = Mathf.MoveTowards(_wetness, _rainIntensity > 0.05f ? 1f : 0f, Time.deltaTime * wetRate);
+
+            _rainEmission.rateOverTime = _rainIntensity * maxRainParticles;
+
+            // Globale Shader-Variablen für Nässe & Sturmwind setzen
+            Shader.SetGlobalFloat(GlobalWetnessID, _wetness);
+            float baseWind = 0.35f + _rainIntensity * 0.85f;
+            Shader.SetGlobalFloat(GlobalWindStrengthID, baseWind);
+
+            // Terrain-Smoothness an Nässe anpassen (nasser Boden reflektiert leicht)
+            Terrain t = Terrain.activeTerrain;
+            if (t && t.terrainData != null)
+            {
+                var layers = t.terrainData.terrainLayers;
+                for (int i = 0; i < layers.Length; i++)
+                {
+                    if (layers[i] != null)
+                        layers[i].smoothness = Mathf.Lerp(0.08f, 0.58f, _wetness);
+                }
+            }
+
+            // Atmosphäre & Sonne bei Bewölkung/Sturm abdunkeln
+            if (sunLight)
+            {
+                float cloudDim = Mathf.Lerp(1.0f, 0.32f, Mathf.Max(targetCloud * 0.6f, _rainIntensity));
+                sunLight.intensity *= cloudDim;
+            }
+            RenderSettings.fogDensity = Mathf.Lerp(0.0045f, 0.016f, Mathf.Max(targetCloud * 0.4f,
+_rainIntensity));
+
+            // Gewitterblitze & Donner auslösen
+            if (targetWeather == WeatherState.Thunderstorm && _rainIntensity > 0.6f)
+            {
+                _lightningTimer -= Time.deltaTime;
+                if (_lightningTimer <= 0f)
+                {
+                    _lightningTimer = UnityEngine.Random.Range(minLightningInterval, maxLightningInterval);
+                    _lightningFlash = UnityEngine.Random.Range(3.5f, 6.5f);
+                    _thunderEnv = 1.0f;
+                }
+            }
+
+            if (_lightningFlash > 0f)
+            {
+                 _lightningLight.intensity = _lightningFlash;
+                 _lightningFlash = Mathf.MoveTowards(_lightningFlash, 0f, Time.deltaTime * 28f);
+            }
+            else
+            {
+                 _lightningLight.intensity = 0f;
+            }
+        }
+
+        private float NextWhiteNoise()
+        {
+            _rng ^= _rng << 13;
+            _rng ^= _rng >> 17;
+            _rng ^= _rng << 5;
+            return ((_rng & 0xFFFFu) / 32768f) - 1f;
+        }
+
+        private void OnAudioRead(float[] data)
+        {
+            float rainVol = _rainIntensity;
+            for (int i = 0; i < data.Length; i++)
+            {
+                float n = NextWhiteNoise();
+                // Regenrauschen (gefiltertes Rauschen + feine Tropfenimpulse)
+
+
+                                                                    Unity Nature Engine – Wetter & Controller | Seite 4 von 8
+
+<PARSED TEXT FOR PAGE: 5 / 8>
+
+            _rainLp += 0.18f * (n - _rainLp);
+            float drop = Mathf.Abs(n) > 0.985f ? n * 0.45f : 0f;
+            float rainSample = (_rainLp * 0.55f + drop) * rainVol * 0.45f;
+
+            // Tieffrequentes Donnergrollen
+            float thunderSample = 0f;
+            if (_thunderEnv > 0.001f)
+            {
+                _thunderSubPhase += 48f / _sampleRate;
+                if (_thunderSubPhase > 1f) _thunderSubPhase -= 1f;
+                float sub = Mathf.Sin(_thunderSubPhase * Mathf.PI * 2f);
+                _thunderLp += 0.012f * (n - _thunderLp);
+                thunderSample = (_thunderLp * 2.4f + sub * 0.25f) * _thunderEnv * 0.85f;
+                _thunderEnv *= 0.99992f;
+            }
+
+            data[i] = Mathf.Clamp(rainSample + thunderSample, -1f, 1f);
+        }
+    }
+}
+
+// =========================================================================
+// 2. FIRST- / THIRD-PERSON-CONTROLLER MIT UNTERGRUND-SCHRITTGERÄUSCHEN
+// =========================================================================
+[RequireComponent(typeof(CharacterController))]
+public class NatureExplorationController : MonoBehaviour
+{
+    [Header("Bewegung")]
+    public float walkSpeed = 4.2f;
+    public float sprintSpeed = 7.8f;
+    public float jumpHeight = 1.25f;
+    public float gravity = -19.62f;
+
+    [Header("Kamera & Ansicht (V = Umschalten 1st / 3rd Person)")]
+    public Camera playerCamera;
+    public float mouseSensitivity = 2.0f;
+    public bool thirdPersonMode = false;
+    public float thirdPersonDistance = 3.6f;
+    public float thirdPersonHeight = 1.65f;
+
+    [Header("Schrittgeräusche")]
+    public float stepIntervalWalk = 0.52f;
+    public float stepIntervalSprint = 0.34f;
+    public float waterLevelY = 1.2f;
+
+    private CharacterController _cc;
+    private AudioSource _stepAudio;
+    private Vector3 _velocity;
+    private float _pitch = 0f;
+    private float _stepTimer = 0f;
+    private GameObject _visualBody;
+
+    private AudioClip[] _stepClips = new AudioClip[4];
+
+    private void Awake()
+    {
+        _cc = GetComponent();
+        _cc.height = 1.8f;
+        _cc.radius = 0.35f;
+        _cc.center = new Vector3(0f, 0.9f, 0f);
+
+        if (!playerCamera)
+        {
+            playerCamera = Camera.main;
+            if (!playerCamera)
+            {
+                var camGo = new GameObject("PlayerCamera");
+                playerCamera = camGo.AddComponent();
+                camGo.tag = "MainCamera";
+            }
+        }
+        playerCamera.transform.SetParent(transform, false);
+
+        // Einfacher Sicht-Avatar für Third-Person-Ansicht
+        _visualBody = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        _visualBody.name = "ExplorerVisualMesh";
+
+
+                                                               Unity Nature Engine – Wetter & Controller | Seite 5 von 8
+
+<PARSED TEXT FOR PAGE: 6 / 8>
+
+    _visualBody.transform.SetParent(transform, false);
+    _visualBody.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+    Destroy(_visualBody.GetComponent());
+    _visualBody.SetActive(thirdPersonMode);
+
+    _stepAudio = gameObject.AddComponent();
+    _stepAudio.spatialBlend = 0f;
+    _stepAudio.volume = 0.45f;
+
+    GenerateFootstepClips();
+    Cursor.lockState = CursorLockMode.Locked;
+    Cursor.visible = false;
+}
+
+private void GenerateFootstepClips()
+{
+    int sr = 44100;
+    int samples = (int)(sr * 0.16f);
+    System.Random rnd = new System.Random(42);
+
+    for (int type = 0; type < 4; type++)
+    {
+        float[] buf = new float[samples];
+        float lp = 0f;
+        for (int i = 0; i < samples; i++)
+        {
+            float t = (float)i / samples;
+            float env = Mathf.Sin(t * Mathf.PI) * Mathf.Exp(-t * 9f);
+            float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+
+            switch ((SurfaceType)type)
+            {
+                case SurfaceType.Grass: // Weiches Rascheln
+                    lp += 0.28f * (white - lp);
+                    buf[i] = (white - lp) * env * 0.55f;
+                    break;
+                case SurfaceType.ForestFloor: // Dumpfes Laub/Erde + leichtes Knacken
+                    lp += 0.08f * (white - lp);
+                    float twig = (i % 900 < 25) ? white * 0.4f : 0f;
+                    buf[i] = (lp * 1.4f + twig) * env * 0.75f;
+                    break;
+                case SurfaceType.Rock: // Harter, kurzer Klick/Klack
+                    float tap = Mathf.Sin(t * 950f) * Mathf.Exp(-t * 28f);
+                    buf[i] = (tap * 0.6f + white * 0.35f) * Mathf.Exp(-t * 18f);
+                    break;
+                case SurfaceType.Water: // Plätschern im Bachbett
+                    lp += 0.15f * (white - lp);
+                    float splash = Mathf.Sin(t * 320f + white * 2f) * 0.3f;
+                    buf[i] = (lp * 0.9f + splash) * Mathf.Sin(t * Mathf.PI) * 0.85f;
+                    break;
+            }
+        }
+        var clip = AudioClip.Create($"Step_{(SurfaceType)type}", samples, 1, sr, false);
+        clip.SetData(buf, 0);
+        _stepClips[type] = clip;
+    }
+}
+
+private void Update()
+{
+    // Ansicht umschalten mit V, Mauszeiger freigeben mit ESC
+    if (Input.GetKeyDown(KeyCode.V))
+    {
+        thirdPersonMode = !thirdPersonMode;
+        _visualBody.SetActive(thirdPersonMode);
+    }
+    if (Input.GetKeyDown(KeyCode.Escape))
+    {
+        bool locked = Cursor.lockState == CursorLockMode.Locked;
+        Cursor.lockState = locked ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = locked;
+    }
+
+    // Maus-Blickrichtung
+    if (Cursor.lockState == CursorLockMode.Locked)
+    {
+
+
+                                                           Unity Nature Engine – Wetter & Controller | Seite 6 von 8
+
+<PARSED TEXT FOR PAGE: 7 / 8>
+
+        float mx = Input.GetAxis("Mouse X") * mouseSensitivity;
+        float my = Input.GetAxis("Mouse Y") * mouseSensitivity;
+        transform.Rotate(Vector3.up * mx);
+        _pitch = Mathf.Clamp(_pitch - my, -82f, 82f);
+    }
+
+    UpdateCameraTransform();
+
+    // Bewegung & Schwerkraft
+    bool grounded = _cc.isGrounded;
+    if (grounded && _velocity.y < 0f) _velocity.y = -2f;
+
+    float h = Input.GetAxisRaw("Horizontal");
+    float v = Input.GetAxisRaw("Vertical");
+    Vector3 move = (transform.right * h + transform.forward * v).normalized;
+
+    bool sprinting = Input.GetKey(KeyCode.LeftShift) && v > 0.1f;
+    float speed = sprinting ? sprintSpeed : walkSpeed;
+    _cc.Move(move * speed * Time.deltaTime);
+
+    if (grounded && Input.GetButtonDown("Jump"))
+        _velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+
+    _velocity.y += gravity * Time.deltaTime;
+    _cc.Move(_velocity * Time.deltaTime);
+
+    // Schrittgeräusche abhängig vom Terrain-Untergrund abspielen
+    if (grounded && move.magnitude > 0.15f)
+    {
+         _stepTimer -= Time.deltaTime;
+         if (_stepTimer <= 0f)
+         {
+             _stepTimer = sprinting ? stepIntervalSprint : stepIntervalWalk;
+             SurfaceType surface = DetectSurfaceUnderfoot();
+             _stepAudio.pitch = UnityEngine.Random.Range(0.92f, 1.08f);
+             _stepAudio.PlayOneShot(_stepClips[(int)surface]);
+         }
+    }
+    else
+    {
+         _stepTimer = 0.08f;
+    }
+}
+
+private void UpdateCameraTransform()
+{
+    if (!playerCamera) return;
+    Quaternion rot = Quaternion.Euler(_pitch, 0f, 0f);
+    if (!thirdPersonMode)
+    {
+         playerCamera.transform.localPosition = new Vector3(0f, 1.62f, 0f);
+         playerCamera.transform.localRotation = rot;
+    }
+    else
+    {
+         Vector3 pivot = transform.position + Vector3.up * thirdPersonHeight;
+         Vector3 camDir = transform.rotation * rot * Vector3.back;
+         float dist = thirdPersonDistance;
+         if (Physics.Raycast(pivot, camDir, out RaycastHit hit, thirdPersonDistance))
+             dist = Mathf.Max(0.5f, hit.distance - 0.25f);
+
+        playerCamera.transform.position = pivot + camDir * dist;
+        playerCamera.transform.LookAt(pivot);
+    }
+}
+
+private SurfaceType DetectSurfaceUnderfoot()
+{
+    if (transform.position.y <= waterLevelY + 0.15f)
+        return SurfaceType.Water;
+
+    Terrain t = Terrain.activeTerrain;
+    if (!t || t.terrainData == null) return SurfaceType.Grass;
+
+    TerrainData td = t.terrainData;
+    Vector3 rel = transform.position - t.transform.position;
+
+
+                                                            Unity Nature Engine – Wetter & Controller | Seite 7 von 8
+
+<PARSED TEXT FOR PAGE: 8 / 8>
+
+            int mapX = Mathf.Clamp((int)((rel.x / td.size.x) * td.alphamapWidth), 0, td.alphamapWidth - 1);
+            int mapZ = Mathf.Clamp((int)((rel.z / td.size.z) * td.alphamapHeight), 0, td.alphamapHeight - 1);
+
+            float[,,] alphas = td.GetAlphamaps(mapX, mapZ, 1, 1);
+            int layers = alphas.GetLength(2);
+            int dominant = 0;
+            float maxW = 0f;
+            for (int i = 0; i < layers; i++)
+            {
+                if (alphas[0, 0, i] > maxW)
+                {
+                    maxW = alphas[0, 0, i];
+                    dominant = i;
+                }
+            }
+
+            // Layer-Reihenfolge aus Terrain-Generator: 0=Gras, 1=Waldboden, 2=Fels, 3=Bachbett
+            return dominant switch
+            {
+                0 => SurfaceType.Grass,
+                1 => SurfaceType.ForestFloor,
+                2 => SurfaceType.Rock,
+                3 => SurfaceType.Water,
+                _ => SurfaceType.Grass
+            };
+        }
+    }
+
+#if UNITY_EDITOR
+    // =========================================================================
+    // 3. UNITY EDITOR MENU SETUP
+    // =========================================================================
+    public static class WeatherAndExplorerSetupMenu
+    {
+        [MenuItem("Tools/Nature/Setup Weather & Exploration Controller")]
+        public static void SetupWeatherAndPlayer()
+        {
+            // 1. Wettersystem einrichten
+            var weatherObj = GameObject.Find("Nature_WeatherSystem");
+            if (!weatherObj) weatherObj = new GameObject("Nature_WeatherSystem");
+            var weather = weatherObj.GetComponent();
+            if (!weather) weather = weatherObj.AddComponent();
+            Undo.RegisterCreatedObjectUndo(weatherObj, "Setup Nature Weather System");
+
+            // 2. Erkundungs-Player auf Terrain-Höhe platzieren
+            var playerObj = GameObject.Find("Nature_ExplorerPlayer");
+            if (!playerObj) playerObj = new GameObject("Nature_ExplorerPlayer");
+            var cc = playerObj.GetComponent();
+            if (!cc) cc = playerObj.AddComponent();
+            var ctrl = playerObj.GetComponent();
+            if (!ctrl) ctrl = playerObj.AddComponent();
+
+            Terrain t = Terrain.activeTerrain;
+            if (t != null)
+            {
+                 Vector3 center = t.transform.position + new Vector3(t.terrainData.size.x * 0.5f, 0f,
+t.terrainData.size.z * 0.5f);
+                 center.y = t.SampleHeight(center) + t.transform.position.y + 1.0f;
+                 playerObj.transform.position = center;
+            }
+            else
+            {
+                 playerObj.transform.position = new Vector3(0f, 2f, 0f);
+            }
+
+            weather.followTarget = playerObj.transform;
+            Undo.RegisterCreatedObjectUndo(playerObj, "Setup Nature Explorer Player");
+            Selection.activeGameObject = playerObj;
+
+            Debug.Log("[NatureEngine] Wettersystem & First-/Third-Person-Controller (Taste V zum Umschalten)
+eingerichtet.");
+        }
+    }
+#endif
+}
+
+
+
+
+                                                                    Unity Nature Engine – Wetter & Controller | Seite 8 von 8

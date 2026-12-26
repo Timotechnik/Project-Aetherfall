@@ -1,0 +1,817 @@
+Quelle: unity_meadow_auto_wind.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 10>
+
+  Unity Wildblumenwiese mit automatischer Wind-Shader-
+  Zuweisung
+  Komplettes C#-Editor-Tool (Assets/Editor/RealisticMeadowGeneratorUnity.cs) fuer Unity 2022.3 LTS / Unity 6 (URP)
+
+
+
+  Was dieses aktualisierte Generator-Skript automatisch erledigt:
+   • Automatische Shader-Erkennung: Sucht beim Generieren automatisch nach Custom/URP/
+     RealisticMeadowWind, legt das Material Mat_MeadowFoliage_Wind.mat mit deinen gewuenschten
+     Windparametern an und weist es allen 3 LOD-Stufen zu (inkl. sicherem URP/Lit-Fallback).
+   • Optimierte UV-Hoehenkodierung: Alle Grashalme, Kleeblaetter, Margeriten, Loewenzahn- und Mohnblumen speichern
+     ihre exakte relative Hoehe (0.0 an der Wurzel bis 1.0 an der Bluetenspitze) in UV.y, sodass die Wurzeln beim Wind
+     fest im Boden bleiben.
+   • Einrichtung in Unity Hub: Lege den Wind-Shader unter Assets/Shaders/RealisticMeadowWindURP.shader
+     und dieses Skript unter Assets/Editor/RealisticMeadowGeneratorUnity.cs ab. Starte den Generator ueber
+     Tools → Nature Generator → Realistic Wildflower Meadow (Auto Wind).
+
+
+Vollstaendiger Quellcode: Assets/Editor/RealisticMeadowGeneratorUnity.cs
+
+ using System;
+ using System.Collections.Generic;
+ using System.IO;
+ using UnityEditor;
+ using UnityEngine;
+ using UnityEngine.Rendering;
+
+ /// <summary>
+ /// Unity Editor Tool: Naturgetreue Wildblumenwiese inkl. automatischer URP-Wind-Shader-Zuweisung
+ /// Erzeugt:
+ /// 1) Gewelltes Wiesenboden-Mesh mit prozeduraler PBR-Erde/Moos-Albedo & Normal-Map
+ /// 2) Grasbueschel (4-segmentige gebogene Halme mit Vertikalfarbverlauf)
+ /// 3) Kleeblaetter (3-blaettrige herzförmige Blaetter mit heller Blattzeichnung)
+ /// 4) 3D-Wildblumen: Margeriten, Loewenzahn (inkl. Pusteblumen) & Klatschmohn
+ /// 5) Automatische Zuweisung von Custom/URP/RealisticMeadowWind (inkl. Fallback auf Standard/URP Lit)
+ /// 6) Fertiges Prefab + LODGroup (LOD0 100%, LOD1 50%, LOD2 25% + Culling)
+ ///
+ /// Installation:
+ /// - Dieses Skript unter Assets/Editor/RealisticMeadowGeneratorUnity.cs speichern.
+ /// - Optional vorher RealisticMeadowWindURP.shader unter Assets/Shaders/ ablegen.
+ /// - Menue: Tools -> Nature Generator -> Realistic Wildflower Meadow (Auto Wind)
+ /// </summary>
+ public class RealisticMeadowGeneratorUnity : EditorWindow
+ {
+     private float meadowWidth = 12f;
+     private float meadowLength = 12f;
+     private int groundResolution = 48;
+     private float terrainBumpiness = 0.28f;
+
+     private int grassTuftCount = 3200;
+     private int cloverPatchCount = 420;
+     private int daisyCount = 240;
+     private int dandelionCount = 190;
+     private int poppyCount = 130;
+
+     private int randomSeed = 7742;
+     private bool autoAssignWindShader = true;
+     private float windStrength = 0.24f;
+     private float windSpeed = 1.65f;
+     private string outputFolder = "Assets/GeneratedNature/Meadow";
+
+     private System.Random rng;
+     private float seedOffsetX;
+     private float seedOffsetZ;
+
+
+
+
+                                                                         Unity Wildflower Meadow + Auto-Wind | Seite 1 von 10
+
+<PARSED TEXT FOR PAGE: 2 / 10>
+
+   [MenuItem("Tools/Nature Generator/Realistic Wildflower Meadow (Auto Wind)")]
+   public static void ShowWindow()
+   {
+       var win = GetWindow<RealisticMeadowGeneratorUnity>("Wildflower Meadow");
+       win.minSize = new Vector2(430, 490);
+   }
+
+   private void OnGUI()
+   {
+       GUILayout.Label("Naturgetreue Wildblumenwiese (Unity URP + Auto-Wind)", EditorStyles.boldLabel);
+       EditorGUILayout.Space(4);
+
+       meadowWidth = EditorGUILayout.Slider("Wiesenbreite (m)", meadowWidth, 4f, 30f);
+       meadowLength = EditorGUILayout.Slider("Wiesenlaenge (m)", meadowLength, 4f, 30f);
+       groundResolution = EditorGUILayout.IntSlider("Boden-Aufloesung", groundResolution, 16, 96);
+       terrainBumpiness = EditorGUILayout.Slider("Boden-Welligkeit (m)", terrainBumpiness, 0f, 1.0f);
+
+       EditorGUILayout.Space(6);
+       GUILayout.Label("Pflanzendichte (LOD0)", EditorStyles.boldLabel);
+       grassTuftCount = EditorGUILayout.IntSlider("Grasbueschel", grassTuftCount, 400, 8000);
+       cloverPatchCount = EditorGUILayout.IntSlider("Klee-Polster", cloverPatchCount, 0, 1500);
+       daisyCount = EditorGUILayout.IntSlider("Margeriten", daisyCount, 0, 1000);
+       dandelionCount = EditorGUILayout.IntSlider("Loewenzahn & Pusteblumen", dandelionCount, 0, 1000);
+       poppyCount = EditorGUILayout.IntSlider("Klatschmohn", poppyCount, 0, 800);
+
+       EditorGUILayout.Space(6);
+       GUILayout.Label("Wind-Shader & Export", EditorStyles.boldLabel);
+       autoAssignWindShader = EditorGUILayout.Toggle("Auto-Wind-Material zuweisen", autoAssignWindShader);
+       using (new EditorGUI.DisabledScope(!autoAssignWindShader))
+       {
+           windStrength = EditorGUILayout.Slider("Windstaerke", windStrength, 0.05f, 0.6f);
+           windSpeed = EditorGUILayout.Slider("Windgeschwindigkeit", windSpeed, 0.5f, 4.0f);
+       }
+
+       randomSeed = EditorGUILayout.IntField("Random Seed", randomSeed);
+       outputFolder = EditorGUILayout.TextField("Ausgabeordner", outputFolder);
+
+       EditorGUILayout.Space(12);
+       if (GUILayout.Button("Wiese + Wind-Material + Prefab generieren", GUILayout.Height(38)))
+       {
+           GenerateMeadowPrefab();
+       }
+   }
+
+   private void GenerateMeadowPrefab()
+   {
+       rng = new System.Random(randomSeed);
+       seedOffsetX = (float)(rng.NextDouble() * 1000.0);
+       seedOffsetZ = (float)(rng.NextDouble() * 1000.0);
+
+       Directory.CreateDirectory(outputFolder);
+       AssetDatabase.Refresh();
+
+       // 1. Boden-PBR-Texturen & Material
+       Texture2D groundAlbedo = GenerateGroundAlbedoTexture(512);
+       Texture2D groundNormal = GenerateGroundNormalTexture(512);
+       SaveTexturePNG(groundAlbedo, Path.Combine(outputFolder, "MeadowGround_Albedo.png"), false);
+       SaveTexturePNG(groundNormal, Path.Combine(outputFolder, "MeadowGround_Normal.png"), true);
+       AssetDatabase.Refresh();
+
+        Texture2D savedAlbedo = AssetDatabase.LoadAssetAtPath<Texture2D>(Path.Combine(outputFolder,
+"MeadowGround_Albedo.png"));
+        Texture2D savedNormal = AssetDatabase.LoadAssetAtPath<Texture2D>(Path.Combine(outputFolder,
+"MeadowGround_Normal.png"));
+
+       Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
+       if (litShader == null) litShader = Shader.Find("Standard");
+
+       Material groundMat = new Material(litShader);
+       groundMat.SetTexture("_BaseMap", savedAlbedo);
+       groundMat.SetTexture("_MainTex", savedAlbedo);
+       if (savedNormal != null)
+       {
+           groundMat.EnableKeyword("_NORMALMAP");
+           groundMat.SetTexture("_BumpMap", savedNormal);
+           groundMat.SetFloat("_BumpScale", 1.15f);
+
+
+
+                                                                   Unity Wildflower Meadow + Auto-Wind | Seite 2 von 10
+
+<PARSED TEXT FOR PAGE: 3 / 10>
+
+       }
+       groundMat.SetFloat("_Smoothness", 0.14f);
+       AssetDatabase.CreateAsset(groundMat, Path.Combine(outputFolder, "Mat_MeadowGround.mat"));
+
+       // 2. Foliage-Material (automatisch mit Custom/URP/RealisticMeadowWind, falls vorhanden)
+       Material foliageMat = CreateFoliageMaterial(litShader);
+       AssetDatabase.CreateAsset(foliageMat, Path.Combine(outputFolder, "Mat_MeadowFoliage_Wind.mat"));
+
+       // 3. Meshes fuer Boden & 3 LOD-Stufen der Vegetation erzeugen
+       Mesh groundMesh = BuildGroundMesh();
+       Mesh vegLod0 = BuildVegetationMesh(1.0f);
+       Mesh vegLod1 = BuildVegetationMesh(0.50f);
+       Mesh vegLod2 = BuildVegetationMesh(0.24f);
+
+       AssetDatabase.CreateAsset(groundMesh, Path.Combine(outputFolder, "Mesh_MeadowGround.asset"));
+       AssetDatabase.CreateAsset(vegLod0, Path.Combine(outputFolder, "Mesh_MeadowVegetation_LOD0.asset"));
+       AssetDatabase.CreateAsset(vegLod1, Path.Combine(outputFolder, "Mesh_MeadowVegetation_LOD1.asset"));
+       AssetDatabase.CreateAsset(vegLod2, Path.Combine(outputFolder, "Mesh_MeadowVegetation_LOD2.asset"));
+
+       // 4. Hierarchie aufbauen
+       GameObject root = new GameObject($"WildflowerMeadow_{randomSeed}");
+
+       GameObject groundObj = new GameObject("Meadow_Ground");
+       groundObj.transform.SetParent(root.transform, false);
+       groundObj.AddComponent<MeshFilter>().sharedMesh = groundMesh;
+       var groundMr = groundObj.AddComponent<MeshRenderer>();
+       groundMr.sharedMaterial = groundMat;
+       groundObj.AddComponent<MeshCollider>().sharedMesh = groundMesh;
+
+        Renderer r0 = CreateVegChild(root.transform, "Vegetation_LOD0", vegLod0, foliageMat,
+ShadowCastingMode.On);
+        Renderer r1 = CreateVegChild(root.transform, "Vegetation_LOD1", vegLod1, foliageMat,
+ShadowCastingMode.On);
+        Renderer r2 = CreateVegChild(root.transform, "Vegetation_LOD2", vegLod2, foliageMat,
+ShadowCastingMode.Off);
+
+       LODGroup lodGroup = root.AddComponent<LODGroup>();
+       LOD[] lods = new LOD[3];
+       lods[0] = new LOD(0.45f, new Renderer[] { r0 });
+       lods[1] = new LOD(0.18f, new Renderer[] { r1 });
+       lods[2] = new LOD(0.03f, new Renderer[] { r2 });
+       lodGroup.SetLODs(lods);
+       lodGroup.RecalculateBounds();
+
+       string prefabPath = Path.Combine(outputFolder, $"WildflowerMeadow_{randomSeed}.prefab");
+       PrefabUtility.SaveAsPrefabAssetAndConnect(root, prefabPath, InteractionMode.UserAction);
+       AssetDatabase.SaveAssets();
+       Selection.activeGameObject = root;
+
+        Debug.Log($"[DevOrchestra Nature] Wildblumenwiese inkl. Wind-Material gespeichert unter:
+{prefabPath}");
+    }
+
+   private Material CreateFoliageMaterial(Shader fallbackLitShader)
+   {
+       Shader windShader = autoAssignWindShader ? Shader.Find("Custom/URP/RealisticMeadowWind") : null;
+       if (windShader != null)
+       {
+           Material mat = new Material(windShader);
+           mat.SetColor("_BaseTint", Color.white);
+           mat.SetColor("_SubsurfaceColor", new Color(0.55f, 0.78f, 0.22f, 1f));
+           mat.SetFloat("_SubsurfaceStrength", 0.42f);
+           mat.SetFloat("_Smoothness", 0.25f);
+           mat.SetFloat("_WindSpeed", windSpeed);
+           mat.SetFloat("_WindStrength", windStrength);
+           mat.SetFloat("_GustScale", 0.16f);
+           mat.SetFloat("_FlutterStrength", 0.045f);
+           mat.SetFloat("_InteractRadius", 1.15f);
+           mat.SetFloat("_InteractStrength", 0.75f);
+           return mat;
+       }
+
+       if (autoAssignWindShader)
+       {
+           Debug.LogWarning("[RealisticMeadow] Shader 'Custom/URP/RealisticMeadowWind' nicht gefunden. " +
+                            "Nutze URP/Lit-Fallback. Lege RealisticMeadowWindURP.shader in Assets/Shaders/ ab,
+
+
+
+                                                                   Unity Wildflower Meadow + Auto-Wind | Seite 3 von 10
+
+<PARSED TEXT FOR PAGE: 4 / 10>
+
+um Wind zu aktivieren.");
+        }
+
+        Material fallback = new Material(fallbackLitShader);
+        fallback.SetFloat("_Cull", 0f); // Double-sided
+        fallback.SetFloat("_Smoothness", 0.22f);
+        return fallback;
+    }
+
+    private Renderer CreateVegChild(Transform parent, string name, Mesh mesh, Material mat, ShadowCastingMode
+shadows)
+    {
+         GameObject go = new GameObject(name);
+         go.transform.SetParent(parent, false);
+         go.AddComponent<MeshFilter>().sharedMesh = mesh;
+         var mr = go.AddComponent<MeshRenderer>();
+         mr.sharedMaterial = mat;
+         mr.shadowCastingMode = shadows;
+         return mr;
+    }
+
+    // ------------------------------------------------------------------------
+    // 1. BODEN-HOEHENPROFIL & MESH
+    // ------------------------------------------------------------------------
+    private float SampleGroundHeight(float x, float z)
+    {
+        float nx = (x + seedOffsetX) * 0.16f;
+        float nz = (z + seedOffsetZ) * 0.16f;
+        float h = (Mathf.PerlinNoise(nx, nz) - 0.5f) * 2f * terrainBumpiness;
+        h += (Mathf.PerlinNoise(nx * 2.7f + 13.1f, nz * 2.7f + 7.4f) - 0.5f) * 0.35f * terrainBumpiness;
+        return h;
+    }
+
+    private float SampleMoisture(float x, float z)
+    {
+        return Mathf.PerlinNoise((x + seedOffsetX) * 0.22f + 41.2f, (z + seedOffsetZ) * 0.22f + 19.8f);
+    }
+
+    private Mesh BuildGroundMesh()
+    {
+        int vxCount = groundResolution + 1;
+        int vzCount = groundResolution + 1;
+        Vector3[] verts = new Vector3[vxCount * vzCount];
+        Vector2[] uvs = new Vector2[verts.Length];
+        int[] tris = new int[groundResolution * groundResolution * 6];
+
+        float halfW = meadowWidth * 0.5f;
+        float halfL = meadowLength * 0.5f;
+
+        for (int z = 0; z < vzCount; z++)
+        {
+            float tz = (float)z / groundResolution;
+            float pz = Mathf.Lerp(-halfL, halfL, tz);
+            for (int x = 0; x < vxCount; x++)
+            {
+                float tx = (float)x / groundResolution;
+                float px = Mathf.Lerp(-halfW, halfW, tx);
+                int idx = z * vxCount + x;
+                verts[idx] = new Vector3(px, SampleGroundHeight(px, pz), pz);
+                uvs[idx] = new Vector2(tx * (meadowWidth * 0.5f), tz * (meadowLength * 0.5f));
+            }
+        }
+
+        int t = 0;
+        for (int z = 0; z < groundResolution; z++)
+        {
+            for (int x = 0; x < groundResolution; x++)
+            {
+                int i0 = z * vxCount + x;
+                int i1 = i0 + 1;
+                int i2 = i0 + vxCount;
+                int i3 = i2 + 1;
+
+                tris[t++] = i0; tris[t++] = i2; tris[t++] = i1;
+                tris[t++] = i1; tris[t++] = i2; tris[t++] = i3;
+            }
+
+
+
+                                                                   Unity Wildflower Meadow + Auto-Wind | Seite 4 von 10
+
+<PARSED TEXT FOR PAGE: 5 / 10>
+
+         }
+
+         Mesh m = new Mesh { name = "MeadowGroundMesh" };
+         m.indexFormat = IndexFormat.UInt32;
+         m.vertices = verts;
+         m.uv = uvs;
+         m.triangles = tris;
+         m.RecalculateNormals();
+         m.RecalculateBounds();
+         return m;
+    }
+
+    // ------------------------------------------------------------------------
+    // 2. KOMBINIERTES VEGETATIONS-MESH (GRAS, KLEE, MARGERITE, LOEWENZAHN, MOHN)
+    //    Hinweis: UV.y speichert die normalisierte Hoehe (0 = Wurzel, 1 = Spitze)
+    //    fuer den Vertex-Wind-Shader!
+    // ------------------------------------------------------------------------
+    private Mesh BuildVegetationMesh(float densityScale)
+    {
+        var verts = new List<Vector3>(180000);
+        var normals = new List<Vector3>(180000);
+        var uvs = new List<Vector2>(180000);
+        var colors = new List<Color>(180000);
+        var tris = new List<int>(240000);
+
+         float halfW = meadowWidth * 0.5f - 0.15f;
+         float halfL = meadowLength * 0.5f - 0.15f;
+
+         // A) Mehrhalmige Grasbueschel
+         int tufts = Mathf.RoundToInt(grassTuftCount * densityScale);
+         for (int i = 0; i < tufts; i++)
+         {
+             float cx = RandRange(-halfW, halfW);
+             float cz = RandRange(-halfL, halfL);
+             float cy = SampleGroundHeight(cx, cz);
+             float moisture = SampleMoisture(cx, cz);
+
+             Color rootCol = Color.Lerp(new Color(0.24f, 0.28f, 0.10f), new Color(0.14f, 0.25f, 0.08f),
+moisture);
+             Color tipCol = Color.Lerp(new Color(0.56f, 0.62f, 0.22f), new Color(0.32f, 0.58f, 0.16f),
+moisture);
+
+             int blades = densityScale > 0.6f ? rng.Next(4, 7) : rng.Next(2, 4);
+             for (int b = 0; b < blades; b++)
+             {
+                 float ang = RandRange(0f, Mathf.PI * 2f);
+                 float offR = RandRange(0f, 0.055f);
+                 Vector3 basePos = new Vector3(cx + Mathf.Cos(ang) * offR, cy - 0.01f, cz + Mathf.Sin(ang) *
+offR);
+                 float h = RandRange(0.18f, 0.46f) * Mathf.Lerp(0.75f, 1.25f, moisture);
+                 float w = RandRange(0.008f, 0.015f);
+                 float bend = RandRange(0.06f, 0.22f);
+                 AddGrassBlade(verts, normals, uvs, colors, tris, basePos, ang, h, w, bend, rootCol, tipCol);
+             }
+         }
+
+         // B) Klee-Polster (3-blaettrige herzförmige Blaetter)
+         int clovers = Mathf.RoundToInt(cloverPatchCount * densityScale);
+         for (int i = 0; i < clovers; i++)
+         {
+             float x = RandRange(-halfW, halfW);
+             float z = RandRange(-halfL, halfL);
+             float y = SampleGroundHeight(x, z);
+             AddCloverPlant(verts, normals, uvs, colors, tris, new Vector3(x, y, z), RandRange(0.05f, 0.11f));
+         }
+
+         // C) Margeriten (weisse Strahlenblueten + gelbes Koerbchen)
+         int daisies = Mathf.RoundToInt(daisyCount * densityScale);
+         for (int i = 0; i < daisies; i++)
+         {
+             Vector2 p = SampleClusteredPosition(halfW, halfL, 11.3f);
+             AddDaisyFlower(verts, normals, uvs, colors, tris, new Vector3(p.x, SampleGroundHeight(p.x, p.y),
+p.y));
+         }
+
+         // D) Loewenzahn (gelbe Zungenblueten + vereinzelt weisse Pusteblumen)
+
+
+
+                                                                    Unity Wildflower Meadow + Auto-Wind | Seite 5 von 10
+
+<PARSED TEXT FOR PAGE: 6 / 10>
+
+        int dandelions = Mathf.RoundToInt(dandelionCount * densityScale);
+        for (int i = 0; i < dandelions; i++)
+        {
+            Vector2 p = SampleClusteredPosition(halfW, halfL, 53.7f);
+            bool seedHead = rng.NextDouble() < 0.22;
+            AddDandelionFlower(verts, normals, uvs, colors, tris, new Vector3(p.x, SampleGroundHeight(p.x,
+p.y), p.y), seedHead);
+        }
+
+         // E) Klatschmohn (4 gewellte scharlachrote Kronblaetter + dunkle Mitte)
+         int poppies = Mathf.RoundToInt(poppyCount * densityScale);
+         for (int i = 0; i < poppies; i++)
+         {
+             Vector2 p = SampleClusteredPosition(halfW, halfL, 97.1f);
+             AddPoppyFlower(verts, normals, uvs, colors, tris, new Vector3(p.x, SampleGroundHeight(p.x, p.y),
+p.y));
+         }
+
+         Mesh mesh = new Mesh { name = $"MeadowVegetation_{densityScale:F2}" };
+         mesh.indexFormat = IndexFormat.UInt32;
+         mesh.SetVertices(verts);
+         mesh.SetNormals(normals);
+         mesh.SetUVs(0, uvs);
+         mesh.SetColors(colors);
+         mesh.SetTriangles(tris, 0);
+         mesh.RecalculateBounds();
+         return mesh;
+    }
+
+    private Vector2 SampleClusteredPosition(float halfW, float halfL, float clusterSeed)
+    {
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            float x = RandRange(-halfW, halfW);
+            float z = RandRange(-halfL, halfL);
+            float n = Mathf.PerlinNoise((x + seedOffsetX) * 0.35f + clusterSeed, (z + seedOffsetZ) * 0.35f +
+clusterSeed);
+            if (n > 0.44f || attempt == 7) return new Vector2(x, z);
+        }
+        return Vector2.zero;
+    }
+
+    private void AddGrassBlade(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c, List<int> t,
+        Vector3 basePos, float yaw, float height, float halfWidth, float bend, Color rootCol, Color tipCol)
+    {
+        const int segs = 4;
+        Vector3 dir = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw));
+        Vector3 side = new Vector3(-dir.z, 0f, dir.x);
+        int baseIdx = v.Count;
+
+         for (int s = 0; s <= segs; s++)
+         {
+             float frac = (float)s / segs;
+             float w = halfWidth * (1f - frac * 0.92f);
+             float y = height * frac - (bend * frac * frac * 0.25f);
+             float fwd = bend * frac * frac;
+
+             Vector3 center = basePos + Vector3.up * y + dir * fwd;
+             Vector3 norm = (Vector3.up * 0.65f + dir * 0.35f).normalized;
+             Color col = Color.Lerp(rootCol, tipCol, frac);
+
+             v.Add(center - side * w);
+             v.Add(center + side * w);
+             n.Add(norm);
+             n.Add(norm);
+             uv.Add(new Vector2(0f, frac));
+             uv.Add(new Vector2(1f, frac));
+             c.Add(col);
+             c.Add(col);
+         }
+
+         for (int s = 0; s < segs; s++)
+         {
+             int r0 = baseIdx + s * 2;
+             int r1 = r0 + 1;
+             int r2 = r0 + 2;
+
+
+
+                                                                       Unity Wildflower Meadow + Auto-Wind | Seite 6 von 10
+
+<PARSED TEXT FOR PAGE: 7 / 10>
+
+            int r3 = r0 + 3;
+            t.Add(r0); t.Add(r2); t.Add(r1);
+            t.Add(r1); t.Add(r2); t.Add(r3);
+        }
+    }
+
+    private void AddCloverPlant(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c, List<int> t,
+        Vector3 pos, float height)
+    {
+        float yaw = RandRange(0f, Mathf.PI * 2f);
+        Color stemCol = new Color(0.22f, 0.42f, 0.14f);
+        AddStem(v, n, uv, c, t, pos, pos + Vector3.up * height, 0.004f, stemCol, stemCol, 0f, 1f);
+
+        Vector3 top = pos + Vector3.up * height;
+        Color leafDark = new Color(0.16f, 0.38f, 0.12f);
+        Color leafMark = new Color(0.45f, 0.62f, 0.36f);
+
+        for (int l = 0; l < 3; l++)
+        {
+            float a = yaw + l * (Mathf.PI * 2f / 3f);
+            Vector3 d = new Vector3(Mathf.Cos(a), 0.12f, Mathf.Sin(a)).normalized;
+            Vector3 s = new Vector3(-d.z, 0f, d.x);
+            float len = 0.026f;
+            float wid = 0.022f;
+
+            int idx = v.Count;
+            v.Add(top);
+            v.Add(top + d * (len * 0.55f) - s * wid);
+            v.Add(top + d * len);
+            v.Add(top + d * (len * 0.55f) + s * wid);
+
+            for (int k = 0; k < 4; k++)
+            {
+                n.Add(Vector3.up);
+                uv.Add(new Vector2(0.5f, 1f));
+            }
+            c.Add(leafDark);
+            c.Add(leafMark);
+            c.Add(leafDark);
+            c.Add(leafMark);
+
+            t.Add(idx); t.Add(idx + 1); t.Add(idx + 2);
+            t.Add(idx); t.Add(idx + 2); t.Add(idx + 3);
+        }
+    }
+
+    private void AddDaisyFlower(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c, List<int> t,
+Vector3 pos)
+    {
+        float height = RandRange(0.22f, 0.38f);
+        Vector3 tilt = new Vector3(RandRange(-0.05f, 0.05f), 0f, RandRange(-0.05f, 0.05f));
+        Vector3 head = pos + Vector3.up * height + tilt;
+
+        AddStem(v, n, uv, c, t, pos, head, 0.0045f, new Color(0.22f, 0.40f, 0.12f), new Color(0.32f, 0.52f,
+0.16f), 0f, 1f);
+
+        // Gelbes Bluetenkoerbchen
+        AddDisc(v, n, uv, c, t, head + Vector3.up * 0.004f, 0.011f, 8, new Color(0.95f, 0.76f, 0.08f), 1f);
+
+        // 14 weisse Strahlenblueten
+        int petals = 14;
+        float baseYaw = RandRange(0f, Mathf.PI * 2f);
+        for (int p = 0; p < petals; p++)
+        {
+            float a = baseYaw + p * (Mathf.PI * 2f / petals);
+            Vector3 d = new Vector3(Mathf.Cos(a), RandRange(-0.05f, 0.12f), Mathf.Sin(a)).normalized;
+            Vector3 s = new Vector3(-d.z, 0f, d.x);
+            AddPetalQuad(v, n, uv, c, t, head + d * 0.009f, d, s, 0.024f, 0.0055f,
+                new Color(0.92f, 0.90f, 0.84f), new Color(0.99f, 0.99f, 0.98f), 1f);
+        }
+    }
+
+    private void AddDandelionFlower(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c,
+List<int> t, Vector3 pos, bool isSeedHead)
+    {
+        float height = RandRange(0.16f, 0.32f);
+
+
+
+                                                                   Unity Wildflower Meadow + Auto-Wind | Seite 7 von 10
+
+<PARSED TEXT FOR PAGE: 8 / 10>
+
+        Vector3 head = pos + Vector3.up * height + new Vector3(RandRange(-0.04f, 0.04f), 0f, RandRange(-0.04f,
+0.04f));
+        AddStem(v, n, uv, c, t, pos, head, 0.005f, new Color(0.28f, 0.42f, 0.14f), new Color(0.38f, 0.48f,
+0.18f), 0f, 1f);
+
+        if (isSeedHead)
+        {
+            // Pusteblume (3 gekreuzte luftige Scheiben)
+            Color seedCol = new Color(0.94f, 0.95f, 0.92f);
+            AddDisc(v, n, uv, c, t, head + Vector3.up * 0.015f, 0.024f, 10, seedCol, 1f);
+            AddRotatedPetalCross(v, n, uv, c, t, head + Vector3.up * 0.015f, 0.023f, seedCol, 1f);
+        }
+        else
+        {
+            // Gefuellte gelbe Zungenbluete (2 Etagen)
+            Color inner = new Color(0.92f, 0.62f, 0.04f);
+            Color outer = new Color(1.00f, 0.84f, 0.06f);
+            for (int ring = 0; ring < 2; ring++)
+            {
+                int count = ring == 0 ? 10 : 14;
+                float len = ring == 0 ? 0.014f : 0.021f;
+                float upTilt = ring == 0 ? 0.55f : 0.22f;
+                for (int p = 0; p < count; p++)
+                {
+                    float a = p * (Mathf.PI * 2f / count) + ring * 0.25f;
+                    Vector3 d = new Vector3(Mathf.Cos(a), upTilt, Mathf.Sin(a)).normalized;
+                    Vector3 s = new Vector3(-d.z, 0f, d.x);
+                    AddPetalQuad(v, n, uv, c, t, head, d, s, len, 0.0045f, inner, outer, 1f);
+                }
+            }
+        }
+    }
+
+    private void AddPoppyFlower(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c, List<int> t,
+Vector3 pos)
+    {
+         float height = RandRange(0.32f, 0.54f);
+         Vector3 head = pos + Vector3.up * height + new Vector3(RandRange(-0.06f, 0.06f), 0f, RandRange(-0.06f,
+0.06f));
+         AddStem(v, n, uv, c, t, pos, head, 0.0045f, new Color(0.20f, 0.36f, 0.14f), new Color(0.28f, 0.46f,
+0.18f), 0f, 1f);
+
+        // Schwarze Samenkapsel in der Mitte
+        AddDisc(v, n, uv, c, t, head + Vector3.up * 0.005f, 0.009f, 8, new Color(0.10f, 0.08f, 0.10f), 1f);
+
+        // 4 grosse scharlachrote Kronblaetter
+        float baseYaw = RandRange(0f, Mathf.PI * 2f);
+        Color darkBase = new Color(0.28f, 0.02f, 0.03f);
+        Color scarlet = new Color(0.92f, 0.11f, 0.08f);
+
+        for (int p = 0; p < 4; p++)
+        {
+            float a = baseYaw + p * (Mathf.PI * 0.5f);
+            Vector3 d = new Vector3(Mathf.Cos(a), 0.38f, Mathf.Sin(a)).normalized;
+            Vector3 s = new Vector3(-d.z, 0f, d.x);
+            AddPetalQuad(v, n, uv, c, t, head, d, s, 0.036f, 0.026f, darkBase, scarlet, 1f);
+        }
+    }
+
+    private void AddStem(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c, List<int> t,
+        Vector3 p0, Vector3 p1, float r, Color c0, Color c1, float uvY0, float uvY1)
+    {
+        Vector3 side = new Vector3(r, 0f, 0f);
+        Vector3 fwd = new Vector3(0f, 0f, r);
+        int idx = v.Count;
+
+        v.Add(p0 - side); v.Add(p0 + side); v.Add(p0 + fwd);
+        v.Add(p1 - side * 0.7f); v.Add(p1 + side * 0.7f); v.Add(p1 + fwd * 0.7f);
+
+        n.Add(Vector3.left); n.Add(Vector3.right); n.Add(Vector3.forward);
+        n.Add(Vector3.left); n.Add(Vector3.right); n.Add(Vector3.forward);
+
+        uv.Add(new Vector2(0.5f, uvY0)); uv.Add(new Vector2(0.5f, uvY0)); uv.Add(new Vector2(0.5f, uvY0));
+        uv.Add(new Vector2(0.5f, uvY1)); uv.Add(new Vector2(0.5f, uvY1)); uv.Add(new Vector2(0.5f, uvY1));
+
+        c.Add(c0); c.Add(c0); c.Add(c0);
+
+
+
+                                                                   Unity Wildflower Meadow + Auto-Wind | Seite 8 von 10
+
+<PARSED TEXT FOR PAGE: 9 / 10>
+
+       c.Add(c1); c.Add(c1); c.Add(c1);
+
+       t.Add(idx); t.Add(idx + 3); t.Add(idx + 1);
+       t.Add(idx + 1); t.Add(idx + 3); t.Add(idx + 4);
+       t.Add(idx + 1); t.Add(idx + 4); t.Add(idx + 2);
+       t.Add(idx + 2); t.Add(idx + 4); t.Add(idx + 5);
+       t.Add(idx + 2); t.Add(idx + 5); t.Add(idx);
+       t.Add(idx); t.Add(idx + 5); t.Add(idx + 3);
+   }
+
+    private void AddPetalQuad(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c, List<int> t,
+        Vector3 origin, Vector3 dir, Vector3 side, float length, float halfWidth, Color baseCol, Color tipCol,
+float uvY)
+    {
+        int idx = v.Count;
+        Vector3 mid = origin + dir * (length * 0.6f);
+        Vector3 tip = origin + dir * length + Vector3.down * (length * 0.08f);
+        Vector3 norm = Vector3.Cross(side, dir).normalized;
+        if (norm.y < 0f) norm = -norm;
+
+       v.Add(origin);
+       v.Add(mid - side * halfWidth);
+       v.Add(tip);
+       v.Add(mid + side * halfWidth);
+
+       for (int i = 0; i < 4; i++)
+       {
+           n.Add(norm);
+           uv.Add(new Vector2(0.5f, uvY));
+       }
+
+       c.Add(baseCol);
+       c.Add(tipCol);
+       c.Add(tipCol);
+       c.Add(tipCol);
+
+       t.Add(idx); t.Add(idx + 1); t.Add(idx + 2);
+       t.Add(idx); t.Add(idx + 2); t.Add(idx + 3);
+   }
+
+   private void AddDisc(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c, List<int> t,
+       Vector3 center, float radius, int segs, Color col, float uvY)
+   {
+       int centerIdx = v.Count;
+       v.Add(center + Vector3.up * (radius * 0.25f));
+       n.Add(Vector3.up);
+       uv.Add(new Vector2(0.5f, uvY));
+       c.Add(col * 1.1f);
+
+       for (int i = 0; i < segs; i++)
+       {
+           float a = i * (Mathf.PI * 2f / segs);
+           v.Add(center + new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
+           n.Add(Vector3.up);
+           uv.Add(new Vector2(0.5f, uvY));
+           c.Add(col);
+       }
+
+       for (int i = 0; i < segs; i++)
+       {
+           int cur = centerIdx + 1 + i;
+           int nxt = centerIdx + 1 + ((i + 1) % segs);
+           t.Add(centerIdx); t.Add(nxt); t.Add(cur);
+       }
+   }
+
+    private void AddRotatedPetalCross(List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<Color> c,
+List<int> t,
+        Vector3 center, float radius, Color col, float uvY)
+    {
+        AddPetalQuad(v, n, uv, c, t, center - Vector3.right * radius, Vector3.right, Vector3.up, radius * 2f,
+radius * 0.8f, col, col, uvY);
+        AddPetalQuad(v, n, uv, c, t, center - Vector3.forward * radius, Vector3.forward, Vector3.up, radius *
+2f, radius * 0.8f, col, col, uvY);
+    }
+
+
+
+
+                                                                   Unity Wildflower Meadow + Auto-Wind | Seite 9 von 10
+
+<PARSED TEXT FOR PAGE: 10 / 10>
+
+    // ------------------------------------------------------------------------
+    // 3. PROZEDURALE BODEN-TEXTUREN (ERDE, HUMUS & MOOS)
+    // ------------------------------------------------------------------------
+    private Texture2D GenerateGroundAlbedoTexture(int size)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+        Color soilDark = new Color(0.14f, 0.11f, 0.08f);
+        Color soilLight = new Color(0.24f, 0.19f, 0.13f);
+        Color mossGreen = new Color(0.16f, 0.27f, 0.10f);
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float u = (float)x / size * 8f;
+                float v = (float)y / size * 8f;
+                float n1 = Mathf.PerlinNoise(u, v);
+                float n2 = Mathf.PerlinNoise(u * 3.5f + 5.2f, v * 3.5f + 9.1f);
+                Color col = Color.Lerp(soilDark, soilLight, n1);
+                if (n2 > 0.52f)
+                {
+                     col = Color.Lerp(col, mossGreen, (n2 - 0.52f) * 1.8f);
+                }
+                tex.SetPixel(x, y, col);
+            }
+        }
+        tex.Apply();
+        return tex;
+    }
+
+    private Texture2D GenerateGroundNormalTexture(int size)
+    {
+        float[,] h = new float[size, size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                h[x, y] = Mathf.PerlinNoise((float)x / size * 16f, (float)y / size * 16f);
+
+        Texture2D norm = new Texture2D(size, size, TextureFormat.RGBA32, true);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float hl = h[(x - 1 + size) % size, y];
+                float hr = h[(x + 1) % size, y];
+                float hd = h[x, (y - 1 + size) % size];
+                float hu = h[x, (y + 1) % size];
+                Vector3 n = new Vector3((hl - hr) * 2.2f, (hd - hu) * 2.2f, 1f).normalized;
+                norm.SetPixel(x, y, new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f));
+            }
+        }
+        norm.Apply();
+        return norm;
+    }
+
+    private void SaveTexturePNG(Texture2D tex, string assetPath, bool isNormal)
+    {
+        File.WriteAllBytes(assetPath, tex.EncodeToPNG());
+        AssetDatabase.ImportAsset(assetPath);
+        var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+        if (importer != null && isNormal)
+        {
+            importer.textureType = TextureImporterType.NormalMap;
+            importer.SaveAndReimport();
+        }
+    }
+
+    private float RandRange(float min, float max)
+    {
+        return min + (float)rng.NextDouble() * (max - min);
+    }
+}
+
+
+
+
+                                                                  Unity Wildflower Meadow + Auto-Wind | Seite 10 von 10

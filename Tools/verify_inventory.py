@@ -350,6 +350,10 @@ def check_sources():
             "Eingabepriorität für zivile Dienste fehlt")
     require("InventoryRules.Quantity(save,InventoryRules.SupplyTokenId)" in hud and
             "Stufe {save.characterLevel}" in hud, "HUD zeigt Ressourcen/Stufe nicht aus den Inventarregeln")
+    for token in ("DrawNavigation", "TryReturnTarget", "CompactHudKey", "Reloading", "SaveFailed"):
+        require(token in hud, "HUD integration missing: " + token)
+    for token in ("worldMap.RecordPosition()", "worldMap.PrepareOpen()", "worldMap.ReleaseOverhead()", "worldMap.ReadController(pad)", "TryReturnTarget", "menuNavigation.Read(pad)"):
+        require(token in workbench, "Datapad integration missing: " + token)
     require("CampaignConversation.ConsumesInput" in workbench and
             workbench.index("CampaignConversation.ConsumesInput") < workbench.index("input.Datapad"),
             "Datapad-Eingabe hat keine Prioritätsprüfung")

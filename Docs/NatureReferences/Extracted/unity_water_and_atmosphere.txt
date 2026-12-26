@@ -1,0 +1,507 @@
+Quelle: unity_water_and_atmosphere.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 6>
+
+Unity URP – Prozedurales Bachwasser & Atmosphären-Preset
+Komplettes Paket aus zwei direkt einsetzbaren Dateien für Unity 2022.3 LTS / Unity 6 (URP): (1) ein physikalisch basierter URP-
+Bachwasser-Shader mit Tiefenabsorption, Uferschaum, Dual-Flow-Normal-Ripples und Fresnel-Spiegelung sowie (2) ein Editor-
+Generator, der das Bach-Mesh automatisch an den Terrain-Bachlauf anpasst und realistisches Sonnenlicht, Himmel, Höhen-
+Nebel und Post-Processing einrichtet.
+
+  Dateien im Projekt:
+  1. Assets/Shaders/RealisticStreamWaterURP.shader – Custom URP-Shader (benötigt Depth Texture in der URP-Pipeline
+  Asset)
+  2. Assets/Editor/NatureWaterAndAtmosphereTool.cs – Menüpunkt: Tools → Nature → Water & Atmosphere
+  Setup
+
+
+  1. HLSL-Shader: Assets/Shaders/RealisticStreamWaterURP.shader
+ Shader "Custom/URP/RealisticStreamWater"
+ {
+     Properties
+     {
+         _ShallowColor ("Flachwasser Farbe", Color) = (0.18, 0.48, 0.46, 0.55)
+         _DeepColor ("Tiefwasser Farbe", Color) = (0.03, 0.14, 0.19, 0.94)
+         _DepthMax ("Tiefen-Absorption (m)", Range(0.1, 8.0)) = 1.6
+         _FoamColor ("Uferschaum Farbe", Color) = (0.92, 0.96, 0.98, 0.85)
+         _FoamDistance ("Uferschaum Breite (m)", Range(0.02, 1.5)) = 0.28
+         _FlowSpeed ("Stroemungsgeschwindigkeit", Vector) = (0.12, -0.55, 0, 0)
+         _RippleScale ("Wellen-Frequenz", Range(0.2, 8.0)) = 2.4
+         _NormalStrength ("Wellen-Staerke", Range(0.0, 2.0)) = 0.55
+         _Smoothness ("Spiegelung Glanz", Range(0.5, 1.0)) = 0.94
+         _RefractionStrength ("Lichtbrechung Unterwasser", Range(0.0, 0.15)) = 0.035
+     }
+
+     SubShader
+     {
+         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent" }
+         Pass
+         {
+              Name "ForwardLit"
+              Tags { "LightMode"="UniversalForward" }
+              Blend SrcAlpha OneMinusSrcAlpha
+              ZWrite Off
+              Cull Back
+
+             HLSLPROGRAM
+             #pragma vertex vert
+             #pragma fragment frag
+             #pragma multi_compile_fog
+             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+
+             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
+
+             struct Attributes
+             {
+                 float4 positionOS : POSITION;
+                 float3 normalOS   : NORMAL;
+                 float2 uv         : TEXCOORD0;
+             };
+
+             struct Varyings
+             {
+                 float4 positionCS   : SV_POSITION;
+                 float3 positionWS   : TEXCOORD0;
+                 float3 normalWS     : TEXCOORD1;
+                 float4 screenPos    : TEXCOORD2;
+                 float fogFactor     : TEXCOORD3;
+             };
+
+             CBUFFER_START(UnityPerMaterial)
+                 float4 _ShallowColor;
+                 float4 _DeepColor;
+                 float _DepthMax;
+                 float4 _FoamColor;
+                 float _FoamDistance;
+                 float4 _FlowSpeed;
+                 float _RippleScale;
+
+
+                                                                              Unity URP Nature Water & Atmosphere | Seite 1 von 6
+
+<PARSED TEXT FOR PAGE: 2 / 6>
+
+    float _NormalStrength;
+    float _Smoothness;
+    float _RefractionStrength;
+CBUFFER_END
+
+// Prozedurales Gradient-Noise fuer organische Wasserwellen ohne externe Texturen
+float hash21(float2 p)
+{
+    p = frac(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return frac(p.x * p.y);
+}
+
+float vnoise(float2 p)
+{
+    float2 i = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + float2(1.0, 0.0));
+    float c = hash21(i + float2(0.0, 1.0));
+    float d = hash21(i + float2(1.0, 1.0));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+
+float waterHeight(float2 uv)
+{
+    float2 flowA = uv * _RippleScale + _Time.y * _FlowSpeed.xy;
+    float2 flowB = uv * (_RippleScale * 1.73) - _Time.y * (_FlowSpeed.xy * 0.72) + float2(13.7, 7.1);
+    float h = vnoise(flowA) * 0.6 + vnoise(flowB) * 0.4;
+    h += vnoise(flowA * 3.1 + float2(4.2, 9.8)) * 0.2;
+    return h;
+}
+
+float3 computeWaterNormal(float2 worldXZ)
+{
+    float eps = 0.06;
+    float hC = waterHeight(worldXZ);
+    float hX = waterHeight(worldXZ + float2(eps, 0.0));
+    float hZ = waterHeight(worldXZ + float2(0.0, eps));
+    float3 n = normalize(float3((hC - hX) * _NormalStrength, eps, (hC - hZ) * _NormalStrength));
+    return n;
+}
+
+Varyings vert(Attributes IN)
+{
+    Varyings OUT;
+    float3 posWS = TransformObjectToWorld(IN.positionOS.xyz);
+    // Dezente vertikale Wellenbewegung auf den Vertices
+    float wave = (waterHeight(posWS.xz * 0.5) - 0.5) * 0.035;
+    posWS.y += wave;
+
+    OUT.positionWS = posWS;
+    OUT.positionCS = TransformWorldToHClip(posWS);
+    OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
+    OUT.screenPos = ComputeScreenPos(OUT.positionCS);
+    OUT.fogFactor = ComputeFogFactor(OUT.positionCS.z);
+    return OUT;
+}
+
+half4 frag(Varyings IN) : SV_Target
+{
+    float2 screenUV = IN.screenPos.xy / IN.screenPos.w;
+    float rawDepth = SampleSceneDepth(screenUV);
+    float sceneEyeDepth = LinearEyeDepth(rawDepth, _ZBufferParams);
+    float surfaceEyeDepth = IN.screenPos.w;
+    float waterDepth = max(0.0, sceneEyeDepth - surfaceEyeDepth);
+
+    float3 rippleN = computeWaterNormal(IN.positionWS.xz);
+    float3 N = normalize(IN.normalWS + float3(rippleN.x, 0.0, rippleN.z));
+    float3 V = normalize(GetWorldSpaceViewDir(IN.positionWS));
+
+    // Lichtbrechung des Bachbetts unter der Oberflaeche
+    float2 refractedUV = screenUV + N.xz * _RefractionStrength * saturate(waterDepth * 2.0);
+    float3 underWaterColor = SampleSceneColor(refractedUV);
+
+    float depthFactor = saturate(1.0 - exp(-waterDepth / max(0.05, _DepthMax)));
+    float4 waterTint = lerp(_ShallowColor, _DeepColor, depthFactor);
+    float3 baseColor = lerp(underWaterColor, waterTint.rgb, waterTint.a);
+
+    // Uferschaum und Stroemungsstreifen
+    float foamNoise = vnoise(IN.positionWS.xz * 6.0 + _Time.y * _FlowSpeed.xy * 1.6);
+    float edgeMask = 1.0 - saturate(waterDepth / max(0.02, _FoamDistance));
+    float foam = smoothstep(0.38, 0.72, edgeMask + (foamNoise - 0.45) * 0.45) * edgeMask;
+
+
+
+
+                                                                Unity URP Nature Water & Atmosphere | Seite 2 von 6
+
+<PARSED TEXT FOR PAGE: 3 / 6>
+
+                   // PBR-Licht & Fresnel-Spiegelung
+                   Light mainLight = GetMainLight(TransformWorldToShadowCoord(IN.positionWS));
+                   float3 L = normalize(mainLight.direction);
+                   float3 H = normalize(L + V);
+                   float NdotL = saturate(dot(N, L));
+                   float NdotH = saturate(dot(N, H));
+                   float fresnel = pow(1.0 - saturate(dot(N, V)), 4.0);
+
+                   float specPower = exp2(10.0 * _Smoothness + 1.0);
+                   float3 specular = mainLight.color * pow(NdotH, specPower) * (0.25 + fresnel * 1.4);
+                   float3 skyReflect = SampleSH(reflect(-V, N)) * (0.35 + fresnel * 0.85);
+
+                   float3 finalRGB = baseColor * (0.45 + 0.55 * NdotL * mainLight.color) + skyReflect + specular;
+                   finalRGB = lerp(finalRGB, _FoamColor.rgb, foam * _FoamColor.a);
+                   finalRGB = MixFog(finalRGB, IN.fogFactor);
+
+                   float alpha = saturate(lerp(0.55, 0.98, depthFactor) + foam * 0.4 + fresnel * 0.25);
+                   return half4(finalRGB, alpha);
+            }
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}
+
+
+
+2. C#-Editor-Tool: Assets/Editor/NatureWaterAndAtmosphereTool.cs
+using UnityEngine;
+using UnityEditor;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using System.IO;
+
+public class NatureWaterAndAtmosphereTool : EditorWindow
+{
+    private Terrain targetTerrain;
+    private float waterLevelOffset = -1.6f; // Passend zur Bachbett-Tiefe aus dem Terrain-Tool
+    private float sunElevation = 28f;
+    private float sunAzimuth = 135f;
+    private Color fogColor = new Color(0.68f, 0.76f, 0.82f);
+    private float fogDensity = 0.0045f;
+    private float bloomIntensity = 0.28f;
+
+    [MenuItem("Tools/Nature/Water & Atmosphere Setup")]
+    public static void ShowWindow()
+    {
+        GetWindow<NatureWaterAndAtmosphereTool>("Water & Atmosphere");
+    }
+
+    private void OnEnable()
+    {
+        if (targetTerrain == null)
+            targetTerrain = FindObjectOfType<Terrain>();
+    }
+
+    private void OnGUI()
+    {
+        GUILayout.Label("1. Prozedurales Bachwasser (URP)", EditorStyles.boldLabel);
+        targetTerrain = (Terrain)EditorGUILayout.ObjectField("Ziel-Terrain", targetTerrain, typeof(Terrain), true);
+        waterLevelOffset = EditorGUILayout.Slider("Wasserspiegel Hoehe (relativ)", waterLevelOffset, -6.0f, 12.0f);
+
+        if (GUILayout.Button("Bachwasser-Mesh & Material generieren", GUILayout.Height(30)))
+        {
+            GenerateStreamWater();
+        }
+
+        EditorGUILayout.Space(10);
+        GUILayout.Label("2. Realistische Natur-Beleuchtung & Post-Processing", EditorStyles.boldLabel);
+        sunElevation = EditorGUILayout.Slider("Sonnenhoehe (Grad)", sunElevation, 5f, 80f);
+        sunAzimuth = EditorGUILayout.Slider("Sonnenrichtung (Grad)", sunAzimuth, 0f, 360f);
+        fogColor = EditorGUILayout.ColorField("Atmosphaeren-Nebel", fogColor);
+        fogDensity = EditorGUILayout.Slider("Nebel-Dichte", fogDensity, 0.0005f, 0.02f);
+        bloomIntensity = EditorGUILayout.Slider("Subtiler Bloom", bloomIntensity, 0.0f, 1.0f);
+
+        if (GUILayout.Button("Sonnenlicht, Nebel & URP Volume anwenden", GUILayout.Height(30)))
+        {
+            SetupAtmosphereAndPostProcessing();
+        }
+    }
+
+    private void GenerateStreamWater()
+    {
+        if (targetTerrain == null)
+
+
+
+                                                                             Unity URP Nature Water & Atmosphere | Seite 3 von 6
+
+<PARSED TEXT FOR PAGE: 4 / 6>
+
+        {
+            EditorUtility.DisplayDialog("Hinweis", "Bitte zuerst ein Terrain zuweisen.", "OK");
+            return;
+        }
+
+        // 1. URP Depth & Opaque Texture aktivieren, damit Tiefenabsorption & Refraktion funktionieren
+        var urpAsset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+        if (urpAsset != null)
+        {
+            urpAsset.supportsCameraDepthTexture = true;
+            urpAsset.supportsCameraOpaqueTexture = true;
+            EditorUtility.SetDirty(urpAsset);
+        }
+
+        // 2. Shader & Material anlegen
+        Shader waterShader = Shader.Find("Custom/URP/RealisticStreamWater");
+        if (waterShader == null)
+        {
+            EditorUtility.DisplayDialog("Shader fehlt", "Bitte zuerst Assets/Shaders/RealisticStreamWaterURP.shader
+speichern.", "OK");
+            return;
+        }
+
+        if (!Directory.Exists("Assets/Materials"))
+            Directory.CreateDirectory("Assets/Materials");
+
+        string matPath = "Assets/Materials/Mat_RealisticStreamWater.mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+        if (mat == null)
+        {
+             mat = new Material(waterShader);
+             AssetDatabase.CreateAsset(mat, matPath);
+        }
+        else
+        {
+             mat.shader = waterShader;
+        }
+        AssetDatabase.SaveAssets();
+
+        // 3. Hochaufgeloestes Wasser-Mesh ueber das gesamte Terrain auf Hoehe des Bachbetts erzeugen
+        TerrainData td = targetTerrain.terrainData;
+        Vector3 size = td.size;
+        int res = 128;
+
+        Mesh mesh = new Mesh { name = "ProceduralStreamWaterMesh" };
+        Vector3[] verts = new Vector3[(res + 1) * (res + 1)];
+        Vector2[] uvs = new Vector2[verts.Length];
+        Vector3[] normals = new Vector3[verts.Length];
+        int[] tris = new int[res * res * 6];
+
+        // Tiefsten Punkt entlang der Terrain-Mitte ermitteln, um den Wasserspiegel exakt einzupassen
+        float minMidHeight = float.MaxValue;
+        for (int z = 0; z <= res; z++)
+        {
+            float nz = (float)z / res;
+            float h = td.GetInterpolatedHeight(0.5f, nz);
+            if (h < minMidHeight) minMidHeight = h;
+        }
+        float waterY = minMidHeight + Mathf.Max(0.45f, waterLevelOffset + 2.0f);
+
+        for (int z = 0; z <= res; z++)
+        {
+            for (int x = 0; x <= res; x++)
+            {
+                int idx = z * (res + 1) + x;
+                float u = (float)x / res;
+                float v = (float)z / res;
+                verts[idx] = new Vector3(u * size.x, waterY, v * size.z);
+                uvs[idx] = new Vector2(u * 20f, v * 20f);
+                normals[idx] = Vector3.up;
+            }
+        }
+
+        int t = 0;
+        for (int z = 0; z < res; z++)
+        {
+            for (int x = 0; x < res; x++)
+            {
+                int i0 = z * (res + 1) + x;
+                int i1 = i0 + 1;
+                int i2 = i0 + (res + 1);
+                int i3 = i2 + 1;
+                tris[t++] = i0; tris[t++] = i2; tris[t++] = i1;
+                tris[t++] = i1; tris[t++] = i2; tris[t++] = i3;
+            }
+
+
+                                                                            Unity URP Nature Water & Atmosphere | Seite 4 von 6
+
+<PARSED TEXT FOR PAGE: 5 / 6>
+
+    }
+
+    mesh.vertices = verts;
+    mesh.uv = uvs;
+    mesh.normals = normals;
+    mesh.triangles = tris;
+    mesh.RecalculateBounds();
+
+    GameObject existing = GameObject.Find("Procedural_Stream_Water");
+    if (existing != null) Undo.DestroyObjectImmediate(existing);
+
+    GameObject waterGO = new GameObject("Procedural_Stream_Water");
+    Undo.RegisterCreatedObjectUndo(waterGO, "Create Stream Water");
+    waterGO.transform.SetParent(targetTerrain.transform, false);
+    waterGO.transform.localPosition = Vector3.zero;
+
+    var mf = waterGO.AddComponent<MeshFilter>();
+    mf.sharedMesh = mesh;
+    var mr = waterGO.AddComponent<MeshRenderer>();
+    mr.sharedMaterial = mat;
+    mr.shadowCastingMode = ShadowCastingMode.Off;
+
+    Debug.Log($"[NatureTools] Bachwasser erfolgreich bei Y={waterY:F2}m erstellt.");
+}
+
+private void SetupAtmosphereAndPostProcessing()
+{
+    // 1. Directional Light (Warmes Nachmittags-Sonnenlicht & weiche Schatten)
+    Light sun = RenderSettings.sun;
+    if (sun == null)
+    {
+        foreach (var l in FindObjectsOfType<Light>())
+        {
+            if (l.type == LightType.Directional) { sun = l; break; }
+        }
+    }
+    if (sun == null)
+    {
+        GameObject sunGO = new GameObject("Directional Light (Nature Sun)");
+        sun = sunGO.AddComponent<Light>();
+        sun.type = LightType.Directional;
+    }
+
+    Undo.RecordObject(sun.transform, "Update Sun Rotation");
+    Undo.RecordObject(sun, "Update Sun Settings");
+    sun.transform.rotation = Quaternion.Euler(sunElevation, sunAzimuth, 0f);
+    sun.color = new Color(1.0f, 0.94f, 0.84f);
+    sun.intensity = 1.65f;
+    sun.shadows = LightShadows.Soft;
+    RenderSettings.sun = sun;
+
+    // 2. Umgebungslicht & Exponentieller Höhen-/Distanznebel
+    RenderSettings.ambientMode = AmbientMode.Trilight;
+    RenderSettings.ambientSkyColor = new Color(0.55f, 0.68f, 0.85f);
+    RenderSettings.ambientEquatorColor = new Color(0.48f, 0.54f, 0.50f);
+    RenderSettings.ambientGroundColor = new Color(0.22f, 0.20f, 0.17f);
+
+    RenderSettings.fog = true;
+    RenderSettings.fogMode = FogMode.ExponentialSquared;
+    RenderSettings.fogColor = fogColor;
+    RenderSettings.fogDensity = fogDensity;
+
+    // 3. Global Post-Processing Volume (ACES Tonemapping, Bloom, Vignette, Color Adjustments)
+    GameObject volGO = GameObject.Find("Global_Nature_PostProcess");
+    if (volGO == null)
+    {
+        volGO = new GameObject("Global_Nature_PostProcess");
+        Undo.RegisterCreatedObjectUndo(volGO, "Create Global Volume");
+    }
+
+    Volume volume = volGO.GetComponent<Volume>();
+    if (volume == null) volume = volGO.AddComponent<Volume>();
+    volume.isGlobal = true;
+    volume.priority = 10f;
+
+    if (!Directory.Exists("Assets/Settings"))
+        Directory.CreateDirectory("Assets/Settings");
+
+    string profilePath = "Assets/Settings/NaturePostProcessProfile.asset";
+    VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+    if (profile == null)
+    {
+        profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        AssetDatabase.CreateAsset(profile, profilePath);
+    }
+
+
+                                                                        Unity URP Nature Water & Atmosphere | Seite 5 von 6
+
+<PARSED TEXT FOR PAGE: 6 / 6>
+
+        if (!profile.TryGet(out Tonemapping tonemapping))
+            tonemapping = profile.Add<Tonemapping>(true);
+        tonemapping.mode.overrideState = true;
+        tonemapping.mode.value = TonemappingMode.ACES;
+
+        if (!profile.TryGet(out Bloom bloom))
+            bloom = profile.Add<Bloom>(true);
+        bloom.intensity.overrideState = true;
+        bloom.intensity.value = bloomIntensity;
+        bloom.threshold.overrideState = true;
+        bloom.threshold.value = 0.95f;
+
+        if (!profile.TryGet(out ColorAdjustments colorAdj))
+            colorAdj = profile.Add<ColorAdjustments>(true);
+        colorAdj.contrast.overrideState = true;
+        colorAdj.contrast.value = 12f;
+        colorAdj.saturation.overrideState = true;
+        colorAdj.saturation.value = 8f;
+
+        if (!profile.TryGet(out Vignette vignette))
+            vignette = profile.Add<Vignette>(true);
+        vignette.intensity.overrideState = true;
+        vignette.intensity.value = 0.18f;
+
+        volume.sharedProfile = profile;
+        EditorUtility.SetDirty(profile);
+        AssetDatabase.SaveAssets();
+
+        // Main Camera Post-Processing aktivieren
+        if (Camera.main != null)
+        {
+            var camData = Camera.main.GetUniversalAdditionalCameraData();
+            if (camData != null)
+            {
+                camData.renderPostProcessing = true;
+                EditorUtility.SetDirty(camData);
+            }
+        }
+
+        Debug.Log("[NatureTools] Atmosphaere, Sonnenlicht & ACES Post-Processing erfolgreich eingerichtet.");
+    }
+}
+
+
+
+Schnellstart in Unity:
+1. Lege beide Dateien unter Assets/Shaders/ bzw. Assets/Editor/ ab.
+2. Öffne Tools → Nature → Water & Atmosphere Setup.
+3. Klicke zuerst auf „Bachwasser-Mesh & Material generieren“ (aktiviert automatisch Depth-/Opaque-Texturen in URP) und
+danach auf „Sonnenlicht, Nebel & URP Volume anwenden“.
+
+
+
+
+                                                                             Unity URP Nature Water & Atmosphere | Seite 6 von 6

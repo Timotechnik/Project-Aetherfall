@@ -10,7 +10,15 @@ namespace Aetherfall.Editor
         public static void Validate()
         {
             Debug.Log("GROUND_PBR_RENDERER: "+Aetherfall.Campaign.GroundTextureArrays.DescribeGraphicsCapabilities());
-            const string shaderPath = "Assets/Resources/GroundSurface.shader";
+            GroundProductionImporter.Prepare();
+            var production=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Resources/GroundSurface.shader");
+            if(!production||!production.isSupported||ShaderUtil.ShaderHasError(production))
+                throw new InvalidOperationException("Nine-layer production ground shader missing or invalid.");
+            using(var productionScope=new MaterialScope(production))
+                Aetherfall.World.GroundMaterialLibrary.Bind(productionScope.Value);
+            // The older seven-layer 4K source pack has different channels and layer order.
+            // Validate it in isolation; never bind it to the nine-layer runtime shader.
+            const string shaderPath = "Assets/Editor/GroundPbrReference.shader";
             var shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
             if (!shader)
                 throw new InvalidOperationException("Ground PBR shader is missing: "+shaderPath);

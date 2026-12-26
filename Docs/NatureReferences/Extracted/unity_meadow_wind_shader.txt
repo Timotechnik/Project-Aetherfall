@@ -1,0 +1,359 @@
+Quelle: unity_meadow_wind_shader.pdf
+Automatische PDF-Textfassung; Seitenumbrüche und Zeilenumbrüche bleiben erhalten. Nicht direkt kompilierbar; mit Original-PDF abgleichen.
+
+<PARSED TEXT FOR PAGE: 1 / 5>
+
+Unity URP Wind- & Interaktions-Shader für die
+Wildblumenwiese
+
+ Direkt einsatzbereites Shader- & C#-Paket (Unity 2022.3 LTS & Unity 6 URP): Dieses Paket
+ erweitert den zuvor erstellten Wiesen-Generator um organische Windböen, Licht-Transluzenz
+ (Subsurface Scattering), dynamische Wind-Schatten sowie Echtzeit-Wegdrücken von Grashalmen und
+ Blüten beim Durchlaufen durch den Spieler.
+
+
+Einrichtung in Unity Hub / Unity Editor (3 Schritte)
+ Schritt          Datei / Aktion im Unity-Projekt                                   Wirkung
+
+                                                                                    Berechnet Windwellen,
+ 1. Shader        Assets/Shaders/RealisticMeadowWindURP.shader erstellen
+                                                                                    Spitzen-Zittern, Transluzenz &
+ anlegen          und Code 1 einfügen.
+                                                                                    Wind-Schatten auf der GPU.
+
+                  Neues Material M_MeadowWind mit Shader Custom/URP/                Alle Halme & Blüten bewegen
+ 2. Material
+                  RealisticMeadowWind erstellen und im Wiesen-Prefab den            sich GPU-instanziert mit
+ zuweisen
+                  Meshes Gras, Klee & Blüten zuweisen (nicht dem Boden).            nahezu null CPU-Last.
+
+                                                                                    Sendet die Spielerposition
+ 3. Spieler-      Assets/Scripts/MeadowWindPlayerInteractor.cs (Code 2)             global an den Shader, sodass
+ Skript           auf das Player-Objekt ziehen.                                     Halme realistisch zur Seite
+                                                                                    weichen.
+
+
+Code 1: URP HLSL Shader (Assets/Shaders/RealisticMeadowWindURP.shader)
+ // ============================================================================
+ // RealisticMeadowWindURP.shader
+ // Speichern unter: Assets/Shaders/RealisticMeadowWindURP.shader
+ // Kompatibel mit Unity 2022.3 LTS & Unity 6 (Universal Render Pipeline / URP)
+ // Features:
+ //    - Mehrstufige Vertex-Windböen (Makro-Wellen + hochfrequentes Halm-Zittern)
+ //    - Automatische Wurzel-Verankerung über UV.y (Basis bleibt fest am Boden)
+ //    - Echtzeit-Spieler-Interaktion (Gras & Blumen weichen dem Spieler aus)
+ //    - Backlight-Transluzenz (Subsurface-Effekt bei tiefstehender Sonne)
+ // ============================================================================
+ Shader "Custom/URP/RealisticMeadowWind"
+ {
+     Properties
+     {
+          [MainColor] _BaseColor ("Tint Color", Color) = (1, 1, 1, 1)
+          _TipBoost ("Tip Sun Brightness", Range(0.8, 1.6)) = 1.18
+          _TranslucencyColor ("Subsurface Translucency Color", Color) = (0.45, 0.72, 0.18, 1)
+          _TranslucencyStrength ("Translucency Strength", Range(0.0, 2.0)) = 0.65
+          _Smoothness ("Smoothness", Range(0.0, 1.0)) = 0.25
+
+           [Header(Wind Settings)]
+           _WindDirection ("Wind Direction (XZ)", Vector) = (1.0, 0.0, 0.35, 0.0)
+           _WindSpeed ("Wind Speed", Range(0.0, 6.0)) = 1.65
+           _WindStrength ("Primary Bend Strength", Range(0.0, 1.5)) = 0.28
+           _GustScale ("Wind Gust Wave Scale", Range(0.02, 1.0)) = 0.16
+           _FlutterSpeed ("Micro Flutter Speed", Range(0.0, 15.0)) = 5.5
+           _FlutterStrength ("Micro Flutter Strength", Range(0.0, 0.2)) = 0.035
+
+           [Header(Player Interaction)]
+           _PlayerPos ("Player World Position (XYZ = Pos, W = Radius)", Vector) = (0, -999, 0, 1.15)
+           _BendStrength ("Player Push Strength", Range(0.0, 2.0)) = 0.85
+     }
+
+     SubShader
+     {
+         Tags
+         {
+              "RenderType" = "Opaque"
+              "RenderPipeline" = "UniversalPipeline"
+              "Queue" = "Geometry"
+
+<PARSED TEXT FOR PAGE: 2 / 5>
+
+}
+LOD 200
+Cull Off
+
+Pass
+{
+    Name "ForwardLit"
+    Tags { "LightMode" = "UniversalForward" }
+
+    HLSLPROGRAM
+    #pragma vertex vert
+    #pragma fragment frag
+    #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+    #pragma multi_compile _ _SHADOWS_SOFT
+    #pragma multi_compile_fog
+    #pragma multi_compile_instancing
+
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+    struct Attributes
+    {
+        float4 positionOS : POSITION;
+        float3 normalOS   : NORMAL;
+        float2 uv         : TEXCOORD0;
+        float4 color      : COLOR;
+        UNITY_VERTEX_INPUT_INSTANCE_ID
+    };
+
+    struct Varyings
+    {
+        float4 positionCS : SV_POSITION;
+        float3 positionWS : TEXCOORD0;
+        float3 normalWS    : TEXCOORD1;
+        float2 uv          : TEXCOORD2;
+        float4 color       : COLOR;
+        float fogFactor    : TEXCOORD3;
+        UNITY_VERTEX_INPUT_INSTANCE_ID
+    };
+
+    CBUFFER_START(UnityPerMaterial)
+        float4 _BaseColor;
+        float _TipBoost;
+        float4 _TranslucencyColor;
+        float _TranslucencyStrength;
+        float _Smoothness;
+        float4 _WindDirection;
+        float _WindSpeed;
+        float _WindStrength;
+        float _GustScale;
+        float _FlutterSpeed;
+        float _FlutterStrength;
+        float4 _PlayerPos;
+        float _BendStrength;
+    CBUFFER_END
+
+    // Schnelle deterministische Hash/Noise-Funktion fuer organische Boeen
+    float hash21(float2 p)
+    {
+        p = frac(p * float2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return frac(p.x * p.y);
+    }
+
+    float valueNoise(float2 p)
+    {
+        float2 i = floor(p);
+        float2 f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + float2(1.0, 0.0));
+        float c = hash21(i + float2(0.0, 1.0));
+        float d = hash21(i + float2(1.0, 1.0));
+        return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+    }
+
+    Varyings vert(Attributes input)
+
+<PARSED TEXT FOR PAGE: 3 / 5>
+
+            {
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+
+                float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+
+                // UV.y = 0 an der Wurzel (unbeweglich), UV.y = 1 an der Spitze (volle Biegung)
+                float heightMask = saturate(input.uv.y);
+                float bendWeight = heightMask * heightMask;
+
+                // 1. Makro-Windwelle (ziehende Windboeen ueber das Feld)
+                float2 windDir = normalize(float2(_WindDirection.x, _WindDirection.z) + float2(1e-5, 0.0));
+                float2 gustUV = posWS.xz * _GustScale - windDir * (_Time.y * _WindSpeed * 0.45);
+                float gust = valueNoise(gustUV) * 0.65 + valueNoise(gustUV * 2.3 + 11.7) * 0.35;
+                float wave = sin(_Time.y * _WindSpeed + dot(posWS.xz, windDir) * 1.4 + gust * 4.2);
+
+                float primaryDisp = (wave * 0.55 + gust * 0.85) * _WindStrength * bendWeight;
+                posWS.xz += windDir * primaryDisp;
+                // Leichte vertikale Absenkung beim Biegen, damit Halme nicht unnatuerlich laenger werden
+                posWS.y -= abs(primaryDisp) * 0.28 * bendWeight;
+
+                // 2. Hochfrequentes Zittern an den Spitzen (Blueten & Halmspitzen)
+                float phase = dot(posWS.xz, float2(7.13, 5.41));
+                float flutter = sin(_Time.y * _FlutterSpeed + phase) * _FlutterStrength * bendWeight;
+                posWS.xz += float2(-windDir.y, windDir.x) * flutter;
+
+                // 3. Spieler-Interaktion (Wegdruecken beim Durchlaufen)
+                float3 toPlant = posWS - _PlayerPos.xyz;
+                float radius = max(_PlayerPos.w, 0.01);
+                float dist = length(toPlant);
+                if (dist < radius)
+                {
+                    float pushFactor = pow(1.0 - saturate(dist / radius), 1.6) * _BendStrength * bendWeight;
+                    float2 pushDir = normalize(toPlant.xz + float2(1e-5, 0.0));
+                    posWS.xz += pushDir * pushFactor;
+                    posWS.y -= pushFactor * 0.45;
+                }
+
+                output.positionWS = posWS;
+                output.positionCS = TransformWorldToHClip(posWS);
+                output.normalWS = normalWS;
+                output.uv = input.uv;
+                output.color = input.color;
+                output.fogFactor = ComputeFogFactor(output.positionCS.z);
+                return output;
+            }
+
+            half4 frag(Varyings input, half facing : VFACE) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+
+                float3 normalWS = normalize(input.normalWS) * (facing > 0 ? 1.0 : -1.0);
+                float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+
+                // Albedo aus Vertex-Farbe + sanfter Spitzen-Aufhellung
+                float tipFactor = lerp(0.88, _TipBoost, saturate(input.uv.y));
+                float3 albedo = input.color.rgb * _BaseColor.rgb * tipFactor;
+
+                // Hauptlicht & Schatten (URP)
+                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                Light mainLight = GetMainLight(shadowCoord);
+
+                float NdotL = saturate(dot(normalWS, mainLight.direction));
+                float3 diffuse = albedo * mainLight.color * (NdotL * mainLight.shadowAttenuation);
+
+                // Backlight-Transluzenz (Sonne scheint durch duenne Grashalme & Bluetenblaetter)
+                float backLight = saturate(dot(viewDirWS, -mainLight.direction + normalWS * 0.35));
+                float translucency = pow(backLight, 3.0) * _TranslucencyStrength * saturate(input.uv.y + 0.2);
+                float3 sss = albedo * _TranslucencyColor.rgb * mainLight.color * translucency *
+mainLight.shadowAttenuation;
+
+                // Umgebungslicht (Spherical Harmonics)
+                float3 ambient = SampleSH(normalWS) * albedo;
+
+                float3 finalColor = ambient + diffuse + sss;
+
+<PARSED TEXT FOR PAGE: 4 / 5>
+
+        finalColor = MixFog(finalColor, input.fogFactor);
+        return half4(finalColor, 1.0);
+    }
+    ENDHLSL
+}
+
+// ShadowCaster Pass: Gras & Blumen werfen dynamische Wind-Schatten
+Pass
+{
+     Name "ShadowCaster"
+     Tags { "LightMode" = "ShadowCaster" }
+
+    ZWrite On
+    ZTest LEqual
+    ColorMask 0
+    Cull Off
+
+    HLSLPROGRAM
+    #pragma vertex vertShadow
+    #pragma fragment fragShadow
+    #pragma multi_compile_instancing
+
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+    struct Attributes
+    {
+        float4 positionOS : POSITION;
+        float3 normalOS   : NORMAL;
+        float2 uv         : TEXCOORD0;
+        UNITY_VERTEX_INPUT_INSTANCE_ID
+    };
+
+    struct Varyings
+    {
+        float4 positionCS : SV_POSITION;
+    };
+
+    CBUFFER_START(UnityPerMaterial)
+        float4 _BaseColor;
+        float _TipBoost;
+        float4 _TranslucencyColor;
+        float _TranslucencyStrength;
+        float _Smoothness;
+        float4 _WindDirection;
+        float _WindSpeed;
+        float _WindStrength;
+        float _GustScale;
+        float _FlutterSpeed;
+        float _FlutterStrength;
+        float4 _PlayerPos;
+        float _BendStrength;
+    CBUFFER_END
+
+    float3 _LightDirection;
+
+    Varyings vertShadow(Attributes input)
+    {
+        Varyings output;
+        UNITY_SETUP_INSTANCE_ID(input);
+        float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
+        float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+
+        float bendWeight = saturate(input.uv.y) * saturate(input.uv.y);
+        float2 windDir = normalize(float2(_WindDirection.x, _WindDirection.z) + float2(1e-5, 0.0));
+        float wave = sin(_Time.y * _WindSpeed + dot(posWS.xz, windDir) * 1.4);
+        posWS.xz += windDir * (wave * _WindStrength * bendWeight);
+
+        output.positionCS = TransformWorldToHClip(ApplyShadowBias(posWS, normalWS, _LightDirection));
+        return output;
+    }
+
+    half4 fragShadow(Varyings input) : SV_Target
+    {
+        return 0;
+    }
+    ENDHLSL
+
+<PARSED TEXT FOR PAGE: 5 / 5>
+
+         }
+     }
+     FallBack "Universal Render Pipeline/Lit"
+ }
+
+
+
+Code 2: Spieler-Interaktions-Komponente (Assets/Scripts/
+MeadowWindPlayerInteractor.cs)
+ // ============================================================================
+ // MeadowWindPlayerInteractor.cs
+ // Speichern unter: Assets/Scripts/MeadowWindPlayerInteractor.cs
+ // Auf den Player-Charakter (oder die Hauptkamera) ziehen:
+ // Aktualisiert die Spielerposition global fuer alle Wiesen-Materials in Echtzeit.
+ // ============================================================================
+ using UnityEngine;
+
+ [ExecuteAlways]
+ public class MeadowWindPlayerInteractor : MonoBehaviour
+ {
+     [Tooltip("Radius in Metern, in dem Gras und Blumen zur Seite gedrueckt werden.")]
+     [Range(0.2f, 4.0f)]
+     public float interactionRadius = 1.15f;
+
+     [Tooltip("Vertikaler Offset relativ zum Pivot des Spielers (z. B. Kniehoehe).")]
+     public float heightOffset = 0.45f;
+
+     private static readonly int PlayerPosID = Shader.PropertyToID("_PlayerPos");
+
+     private void Update()
+     {
+         Vector3 p = transform.position + Vector3.up * heightOffset;
+         Shader.SetGlobalVector(PlayerPosID, new Vector4(p.x, p.y, p.z, interactionRadius));
+     }
+
+     private void OnDisable()
+     {
+         Shader.SetGlobalVector(PlayerPosID, new Vector4(0f, -999f, 0f, 1.0f));
+     }
+ }
