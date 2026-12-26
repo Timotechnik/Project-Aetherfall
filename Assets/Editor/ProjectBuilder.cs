@@ -2896,13 +2896,16 @@ namespace Aetherfall.Editor
                     Path.Combine(detailsDir,"detail-meadow.png"),width:1280,height:720,includeCulledWorld:true);
 
                 // detail-shore.png: 1.65 m above dry shore.
-                Vector3 shorePos=waterTarget;
-                for(int i=0;i<8;i++)
+                Vector3 shorePos=waterTarget+Vector3.up*1.65f;
+                float bestShore=float.PositiveInfinity;
+                for(int i=0;i<16;i++)
                 {
-                    Vector3 cand=waterTarget+new Vector3(Mathf.Cos(i*Mathf.PI/4f)*4f,0f,Mathf.Sin(i*Mathf.PI/4f)*4f);
+                    Vector3 cand=waterTarget+new Vector3(Mathf.Cos(i*Mathf.PI/8f)*6f,0f,Mathf.Sin(i*Mathf.PI/8f)*6f);
                     if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(cand.x,cand.z,out var surf))continue;
-                    if(surf.ShoreDistance<1.5f)continue;
-                    shorePos=new Vector3(cand.x,surf.Height+1.65f,cand.z);break;
+                    if(surf.ShoreDistance<2f||surf.ShoreDistance>8f)continue;
+                    if(surf.ShoreDistance>=bestShore)continue;
+                    bestShore=surf.ShoreDistance;
+                    shorePos=new Vector3(cand.x,surf.Height+1.65f,cand.z);
                 }
                 CaptureViewWithoutViewmodel(detailCamera,shorePos,shorePos+Vector3.forward*8f+Vector3.down*1.2f,
                     Path.Combine(detailsDir,"detail-shore.png"),width:1280,height:720,includeCulledWorld:true);
