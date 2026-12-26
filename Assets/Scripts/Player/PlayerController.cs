@@ -35,7 +35,33 @@ namespace Aetherfall.Player
         private static readonly int WaterMotion=Shader.PropertyToID("_AetherfallWaterMotion");
         private float pitch;
         private bool crouched;
+        private readonly HumanMotionState bodyMotion=new HumanMotionState();
+        private Vector3 rollDirection;
+        private bool previouslyGrounded,haveGroundContact;
+        private float cameraActionDrop,cameraActionLean;
+        public bool IsMotionLocked => bodyMotion.Locked || IsClimbing || IsMantling;
+        public bool IsRolling => bodyMotion.Rolling;
+        public float RollPhase => bodyMotion.RollPhase;
+        public float LandingStrength => bodyMotion.ImpactStrength;
+        public float LandingPhase => bodyMotion.RecoveryPhase;
+        public bool IsAirborne => haveGroundContact&&!previouslyGrounded&&!IsInVehicle&&!IsClimbing&&!IsMantling&&waterState==WaterTraversalState.Dry;
         private WaterTraversalState waterState;
+        private bool diving;
+        public bool IsSwimming => waterState==WaterTraversalState.Swimming;
+        public Vector3 ClimbSurfaceNormal => IsClimbing || IsMantling ? lastClimbNormal : Vector3.zero;
+        public float MantleProgress => IsMantling ? Mathf.Clamp01(1f-mantleRemaining/1.5f) : 0f;
+        private Vector3 lastClimbNormal;
+        private Vector3 lastClimbContact;
+        public Vector3 ClimbContactPoint => IsClimbing || IsMantling ? lastClimbContact : transform.position;
+        public Vector3 MantleDestination => IsMantling ? mantleTarget : transform.position;
+        private float mantleRemaining;
+        private Vector3 mantleTarget;
+        public bool IsMantling => mantleRemaining>0f;
+        public bool IsClimbing { get; private set; }
+        [Min(1f)] public float maxBreathSeconds=45f;
+        private float breathRemaining=45f;
+        public float BreathFraction => Mathf.Clamp01(breathRemaining/Mathf.Max(1f,maxBreathSeconds));
+        public bool IsDiving => diving && waterState==WaterTraversalState.Swimming;
         private Vector3 lastWaterStatePosition;
         private bool hasWaterStatePosition;
         private float standingHeight;
@@ -58,6 +84,51 @@ namespace Aetherfall.Player
         private Quaternion[] fingerRest;
         private float launchVisual;
 
+        public bool IsCrouched => crouched;
+
+        public bool TryRecoverAt(Vector3 pelvisPosition)
+        {
+            if (TryRecoverCandidate(pelvisPosition)) return true;
+            for (int ring = 1; ring <= 3; ring++)
+                for (int i = 0; i < 8; i++)
+                {
+                    float angle = i * Mathf.PI / 4f;
+                    Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (ring * .25f);
+                    if (TryRecoverCandidate(pelvisPosition + offset)) return true;
+                }
+            return false;
+        }
+
+        private bool TryRecoverCandidate(Vector3 pelvisPosition)
+        {
+            if (!Controller || !Controller.enabled || IsInVehicle || IsSwimming) return false;
+            if (Vector3.Distance(transform.position, pelvisPosition) > 4f) return false;
+            if (!Physics.Raycast(pelvisPosition + Vector3.up * .5f, Vector3.down, out var ground, 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            if (ground.normal.y < .65f) return false;
+            float radius = Controller.radius * .95f;
+            float bottom = standingCenter.y - standingHeight * .5f;
+            Vector3 position = ground.point - Vector3.up * bottom + Vector3.up * .04f;
+            Vector3 low = position + transform.rotation * (standingCenter + Vector3.down * (standingHeight * .5f - radius));
+            Vector3 high = position + transform.rotation * (standingCenter + Vector3.up * (standingHeight * .5f - radius));
+            if (Physics.CheckCapsule(low, high, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                float lowHeight = Mathf.Max(Controller.radius * 2f, standingHeight * .55f);
+                Vector3 crouchHigh = low + Vector3.up * Mathf.Max(0f, lowHeight - radius * 2f);
+                if (Physics.CheckCapsule(low, crouchHigh, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+                crouched = true;
+                Controller.height = lowHeight;
+                Controller.center = new Vector3(standingCenter.x, bottom + lowHeight * .5f, standingCenter.z);
+            }
+            ReturnToWorld(position);
+            return true;
+        }
+
+#if UNITY_EDITOR
+        public void SetGameplayCaptureSpawn(Vector3 position)
+        {
+            ReturnToWorld(position);
+        }
+#endif
         internal void ReturnToWorld(Vector3 position)
         {
             WildLandscapeStreamer.Instance?.EnsureSolidsNear(position);
@@ -69,8 +140,13 @@ namespace Aetherfall.Player
             Physics.SyncTransforms();
         }
 
+        public PhysicalCarry PhysicalCarry { get; private set; }
+        private bool CarryingPhysically => PhysicalCarry && PhysicalCarry.Held;
+
         private void Awake()
         {
+            PhysicalCarry = GetComponent<PhysicalCarry>();
+            if (!PhysicalCarry) PhysicalCarry = gameObject.AddComponent<PhysicalCarry>();
             Instance = this;
             Controller = GetComponent<CharacterController>();
             gameObject.tag = "Player";
@@ -85,8 +161,43 @@ namespace Aetherfall.Player
             cameraObject.AddComponent<AudioListener>();
         }
 
+        public LyraLocomotionAnimator BodyAnimator { get; private set; }
+        private Transform lyraBodyRoot;
+        public bool ThirdPersonBodyVisible { get; private set; }
+
+        public void SetThirdPersonBodyVisible(bool visible)
+        {
+            ThirdPersonBodyVisible = visible;
+            if (!lyraBodyRoot) return;
+            foreach (var renderer in lyraBodyRoot.GetComponentsInChildren<Renderer>(true))
+                renderer.shadowCastingMode = visible ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+        }
+
+
+        public bool AttachLyraBody()
+        {
+            if (BodyAnimator) return true;
+            if (!Resources.Load<GameObject>("Characters/Lyra/LyraMpfbPrefab")) return false;
+            Vector3 feet = transform.TransformPoint(Controller.center - Vector3.up * Controller.height * .5f);
+            Transform body = StoryActor.Create(transform, "Lyra", feet, false);
+            lyraBodyRoot = body;
+            var old = body.GetComponentInChildren<LyraLocomotionController>(true);
+            if (old) old.enabled = false;
+            foreach (var shape in body.GetComponentsInChildren<Collider>(true)) shape.enabled = false;
+            BodyAnimator = body.GetComponentInChildren<LyraLocomotionAnimator>(true);
+            if (!BodyAnimator) BodyAnimator = body.gameObject.AddComponent<LyraLocomotionAnimator>();
+            BodyAnimator.manualStep = false;
+            BodyAnimator.CacheRig();
+            return true;
+        }
+
         private void Start()
         {
+            if (AttachLyraBody())
+            {
+                SetThirdPersonBodyVisible(false);
+            }
+            else Debug.LogWarning("[Player] Anatomical Lyra body unavailable; full-body movement verification blocked.", this);
             waterAudio=gameObject.AddComponent<AudioSource>();
             waterAudio.playOnAwake=false;
             waterAudio.spatialBlend=0f;
@@ -204,7 +315,8 @@ namespace Aetherfall.Player
             {
                 if(currentHealth<=0f)
                 {
-                    waterState=WaterTraversalState.Dry;
+                    bodyMotion.Reset();haveGroundContact=false;
+                    waterState=WaterTraversalState.Dry;IsClimbing=false;mantleRemaining=0f;diving=false;breathRemaining=maxBreathSeconds;
                     hasWaterStatePosition=false;
                     waterStepDistance=0f;
                 }
@@ -220,7 +332,9 @@ namespace Aetherfall.Player
             transform.Rotate(0f, input.Look.x * sensitivity, 0f);
             if (IsInVehicle)
             {
-                waterState=WaterTraversalState.Dry;
+                bodyMotion.Reset();haveGroundContact=false;
+                cameraActionDrop=cameraActionLean=0f;
+                waterState=WaterTraversalState.Dry;IsClimbing=false;mantleRemaining=0f;diving=false;breathRemaining=maxBreathSeconds;
                 hasWaterStatePosition=false;
                 Shader.SetGlobalVector(FoliageMotion,Vector4.zero); Shader.SetGlobalVector(WaterMotion,Vector4.zero);
                 waterStepDistance=0f;
@@ -229,36 +343,25 @@ namespace Aetherfall.Player
                 return;
             }
 
-            if(input.Crouch)
-            {
-                if(!crouched)crouched=true;
-                else
-                {
-                    Vector3 top=transform.TransformPoint(standingCenter+Vector3.up*(standingHeight*.5f-Controller.radius));
-                    if(!Physics.CheckSphere(top,Controller.radius*.95f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))crouched=false;
-                }
-            }
-            float height=crouched?standingHeight*.65f:standingHeight;
-            Controller.height=height;
-            Controller.center=standingCenter-Vector3.up*((standingHeight-height)*.5f);
-            playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest-Vector3.up*(standingHeight-height),1f-Mathf.Exp(-12f*Time.deltaTime));
             Vector3 movement = Vector3.ClampMagnitude(transform.right * input.Move.x + transform.forward * input.Move.y,1f);
             Vector3 footPosition=transform.TransformPoint(Controller.center-Vector3.up*(Controller.height*.5f));
             if(hasWaterStatePosition&&(transform.position-lastWaterStatePosition).sqrMagnitude>100f)
             {
-                waterState=WaterTraversalState.Dry;
+                bodyMotion.Reset();haveGroundContact=false;
+                waterState=WaterTraversalState.Dry;IsClimbing=false;mantleRemaining=0f;diving=false;breathRemaining=maxBreathSeconds;
                 waterStepDistance=0f;
             }
             lastWaterStatePosition=transform.position;
             hasWaterStatePosition=true;
             Vector4 waterWind=Shader.GetGlobalVector("_AetherfallWind");
-            float waterDepth=0f,waterSurface=0f,waterBedDepth=0f;
+            float waterDepth=0f,waterSurface=0f,waterBedDepth=0f,waterBedElevation=0f;
             bool waterArea=WaterLandscape.Shore(footPosition.x,footPosition.z)<0f;
             if(waterArea)
             {
                 float level=WaterLandscape.WaterLevel(footPosition.x,footPosition.z);
                 waterBedDepth=Aetherfall.Campaign.WorldAtlas.Height(footPosition.x,footPosition.z,out float bedHeight)
                     ?Mathf.Max(0f,level-bedHeight):1f;
+                waterBedElevation=level-waterBedDepth;
                 waterSurface=WaterLandscape.SurfaceHeight(footPosition.x,footPosition.z,Time.time,waterBedDepth,waterWind);
                 waterDepth=Mathf.Max(0f,waterSurface-footPosition.y);
             }
@@ -266,7 +369,41 @@ namespace Aetherfall.Player
             bool inWater=waterArea&&footPosition.y<waterSurface+.08f;
             waterState=WaterLandscape.AdvanceTraversalState(waterState,inWater,immersion);
             bool swimming=waterState==WaterTraversalState.Swimming;
-            bool sprinting=!swimming&&!crouched&&!input.Aim&&input.Boost&&
+            if(!swimming)diving=false;
+            else if(input.Jump)diving=false;
+            else if(input.Crouch&&BreathFraction>.1f)diving=true;
+            bool groundedBefore=Controller.isGrounded;
+            bodyMotion.Advance(Time.deltaTime);
+            if(bodyMotion.Rolling&&(!groundedBefore||waterState!=WaterTraversalState.Dry))bodyMotion.EndRoll();
+            bool requestRoll=!IsMantling&&!IsClimbing&&HumanMotionRules.CanRoll(groundedBefore,waterState==WaterTraversalState.Dry,
+                input.Boost,input.Crouch,input.Aim,(kineticGlove&&kineticGlove.IsHoldingObject)||CarryingPhysically,movement.sqrMagnitude,suitEnergy);
+            if(requestRoll&&!bodyMotion.Recovering&&bodyMotion.BeginRoll())
+            {
+                rollDirection=movement.normalized;
+                suitEnergy-=12f;
+                crouched=false;
+            }
+            else if(input.Crouch&&!swimming&&!IsClimbing&&!IsMantling&&!bodyMotion.Rolling&&!bodyMotion.Recovering)
+            {
+                if(!crouched)crouched=true;
+                else if(ClearToStand())crouched=false;
+            }
+            float tuck=bodyMotion.Rolling?HumanMotionRules.RollTuck(bodyMotion.RollPhase):0f;
+            float compression=bodyMotion.Recovering?HumanMotionRules.LandingCompression(bodyMotion.RecoveryPhase,bodyMotion.ImpactStrength):0f;
+            // Keep the bottom of the real collision capsule stationary. Never
+            // expand into overhead geometry after a roll or landing.
+            float minimumHeight=Mathf.Min(standingHeight,Controller.radius*2f+.04f);
+            float desiredHeight=Mathf.Max(minimumHeight,standingHeight*Mathf.Min(crouched?.65f:1f,1f-.45f*tuck-.16f*compression));
+            if(desiredHeight>Controller.height+.001f&&!ClearToStand())crouched=true;
+            float height=crouched?Mathf.Min(desiredHeight,Mathf.Max(minimumHeight,standingHeight*.65f)):desiredHeight;
+            if(height>Controller.height+.001f&&!ClearToStand())height=Controller.height;
+            Controller.height=height;
+            Controller.center=standingCenter-Vector3.up*((standingHeight-height)*.5f);
+            cameraActionDrop=Mathf.Lerp(cameraActionDrop,.10f*tuck+.13f*compression,1f-Mathf.Exp(-16f*Time.deltaTime));
+            cameraActionLean=Mathf.Lerp(cameraActionLean,bodyMotion.Rolling?Mathf.Sin(bodyMotion.RollPhase*Mathf.PI)*12f:compression*5f,1f-Mathf.Exp(-14f*Time.deltaTime));
+            playerCamera.transform.localPosition=Vector3.Lerp(playerCamera.transform.localPosition,cameraRest-Vector3.up*(standingHeight-height+cameraActionDrop),1f-Mathf.Exp(-12f*Time.deltaTime));
+            playerCamera.transform.localRotation=Quaternion.Euler(Mathf.Clamp(pitch+cameraActionLean,-85f,85f),0f,bodyMotion.Rolling?4f*Mathf.Sin(bodyMotion.RollPhase*Mathf.PI):0f);
+            bool sprinting=!CarryingPhysically&&!swimming&&!crouched&&!IsMotionLocked&&!input.Aim&&input.Boost&&
                 input.Move.sqrMagnitude>.01f&&suitEnergy>5f;
             suitEnergy=Mathf.Clamp(suitEnergy+(sprinting?-18f:12f)*Time.deltaTime,0f,100f);
             float activeGravity=DynamicWeatherAndZones.GetZone(transform.position)==1?gravity*.45f:gravity;
@@ -275,16 +412,118 @@ namespace Aetherfall.Player
                 float cameraAboveFeet=Mathf.Max(.1f,playerCamera.transform.position.y-footPosition.y);
                 float targetFootHeight=waterSurface-cameraAboveFeet+.18f;
                 float buoyancy=Mathf.Clamp(4.5f*(targetFootHeight-footPosition.y)-2.5f*verticalSpeed,-8f,8f);
-                verticalSpeed=Mathf.Clamp(verticalSpeed+buoyancy*Time.deltaTime,-2.5f,2.5f);
-                if(input.Jump&&!crouched)verticalSpeed=Mathf.Max(verticalSpeed,1.3f);
+                if(!diving)verticalSpeed=Mathf.Clamp(verticalSpeed+buoyancy*Time.deltaTime,-2.5f,2.5f);
+                // Crouch acts as a dive request in deep water; jump returns to the surface.
+                if(diving)
+                {
+                    float bedClearance=Mathf.Max(0f,footPosition.y-waterBedElevation);
+                    // Forward/backward input follows camera pitch while submerged.
+                    float pitchDrive=playerCamera.transform.forward.y*input.Move.y*walkSpeed*.48f;
+                    float desiredDiveSpeed=input.Move.sqrMagnitude>.01f?pitchDrive:-.65f;
+                    float minimumVerticalSpeed=Mathf.Clamp((.35f-bedClearance)*3f,-1.8f,1.3f);
+                    float descent=Mathf.Clamp(Mathf.Max(desiredDiveSpeed,minimumVerticalSpeed),-1.8f,1.3f);
+                    verticalSpeed=Mathf.MoveTowards(verticalSpeed,descent,6f*Time.deltaTime);
+                }
+                else if(input.Jump)verticalSpeed=Mathf.Max(verticalSpeed,1.3f);
             }
             else if (Controller.isGrounded)
             {
                 if (verticalSpeed < 0f) verticalSpeed = -2f;
-                if (input.Jump&&!crouched) verticalSpeed = jumpForce;
+                if (input.Jump&&!CarryingPhysically&&!crouched&&!IsMotionLocked) verticalSpeed = jumpForce;
             }
-            if(!swimming)verticalSpeed += activeGravity * Time.deltaTime;
-            var collisions=Controller.Move((movement * (swimming?walkSpeed*.48f:(sprinting ? sprintSpeed : walkSpeed*(crouched?.48f:input.Aim?.65f:1f))*Mathf.Lerp(1f,.48f,immersion)) + Vector3.up * verticalSpeed) * Time.deltaTime);
+            // Assisted wall ascent: require deliberate forward+jump input and a nearby steep surface.
+            bool wasClimbing=IsClimbing;
+            bool climbing=false;
+            Vector3 climbNormal=Vector3.zero;
+            if(!CarryingPhysically&&!IsMantling&&!swimming&&!crouched&&!bodyMotion.Locked&&input.JumpHeld&&input.Move.y>.5f&&
+                !(kineticGlove&&kineticGlove.IsHoldingObject)&&suitEnergy>5f)
+            {
+                Vector3 chest=footPosition+Vector3.up*(Controller.height*.65f);
+                if(Physics.Raycast(chest,transform.forward,out var wall,Controller.radius+.65f,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&
+                    Mathf.Abs(wall.normal.y)<.25f&&(!wall.rigidbody||wall.rigidbody.isKinematic)&&
+                    !wall.collider.transform.IsChildOf(transform))
+                {
+                    climbing=true;
+                    climbNormal=Vector3.ProjectOnPlane(wall.normal,Vector3.up).normalized;
+                    lastClimbNormal=climbNormal;
+                    lastClimbContact=wall.point;
+                    verticalSpeed=2.2f;
+                    suitEnergy=Mathf.Max(0f,suitEnergy-(sprinting?4f:34f)*Time.deltaTime);
+                }
+            }
+            IsClimbing=climbing;
+            if(swimming||bodyMotion.Locked)mantleRemaining=0f;
+            bool mantling=IsMantling;
+            if(wasClimbing&&!climbing&&!swimming)
+            {
+                verticalSpeed=Mathf.Min(verticalSpeed,0f);
+                if(input.Move.y>.5f&&input.JumpHeld&&lastClimbNormal.sqrMagnitude>.5f)
+                {
+                    Vector3 probe=footPosition-lastClimbNormal*(Controller.radius+.65f)+Vector3.up*(Controller.height+.4f);
+                    if(Physics.Raycast(probe,Vector3.down,out var ledge,Controller.height+.5f,
+                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)&&ledge.normal.y>.75f&&
+                        (!ledge.rigidbody||ledge.rigidbody.isKinematic)&&ledge.point.y>footPosition.y+.05f)
+                    {
+                        float radius=Controller.radius;
+                        Vector3 bottom=ledge.point+Vector3.up*(radius+.08f);
+                        Vector3 top=bottom+Vector3.up*Mathf.Max(0f,Controller.height-2f*radius);
+                        if(!Physics.CheckCapsule(bottom,top,radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                        {
+                            mantling=true;
+                            mantleRemaining=1.5f;
+                            mantleTarget=ledge.point+Vector3.up*.08f;
+                            verticalSpeed=2.2f;
+                        }
+                    }
+                }
+            }
+            bool headSubmerged=inWater&&playerCamera.transform.position.y<waterSurface-.08f;
+            breathRemaining=Mathf.Clamp(breathRemaining+(headSubmerged?-1f:5f)*Time.deltaTime,0f,maxBreathSeconds);
+            if(headSubmerged&&breathRemaining<=0f)
+            {
+                diving=false;
+                TakeDamage(8f*Time.deltaTime);
+                if(currentHealth<=0f)return;
+            }
+            if(!swimming&&!climbing&&!mantling)verticalSpeed += activeGravity * Time.deltaTime;
+            Vector3 travel=movement*(swimming?walkSpeed*.48f:(sprinting?sprintSpeed:walkSpeed*(crouched?.48f:input.Aim?.65f:1f))*Mathf.Lerp(1f,.48f,immersion));
+            if (CarryingPhysically) travel *= PhysicalCarry.SpeedScale * Mathf.Lerp(.25f, 1f, PhysicalCarry.Phase);
+            // Carrying a heavy object increases locomotion effort without changing analog input.
+            if(kineticGlove && kineticGlove.IsHoldingObject && kineticGlove.HeldBody)
+            {
+                float load = Mathf.Clamp01(kineticGlove.HeldBody.mass / 150f);
+                travel *= Mathf.Lerp(1f, .55f, load);
+            }
+            if(mantling)
+            {
+                mantleRemaining=Mathf.Max(0f,mantleRemaining-Time.deltaTime);
+                Vector3 remaining=mantleTarget-footPosition;
+                verticalSpeed=Mathf.Clamp(remaining.y*6f,-1f,2.2f);
+                travel=remaining.y>.12f?Vector3.zero:Vector3.ClampMagnitude(Vector3.ProjectOnPlane(remaining,Vector3.up)*5f,1.5f);
+                if(remaining.sqrMagnitude<.025f)mantleRemaining=0f;
+            }
+            if(climbing)
+            {
+                Vector3 wallTangent=Vector3.Cross(climbNormal,Vector3.up).normalized;
+                if(Vector3.Dot(wallTangent,transform.right)<0f)wallTangent=-wallTangent;
+                travel=-climbNormal*.35f+wallTangent*Mathf.Clamp(input.Move.x,-1f,1f)*1.2f;
+            }
+            if(bodyMotion.Rolling)travel=rollDirection*HumanMotionRules.RollSpeed(bodyMotion.RollPhase);
+            else if(bodyMotion.Recovering)travel*=1f-.76f*compression;
+            float downwardSpeed=Mathf.Max(0f,-verticalSpeed);
+            var collisions=Controller.Move((travel+Vector3.up*verticalSpeed)*Time.deltaTime);
+            if(mantling&&((collisions&CollisionFlags.Above)!=0||((collisions&CollisionFlags.Sides)!=0&&travel.sqrMagnitude>.01f)))
+                mantleRemaining=0f;
+            // Discard blocked vertical momentum rather than accumulating it against geometry.
+            if((collisions&CollisionFlags.Above)!=0&&verticalSpeed>0f)verticalSpeed=0f;
+            if((collisions&CollisionFlags.Below)!=0&&verticalSpeed<0f)
+                verticalSpeed=swimming?0f:-2f;
+            bool groundedNow=(collisions&CollisionFlags.Below)!=0||Controller.isGrounded;
+            if(bodyMotion.Rolling&&((collisions&CollisionFlags.Sides)!=0||!groundedNow))bodyMotion.EndRoll();
+            if(haveGroundContact&&!previouslyGrounded&&groundedNow&&!swimming&&!climbing&&!mantling)bodyMotion.Land(downwardSpeed);
+            if(swimming){bodyMotion.Reset();haveGroundContact=false;}
+            else{haveGroundContact=true;previouslyGrounded=groundedNow;}
             Vector3 feet=transform.TransformPoint(Controller.center-Vector3.up*(Controller.height*.5f));
             Vector3 velocity=Controller.velocity;
             float contactSpeed=(Controller.isGrounded||swimming)?Mathf.Clamp01(new Vector2(velocity.x,velocity.z).magnitude/4f):0f;
@@ -354,10 +593,22 @@ namespace Aetherfall.Player
             if (transform.position.y < -15f) TakeDamage(currentHealth);
         }
 
+        private bool ClearToStand()
+        {
+            float bottom=standingCenter.y-standingHeight*.5f;
+            float radius=Controller.radius*.95f;
+            // Only the extra overhead volume, not the current occupied capsule
+            // or the floor. The player's Ignore Raycast layer is excluded.
+            float y=bottom+standingHeight-radius;
+            float low=Mathf.Min(y,bottom+Controller.height-radius);
+            return !Physics.CheckCapsule(transform.TransformPoint(new Vector3(standingCenter.x,low,standingCenter.z)),
+                transform.TransformPoint(new Vector3(standingCenter.x,y,standingCenter.z)),radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        }
+
         private void LateUpdate()
         {
             if(!viewmodel)return;
-            bool visible=!IsInVehicle&&currentHealth>0f&&!Aetherfall.UI.CampaignConversation.ConsumesInput;
+            bool visible=!ThirdPersonBodyVisible&&!IsInVehicle&&currentHealth>0f&&!Aetherfall.UI.CampaignConversation.ConsumesInput;
             if(viewmodel.gameObject.activeSelf!=visible)viewmodel.gameObject.SetActive(visible);
             if(!visible||Time.deltaTime<=0f){if(weaponVisuals)weaponVisuals.HideEffects();if(gloveBeam)gloveBeam.enabled=false;if(gloveLight)gloveLight.enabled=false;return;}
             var input=GameInput.Current;
@@ -368,6 +619,9 @@ namespace Aetherfall.Player
             float amplitude=input.Aim?.003f:.012f;
             Vector3 offset=new Vector3(Mathf.Sin(viewmodelPhase)*motion*amplitude,Mathf.Cos(viewmodelPhase*2f)*motion*amplitude,0);
             if(input.Aim)offset+=new Vector3(-.12f,.025f,.045f);
+            float action=bodyMotion.Rolling?HumanMotionRules.RollTuck(bodyMotion.RollPhase):
+                HumanMotionRules.LandingCompression(bodyMotion.RecoveryPhase,bodyMotion.ImpactStrength);
+            offset+=new Vector3(0f,-.21f*action,-.10f*action);
             if(gloveModel&&kineticGlove)
             {
                 bool holding=kineticGlove.IsHoldingObject;
@@ -400,7 +654,7 @@ namespace Aetherfall.Player
             if(rifle&&weapons&&weaponVisuals)weaponVisuals.UpdateVisuals();
             float blend=1f-Mathf.Exp(-12f*Time.deltaTime);
             viewmodel.localPosition=Vector3.Lerp(viewmodel.localPosition,offset,blend);
-            viewmodel.localRotation=Quaternion.Slerp(viewmodel.localRotation,Quaternion.Euler(-input.Look.y*.35f,input.Look.x*.35f,0),blend);
+            viewmodel.localRotation=Quaternion.Slerp(viewmodel.localRotation,Quaternion.Euler(-input.Look.y*.35f+action*24f,input.Look.x*.35f,action*7f),blend);
         }
 
         internal void FocusConversation(Vector3 target,float dt)

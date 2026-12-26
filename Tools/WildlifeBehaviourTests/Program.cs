@@ -11,6 +11,45 @@ internal static class Program
         checkedCount++;
     }
 
+    private static void CheckHumanMotion()
+    {
+        int prior=checkedCount;
+        Require(HumanMotionRules.CanRoll(true,true,true,true,false,false,1f,12f),"grounded moving sprint/crouch roll");
+        for(int i=0;i<64;i++)
+        {
+            bool g=(i&1)!=0,d=(i&2)!=0,b=(i&4)!=0,c=(i&8)!=0,a=(i&16)!=0,h=(i&32)!=0;
+            Require(HumanMotionRules.CanRoll(g,d,b,c,a,h,1f,12f)==(g&&d&&b&&c&&!a&&!h),"roll gates");
+        }
+        Require(!HumanMotionRules.CanRoll(true,true,true,true,false,false,.1f,100f),"no standing roll");
+        Require(!HumanMotionRules.CanRoll(true,true,true,true,false,false,1f,11.99f),"roll energy gate");
+        var motion=new HumanMotionState();
+        Require(motion.BeginRoll()&&!motion.BeginRoll()&&motion.Locked,"single active roll");
+        float last=-1f;
+        for(int i=0;i<=100;i++)
+        {
+            float t=i/100f,x=HumanMotionRules.RollTurn(t);
+            Require(x>=last&&x<=360f,"monotone full roll");
+            Require(HumanMotionRules.RollTuck(t)>=0f&&HumanMotionRules.RollTuck(t)<=1f,"bounded tuck");
+            Require(HumanMotionRules.RollSpeed(t)>=2.2f&&HumanMotionRules.RollSpeed(t)<=6.01f,"bounded displacement rate");
+            float grip=HumanMotionRules.GripAmount(t),carry=HumanMotionRules.CarryAmount(t);
+            Require(grip>=0f&&grip<=1f&&carry>=0f&&carry<=1f,"bounded reach and grip");
+            if(carry>1e-5f)Require(HumanMotionRules.Contact(t),"object lift only after contact");
+            last=x;
+        }
+        Require(HumanMotionRules.RollTurn(0f)==0f&&HumanMotionRules.RollTurn(1f)==360f,"full revolution");
+        motion.Advance(.30f);motion.EndRoll();Require(!motion.Locked,"collision cancels roll");
+        motion.Land(2f);Require(!motion.Recovering,"small steps don't trigger landing");
+        motion.Land(12f);Require(motion.Locked&&motion.ImpactStrength==1f,"hard landing");
+        Require(!motion.BeginRoll(),"recovery prevents roll");
+        for(int i=0;i<100;i++)motion.Advance(.02f);
+        Require(!motion.Recovering&&!motion.Locked&&motion.ImpactStrength==0f,"recovery terminates");
+        Require(motion.BeginRoll(),"roll after recovery");motion.Advance(2f);
+        Require(!motion.Rolling&&motion.RollPhase==1f,"large delta finite");
+        motion.Land(float.NaN);Require(!motion.Locked,"invalid impact");
+        motion.Reset();Require(!motion.Recovering&&!motion.Rolling,"teleport/vehicle/death reset");
+        Console.WriteLine($"HUMAN_MOTION_RULES_PASS {checkedCount-prior} production timing, contact and transition assertions.");
+    }
+
     private static void CheckRegionalWeather()
     {
         int prior=checkedCount;
@@ -213,6 +252,80 @@ internal static class Program
         Require(!LandscapeStreamingRules.MeadowGround(.55f,0f,10f,.6f),"no blades on cliffs");
         Require(!LandscapeStreamingRules.MeadowGround(float.NaN,0f,10f,.98f),"no invalid ground");
         Console.WriteLine($"WORLD_VEGETATION_COVERAGE_RULES_PASS {checkedCount-prior} assertions");
+    }
+
+    private static void CheckEuropeanTrees()
+    {
+        int prior=checkedCount;
+        var keys=new System.Collections.Generic.HashSet<int>();
+        var speciesSeen=new System.Collections.Generic.HashSet<EuropeanTreeSpecies>();
+        var ages=new System.Collections.Generic.HashSet<int>();
+        for(int i=0;i<EuropeanTreeRules.SpeciesCount;i++)
+        {
+            var species=(EuropeanTreeSpecies)i;
+            var p=EuropeanTreeRules.Get(species);
+            Require(p.Height>p.CrownRadius&&p.CrownStart>0f&&p.CrownStart<.7f&&p.TrunkRadius>0f&&
+                p.LeafLength>p.LeafWidth&&p.Branches>=10,"valid authored tree profile");
+            for(int age=0;age<EuropeanTreeRules.AgeCount;age++)
+            for(int form=0;form<EuropeanTreeRules.FormCount;form++)
+            for(int reference=0;reference<2;reference++)
+                Require(keys.Add(EuropeanTreeRules.CacheKey(species,age,form,reference==1)),"no cache alias between species/age/form");
+            for(int k=0;k<=100;k++)
+            {
+                float width=EuropeanTreeRules.CrownEnvelope(species,k*.01f);
+                Require(width>0f&&width<=1.00001f,"bounded positive crown envelope");
+            }
+        }
+        for(int i=0;i<1000;i++)
+        {
+            uint seed=EuropeanTreeRules.Hash(i*13,-i*7,i%8);
+            Require(seed==EuropeanTreeRules.Hash(i*13,-i*7,i%8),"stable per-position seed");
+            int age=EuropeanTreeRules.Age(seed);
+            ages.Add(age);
+            Require(age>=0&&age<3&&EuropeanTreeRules.Form(seed)>=0&&EuropeanTreeRules.Form(seed)<2,"bounded cache coordinates");
+            foreach(int region in new[]{0,3})
+            foreach(float moisture in new[]{.2f,.45f,.68f})
+            foreach(float shore in new[]{15f,100f})
+                speciesSeen.Add(EuropeanTreeRules.Select(region,moisture,shore,seed,false));
+            Require(EuropeanTreeRules.Select(3,.8f,15f,seed,true)==EuropeanTreeSpecies.Oak,"reference oak stays oak");
+            var bank=EuropeanTreeRules.Select(0,.60f,20f,seed,false);
+            Require(bank==EuropeanTreeSpecies.Willow||bank==EuropeanTreeSpecies.Alder||bank==EuropeanTreeSpecies.Birch,"riparian species");
+            var dry=EuropeanTreeRules.Select(0,.2f,100f,seed,false);
+            Require(dry!=EuropeanTreeSpecies.Willow&&dry!=EuropeanTreeSpecies.Alder,"no wetland specialists in dry upland");
+        }
+        Require(speciesSeen.Count==7&&ages.Count==3,"all seven habitat profiles and three ages reached");
+        Require(EuropeanTreeRules.AgeHeight(0)<EuropeanTreeRules.AgeHeight(1)&&EuropeanTreeRules.AgeHeight(1)<EuropeanTreeRules.AgeHeight(2),"height increases by age");
+        Require(EuropeanTreeRules.AgeRadius(0)<EuropeanTreeRules.AgeRadius(1)&&EuropeanTreeRules.AgeRadius(1)<EuropeanTreeRules.AgeRadius(2),"trunk thickens by age");
+        Require(EuropeanTreeRules.CrownEnvelope(EuropeanTreeSpecies.Spruce,0f)>EuropeanTreeRules.CrownEnvelope(EuropeanTreeSpecies.Spruce,1f)*5f,"spruce tapered canopy");
+        Console.WriteLine($"EUROPEAN_TREE_RULES_PASS {checkedCount-prior} assertions; seven species, three ages, two forms.");
+    }
+
+    private static void CheckAerialFauna()
+    {
+        int prior=checkedCount;
+        foreach(bool insect in new[]{false,true})
+        {
+            Require(AerialFaunaRules.Limit(insect,true)<AerialFaunaRules.Limit(insect,false),"legacy aerial budget");
+            Require(AerialFaunaRules.SpawnMin(insect)<AerialFaunaRules.SpawnMax(insect)&&
+                AerialFaunaRules.SpawnMax(insect)+AerialFaunaRules.PathRadius(insect)<AerialFaunaRules.RetireDistance(insect),
+                "aerial spawn/retire hysteresis");
+            Require(AerialFaunaRules.ActiveWeather(insect,12f,.1f)&&!AerialFaunaRules.ActiveWeather(insect,0f,.1f)&&
+                !AerialFaunaRules.ActiveWeather(insect,12f,.95f),"day and storm activity gates");
+            Require(AerialFaunaRules.Habitat(insect,.65f,.01f,12f,.95f,.05f),"open vegetation habitat");
+            Require(!AerialFaunaRules.Habitat(insect,.65f,.3f,12f,.95f,.05f)&&
+                !AerialFaunaRules.Habitat(insect,.65f,.01f,-1f,.95f,.05f)&&
+                !AerialFaunaRules.Habitat(insect,.65f,.01f,12f,.6f,.05f)&&
+                !AerialFaunaRules.Habitat(insect,.65f,.01f,12f,.95f,.8f),"roads, water, cliffs, dense forest excluded");
+            Require(AerialFaunaRules.Height(0f,insect)==0&&AerialFaunaRules.Height(1f,insect)<1e-5f,"grounded takeoff and landing");
+            float max=AerialFaunaRules.Height(.5f,insect);
+            for(int i=0;i<=100;i++)
+            {
+                var t=i*.01f;float h=AerialFaunaRules.Height(t,insect);
+                Require(h>=0f&&h<=max+1e-5f,"bounded flight height");
+                Require(Math.Abs(h-AerialFaunaRules.Height(1f-t,insect))<1e-5f,"continuous symmetric takeoff/landing");
+            }
+        }
+        Console.WriteLine($"AERIAL_FAUNA_RULES_PASS {checkedCount-prior} assertions");
     }
 
     private static int Main()
@@ -433,6 +546,9 @@ internal static class Program
         CheckRegionalWeather();
         CheckUndergrowthTessellation();
         CheckWorldVegetationCoverage();
+        CheckEuropeanTrees();
+        CheckAerialFauna();
+        CheckHumanMotion();
         Console.WriteLine($"WILDLIFE_RULES_PASS {checkedCount} assertions against production C#.");
         return 0;
     }

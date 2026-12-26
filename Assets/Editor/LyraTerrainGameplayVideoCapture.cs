@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
-using System.Text;
 using Aetherfall.Campaign;
 using Aetherfall.Player;
 using UnityEditor;
@@ -14,7 +12,7 @@ using Debug = UnityEngine.Debug;
 namespace Aetherfall.Editor
 {
     /// <summary>
-    /// 20 s 4K/30 fps third-person gameplay video on the integrated MainWorld
+    /// 120 s 4K/30 fps third-person gameplay video on the integrated MainWorld
     /// terrain. Runs in play mode so the procedural terrain, roads and
     /// vegetation are the real runtime world; drives the foot-IK locomotion
     /// through walk, run, stop and direction changes.
@@ -34,6 +32,10 @@ namespace Aetherfall.Editor
         private static int readyFrame;
         private static bool capturePending;
         private static int pendingFrame;
+        private static int replayStartFrame = -1;
+        private static Rigidbody carryFixture;
+        private static bool fixtureWasHeld;
+        private static int releasedStableFrames;
         private static LyraMeshIntegrity meshIntegrity;
         private static RenderTexture rt;
         private static Texture2D tex;
@@ -44,15 +46,73 @@ namespace Aetherfall.Editor
         private static Vector3 prevPos;
         private static bool initialized;
         private static bool finished;
-        private static readonly List<Vector3> waypoints = new List<Vector3>();
-        private static readonly List<string> waypointKinds = new List<string>();
-        private static int waypointIndex;
-        private static float waypointHold;
-        private static float wallStart;
-        private static readonly List<float> frameSeconds = new List<float>();
-        private static float lastFrameWall;
-        private static int integrityChecks;
         private const int Fps = 30;
+        private static readonly System.Collections.Generic.Dictionary<string,int> motionFrames =
+            new System.Collections.Generic.Dictionary<string,int>();
+        private static void Observe(string state, bool active)
+        {
+            if (!active) return;
+            motionFrames.TryGetValue(state, out int count);
+            motionFrames[state] = count + 1;
+        }
+        private static void ObserveMotion()
+        {
+            Observe("airborne", player.IsAirborne);
+            Observe("crouched", player.IsCrouched);
+            Observe("rolling", player.IsRolling);
+            Observe("climbing", player.IsClimbing);
+            Observe("mantling", player.IsMantling);
+            Observe("swimming", player.IsSwimming);
+            Observe("diving", player.IsDiving);
+            Observe("physical_carry", player.CarryingPhysically);
+            if (carryFixture && player.PhysicalCarry)
+            {
+                bool holdingFixture = player.PhysicalCarry.Held == carryFixture;
+                fixtureWasHeld |= holdingFixture;
+                Observe("fixture_held", holdingFixture);
+                Observe("fixture_carried_moving", holdingFixture && player.Controller.velocity.magnitude > .2f);
+                if (fixtureWasHeld && !holdingFixture && !player.CarryingPhysically &&
+                    carryFixture.useGravity && carryFixture.velocity.sqrMagnitude < .04f &&
+                    carryFixture.angularVelocity.sqrMagnitude < .04f)
+                    releasedStableFrames++;
+                else releasedStableFrames = 0;
+                Observe("fixture_released_stable", releasedStableFrames >= 15);
+            }
+            Observe("impact_recovery", player.LandingStrength > .65f && player.LandingPhase < 1f);
+            Vector3 velocity = player.Controller.velocity;
+            velocity.y = 0f;
+            Observe("moving", velocity.magnitude > .2f);
+            Observe("running", velocity.magnitude > 6.5f);
+        }
+        private static void WriteMotionEvidence()
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (string state in new[] {"moving","running","airborne","crouched","rolling","climbing","mantling","swimming","diving","physical_carry","impact_recovery","fixture_held","fixture_carried_moving","fixture_released_stable"})
+            {
+                motionFrames.TryGetValue(state, out int count);
+                lines.Add(state + "," + count + "," + (count > 0 ? "OBSERVED" : "NOT_OBSERVED"));
+            }
+            File.WriteAllLines(outMp4 + ".motion.csv", lines);
+            var missing = new System.Collections.Generic.List<string>();
+            string mode = SessionState.GetString(Key + ".mode", "landscape");
+            string[] requiredStates;
+            switch (mode)
+            {
+                case "water": requiredStates = new[] {"swimming","diving"}; break;
+                case "climb": requiredStates = new[] {"climbing","mantling"}; break;
+                case "fall": requiredStates = new[] {"airborne","impact_recovery"}; break;
+                case "carry": requiredStates = new[] {"fixture_held","fixture_carried_moving","fixture_released_stable"}; break;
+                default: requiredStates = new[] {"moving","running","airborne","crouched","rolling"}; break;
+            }
+            foreach (string required in requiredStates)
+                if (!motionFrames.TryGetValue(required, out int observed) || observed < 2)
+                    missing.Add(required);
+            File.WriteAllText(outMp4 + ".acceptance.txt",
+                "Capture mode: " + mode + "\nScenario motion coverage: " + (missing.Count == 0 ? "OBSERVED" : "INCOMPLETE: " + string.Join(", ", missing)) +
+                "\nFull motion acceptance: NOT_VERIFIED\nVisual acceptance: NOT_VERIFIED\nDevice acceptance: NOT_VERIFIED\n");
+            if (missing.Count > 0) Debug.LogWarning("Incomplete basic motion coverage: " + string.Join(", ", missing));
+        }
+
 
         static LyraTerrainGameplayVideoCapture()
         {
@@ -62,11 +122,16 @@ namespace Aetherfall.Editor
         [MenuItem("Aetherfall/Lyra/Capture terrain gameplay video")]
         public static void Run()
         {
+            // The same mesh/material preflight as the actual player build.
+            // Abort before Play if verified runtime maps, imported shaders, or
+            // production geometry are broken. No extra camera capture here.
+            ProjectBuilder.VerifyWorldCodeAndAssets();
             SessionState.SetBool(Key, true);
+            SessionState.SetString(Key + ".mode", Environment.GetEnvironmentVariable("LYRA_VIDEO_MODE") ?? "landscape");
             SessionState.SetInt(Key + ".w", EnvInt("LYRA_VIDEO_WIDTH", 3840));
             SessionState.SetInt(Key + ".h", EnvInt("LYRA_VIDEO_HEIGHT", 2160));
             SessionState.SetInt(Key + ".n", EnvInt("LYRA_VIDEO_FRAMES", 3600));
-            SessionState.SetString(Key + ".out", Environment.GetEnvironmentVariable("LYRA_VIDEO_OUT") ?? "Aetherfall_Gameplay_20261223.mp4");
+            SessionState.SetString(Key + ".out", Environment.GetEnvironmentVariable("LYRA_VIDEO_OUT") ?? ("Aetherfall_Gameplay_20261223_" + SessionState.GetString(Key + ".mode", "landscape") + ".mp4"));
             const string mainScene = "Assets/Scenes/MainWorld.unity";
             if (!File.Exists(mainScene)) throw new Exception("Missing " + mainScene);
             EditorSceneManager.OpenScene(mainScene, OpenSceneMode.Single);
@@ -79,6 +144,11 @@ namespace Aetherfall.Editor
             {
                 lastFrame = -1;
                 framesDone = 0;
+                replayStartFrame = -1;
+                carryFixture = null;
+                fixtureWasHeld = false;
+                releasedStableFrames = 0;
+                motionFrames.Clear();
                 startFrame = Time.frameCount;
                 initialized = false;
                 finished = false;
@@ -87,14 +157,6 @@ namespace Aetherfall.Editor
                 cam = null;
                 capturePending = false;
                 meshIntegrity = null;
-                waypoints.Clear();
-                waypointKinds.Clear();
-                waypointIndex = 0;
-                waypointHold = 0f;
-                frameSeconds.Clear();
-                integrityChecks = 0;
-                wallStart = Time.realtimeSinceStartup;
-                lastFrameWall = wallStart;
                 Camera.onPostRender += OnCameraRendered;
                 EditorApplication.update += Tick;
             }
@@ -102,6 +164,7 @@ namespace Aetherfall.Editor
             {
                 EditorApplication.update -= Tick;
                 Camera.onPostRender -= OnCameraRendered;
+                if (GameInput.Current) GameInput.Current.EditorReplayInput = null;
                 Time.captureFramerate = 0;
                 meshIntegrity?.Dispose();
                 meshIntegrity = null;
@@ -143,7 +206,7 @@ namespace Aetherfall.Editor
             if (!originalCamera || !player) return false;
             width = SessionState.GetInt(Key + ".w", 3840);
             height = SessionState.GetInt(Key + ".h", 2160);
-            totalFrames = SessionState.GetInt(Key + ".n", 600);
+            totalFrames = SessionState.GetInt(Key + ".n", 3600);
             string outName = SessionState.GetString(Key + ".out", "Aetherfall_Gameplay_20261223.mp4");
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             outMp4 = Path.Combine(projectRoot, outName);
@@ -151,32 +214,30 @@ namespace Aetherfall.Editor
             if (Directory.Exists(frameDir)) Directory.Delete(frameDir, true);
             Directory.CreateDirectory(frameDir);
 
-            Vector3 spawn = FindOpenGround();
+            string mode = SessionState.GetString(Key + ".mode", "landscape");
+            Vector3 spawn;
+            Quaternion spawnRotation = Quaternion.identity;
+            if (mode == "water") spawn = FindWaterApproach();
+            else if (mode == "climb") spawn = FindClimbApproach(out spawnRotation);
+            else if (mode == "fall") spawn = FindFallApproach(out spawnRotation);
+            else if (mode == "landscape" || mode == "carry") spawn = FindOpenGround();
+            else throw new Exception("Unsupported capture mode: " + mode);
             // The first-person camera owns the rifle and glove. Never reuse
             // that transform for an external character camera.
             cam = new GameObject("Lyra third-person gameplay camera").AddComponent<Camera>();
-            cam.CopyFrom(originalCamera);
-            originalCamera.gameObject.tag = "Untagged";
-            originalCamera.gameObject.SetActive(false);
-            cam.gameObject.tag = "MainCamera";
-            cam.enabled = false;
-            player.enabled = false;
-            if (player.Controller) player.Controller.enabled = false;
-            player.playerCamera = cam;
-            player.transform.position = spawn;
-            var storyActorType = Type.GetType("Aetherfall.Campaign.StoryActor, Assembly-CSharp");
-            var createMethod = storyActorType?.GetMethod("Create",
-                BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
-            if (createMethod == null) throw new MissingMethodException("StoryActor.Create unavailable");
-            var tr = (Transform)createMethod.Invoke(null, new object[] { null, "Lyra", spawn, true });
-            if (!tr) throw new Exception("StoryActor did not create Lyra.");
-            actor = tr.gameObject;
-            actor.transform.rotation = Quaternion.Euler(0f, 20f, 0f);
-            var controller = actor.GetComponentInChildren<LyraLocomotionController>(true);
-            if (controller) controller.enabled = false;
-            anim = actor.GetComponentInChildren<LyraLocomotionAnimator>(true) ?? actor.AddComponent<LyraLocomotionAnimator>();
-            anim.manualStep = true;
-            anim.CacheRig();
+            if (!player.enabled || !player.Controller || !player.Controller.enabled)
+                throw new Exception("Live player controller is disabled.");
+            player.SetGameplayCaptureSpawn(spawn);
+            if (mode != "landscape") player.transform.rotation = spawnRotation;
+            if (mode == "carry") CreateCarryFixture(spawn);
+            if (!player.AttachLyraBody()) throw new Exception("Missing live Lyra body.");
+            anim = player.BodyAnimator;
+            actor = anim.gameObject;
+            anim.manualStep = false;
+            var follow = cam.gameObject.AddComponent<LiveGameplayCamera>();
+            if (!follow.Bind(player)) throw new Exception("Live camera binding failed.");
+            if (!GameInput.Current) throw new Exception("Missing live input.");
+            GameInput.Current.EditorReplayInput = ReplayInput;
             lod = actor.GetComponentInChildren<LyraLodManager>(true);
             if (!lod) throw new Exception("Missing integrated Lyra LOD manager.");
             meshIntegrity = new LyraMeshIntegrity(actor);
@@ -205,7 +266,6 @@ namespace Aetherfall.Editor
             // 7x7 patches (two per frame) at the actual capture location.
             readyFrame = Time.frameCount + 40;
             prevPos = actor.transform.position;
-            BuildRoute(spawn);
             initialized = true;
             Debug.Log($"[LyraTerrain] initialized spawn={spawn} frames={totalFrames} {width}x{height}");
             return true;
@@ -213,78 +273,10 @@ namespace Aetherfall.Editor
 
         private static void PrepareFrame()
         {
-            float t = framesDone / (float)Fps;
-            float speed, turn;
-            if (waypoints.Count > 1)
-            {
-                Vector3 to = waypoints[waypointIndex] - actor.transform.position;
-                to.y = 0f;
-                float distance = to.magnitude;
-                if (distance < 6f)
-                {
-                    waypointHold += 1f / Fps;
-                    if (waypointHold > 1.2f)
-                    {
-                        Debug.Log($"[LyraTerrain] waypoint {waypointIndex} reached ({waypointKinds[waypointIndex]}) at t={t:F1}s");
-                        waypointIndex = (waypointIndex + 1) % waypoints.Count;
-                        waypointHold = 0f;
-                    }
-                    speed = 0f;
-                    turn = waypointIndex % 3 == 0 ? 40f : 0f;
-                }
-                else
-                {
-                    float currentYaw = Mathf.Atan2(anim.FacingForward.x, anim.FacingForward.z) * Mathf.Rad2Deg;
-                    float desiredYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
-                    float delta = Mathf.DeltaAngle(currentYaw, desiredYaw);
-                    turn = Mathf.Clamp(delta * 3f, -100f, 100f) * anim.FacingSign;
-                    speed = waypointIndex % 4 == 1 ? 3.4f : 1.35f;
-                    if (waypointIndex % 4 == 3 && distance < 18f) speed = 0.8f;
-                }
-            }
-            else
-            {
-                Timeline(t, out speed, out turn);
-            }
-            Vector3 ahead = anim.FacingForward;
-            Vector3 probe = actor.transform.position + Vector3.up * 1.0f;
-            if (speed > 0.2f && (Physics.Raycast(probe, ahead, 3.5f, ~0, QueryTriggerInteraction.Ignore) ||
-                WaterAhead(actor.transform.position, ahead, 4f)))
-                turn = 55f;
-            anim.SetMotion(speed, turn);
-            anim.Step(1f / Fps);
-
-            Vector3 pos = actor.transform.position;
-            float ground = GroundAt(pos.x, pos.z, pos.y);
-            float waterLevel = WaterLandscape.WaterLevel(pos.x, pos.z);
-            bool inWater = ground < waterLevel - 0.05f;
-            if (inWater) pos.y = Mathf.Max(ground, waterLevel - 0.55f);
-            else pos.y = ground;
-            actor.transform.position = pos;
-            // Do not move the root after the feet have been planted.
-            player.transform.position = pos;
-            Vector3 vel = (pos - prevPos) * Fps;
-            prevPos = pos;
-            Shader.SetGlobalVector("_LyraHairInertia", new Vector4(-vel.x * 0.02f, 0f, -vel.z * 0.02f, 0f));
-            Shader.SetGlobalVector("_LyraClothInertia", new Vector4(-vel.x * 0.01f, 0f, -vel.z * 0.01f, 0f));
-
-            Vector3 fwd = anim.FacingForward;
-            Vector3 target = pos + Vector3.up * 1.12f + fwd * 0.35f;
-            Vector3 desired = pos - fwd * 4.5f + Vector3.up * 1.95f + Vector3.Cross(Vector3.up, fwd) * 0.30f;
-            camPos = framesDone == 0 ? desired : Vector3.Lerp(camPos, desired, 0.12f);
-            float camGround = GroundAt(camPos.x, camPos.z, camPos.y);
-            camPos.y = Mathf.Max(camPos.y, camGround + 0.45f);
-            float camWater = WaterLandscape.WaterLevel(camPos.x, camPos.z);
-            if (camGround < camWater - 0.05f) camPos.y = Mathf.Max(camPos.y, camWater + 0.35f);
-            Vector3 camDir = camPos - target;
-            if (Physics.SphereCast(target, 0.25f, camDir.normalized, out RaycastHit camHit, camDir.magnitude, ~0, QueryTriggerInteraction.Ignore))
-                camPos = target + camDir.normalized * Mathf.Max(0.05f, camHit.distance - 0.2f);
-            cam.transform.position = camPos;
-            cam.transform.LookAt(target);
-
-            lod.ApplyDistance(Vector3.Distance(pos, camPos));
-            // No renderer toggling, no manually re-entrant Camera.Render.
-            // Unity evaluates the actual animation/skin in its normal frame.
+            if (Time.timeScale <= 0f) throw new Exception("Gameplay simulation paused during capture.");
+            if (!player.enabled || !player.Controller.enabled || anim.manualStep)
+                throw new Exception("Live gameplay simulation interrupted.");
+            lod.ApplyDistance(Vector3.Distance(actor.transform.position, cam.transform.position));
             pendingFrame = Time.frameCount;
             capturePending = true;
         }
@@ -295,16 +287,9 @@ namespace Aetherfall.Editor
             try
             {
                 capturePending = false;
-                if (framesDone % (Fps * 5) == 0 || framesDone == totalFrames - 1)
-                {
-                    var sw = Stopwatch.StartNew();
+                ObserveMotion();
+                if (framesDone % Fps == 0 || framesDone == totalFrames - 1)
                     meshIntegrity.Check(framesDone);
-                    Debug.Log($"[LyraTerrain] INTEGRITY_SECONDS {sw.Elapsed.TotalSeconds:F2}");
-                    integrityChecks++;
-                }
-                float now = Time.realtimeSinceStartup;
-                if (framesDone > 0) frameSeconds.Add(now - lastFrameWall);
-                lastFrameWall = now;
                 RenderFrame(Path.Combine(frameDir, $"frame_{framesDone:D4}.png"));
                 framesDone++;
             }
@@ -321,88 +306,12 @@ namespace Aetherfall.Editor
             Time.captureFramerate = 0;
             // A failed/partial capture must not overwrite the existing video.
             Encode(outMp4, frameDir, Fps);
+            WriteMotionEvidence();
             string probe = Run("ffprobe", $"-v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames,duration -of compact=p=0 \"{outMp4}\"");
             Debug.Log("[LyraTerrain] WROTE " + outMp4);
             Debug.Log("[LyraTerrain] FFPROBE " + probe);
-            WriteReport(probe);
             SessionState.SetBool(Key, false);
             EditorApplication.Exit(0);
-        }
-
-        private static void WriteReport(string probe)
-        {
-            frameSeconds.Sort();
-            float wall = Time.realtimeSinceStartup - wallStart;
-            float sum = 0f;
-            foreach (float v in frameSeconds) sum += v;
-            float avg = frameSeconds.Count > 0 ? sum / frameSeconds.Count : 0f;
-            float p95 = frameSeconds.Count > 0 ? frameSeconds[Mathf.Min(frameSeconds.Count - 1, Mathf.RoundToInt(frameSeconds.Count * 0.95f))] : 0f;
-            string commit = Run("git", "rev-parse HEAD").Trim();
-            var sb = new StringBuilder();
-            sb.AppendLine("{");
-            sb.AppendLine($"  \"commit\": \"{commit}\",");
-            sb.AppendLine($"  \"unityVersion\": \"{Application.unityVersion}\",");
-            sb.AppendLine($"  \"resolution\": \"{width}x{height}\",");
-            sb.AppendLine($"  \"nominalFps\": {Fps},");
-            sb.AppendLine($"  \"frames\": {framesDone},");
-            sb.AppendLine($"  \"wallSeconds\": {wall:F2},");
-            sb.AppendLine($"  \"renderFpsAchieved\": {(wall > 0f ? framesDone / wall : 0f):F3},");
-            sb.AppendLine($"  \"frameSecondsAvg\": {avg:F3},");
-            sb.AppendLine($"  \"frameSecondsP95\": {p95:F3},");
-            sb.AppendLine($"  \"managedMemoryMB\": {GC.GetTotalMemory(false) / (1024f * 1024f):F1},");
-            sb.AppendLine($"  \"graphicsDevice\": \"{SystemInfo.graphicsDeviceType} / {SystemInfo.graphicsDeviceName}\",");
-            sb.AppendLine($"  \"systemMemoryMB\": {SystemInfo.systemMemorySize},");
-            sb.AppendLine($"  \"meshIntegrityChecks\": {integrityChecks},");
-            sb.AppendLine($"  \"ffprobe\": \"{probe.Replace("\"", "'")}\",");
-            sb.AppendLine("  \"documentedGaps\": [\"HUD is IMGUI and is not captured into the headless RenderTexture\", \"roll, get-up and ragdoll are not implemented\", \"animal visibility depends on procedural spawn along the route\"]");
-            sb.AppendLine("}");
-            File.WriteAllText(outMp4 + ".report.json", sb.ToString());
-        }
-
-        private static void BuildRoute(Vector3 spawn)
-        {
-            var targets = new Dictionary<string, Vector3>();
-            float bestWater = 1e9f, bestForest = 1e9f, bestRock = 1e9f, bestRoad = 1e9f;
-            for (float x = spawn.x - 260f; x <= spawn.x + 260f; x += 20f)
-            for (float z = spawn.z - 260f; z <= spawn.z + 260f; z += 20f)
-            {
-                if (!WorldAtlas.SampleSurface(x, z, out var smp)) continue;
-                if (!TryGround(x, z, out RaycastHit hit) || IsWater(hit)) continue;
-                Vector3 p = hit.point;
-                float d = Vector3.Distance(p, spawn);
-                float wl = WaterLandscape.WaterLevel(x, z);
-                if (p.y < wl - 0.25f && p.y > wl - 2.5f && smp.Normal.y > 0.6f && d < bestWater) { bestWater = d; targets["water"] = p; }
-                if (smp.Materials.ForestFloor > 0.15f && d < bestForest) { bestForest = d; targets["forest"] = p; }
-                if ((smp.Normal.y < 0.86f || p.y > spawn.y + 12f) && d < bestRock) { bestRock = d; targets["rock"] = p; }
-                if (smp.RoadMask > 0.45f && d < bestRoad) { bestRoad = d; targets["road"] = p; }
-            }
-            var order = new List<string>();
-            Vector3 cursor = spawn;
-            var remaining = new List<string>(targets.Keys);
-            while (remaining.Count > 0)
-            {
-                string next = null;
-                float best = 1e9f;
-                foreach (string k in remaining)
-                {
-                    float d = Vector3.Distance(cursor, targets[k]);
-                    if (d < best) { best = d; next = k; }
-                }
-                order.Add(next);
-                remaining.Remove(next);
-                cursor = targets[next];
-            }
-            foreach (string k in order)
-            {
-                waypoints.Add(targets[k]);
-                waypointKinds.Add(k);
-                Debug.Log($"[LyraTerrain] route waypoint {k}={targets[k]}");
-            }
-            if (waypoints.Count == 0)
-            {
-                waypoints.Add(spawn + Vector3.forward * 120f);
-                waypointKinds.Add("meadow");
-            }
         }
 
         private static void Fail(Exception e)
@@ -416,6 +325,59 @@ namespace Aetherfall.Editor
             SessionState.SetBool(Key, false);
             Debug.LogException(e);
             EditorApplication.Exit(1);
+        }
+
+        private static TouchFrameInput ReplayInput()
+        {
+            if (!initialized || Time.frameCount < readyFrame || finished) return default;
+            if (replayStartFrame < 0) replayStartFrame = Time.frameCount;
+            int simulationFrame = Time.frameCount - replayStartFrame;
+            Timeline((simulationFrame % (30 * Fps)) / (float)Fps, out float speed, out float turn);
+            var frame = new TouchFrameInput();
+            if (SessionState.GetString(Key + ".mode", "landscape") == "carry")
+            {
+                if (simulationFrame < Fps) frame.Look = new Vector2(0f,-1f);
+                frame.Actions.Glove = simulationFrame == 2 * Fps || simulationFrame == 10 * Fps;
+                if (simulationFrame >= 5 * Fps && simulationFrame < 8 * Fps && player.CarryingPhysically)
+                    frame.Move = Vector2.up * .25f;
+                return frame;
+            }
+            if (SessionState.GetString(Key + ".mode", "landscape") == "fall")
+            {
+                if (simulationFrame < 2 * Fps && !player.IsAirborne && !player.IsMotionLocked)
+                    frame.Move = Vector2.up * .8f;
+                return frame;
+            }
+            if (SessionState.GetString(Key + ".mode", "landscape") == "climb")
+            {
+                frame.Move = Vector2.up * .8f;
+                frame.Actions.Handbrake = true;
+                frame.Actions.Jump = simulationFrame == 0;
+                return frame;
+            }
+            if (SessionState.GetString(Key + ".mode", "landscape") == "water")
+            {
+                int waterStep = simulationFrame % (30 * Fps);
+                frame.Move = Vector2.up * .6f;
+                frame.Actions.Crouch = waterStep == 10 * Fps;
+                frame.Actions.Jump = waterStep == 20 * Fps;
+                return frame;
+            }
+            frame.Move = new Vector2(0f, Mathf.Clamp01(speed / 6.5f));
+            frame.Look = new Vector2(turn / Fps, 0f);
+            frame.Actions.Boost = speed > 3f;
+            int step = simulationFrame % (30 * Fps);
+            if (step == 20 * Fps) frame.Actions.Jump = true;
+            if (step >= 19 * Fps && step < 23 * Fps) frame.Move = Vector2.up * .65f;
+            if (step == 24 * Fps || step == 26 * Fps) frame.Actions.Crouch = true;
+            if (step >= 24 * Fps && step < 26 * Fps) frame.Move = Vector2.up * .35f;
+            if (step >= 27 * Fps && step < 29 * Fps)
+            {
+                frame.Move = Vector2.up;
+                frame.Actions.Boost = true;
+                frame.Actions.Crouch = step == 28 * Fps;
+            }
+            return frame;
         }
 
         private static void Timeline(float t, out float speed, out float turn)
@@ -466,6 +428,77 @@ namespace Aetherfall.Editor
             }
             Debug.Log($"[LyraTerrain] spawn={best} score={bestScore:F2}");
             return best;
+        }
+
+        private static void CreateCarryFixture(Vector3 spawn)
+        {
+            var fixture = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fixture.name = "Editor carry test fixture (8 kg)";
+            fixture.transform.localScale = new Vector3(.35f,.35f,.35f);
+            fixture.transform.position = spawn + Vector3.forward * 1.1f + Vector3.up * .19f;
+            var body = fixture.AddComponent<Rigidbody>();
+            carryFixture = body;
+            body.mass = 8f;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        }
+
+        private static Vector3 FindFallApproach(out Quaternion rotation)
+        {
+            for (float x = WorldAtlas.MinX + 20f; x < WorldAtlas.MaxX - 20f; x += 8f)
+            for (float z = WorldAtlas.MinZ + 20f; z < WorldAtlas.MaxZ - 20f; z += 8f)
+            {
+                if (!TryGround(x,z,out var start) || IsWater(start) || start.normal.y < .85f) continue;
+                Vector3 p = start.point;
+                if (Physics.CheckCapsule(p + Vector3.up * .55f,p + Vector3.up * 1.65f,.4f,~0,QueryTriggerInteraction.Ignore)) continue;
+                for (int angle = 0; angle < 360; angle += 45)
+                {
+                    Quaternion facing = Quaternion.Euler(0f,angle,0f);
+                    Vector3 f = facing * Vector3.forward;
+                    Vector3 end = p + f * 5f;
+                    if (!TryGround(end.x,end.z,out var landing) || IsWater(landing) || landing.normal.y < .75f) continue;
+                    float drop = p.y - landing.point.y;
+                    if (drop < 3f || drop > 8f) continue;
+                    if (Physics.Raycast(p + Vector3.up * 1.1f,f,5f,~0,QueryTriggerInteraction.Ignore)) continue;
+                    rotation = facing;
+                    return p;
+                }
+            }
+            throw new Exception("No suitable natural fall approach found in MainWorld.");
+        }
+
+        private static Vector3 FindClimbApproach(out Quaternion rotation)
+        {
+            for (float x = WorldAtlas.MinX + 20f; x < WorldAtlas.MaxX - 20f; x += 8f)
+            for (float z = WorldAtlas.MinZ + 20f; z < WorldAtlas.MaxZ - 20f; z += 8f)
+            {
+                if (!TryGround(x,z,out var ground) || IsWater(ground) || ground.normal.y < .8f) continue;
+                Vector3 p = ground.point;
+                if (Physics.CheckCapsule(p + Vector3.up * .55f, p + Vector3.up * 1.65f, .4f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                for (int angle = 0; angle < 360; angle += 45)
+                {
+                    Quaternion facing = Quaternion.Euler(0f,angle,0f);
+                    Vector3 forward = facing * Vector3.forward;
+                    if (!Physics.Raycast(p + Vector3.up * 1.1f, forward, 2.5f, out var wall, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (Mathf.Abs(wall.normal.y) > .25f || (wall.rigidbody && !wall.rigidbody.isKinematic)) continue;
+                    rotation = facing;
+                    return p;
+                }
+            }
+            throw new Exception("No suitable climb approach found in MainWorld.");
+        }
+
+        private static Vector3 FindWaterApproach()
+        {
+            for (float x = WorldAtlas.MinX + 20f; x < WorldAtlas.MaxX - 20f; x += 10f)
+            for (float z = WorldAtlas.MinZ + 20f; z < WorldAtlas.MaxZ - 20f; z += 10f)
+            {
+                if (!WorldAtlas.SampleSurface(x, z, out var surface) || surface.Normal.y < .85f) continue;
+                if (!TryGround(x,z,out var hit) || IsWater(hit)) continue;
+                if (!WaterAhead(hit.point, Vector3.forward, 8f)) continue;
+                if (Physics.CheckCapsule(hit.point + Vector3.up * .6f, hit.point + Vector3.up * 1.8f, .4f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                return hit.point;
+            }
+            throw new Exception("No verified water approach found in MainWorld.");
         }
 
         private static bool WaterAhead(Vector3 p, Vector3 fwd, float dist)
@@ -564,19 +597,15 @@ namespace Aetherfall.Editor
             public Mesh Scratch;
             public Vector3[] Rest;
             public int[] Triangles;
-            public float[] RestEdge;
-            public int Stride;
         }
 
         private readonly Transform root;
-        private Vector3 restRoot;
         private readonly System.Collections.Generic.List<Sample> samples =
             new System.Collections.Generic.List<Sample>();
 
         internal LyraMeshIntegrity(GameObject actor)
         {
             root = actor.transform;
-            restRoot = root.position;
             try
             {
                 foreach (var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
@@ -588,18 +617,6 @@ namespace Aetherfall.Editor
                     samples.Add(sample);
                     sample.Rest = Bake(sample);
                     sample.Triangles = sample.Scratch.triangles;
-                    sample.RestEdge = new float[sample.Triangles.Length];
-                    sample.Stride = Mathf.Max(1, sample.Triangles.Length / 3 / 20000);
-                    for (int tri = 0; tri < sample.Triangles.Length / 3; tri += sample.Stride)
-                    {
-                        int i = tri * 3;
-                        for (int edge = 0; edge < 3; edge++)
-                        {
-                            int a = sample.Triangles[i + edge];
-                            int b = sample.Triangles[i + (edge + 1) % 3];
-                            sample.RestEdge[i + edge] = Vector3.Distance(sample.Rest[a], sample.Rest[b]);
-                        }
-                    }
                     if (sample.Rest.Length == 0 || sample.Triangles.Length < 3)
                         throw new Exception("Empty baked mesh " + renderer.name);
                     CheckBounds(sample, sample.Rest, -1);
@@ -613,14 +630,12 @@ namespace Aetherfall.Editor
         {
             sample.Renderer.BakeMesh(sample.Scratch);
             Vector3[] vertices = sample.Scratch.vertices;
-            // BakeMesh is in renderer-local space; the FBX rig is rotated and
-            // scaled. Keep metres and world orientation, drop translation.
-            Matrix4x4 rot = Matrix4x4.Rotate(sample.Renderer.transform.rotation);
-            for (int i = 0; i < vertices.Length; i++) vertices[i] = rot.MultiplyPoint3x4(vertices[i]);
+            Matrix4x4 toActor = root.worldToLocalMatrix * sample.Renderer.transform.localToWorldMatrix;
+            for (int i = 0; i < vertices.Length; i++) vertices[i] = toActor.MultiplyPoint3x4(vertices[i]);
             return vertices;
         }
 
-        private void CheckBounds(Sample sample, Vector3[] vertices, int frame)
+        private static void CheckBounds(Sample sample, Vector3[] vertices, int frame)
         {
             Bounds bounds = new Bounds(vertices[0], Vector3.zero);
             foreach (var v in vertices)
@@ -660,19 +675,16 @@ namespace Aetherfall.Editor
                 CheckBounds(sample, current, frame);
                 int broken = 0, tested = 0;
                 var triangles = sample.Triangles;
-                int stride = sample.Stride;
-                for (int tri = 0; tri < triangles.Length / 3; tri += stride)
+                for (int i = 0; i < triangles.Length; i += 3)
+                for (int edge = 0; edge < 3; edge++)
                 {
-                    int i = tri * 3;
-                    for (int edge = 0; edge < 3; edge++)
-                    {
-                        int a = triangles[i + edge], b = triangles[i + (edge + 1) % 3];
-                        // Stretch limit allows genuine pose deformation and small
-                        // corrective blendshapes, but not ballooned/long torn faces.
-                        float limit = sample.RestEdge[i + edge] * 4f + 0.035f;
-                        if ((current[a] - current[b]).sqrMagnitude > limit * limit) broken++;
-                        tested++;
-                    }
+                    int a = triangles[i + edge], b = triangles[i + (edge + 1) % 3];
+                    float rest = Vector3.Distance(sample.Rest[a], sample.Rest[b]);
+                    // Stretch limit allows genuine pose deformation and small
+                    // corrective blendshapes, but not ballooned/long torn faces.
+                    float actual = Vector3.Distance(current[a], current[b]);
+                    if (actual > rest * 4f + 0.035f) broken++;
+                    tested++;
                 }
                 if (broken > Mathf.Max(4, tested * 0.002f))
                     throw new Exception($"Skin tear {sample.Renderer.name} frame={frame}: {broken}/{tested} stretched edges.");

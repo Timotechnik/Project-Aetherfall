@@ -4,12 +4,11 @@ using Aetherfall.Audio;
 namespace Aetherfall.Campaign
 {
     /// <summary>
-    /// Audio-driven lip sync analysis for Lyra (PDF part 5). Reads the active
-    /// dialogue AudioSource amplitude and drives additional facial blendshape
-    /// dynamics beyond the viseme timeline: jaw micro-movement from RMS
-    /// amplitude, brow accents from prosody peaks. Uses the existing
-    /// DialogueVoice/ConversationCast pipeline; no microphone, no TTS.
-    /// Blockout: amplitude-based, not phoneme-accurate.
+    /// Playback-driven lip sync support for Lyra (PDF part 5). Reads the active
+    /// dialogue AudioSource playback state and volume to drive additional facial
+    /// blendshape dynamics beyond the viseme timeline. Uses only existing local
+    /// DialogueVoice/ConversationCast playback; does not capture external audio
+    /// or synthesize speech. Blockout: volume-based, not phoneme-accurate.
     /// </summary>
     [RequireComponent(typeof(LyraCharacterRuntime))]
     public sealed class LyraLipSyncAudio : MonoBehaviour

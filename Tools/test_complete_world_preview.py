@@ -12,14 +12,17 @@ from verify_complete_world_preview import FAMILIES, validate_coverage, verify_pn
 def coverage_fixture():
     sectors = [
         dict(x=x, z=z, terrainSamples=64, waterSamples=0, eligibleCells=0, emptyCells=0,
-             **dict.fromkeys(FAMILIES, 0))
+             treeSpeciesCounts=[0]*7, treeAgeCounts=[0]*3, **dict.fromkeys(FAMILIES, 0))
         for z in range(8) for x in range(10)
     ]
-    sectors[0].update(waterSamples=1, eligibleCells=1, trees=1, rocks=1, grassClumps=3,
-                      grassBlades=15, ferns=1, shrubs=1, flowers=1)
+    sectors[0].update(waterSamples=1, eligibleCells=1, trees=7, rocks=1, grassClumps=3,
+                      grassBlades=15, ferns=1, shrubs=1, flowers=1,
+                      treeSpeciesCounts=[1]*7, treeAgeCounts=[2,3,2])
     return dict(worldScene="MainWorld", gridCells=540, eligibleCells=1, generatedCells=1,
                 terrainSamples=5120, waterSamples=1, regionalGrassFound=[True]*5,
                 treeFound=True, rockFound=True, sectors=sectors,
+                treeSpeciesNames=["Oak", "Beech", "Birch", "Spruce", "Pine", "Willow", "Alder"],
+                treeSpeciesCounts=[1]*7, treeAgeCounts=[2,3,2],
                 **{k: sectors[0][k] for k in FAMILIES})
 
 
@@ -52,6 +55,20 @@ class CompleteWorldEvidenceTests(unittest.TestCase):
     def test_wrong_region_rejected(self):
         data = coverage_fixture()
         data["regionalGrassFound"][2] = False
+        with self.assertRaises(ValueError):
+            validate_coverage(data)
+
+    def test_tree_profile_coverage(self):
+        for field in ("treeSpeciesCounts", "treeAgeCounts"):
+            data = coverage_fixture()
+            # Preserve total counts but drop one required profile.
+            data[field][1] += data[field][0]
+            data[field][0] = 0
+            data["sectors"][0][field] = data[field][:]
+            with self.assertRaises(ValueError):
+                validate_coverage(data)
+        data = coverage_fixture()
+        data["sectors"][0]["treeAgeCounts"] = [3,2,2]
         with self.assertRaises(ValueError):
             validate_coverage(data)
 

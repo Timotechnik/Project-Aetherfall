@@ -128,6 +128,7 @@ namespace Aetherfall.Player
         public bool Interact { get; private set; }
         public bool Boost { get; private set; }
         public bool Jump { get; private set; }
+        public bool JumpHeld { get; private set; }
         public bool SwitchWeapon { get; private set; }
         public bool Pause { get; private set; }
         public bool Datapad { get; private set; }
@@ -227,6 +228,7 @@ namespace Aetherfall.Player
         {
             Accelerate=Brake=0f;
             Handbrake=false;
+            JumpHeld=false;
             Aim=Melee=Crouch=false;
             Move = Vector2.zero;
             Look = Vector2.zero;
@@ -234,9 +236,32 @@ namespace Aetherfall.Player
 
         }
 
+#if UNITY_EDITOR
+        public System.Func<TouchFrameInput> EditorReplayInput { get; set; }
+        private void ApplyEditorReplay(TouchFrameInput frame)
+        {
+            Move = Vector2.ClampMagnitude(frame.Move, 1f);
+            Look = frame.Look;
+            Fire = frame.Actions.Fire; FirePressed = frame.Actions.FirePressed;
+            Glove = frame.Actions.Glove; Reload = frame.Actions.Reload;
+            Interact = frame.Actions.Interact; Boost = frame.Actions.Boost;
+            Jump = frame.Actions.Jump; JumpHeld = frame.Actions.Handbrake || Jump;
+            Crouch = frame.Actions.Crouch; Aim = frame.Actions.Aim;
+            Melee = frame.Actions.Melee; SwitchWeapon = frame.Actions.SwitchWeapon;
+            Handbrake = frame.Actions.Handbrake;
+        }
+#endif
+
         private void Update()
         {
             ClearFrame();
+#if UNITY_EDITOR
+            if (EditorReplayInput != null && Time.timeScale > 0f && !WorldLifeServices.ConsumesInput)
+            {
+                ApplyEditorReplay(EditorReplayInput());
+                return;
+            }
+#endif
             if (suspended || unfocused || resetFrame == Time.frameCount) return;
             var pad = Gamepad.current;
             bool padConnected = pad != null && pad.enabled;
@@ -287,6 +312,7 @@ namespace Aetherfall.Player
                 Interact = Input.GetKeyDown(KeyCode.E);
                 Boost = Input.GetKey(KeyCode.LeftShift);
                 Jump = Input.GetKeyDown(KeyCode.Space);
+                JumpHeld = Input.GetKey(KeyCode.Space);
 
                 return;
             }
@@ -313,6 +339,7 @@ namespace Aetherfall.Player
             Interact=touchFrame.Actions.Interact;
             Boost=touchFrame.Actions.Boost;
             Jump=touchFrame.Actions.Jump;
+            JumpHeld=touchFrame.Actions.Handbrake;
             SwitchWeapon=touchFrame.Actions.SwitchWeapon;
             Pause|=touchFrame.Actions.Pause;
             Datapad=touchFrame.Actions.Datapad;
@@ -345,6 +372,7 @@ namespace Aetherfall.Player
             Interact=pad.buttonNorth.wasPressedThisFrame;
             Boost=pad.leftStickButton.isPressed;
             Jump=pad.buttonSouth.wasPressedThisFrame;
+            JumpHeld=pad.buttonSouth.isPressed;
             SwitchWeapon=pad.leftShoulder.wasPressedThisFrame;
         }
 

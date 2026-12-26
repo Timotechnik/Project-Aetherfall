@@ -14,6 +14,7 @@ namespace Aetherfall.Vehicles
         public float maxForwardSpeed=27f;
         public float maxReverseSpeed=9f;
         public float enterDistance = 4.5f;
+        [Min(0f)] public float maxWinchTension = 3600f;
 
         private Rigidbody body;
         private Rigidbody winchTarget;
@@ -164,7 +165,7 @@ namespace Aetherfall.Vehicles
             if (input.Interact)
             {
                 if (driver) {input.ConsumeInteraction();ExitBuggy();}
-                else if (!player.IsInVehicle && Vector3.Distance(player.transform.position, transform.position) <= enterDistance)
+                else if (!player.IsInVehicle && !player.IsMotionLocked && player.Controller.enabled && player.Controller.isGrounded && Vector3.ProjectOnPlane(body.velocity,Vector3.up).magnitude <= 3f && Vector3.Distance(player.transform.position, transform.position) <= enterDistance)
                 {input.ConsumeInteraction();EnterBuggy(player);}
             }
             if (driver && input.Glove) UseMagnetWinch();
@@ -250,7 +251,12 @@ namespace Aetherfall.Vehicles
         private void FixedUpdate()
         {
             var input = GameInput.Current;
-            if (!driver || !input || driver.currentHealth<=0f) return;
+            if (!driver || driver.currentHealth<=0f)
+            {
+                if (winchTarget) ReleaseWinch();
+                return;
+            }
+            if (!input || CampaignConversation.ConsumesInput) return;
 
             if (winchTarget) PullFreight();
             float throttle = input.UsingController ? input.Accelerate-input.Brake : input.Move.y;
@@ -277,7 +283,7 @@ namespace Aetherfall.Vehicles
 
         private void EnterBuggy(PlayerController player)
         {
-            player.GetComponent<KineticGlove>().ReleaseObject(false);
+            player.GetComponent<KineticGlove>()?.ReleaseObject(false);
             driver = player;
             player.IsInVehicle = true;
             player.Controller.enabled = false;
@@ -403,7 +409,11 @@ namespace Aetherfall.Vehicles
             float speed = Vector3.Dot(winchTarget.velocity - body.velocity, direction);
             float targetSpeed = Mathf.Clamp((length - 1f) * 2.5f, 0f, 6f);
             float acceleration = Mathf.Clamp((targetSpeed - speed) * 6f, -24f, 24f);
-            winchTarget.AddForce(direction * acceleration, ForceMode.Acceleration);
+            // A cable can pull but cannot push. Apply equal and opposite forces.
+            float tension = Mathf.Clamp(acceleration * winchTarget.mass, 0f, maxWinchTension);
+            Vector3 force = direction * tension;
+            winchTarget.AddForce(force, ForceMode.Force);
+            body.AddForceAtPosition(-force, Anchor, ForceMode.Force);
         }
     }
 }

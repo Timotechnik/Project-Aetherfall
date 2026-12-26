@@ -12,6 +12,15 @@ namespace Aetherfall.Editor
     {
         public static void Run()
         {
+            RunCodeAndAssets();
+            CheckGroundMaterialBlend();
+            Debug.Log("WORLD_SURFACE_RASTER_PASS");
+        }
+
+        // Reusable preflight for headless builds and the editor. Geometry and
+        // shader import checks do not need a capture camera or render target.
+        public static void RunCodeAndAssets()
+        {
             CheckWeightNormalization();
             CheckReferenceSectorGate();
             CheckConservativeErosion();
@@ -19,13 +28,13 @@ namespace Aetherfall.Editor
             CheckGridSampling();
             CheckWaterPhysics();
             CheckReferenceDeer();
+            AerialFauna.VerifyProductionMeshes();
             CheckWildlifeBehaviour();
             CheckNaturalAmbience();
             CheckOrganicVegetation();
             CheckRoadSpline();
             CheckWorldShaders();
-            CheckGroundMaterialBlend();
-            Debug.Log("World-surface, road, vegetation and water regressions passed: shared sampling, conservative erosion, global nine-channel blend and compiled shaders.");
+            Debug.Log("WORLD_CODE_ASSET_PREFLIGHT_PASS: terrain, water, road, trees, fauna, material and shader import checks.");
         }
 
         private static void CheckWeightNormalization()
@@ -487,35 +496,71 @@ namespace Aetherfall.Editor
             Vector2[] legacyBlend=legacyTree.uv2,oakBlend=referenceOak.uv2;
             Require(legacyTree.vertexCount>0&&referenceOak.vertexCount>0&&legacyBlend.Length==legacyTree.vertexCount&&
                     oakBlend.Length==referenceOak.vertexCount,"regional tree meshes are generated through the production builder");
-            for(int i=0;i<legacyBlend.Length;i++)Require(legacyBlend[i].y==0f,"unapproved tree retains legacy leaf materials");
+            for(int i=0;i<legacyBlend.Length;i++)Require(legacyBlend[i].y==0f,"non-reference tree retains non-reference material mask");
             for(int i=0;i<oakBlend.Length;i++)Require(oakBlend[i].y==1f,"reference oak alone receives advanced leaf materials");
             UnityEngine.Object.DestroyImmediate(legacyTree);
             UnityEngine.Object.DestroyImmediate(referenceOak);
-            // Check every existing regional form and the material-gated oak against the
-            // real mesh builder, not a budget estimate or an invented preview mesh.
-            for(int region=0;region<5;region++)
-            for(int variant=0;variant<8;variant++)
+            // Validate actual production meshes for all seven species, three age
+            // classes and both cached growth forms, not only regional tints.
+            MethodInfo buildSpecies=geometryType.GetMethod("BuildSpeciesTreeMesh",BindingFlags.Static|BindingFlags.NonPublic);
+            Type speciesType=buildSpecies.GetParameters()[0].ParameterType;
+            int checkedTrees=0;
+            foreach(object species in Enum.GetValues(speciesType))
+            for(int age=0;age<3;age++)
+            for(int form=0;form<2;form++)
             {
-                Mesh near=null,medium=null,far=null;
+                Mesh near=null,medium=null,far=null,repeat=null;
                 try
                 {
-                    near=(Mesh)buildTree.Invoke(null,new object[]{region,variant,0,false});
-                    medium=(Mesh)buildTree.Invoke(null,new object[]{region,variant,1,false});
-                    far=(Mesh)buildTree.Invoke(null,new object[]{region,variant,2,false});
+                    near=(Mesh)buildSpecies.Invoke(null,new object[]{species,age,form,0,false});
+                    medium=(Mesh)buildSpecies.Invoke(null,new object[]{species,age,form,1,false});
+                    far=(Mesh)buildSpecies.Invoke(null,new object[]{species,age,form,2,false});
                     Require(near.vertexCount>medium.vertexCount&&medium.vertexCount>far.vertexCount&&far.vertexCount>0,
                         "all trees have strictly decreasing real LOD geometry");
                     Require(far.bounds.size.y>=near.bounds.size.y*.8f&&far.bounds.size.x>=near.bounds.size.x*.65f&&
                         far.bounds.size.z>=near.bounds.size.z*.65f,"far canopy preserves substantial tree silhouette");
-                    Require(far.uv2.Length==far.vertexCount&&far.colors32.Length==far.vertexCount,
-                        "far foliage retains material, colour and wind inputs");
+                    foreach(Mesh lodMesh in new[]{near,medium,far})
+                    {
+                        Vector3[] verts=lodMesh.vertices;
+                        int[] tri=lodMesh.triangles;
+                        Require(lodMesh.uv2.Length==verts.Length&&lodMesh.colors32.Length==verts.Length&&
+                            lodMesh.normals.Length==verts.Length&&lodMesh.tangents.Length==verts.Length,
+                            "all LODs retain material, colour, wind, normal and tangent inputs");
+                        for(int v=0;v<verts.Length;v++)
+                            Require(WorldSurfaceSampler.Finite(verts[v].x)&&WorldSurfaceSampler.Finite(verts[v].y)&&
+                                WorldSurfaceSampler.Finite(verts[v].z),"finite tree vertices");
+                        for(int k=0;k<tri.Length;k+=3)
+                        {
+                            Require(tri[k]>=0&&tri[k]<verts.Length&&tri[k+1]>=0&&tri[k+1]<verts.Length&&
+                                tri[k+2]>=0&&tri[k+2]<verts.Length,"tree triangle indices");
+                            // Small real needles/twig caps legitimately lie below the
+                            // larger organic reference-mesh area threshold.
+                            Require(Vector3.Cross(verts[tri[k+1]]-verts[tri[k]],verts[tri[k+2]]-verts[tri[k]]).sqrMagnitude>1e-18f,
+                                "tree triangle nondegenerate");
+                        }
+                        Require(lodMesh.bounds.min.y<0f,"buried root extremities");
+                    }
+                    if(age==1&&form==0)
+                    {
+                        repeat=(Mesh)buildSpecies.Invoke(null,new object[]{species,age,form,2,false});
+                        Vector3[] a=far.vertices,b=repeat.vertices;
+                        int[] ia=far.triangles,ib=repeat.triangles;
+                        Require(a.Length==b.Length&&ia.Length==ib.Length,"deterministic tree topology");
+                        for(int v=0;v<a.Length;v++)Require(a[v].Equals(b[v]),"deterministic tree vertex");
+                        for(int k=0;k<ia.Length;k++)Require(ia[k]==ib[k],"deterministic tree index");
+                    }
+                    checkedTrees++;
                 }
                 finally
                 {
                     if(near)UnityEngine.Object.DestroyImmediate(near);
                     if(medium)UnityEngine.Object.DestroyImmediate(medium);
                     if(far)UnityEngine.Object.DestroyImmediate(far);
+                    if(repeat)UnityEngine.Object.DestroyImmediate(repeat);
                 }
             }
+            Require(checkedTrees==42,"seven species x three ages x two forms");
+            Debug.Log("EUROPEAN_TREE_MESHES_PASS: 42 forms, all three production LODs");
 
             object stump=Activator.CreateInstance(geometryType,true);
             stumpMethod.Invoke(stump,new object[]{Vector3.zero,.4f,1.2f,3,new Color(.3f,.2f,.1f),new Color(.72f,.55f,.34f)});

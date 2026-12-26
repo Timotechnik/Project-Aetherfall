@@ -5,6 +5,8 @@ using System.IO;
 using System.Reflection;
 using System.Security.Cryptography;
 using Aetherfall.Core;
+using WildlifePopulation = Aetherfall.Campaign.WildlifePopulation;
+using SettlementLife = Aetherfall.Campaign.SettlementLife;
 using Aetherfall.Audio;
 using Aetherfall.Player;
 using Aetherfall.World;
@@ -24,9 +26,9 @@ namespace Aetherfall.Editor
     {
         private const string ScenePath = "Assets/Scenes/MainWorld.unity";
         private const string CaptureSessionKey = "Aetherfall.VisualCapturePending";
+        private const string CompleteWorldSessionKey = "Aetherfall.CompleteWorldPreviewPending";
         private const string CaptureEvidenceKey = "Aetherfall.VisualCaptureEvidence";
         private const string CapturePreflightKey = "Aetherfall.VisualCapturePreflightPassed";
-        private const string CaptureQuickModeKey = "Aetherfall.QuickCaptureMode";
         private const string CaptureFailuresKey = "Aetherfall.VisualCaptureFailures";
         private static bool capturePreflightPassed;
         private const int AndroidMinimumApi = 25;
@@ -212,6 +214,7 @@ namespace Aetherfall.Editor
 
         private static void GenerateScene()
         {
+            GroundProductionImporter.Prepare();
             Directory.CreateDirectory("Assets/Scenes");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var bootstrap = new GameObject("GameBootstrap").AddComponent<GameBootstrap>();
@@ -225,20 +228,22 @@ namespace Aetherfall.Editor
             AssetDatabase.SaveAssets();
         }
 
+        [MenuItem("Aetherfall/Verify world code and assets")]
+        public static void VerifyWorldCodeAndAssets()
+        {
+            GroundProductionImporter.Prepare();
+            VerifyWorldShaders();
+            WorldSurfaceRegressionChecks.RunCodeAndAssets();
+        }
+
         public static void BuildFromCI()
         {
+            VerifyWorldCodeAndAssets();
             VerifyAndroidJdkSecurity();
             TouchInputRegressionChecks.Run();
             DialogueVoice.ValidatePackagedVoices();
-            foreach (string shaderName in new[] { "GroundSurface", "SurfaceWater", "WeatheredRock", "Vegetation", "RegionalSky" })
-            {
-                var shader = Resources.Load<Shader>(shaderName);
-                if (!shader)
-                    throw new InvalidOperationException($"Pflichtshader fehlt: {shaderName}");
-                if (ShaderUtil.ShaderHasError(shader))
-                    throw new InvalidOperationException($"Shader-Importfehler: {shaderName}");
-            }
-            if (!File.Exists(ScenePath)) GenerateScene();
+            // The one combined build must never reuse another branch's generated scene.
+            GenerateScene();
 
             BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
             if (target != BuildTarget.Android)
@@ -336,32 +341,43 @@ namespace Aetherfall.Editor
                 return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
         }
 
-        private static bool quickCaptureHandled;
-        public static void CaptureQuick720()
+        // A separate world-only gate deliberately avoids dependency on the unrelated
+        // character/weapon close-up acceptance sequence. It still boots real MainWorld.
+        [MenuItem("Aetherfall/3. Build and verify complete world preview")]
+        public static void CaptureCompleteWorld()
         {
-            quickCaptureHandled=false;
-            SessionState.SetBool(CaptureQuickModeKey,true);
-            SessionState.SetString("Aetherfall.QuickCaptureSize","720");
-            CaptureGameplayViews();
-        }
-
-        public static void CaptureQuick4K()
-        {
-            SessionState.SetBool(CaptureQuickModeKey,true);
-            SessionState.SetString("Aetherfall.QuickCaptureSize","4k");
-            CaptureGameplayViews();
+            SessionState.SetBool(CompleteWorldSessionKey,false);
+            SessionState.SetBool(CaptureSessionKey,false);
+            Directory.CreateDirectory(VisualCaptureDirectory);
+            string successPath=Path.Combine(VisualCaptureDirectory,"complete-world-preview.json");
+            if(File.Exists(successPath))File.Delete(successPath);
+            CaptureEvidence.Clear();CaptureFailures.Clear();
+            SessionState.SetString(CaptureEvidenceKey,string.Empty);
+            SessionState.SetString(CaptureFailuresKey,string.Empty);
+            SessionState.SetBool(CapturePreflightKey,false);
+            GenerateScene();
+            WorldSurfaceRegressionChecks.Run();
+            VerifyWorldShaders();
+            capturePreflightPassed=true;
+            SessionState.SetBool(CapturePreflightKey,true);
+            SessionState.SetBool(CompleteWorldSessionKey,true);
+            SessionState.SetBool(CaptureSessionKey,true);
+            EditorSceneManager.OpenScene(ScenePath,OpenSceneMode.Single);
+            EditorApplication.EnterPlaymode();
         }
 
         [MenuItem("Aetherfall/2. Capture rendered gameplay views")]
         public static void CaptureGameplayViews()
         {
+            SessionState.SetBool(CompleteWorldSessionKey,false);
+            GroundProductionImporter.Prepare();
             if (!File.Exists(ScenePath)) throw new FileNotFoundException("Die Startszene fehlt.", ScenePath);
             CaptureEvidence.Clear();
             CaptureFailures.Clear();
             SessionState.SetBool(CapturePreflightKey,false);
             SessionState.SetString(CaptureEvidenceKey,string.Empty);
             WorldSurfaceRegressionChecks.Run();
-            VerifyCaptureShaders();
+            VerifyWorldShaders();
             capturePreflightPassed=true;
             SessionState.SetBool(CapturePreflightKey,true);
             SessionState.SetBool(CaptureSessionKey, true);
@@ -369,13 +385,13 @@ namespace Aetherfall.Editor
             EditorApplication.EnterPlaymode();
         }
 
-        private static void VerifyCaptureShaders()
+        private static void VerifyWorldShaders()
         {
-            foreach(string name in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            foreach(string name in new[]{"GroundSurface","GroundRoad","GroundClutter","SurfaceWater","WeatheredRock","Vegetation","RegionalSky","AerialFauna"})
             {
                 Shader shader=Resources.Load<Shader>(name);
                 if(!shader||ShaderUtil.ShaderHasError(shader))
-                    throw new InvalidOperationException("Visual capture shader failed validation: "+name);
+                    throw new InvalidOperationException("World shader failed validation: "+name);
             }
         }
 
@@ -405,6 +421,7 @@ namespace Aetherfall.Editor
             {
                 EditorApplication.update-=CaptureGameplayFrame;
                 SessionState.SetBool(CaptureSessionKey,false);
+                SessionState.SetBool(CompleteWorldSessionKey,false);
                 Debug.LogException(exception);
                 EditorApplication.Exit(11);
             }
@@ -453,13 +470,19 @@ namespace Aetherfall.Editor
                 return;
             }
 
-            foreach(string shaderName in new[]{"GroundSurface","SurfaceWater","WeatheredRock","Vegetation","RegionalSky"})
+            foreach(string shaderName in new[]{"GroundSurface","GroundRoad","GroundClutter","SurfaceWater","WeatheredRock","Vegetation","RegionalSky","AerialFauna"})
             {
                 Shader shader=Resources.Load<Shader>(shaderName);
                 if(shader&& !ShaderUtil.ShaderHasError(shader))continue;
                 SessionState.SetBool(CaptureSessionKey,false);
                 Debug.LogError($"Gameplay-capture blocked by shader import error: {shaderName}.");
                 EditorApplication.Exit(9);
+                return;
+            }
+
+            if(SessionState.GetBool(CompleteWorldSessionKey,false))
+            {
+                CaptureCompleteWorldCore(camera);
                 return;
             }
 
@@ -493,31 +516,6 @@ namespace Aetherfall.Editor
             var menu = UnityEngine.Object.FindObjectOfType<Aetherfall.UI.MainMenuAndPauseUI>();
             if (menu) menu.OpenMenu(false);
             Physics.SyncTransforms();
-
-            if (SessionState.GetBool(CaptureQuickModeKey,false))
-            {
-                if(quickCaptureHandled) return;
-                quickCaptureHandled=true;
-                try
-                {
-                    CaptureQuickWorldViews(camera, VisualCaptureDirectory);
-                    Debug.Log("AETHERFALL_QUICK_CAPTURE_DONE " + VisualCaptureDirectory);
-                }
-                catch(System.Exception ex)
-                {
-                    Debug.LogException(ex);
-                    EditorApplication.Exit(12);
-                    return;
-                }
-                finally
-                {
-                    SessionState.SetBool(CaptureSessionKey,false);
-                    SessionState.SetBool(CaptureQuickModeKey,false);
-                    SessionState.SetString("Aetherfall.QuickCaptureSize","");
-                }
-                EditorApplication.Exit(0);
-                return;
-            }
 
             Gamepad verificationPad = InputSystem.AddDevice<Gamepad>();
             InputSystem.QueueStateEvent(verificationPad, new GamepadState());
@@ -638,6 +636,23 @@ namespace Aetherfall.Editor
                 Debug.Log($"Regional meadow mesh captured: vertices={meadowMesh.sharedMesh.vertexCount}.");
             }
             else CaptureDenseMeadowPreview(camera,output);
+            var liveWeather=UnityEngine.Object.FindObjectOfType<DynamicWeatherAndZones>();
+            if(!liveWeather)throw new InvalidOperationException("The MainWorld weather service is missing.");
+            liveWeather.VerifyPrecipitationEmitters();
+            Debug.Log("Live weather emitter configuration: separate bounded rain and aerosol systems.");
+            if(!WildLandscapeStreamer.Instance)throw new InvalidOperationException("Wildland streaming is missing from MainWorld.");
+            WildLandscapeStreamer.Instance.VerifyRoundTrip();
+            if(!SettlementLife.Instance)throw new InvalidOperationException("The MainWorld civilian population is missing.");
+            SettlementLife.Instance.VerifyCourtyardRoutes();
+            foreach(bool social in new[]{false,true})
+            {
+                using var civic=SettlementLife.Instance.PrepareCourtyardReference(social,out var civicTarget,out var civicCamera);
+                CaptureViewWithoutViewmodel(camera,civicCamera,civicTarget,
+                    Path.Combine(output,social?"settlement-social-reference-4k.png":"settlement-workplace-reference-4k.png"),
+                    includeCulledWorld:true,width:3840,height:2160);
+            }
+
+            using var wildReferences=WildLandscapeStreamer.Instance.PrepareCaptureReferences();
             CaptureProceduralTreePreview(camera,output);
             CaptureFacadeCloseup(camera,output);
             CaptureOptional(()=>CaptureReferenceFensterhaus(camera,output),"Fensterhaus reference");
@@ -646,7 +661,8 @@ namespace Aetherfall.Editor
             CaptureRockWeatherComparison(camera,output);
             CaptureRoadWeatherComparison(camera,output);
             CaptureOptional(()=>CaptureTerrainReferenceSector(camera,output),"240 m terrain reference");
-            CaptureOptional(()=>CaptureWildlifeReference(camera,output),"single deer reference");
+            CaptureGroundMaterialViews(camera,output);
+            CaptureOptional(()=>CaptureWildlifeReference(camera,output),"integrated deer habitat");
             guard.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             CaptureView(camera, new Vector3(8f, 4f, -21f), new Vector3(10f, 1.4f, -10f), Path.Combine(output, "buggy-closeup.png"));
             CaptureView(camera, new Vector3(-5f, 9f, -34f), new Vector3(0f, 3f, 0f), Path.Combine(output, "sector-landscape.png"));
@@ -671,138 +687,12 @@ namespace Aetherfall.Editor
             {
                 if(viewmodelRig)viewmodelRig.gameObject.SetActive(viewmodelWasActive);
             }
-            if (Application.isBatchMode)
-            {
-                Debug.LogWarning("ScreenCapture skipped in batch mode.");
-                BeginNightGameplayCapture();
-                return;
-            }
             string screenPath = Path.Combine(output, "gameplay-hud.png");
             if (File.Exists(screenPath)) File.Delete(screenPath);
             Screen.SetResolution(1280, 720, false);
             ScreenCapture.CaptureScreenshot(screenPath);
             awaitingScreenCapture = true;
             screenCaptureFrames = 0;
-        }
-
-        private static void CaptureQuickWorldViews(Camera camera, string output)
-        {
-            Directory.CreateDirectory(output);
-            string size = SessionState.GetString("Aetherfall.QuickCaptureSize","720");
-            bool is4k = size=="4k";
-            int w = is4k ? 3840 : 1280;
-            int h = is4k ? 2160 : 720;
-            System.Func<Vector3,Vector3> groundAt = p => {
-                if(Physics.Raycast(new Vector3(p.x,500f,p.z), Vector3.down, out var hit, 1000f, ~0, QueryTriggerInteraction.Ignore)) return hit.point;
-                return new Vector3(p.x,0f,p.z);
-            };
-            System.Action<Vector3> prepare = focus => {
-                var player = PlayerController.Instance;
-                if(player)
-                {
-                    player.transform.position = new Vector3(focus.x, focus.y + 1.8f, focus.z);
-                    if(player.playerCamera) player.playerCamera.transform.position = player.transform.position + Vector3.up*1.6f;
-                }
-                camera.transform.position = new Vector3(focus.x, focus.y + 2.0f, focus.z);
-                Physics.SyncTransforms();
-                foreach(var m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
-                    if(m && m.GetType().Name=="MeadowRenderer") { m.SendMessage("LateUpdate", SendMessageOptions.DontRequireReceiver); m.SendMessage("LateUpdate", SendMessageOptions.DontRequireReceiver); }
-                var rangeType = System.Type.GetType("Aetherfall.World.WorldRenderRange, Assembly-CSharp");
-                var inst = rangeType!=null ? rangeType.GetProperty("Instance", System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic)?.GetValue(null) as MonoBehaviour : null;
-                if(inst) inst.SendMessage("LateUpdate", SendMessageOptions.DontRequireReceiver);
-            };
-            System.Action<Vector3,Vector3,string,Vector3,Vector3> shot = (pos,tgt,name,_,__) => {
-                prepare((pos+tgt)*0.5f);
-                camera.transform.position=pos; camera.transform.LookAt(tgt);
-                camera.fieldOfView = 60f;
-                var rt=new RenderTexture(w,h,24,RenderTextureFormat.ARGB32);
-                var prevRT=camera.targetTexture; var prevA=camera.aspect; var prevActive=RenderTexture.active;
-                camera.targetTexture=rt; camera.aspect=(float)w/h;
-                RenderTexture.active=rt; camera.Render();
-                var tex=new Texture2D(w,h,TextureFormat.RGB24,false); tex.ReadPixels(new Rect(0,0,w,h),0,0); tex.Apply(false);
-                RenderTexture.active=prevActive; camera.targetTexture=prevRT; camera.aspect=prevA;
-                File.WriteAllBytes(Path.Combine(output,name), tex.EncodeToPNG());
-                UnityEngine.Object.DestroyImmediate(tex); rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
-                Debug.Log("QUICK_CAPTURE_SAVED "+name+" "+w+"x"+h+" pos="+pos+" tgt="+tgt);
-            };
-            var player=PlayerController.Instance;
-            Vector3 basePos = player?player.transform.position:camera.transform.position;
-
-            // Actual meadow: sample real world meadow density.
-            Vector3 meadowCenter = basePos;
-            float bestMeadow = -1f;
-            for(float z=-700f; z<=700f; z+=60f)
-            for(float x=-1000f; x<=900f; x+=60f)
-            {
-                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var s)) continue;
-                if(s.RoadMask>0.12f || s.ShoreDistance<8f) continue;
-                float density = s.VegetationDensity;
-                if(density < 0.25f) continue;
-                float score = density - Mathf.Abs(x-basePos.x)*0.0002f - Mathf.Abs(z-basePos.z)*0.0002f;
-                if(score>bestMeadow){ bestMeadow=score; meadowCenter=new Vector3(x,s.Height,z); }
-            }
-            Vector3 meadowP = groundAt(meadowCenter);
-            shot(meadowP + new Vector3(-5,1.55f,-10), meadowP + new Vector3(6,0.9f,14), "01_wiese.png", Vector3.zero, Vector3.zero);
-
-            // Actual forest: prefer location with real tree renderers nearby.
-            Vector3 forestCenter = basePos + new Vector3(120,0,120);
-            float bestForest = -999f;
-            var renderers = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
-            for(int i=0;i<renderers.Length;i++)
-            {
-                var r = renderers[i];
-                if(!r) continue;
-                var mf=r.GetComponent<MeshFilter>();
-                string n = (r.gameObject.name+" "+(mf&&mf.sharedMesh?mf.sharedMesh.name:"")).ToLowerInvariant();
-                if(!(n.Contains("tree") || n.Contains("baum") || n.Contains("laubbaum") || n.Contains("pine") || n.Contains("oak") || n.Contains("birke") || n.Contains("eiche") || n.Contains("nadel"))) continue;
-                Vector3 p = r.bounds.center;
-                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(p.x,p.z,out var s)) continue;
-                if(s.RoadMask>0.12f || s.ShoreDistance<18f) continue;
-                float score = s.Materials.ForestFloor*2.0f + s.VegetationDensity + Mathf.Min(p.y, 20f)*0.01f;
-                if(score>bestForest){ bestForest=score; forestCenter=new Vector3(p.x,s.Height,p.z); }
-            }
-            if(bestForest < -900f)
-            for(float z=-700f; z<=700f; z+=70f)
-            for(float x=-1000f; x<=900f; x+=70f)
-            {
-                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var s)) continue;
-                if(s.RoadMask>0.12f || s.ShoreDistance<18f) continue;
-                float forestScore = s.Materials.ForestFloor*2.0f + s.VegetationDensity + s.Materials.Secondary.z*0.5f;
-                if(forestScore>bestForest){ bestForest=forestScore; forestCenter=new Vector3(x,s.Height,z); }
-            }
-            Vector3 forestP = groundAt(forestCenter);
-            // look through nearby trees for actual forest framing
-            Vector3 forestTarget = forestP + new Vector3(8,1.4f,12);
-            int nearbyTrees=0; Vector3 treeSum=Vector3.zero;
-            foreach(var r in renderers)
-            {
-                if(!r) continue;
-                var mf=r.GetComponent<MeshFilter>();
-                string n = (r.gameObject.name+" "+(mf&&mf.sharedMesh?mf.sharedMesh.name:"")).ToLowerInvariant();
-                bool isTree = n.Contains("laubbaum") || n.Contains("nadelbaum") || n.Contains("tree") || n.Contains("eiche") || n.Contains("birke") || n.Contains("kiefer") || n.Contains("buche");
-                if(!isTree) continue;
-                Vector3 p = r.bounds.center;
-                float d = Vector3.Distance(new Vector3(p.x,0,p.z), new Vector3(forestP.x,0,forestP.z));
-                if(d < 30f) { nearbyTrees++; treeSum += p; }
-            }
-            if(nearbyTrees>0) forestTarget = (treeSum/nearbyTrees); forestTarget.y = forestP.y + 1.6f;
-            Debug.Log("FOREST_CAPTURE treesNearby="+nearbyTrees+" center="+forestCenter+" target="+forestTarget);
-            shot(forestP + new Vector3(-7,1.9f,-10), forestTarget + new Vector3(2,0,2), "02_wald.png", Vector3.zero, Vector3.zero);
-
-            // Actual shore: find shoreline near main river/lake.
-            Vector3 shoreCenter = new Vector3(-682f,0f,-725f);
-            float bestShore = 999f;
-            for(float z=-900f; z<=500f; z+=40f)
-            for(float x=-1200f; x<=900f; x+=40f)
-            {
-                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var s)) continue;
-                if(s.ShoreDistance<0f || s.ShoreDistance>10f) continue;
-                float score = Mathf.Abs(s.ShoreDistance-3f) + Mathf.Abs(x+650f)*0.001f;
-                if(score<bestShore){ bestShore=score; shoreCenter=new Vector3(x, Aetherfall.Campaign.WaterLandscape.WaterLevel(x,z), z); }
-            }
-            Vector3 shoreCam = groundAt(shoreCenter + new Vector3(10f,0f,-10f)) + Vector3.up*2.0f;
-            Vector3 shoreTarget = new Vector3(shoreCenter.x-2f, Aetherfall.Campaign.WaterLandscape.WaterLevel(shoreCenter.x,shoreCenter.z)+0.3f, shoreCenter.z+8f);
-            shot(shoreCam, shoreTarget, "03_ufer.png", Vector3.zero, Vector3.zero);
         }
 
         private static void BeginNightGameplayCapture()
@@ -1029,7 +919,9 @@ namespace Aetherfall.Editor
 
         private static void CaptureWildlifeReference(Camera camera,string output)
         {
-            GameObject deer=GameObject.Find("Wildlife Reference Deer");
+            if(!WildlifePopulation.Instance)throw new InvalidOperationException("Integrated wildlife population is absent.");
+            WildlifePopulation.Instance.VerifyHabitatRecords();
+            GameObject deer=WildlifePopulation.Instance.PrepareReferenceForCapture();
             SkinnedMeshRenderer skin=deer?deer.GetComponent<SkinnedMeshRenderer>():null;
             Type motionType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.DeerReferenceMotion");
             Type stateType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.Campaign.DeerMotionState");
@@ -1054,10 +946,20 @@ namespace Aetherfall.Editor
             Vector4 previousWind=Shader.GetGlobalVector("_AetherfallWind");
             float previousWetness=Shader.GetGlobalFloat("_AetherfallWeatherWetness");
             Vector3 target=deer.transform.position+Vector3.up*1.22f;
+            using var habitatLandscape=WildLandscapeStreamer.Instance?.PrepareCaptureAt(target,120f);
             Vector3 position=deer.transform.position+new Vector3(2.8f,1.85f,-5f);
             try
             {
                 Directory.CreateDirectory(output);
+                Vector3[] herd=WildlifePopulation.Instance.CaptureHerdPositions(deer);
+                if(herd.Length<2)throw new InvalidOperationException("No multi-animal production habitat available for capture.");
+                Vector3 herdCenter=Vector3.zero;
+                foreach(Vector3 member in herd)herdCenter+=member;
+                herdCenter/=herd.Length;
+                string herdPath=Path.Combine(output,"deer-habitat-herd-4k.png");
+                CaptureViewWithoutViewmodel(camera,herdCenter+new Vector3(12f,4f,-18f),herdCenter+Vector3.up,
+                    herdPath,includeCulledWorld:true,width:3840,height:2160);
+                Debug.Log($"Integrated herd: {herd.Length} animals, center {herdCenter}; SHA-256={FileSha256(herdPath)}.");
                 CaptureDeerPose(camera,output,"sun-stand",deer,motion,setState,updateWeather,stateType,"Stand",
                     keyLight,Quaternion.Euler(38f,-32f,0f),1.25f,new Color(1f,.96f,.86f),new Color(.44f,.48f,.50f),
                     new Vector4(.6f,.8f,1f,0f),0f,position,target);
@@ -1156,11 +1058,12 @@ namespace Aetherfall.Editor
                 renderPipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline?
                     UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name:"Built-in",
                 graphicsDevice=SystemInfo.graphicsDeviceType+" / "+SystemInfo.graphicsDeviceName,
-                seedPolicy="Deterministic world-coordinate hashes; fixed regional variants; one deer seed 0x0D33.",
-                reviewNote="G5 requires human approval for each reference sector. Original fauna species templates were not found, so only one issue-text-guided deer is integrated; other species remain unbuilt. G6 device/FPS/controller tests were not run and no APK was built.",
+                seedPolicy="Deterministic world-coordinate hashes; fixed regional variants; deer habitat and individual seeds via WildlifeBehaviour.Seed.",
+                reviewNote="G5 requires human approval for each reference sector. Original fauna species templates were not found, so the existing issue-text-guided deer anatomy is reused in habitat groups; other species remain unbuilt. G6 device/FPS/controller tests were not run and no APK was built.",
                 overallStatus="REVIEW_PENDING",g0=capturePreflightPassed?"PASS":"FAIL",
                 g1=capturePreflightPassed?"PASS":"FAIL",g2="NOT_RUN",g3="NOT_RUN",
-                g4=File.Exists(Path.Combine(output,"deer-reference-walk-seq-07.png"))?"PASS":"NOT_RUN",
+                g4=File.Exists(Path.Combine(output,"deer-reference-walk-seq-07.png"))&&
+                    File.Exists(Path.Combine(output,"deer-habitat-herd-4k.png"))?"PASS":"NOT_RUN",
                 g5="REVIEW_PENDING",g6="NOT_RUN"
             };
             foreach(string file in Directory.GetFiles(output,"*.png"))manifest.captureFiles.Add(Path.GetFileName(file));
@@ -1171,7 +1074,8 @@ namespace Aetherfall.Editor
                 (CaptureFailures.Count==0?"none":string.Join(" | ",CaptureFailures));
             manifest.g2=manifest.captureFiles.Count>0&&manifest.captures.Count>0?"PASS":"FAIL";
             manifest.g3=SceneManager.GetActiveScene().isLoaded&&Application.isPlaying?"PASS":"BLOCKED";
-            manifest.g4=manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")?"PASS":"NOT_RUN";
+            manifest.g4=manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")&&
+                manifest.captureFiles.Contains("deer-habitat-herd-4k.png")?"PASS":"NOT_RUN";
             var meshHashes=new Dictionary<int,string>();
             foreach(MeshFilter filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include,FindObjectsSortMode.None))
             {
@@ -1253,7 +1157,8 @@ namespace Aetherfall.Editor
                 g1=topology&&capturePreflightPassed&&!(naturalFamily&&primitive)?"PASS":"FAIL",
                 g2=captures.Count>0?"PASS":"NOT_RUN",
                 g3=renderer.gameObject.scene.IsValid()&&Application.isPlaying?"PASS":"BLOCKED",
-                g4=family=="fauna"&&manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")?"PASS":"NOT_RUN",
+                g4=family=="fauna"&&manifest.captureFiles.Contains("deer-reference-walk-seq-07.png")&&
+                    manifest.captureFiles.Contains("deer-habitat-herd-4k.png")?"PASS":"NOT_RUN",
                 g5="REVIEW_PENDING",g6="NOT_RUN"
             });
         }
@@ -1339,10 +1244,10 @@ namespace Aetherfall.Editor
                 case "terrain":return "WorldAtlas.CreateReliefAssets + WorldSurfaceSampler.ApplyConservativeErosion";
                 case "roads":return "WorldAtlas.Build + RoadSplineMesh.Resample/BuildSurface/BuildJunction";
                 case "water":return "WaterLandscape.Build + SurfaceWater.shader";
-                case "rocks":return "WorldAtlas.LandscapeRock (96x48 higher-resolution eroded strata profile)";
+                case "rocks":return "WorldAtlas.LandscapeRock (48x24 stratified profile)";
                 case "trees":return "VegetationGeometry.BuildTreeMesh + LeafForm";
                 case "undergrowth":return "WorldAtlas.BuildWildUndergrowth + VegetationGeometry";
-                case "fauna":return "WildlifeReference.SkinMeshData.AddTube + DeerReferenceMotion";
+                case "fauna":return "WildlifeReference.SkinMeshData.AddTube + WildlifePopulation + DeerReferenceMotion";
                 case "architecture":return "SettlementArchitecture + PitchedReferenceRoof";
                 default:return "Existing integrated project generator; review required";
             }
@@ -1762,6 +1667,56 @@ namespace Aetherfall.Editor
                     UnityEngine.Object.DestroyImmediate(referenceMeadow);
                 }
             }
+        }
+
+        // A real MainWorld location for every material. No swatches or substitute plane renders.
+        private static void CaptureGroundMaterialViews(Camera camera,string output)
+        {
+            for(int layer=0;layer<GroundMaterialLibrary.LayerCount;layer++)
+            {
+                int index=layer;
+                CaptureOptional(()=>CaptureGroundMaterialView(camera,output,index),
+                    "global ground "+GroundMaterialLibrary.Names[index]);
+            }
+        }
+        private static void CaptureGroundMaterialView(Camera camera,string output,int layer)
+        {
+            var candidates=new List<(float score,float weight,Vector3 point)>();
+            for(float z=Aetherfall.Campaign.WorldAtlas.MinZ+9f;z<Aetherfall.Campaign.WorldAtlas.MaxZ;z+=18f)
+            for(float x=Aetherfall.Campaign.WorldAtlas.MinX+9f;x<Aetherfall.Campaign.WorldAtlas.MaxX;x+=18f)
+            {
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(x,z,out var sample)||sample.ShoreDistance<1.5f||
+                   sample.Normal.y<.65f||(layer!=7&&sample.RoadMask>.12f))continue;
+                SurfaceMaterialWeights m=sample.Materials;
+                float weight=layer<4?m.Ground[layer]:layer==8?m.ForestFloor:m.Secondary[layer-4];
+                if(weight<.08f)continue;
+                float score=weight-(layer==2?0f:sample.VegetationDensity*.08f);
+                if(candidates.Count==16&&score<=candidates[15].score)continue;
+                candidates.Add((score,weight,new Vector3(x,sample.Height+.05f,z)));
+                candidates.Sort((a,b)=>b.score.CompareTo(a.score));
+                if(candidates.Count>16)candidates.RemoveAt(16);
+            }
+            foreach(var candidate in candidates)
+            {
+                Vector3 point=candidate.point;
+                foreach(Vector3 offset in new[]{Vector3.back,Vector3.right,Vector3.forward,Vector3.left})
+                {
+                    Vector3 position=point+offset*2.7f;
+                    if(!Aetherfall.Campaign.WorldAtlas.Height(position.x,position.z,out float ground))continue;
+                    position.y=ground+1.7f;
+                    if(!Physics.Raycast(position,(point-position).normalized,out var hit,5f,
+                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    Renderer renderer=hit.collider.GetComponent<Renderer>();
+                    if(!renderer||!renderer.sharedMaterial||!renderer.sharedMaterial.shader)continue;
+                    string shader=renderer.sharedMaterial.shader.name;
+                    if(shader!="Aetherfall/GroundSurface"&&shader!="Aetherfall/GroundRoad")continue;
+                    string path=Path.Combine(output,"ground-"+GroundMaterialLibrary.Names[layer]+"-4k.png");
+                    CaptureViewWithoutViewmodel(camera,position,point,path,includeCulledWorld:true,width:3840,height:2160);
+                    Debug.Log($"GROUND_WORLD_CAPTURE {GroundMaterialLibrary.Names[layer]} weight={candidate.weight:F3} point={point} shader={shader} sha256={FileSha256(path)}");
+                    return;
+                }
+            }
+            throw new InvalidOperationException("No visible authored terrain sample for "+GroundMaterialLibrary.Names[layer]);
         }
 
         private static void ValidateTerrainCaptureTarget(Vector3 position,Vector3 target)
@@ -2373,32 +2328,166 @@ namespace Aetherfall.Editor
             }
         }
 
+        [MenuItem("Aetherfall/13. Capture detailed weapon previews")]
+        public static void CaptureDetailedWeaponPreviews()
+        {
+            const int previewLayer=31;
+            var root=new GameObject("Temporary detailed weapon preview");
+            Aetherfall.Graphics.WeaponVisualRuntime runtime=null;
+            Transform previewArm=null,previewGlove=null;
+            bool previewArmActive=false,previewGloveActive=false;
+            try
+            {
+                var cameraObject=new GameObject("Weapon preview camera");
+                cameraObject.transform.SetParent(root.transform,false);
+                var camera=cameraObject.AddComponent<Camera>();
+                camera.cullingMask=1<<previewLayer;
+                camera.clearFlags=CameraClearFlags.SolidColor;
+                camera.backgroundColor=new Color(.35f,.38f,.42f);
+                camera.nearClipPlane=.01f;
+                camera.farClipPlane=12f;
+                camera.fieldOfView=50f;
+                var keyObject=new GameObject("Weapon preview key");
+                keyObject.transform.SetParent(root.transform,false);
+                keyObject.transform.localRotation=Quaternion.Euler(35f,-28f,0f);
+                var key=keyObject.AddComponent<Light>();
+                key.type=LightType.Directional;key.intensity=1.4f;key.color=new Color(1f,.95f,.88f);
+                key.cullingMask=1<<previewLayer;key.shadows=LightShadows.Soft;
+                var fillObject=new GameObject("Weapon preview fill");
+                fillObject.transform.SetParent(root.transform,false);
+                fillObject.transform.localRotation=Quaternion.Euler(15f,155f,0f);
+                var fill=fillObject.AddComponent<Light>();
+                fill.type=LightType.Directional;fill.intensity=.5f;fill.color=new Color(.55f,.68f,1f);
+                fill.cullingMask=1<<previewLayer;fill.shadows=LightShadows.None;
+                var pointObject=new GameObject("Weapon preview point");
+                pointObject.transform.SetParent(root.transform,false);
+                pointObject.transform.localPosition=new Vector3(1f,.8f,1f);
+                var point=pointObject.AddComponent<Light>();
+                point.type=LightType.Point;point.intensity=1.4f;point.range=8f;point.color=new Color(1f,.90f,.78f);
+                point.cullingMask=1<<previewLayer;point.shadows=LightShadows.Soft;
+                var modelObject=new GameObject("Weapon preview model");
+                modelObject.transform.SetParent(root.transform,false);
+                var weapons=root.AddComponent<WeaponSystem>();
+                var viewmodel=Aetherfall.Graphics.ProceduralAssetFactory.BuildViewmodelWeapon(modelObject.transform);
+                var rifle=viewmodel.transform.Find("ModularRifleMesh");
+                if(!rifle)throw new InvalidOperationException("Detailed weapon preview could not find the production rifle.");
+                runtime=rifle.gameObject.AddComponent<Aetherfall.Graphics.WeaponVisualRuntime>();
+                runtime.Initialize(weapons);
+                runtime.enabled=false;
+                previewArm=rifle.Find("RightArmViewmodel");
+                previewGlove=viewmodel.transform.Find("KineticGloveEmitter");
+                previewArmActive=previewArm&&previewArm.gameObject.activeSelf;
+                previewGloveActive=previewGlove&&previewGlove.gameObject.activeSelf;
+                if(previewArm)previewArm.gameObject.SetActive(false);
+                if(previewGlove)previewGlove.gameObject.SetActive(false);
+                Vector3 previewPosition=Vector3.zero;
+                Quaternion previewRotation=Quaternion.Euler(0f,-25f,0f);
+                Vector3 previewScale=Vector3.one*.85f;
+                void Pose(float reload=0f)
+                {
+                    rifle.localPosition=previewPosition+Vector3.down*reload*.19f;
+                    rifle.localRotation=previewRotation*Quaternion.Euler(reload*32f,0f,reload*18f);
+                    rifle.localScale=previewScale;
+                }
+                foreach(Transform child in root.GetComponentsInChildren<Transform>(true))child.gameObject.layer=previewLayer;
+                string output=Path.Combine(VisualCaptureDirectory,"weapon-previews");
+                Directory.CreateDirectory(output);
+                Vector3 position=Vector3.zero,target=Vector3.zero;
+                for(int selected=0;selected<5;selected++)
+                {
+                    runtime.ResetPreview();
+                    Pose();
+                    for(int i=0;i<5;i++)rifle.Find("WeaponStyle"+i).gameObject.SetActive(i==selected);
+                    Bounds frameBounds=new Bounds();
+                    bool hasFrameBounds=false;
+                    foreach(var renderer in rifle.Find("WeaponStyle"+selected).GetComponentsInChildren<Renderer>(true))
+                    {
+                        if(!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;
+                        if(!hasFrameBounds){frameBounds=renderer.bounds;hasFrameBounds=true;}
+                        else frameBounds.Encapsulate(renderer.bounds);
+                    }
+                    foreach(Transform anchor in rifle.Find("WeaponStyle"+selected).GetComponentsInChildren<Transform>(true))
+                        if(anchor.name.StartsWith("MuzzleAnchor",StringComparison.Ordinal))frameBounds.Encapsulate(anchor.position);
+                    if(!hasFrameBounds)throw new InvalidOperationException($"Weapon preview {selected} has no active renderers.");
+                    Vector3 center=frameBounds.center;
+                    float radius=Mathf.Max(.25f,frameBounds.extents.magnitude);
+                    float distance=radius/Mathf.Tan(camera.fieldOfView*.5f*Mathf.Deg2Rad)*.72f;
+                    position=center+new Vector3(1f,.35f,1f).normalized*distance;
+                    target=center;
+                    camera.transform.position=position;
+                    camera.transform.rotation=Quaternion.LookRotation(target-position,Vector3.up);
+                    string idlePath=Path.Combine(output,$"weapon-viewmodel-{selected}.png");
+                    string reloadPath=Path.Combine(output,$"weapon-reload-{selected}.png");
+                    string firePath=Path.Combine(output,$"weapon-fire-{selected}.png");
+                    CaptureView(camera,position,target,idlePath,width:3840,height:2160);
+                    runtime.PreviewReload(selected,.7f);
+                    Pose(.7f);
+                    CaptureView(camera,position,target,reloadPath,width:3840,height:2160);
+                    runtime.ResetPreview();
+                    Pose();
+                    for(int i=0;i<5;i++)rifle.Find("WeaponStyle"+i).gameObject.SetActive(i==selected);
+                    runtime.PreviewShot(selected);
+                    Pose();
+                    CaptureView(camera,position,target,firePath,width:3840,height:2160);
+                    runtime.ResetPreview();
+                    if(FileSha256(idlePath)==FileSha256(reloadPath))throw new InvalidOperationException($"Reload preview {selected} is pixel-identical to idle.");
+                    if(FileSha256(idlePath)==FileSha256(firePath))throw new InvalidOperationException($"Fire preview {selected} is pixel-identical to idle; effects were not rendered.");
+                    Debug.Log($"Captured isolated production weapon {selected} idle/reload/fire previews at 3840x2160; all three image hashes differ.");
+                }
+            }
+            finally
+            {
+                if(runtime)runtime.ResetPreview();
+                if(previewArm)previewArm.gameObject.SetActive(previewArmActive);
+                if(previewGlove)previewGlove.gameObject.SetActive(previewGloveActive);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         private static void CaptureWeaponStyleViews(Camera camera,string output,Vector3 position,Vector3 target)
         {
             Transform rifle=camera?camera.transform.Find("PlayerViewmodelRig/ModularRifleMesh"):null;
             if(!rifle)throw new InvalidOperationException("The production camera rifle viewmodel is unavailable.");
+            var runtime=rifle.GetComponent<Aetherfall.Graphics.WeaponVisualRuntime>();
+            if(!runtime)throw new InvalidOperationException("The detailed weapon visual runtime is unavailable.");
             var styles=new Transform[5];
             var activeStates=new bool[5];
             for(int i=0;i<styles.Length;i++)
             {
                 styles[i]=rifle.Find("WeaponStyle"+i);
-                if(!styles[i]||styles[i].GetComponentsInChildren<Renderer>(true).Length<9)
-                    throw new InvalidOperationException($"Weapon viewmodel style {i} is missing its detailed shell.");
+                if(!styles[i]||!styles[i].Find("DetailedWeapon")||styles[i].GetComponentsInChildren<Renderer>(true).Length<20)
+                    throw new InvalidOperationException($"Weapon viewmodel style {i} is missing its detailed model.");
                 activeStates[i]=styles[i].gameObject.activeSelf;
             }
+            bool runtimeEnabled=runtime.enabled;
+            Vector3 riflePosition=rifle.localPosition;
+            Quaternion rifleRotation=rifle.localRotation;
             try
             {
+                runtime.enabled=false;
                 for(int selected=0;selected<styles.Length;selected++)
                 {
+                    runtime.ResetPreview();
                     for(int i=0;i<styles.Length;i++)styles[i].gameObject.SetActive(i==selected);
                     string path=Path.Combine(output,$"weapon-viewmodel-{selected}.png");
-                    CaptureView(camera,position,target,path);
-                    Debug.Log($"Captured live camera viewmodel weapon style {selected} with {styles[selected].GetComponentsInChildren<Renderer>(true).Length} shell renderers.");
+                    CaptureView(camera,position,target,path,width:3840,height:2160);
+                    runtime.PreviewReload(selected,.7f);
+                    CaptureView(camera,position,target,Path.Combine(output,$"weapon-reload-{selected}.png"),width:3840,height:2160);
+                    runtime.ResetPreview();
+                    for(int i=0;i<styles.Length;i++)styles[i].gameObject.SetActive(i==selected);
+                    runtime.PreviewShot(selected);
+                    CaptureView(camera,position,target,Path.Combine(output,$"weapon-fire-{selected}.png"),width:3840,height:2160);
+                    runtime.ResetPreview();
+                    Debug.Log($"Captured live 4K weapon style {selected}, reload and fire views with {styles[selected].GetComponentsInChildren<Renderer>(true).Length} model renderers.");
                 }
             }
             finally
             {
+                runtime.ResetPreview();
                 for(int i=0;i<styles.Length;i++)styles[i].gameObject.SetActive(activeStates[i]);
+                rifle.localPosition=riflePosition;
+                rifle.localRotation=rifleRotation;
+                runtime.enabled=runtimeEnabled;
             }
         }
 
@@ -2589,14 +2678,14 @@ namespace Aetherfall.Editor
         }
 
         private static void CaptureViewWithoutViewmodel(Camera camera,Vector3 position,Vector3 target,string path,
-            Vector3? viewUp=null,bool includeCulledWorld=false,int width=1280,int height=720)
+            Vector3? viewUp=null,bool includeCulledWorld=false,int width=1280,int height=720,bool prepareLandscape=true)
         {
             Transform viewmodel=camera.transform.Find("PlayerViewmodelRig");
             bool wasActive=viewmodel&&viewmodel.gameObject.activeSelf;
             try
             {
                 if(viewmodel)viewmodel.gameObject.SetActive(false);
-                CaptureView(camera,position,target,path,viewUp,includeCulledWorld,width,height);
+                CaptureView(camera,position,target,path,viewUp,includeCulledWorld,width,height,prepareLandscape);
             }
             finally
             {
@@ -2605,10 +2694,14 @@ namespace Aetherfall.Editor
         }
 
         private static void CaptureView(Camera camera,Vector3 position,Vector3 target,string path,
-            Vector3? viewUp=null,bool includeCulledWorld=false,int width=1280,int height=720)
+            Vector3? viewUp=null,bool includeCulledWorld=false,int width=1280,int height=720,bool prepareLandscape=true)
         {
             if(width<16||height<16||width>SystemInfo.maxTextureSize||height>SystemInfo.maxTextureSize)
                 throw new ArgumentOutOfRangeException(nameof(width),$"Capture dimensions {width}x{height} exceed the current graphics limit.");
+            // A moved inspection camera is not the player. Load the real nearby landscape for
+            // this capture, then release the extra cells. Isolated previews keep their own scope.
+            using var cameraLandscape=prepareLandscape&&includeCulledWorld&&WildLandscapeStreamer.Instance
+                ? WildLandscapeStreamer.Instance.PrepareCaptureAt(target,120f) : null;
             var previousPosition = camera.transform.position;
             var previousRotation = camera.transform.rotation;
             var previousTarget = camera.targetTexture;
@@ -2618,6 +2711,7 @@ namespace Aetherfall.Editor
             try
             {
                 camera.transform.position = position;
+                GroundMicroDetail.RefreshForCamera(position);
                 Vector3 lookDirection=(target-position).normalized;
                 camera.transform.rotation = Quaternion.LookRotation(lookDirection,viewUp??Vector3.up);
                 Light light=null;
@@ -2640,7 +2734,8 @@ namespace Aetherfall.Editor
                 if(path.EndsWith("night-sky.png",StringComparison.Ordinal))
                     Debug.Log($"Night sky camera alignment dot={Vector3.Dot(camera.transform.forward,lookDirection):F4}, requested={lookDirection}, forward={camera.transform.forward}.");
                 camera.targetTexture = capture;
-                if(includeCulledWorld)RenderWorldIncludingCulledGroups(camera);
+                if(includeCulledWorld&&prepareLandscape)RenderWorldIncludingCulledGroups(camera);
+                else if(includeCulledWorld)RenderWorldAtInspectionCamera(camera);
                 else camera.Render();
                 RenderTexture.active = capture;
                 image.ReadPixels(new Rect(0f,0f,capture.width,capture.height),0,0);
@@ -2649,7 +2744,8 @@ namespace Aetherfall.Editor
                 Color32[] pixels = image.GetPixels32();
                 Color32 first = pixels[0];
                 int different = 0;
-                for (int i = pixels.Length / 128; i < pixels.Length; i += pixels.Length / 128)
+                int sampleStep=Mathf.Max(1,pixels.Length/4096);
+                for (int i = 0; i < pixels.Length; i += sampleStep)
                     if (pixels[i].r != first.r || pixels[i].g != first.g || pixels[i].b != first.b) different++;
                 if (different < 24) throw new InvalidOperationException("Rendered scene is blank or nearly uniform: " + path);
                 File.WriteAllBytes(path, image.EncodeToPNG());
@@ -2661,12 +2757,147 @@ namespace Aetherfall.Editor
             {
                 camera.targetTexture = previousTarget;
                 camera.transform.position = previousPosition;
+                GroundMicroDetail.RefreshForCamera(previousPosition);
                 camera.transform.rotation = previousRotation;
                 RenderTexture.active = previousActive;
                 capture.Release();
                 UnityEngine.Object.DestroyImmediate(capture);
                 UnityEngine.Object.DestroyImmediate(image);
             }
+        }
+
+        [Serializable] private sealed class CompleteWorldPreviewEvidence
+        {
+            public string status,commit,unityVersion,scene,coverageSha256,review,device;
+            public int terrainTiles,roads,waterMeshes,wildlifeHabitats;
+            public bool settlementRoutesValidated;
+            public List<WorldCaptureEvidence> captures=new List<WorldCaptureEvidence>();
+        }
+
+        private static void CaptureCompleteWorldCore(Camera camera)
+        {
+            if(SceneManager.GetActiveScene().name!="MainWorld"||!WildLandscapeStreamer.Instance||
+                !UnityEngine.Object.FindFirstObjectByType<MeadowRenderer>()||
+                !UnityEngine.Object.FindFirstObjectByType<WildlifePopulation>()||
+                !UnityEngine.Object.FindFirstObjectByType<AerialFauna>()||!SettlementLife.Instance)
+                throw new InvalidOperationException("The generated MainWorld is missing an integrated world subsystem.");
+
+            var evidence=new CompleteWorldPreviewEvidence
+            {
+                commit=Environment.GetEnvironmentVariable("AETHERFALL_CAPTURE_COMMIT")??"not-recorded",
+                unityVersion=Application.unityVersion,scene=SceneManager.GetActiveScene().path,
+                review="Technical mesh/capture checks only; visual approval and device performance NOT_RUN.",
+                device=SystemInfo.graphicsDeviceType+" / "+SystemInfo.graphicsDeviceName
+            };
+            var terrain=GameObject.Find("Begehbares Gelände");
+            if(!terrain)throw new InvalidOperationException("MainWorld terrain missing.");
+            foreach(var filter in terrain.GetComponentsInChildren<MeshFilter>())
+            {
+                if(!filter.sharedMesh||filter.sharedMesh.vertexCount<=0||
+                   !filter.GetComponent<MeshRenderer>()||!filter.GetComponent<MeshCollider>()||
+                   filter.GetComponent<MeshCollider>().sharedMesh!=filter.sharedMesh)
+                    throw new InvalidOperationException("Terrain visual/collision mismatch: "+filter.name);
+                evidence.terrainTiles++;
+            }
+            MeshFilter road=null,water=null;
+            foreach(var filter in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            {
+                if(!filter.sharedMesh||filter.sharedMesh.vertexCount<=0)continue;
+                if(filter.name.StartsWith("Trasse ",StringComparison.Ordinal))
+                {
+                    if(!filter.GetComponent<MeshCollider>()||filter.GetComponent<MeshCollider>().sharedMesh!=filter.sharedMesh)
+                        throw new InvalidOperationException("Road visual/collision mismatch: "+filter.name);
+                    evidence.roads++;if(!road||string.CompareOrdinal(filter.name,road.name)<0)road=filter;
+                }
+                else if(filter.name.StartsWith("Südliches Gewässernetz",StringComparison.Ordinal))
+                {
+                    evidence.waterMeshes++;if(!water||string.CompareOrdinal(filter.name,water.name)<0)water=filter;
+                }
+            }
+            var settlements=UnityEngine.Object.FindFirstObjectByType<SettlementLife>();
+            // The real settlement routes and life subsystem are already initialized by
+            // GameBootstrap; validate the actual routes rather than staging a facade.
+            settlements.VerifyCourtyardRoutes();
+            evidence.settlementRoutesValidated=true;
+            WildlifePopulation.Instance.VerifyHabitatRecords();
+            evidence.wildlifeHabitats=WildlifePopulation.Instance.PlannedCount;
+            if(evidence.terrainTiles<=0||!road||!water||!water.GetComponent<MeshRenderer>())
+                throw new InvalidOperationException("Integrated terrain, roads or water are missing.");
+
+            var coverage=WildLandscapeStreamer.Instance.AuditCompleteWorld();
+            string output=VisualCaptureDirectory,coveragePath=Path.Combine(output,"complete-world-coverage.json");
+            File.WriteAllText(coveragePath,JsonUtility.ToJson(coverage,true));
+            evidence.coverageSha256=FileSha256(coveragePath);
+            Debug.Log($"WORLD_COVERAGE_PASS sectors={coverage.sectors.Length}, cells={coverage.generatedCells}/{coverage.eligibleCells}, "+
+                $"trees={coverage.trees}, rocks={coverage.rocks}, grass={coverage.grassBlades}, ferns={coverage.ferns}, shrubs={coverage.shrubs}, flowers={coverage.flowers}");
+
+            for(int region=0;region<coverage.regionalGrassPoints.Length;region++)
+                CaptureWorldLocation(camera,coverage.regionalGrassPoints[region]+Vector3.up*.45f,
+                    Path.Combine(output,$"world-region-{region:00}-4k.png"));
+            CaptureWorldLocation(camera,coverage.treePoint+Vector3.up*2.7f,Path.Combine(output,"world-forest-4k.png"));
+            CaptureWorldLocation(camera,coverage.rockPoint+Vector3.up*.8f,Path.Combine(output,"world-rocks-4k.png"));
+
+            // Pick actual vertices from the production road and water meshes, not
+            // invented points on a staged plane.
+            Vector3 roadTarget=road.transform.TransformPoint(road.sharedMesh.vertices[road.sharedMesh.vertexCount/2]);
+            Vector3 waterTarget=default;
+            float closestShore=float.PositiveInfinity;
+            foreach(Vector3 local in water.sharedMesh.vertices)
+            {
+                Vector3 candidate=water.transform.TransformPoint(local);
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(candidate.x,candidate.z,out var sample))continue;
+                float shore=Mathf.Abs(sample.ShoreDistance);
+                if(shore>=closestShore)continue;
+                closestShore=shore;waterTarget=candidate;
+            }
+            if(float.IsPositiveInfinity(closestShore))throw new InvalidOperationException("No real water shore sample.");
+            CaptureWorldLocation(camera,roadTarget+Vector3.up*.1f,Path.Combine(output,"world-road-4k.png"));
+            CaptureWorldLocation(camera,waterTarget,Path.Combine(output,"world-water-4k.png"),true);
+            evidence.captures.AddRange(CaptureEvidence);
+            if(evidence.captures.Count!=9||evidence.captures.Exists(c=>string.IsNullOrEmpty(c.fileSha256)))
+                throw new InvalidOperationException("Complete world preview is missing verified image data.");
+            evidence.status="WORLD_PREVIEW_TECHNICAL_PASS";
+            File.WriteAllText(Path.Combine(output,"complete-world-preview.json"),JsonUtility.ToJson(evidence,true));
+            SessionState.SetBool(CompleteWorldSessionKey,false);
+            SessionState.SetBool(CaptureSessionKey,false);
+            EditorApplication.update-=CaptureGameplayFrame;
+            Debug.Log("COMPLETE_WORLD_PREVIEW_PASS: "+output);
+            if(Application.isBatchMode)EditorApplication.Exit(0);
+            else EditorApplication.ExitPlaymode();
+        }
+
+        private static void CaptureWorldLocation(Camera camera,Vector3 target,string path,bool water=false)
+        {
+            // Search grounded inspection positions in a deterministic order, first
+            // checking terrain and then the actual resident colliders. No camera below ground.
+            float[] distances=water?new[]{12f,24f,48f,96f,180f}:new[]{12f,18f,28f,42f};
+            foreach(float distance in distances)
+            for(int i=0;i<8;i++)
+            {
+                float angle=i*Mathf.PI/4f;
+                Vector3 position=target+new Vector3(Mathf.Cos(angle)*distance,0f,Mathf.Sin(angle)*distance);
+                if(!Aetherfall.Campaign.WorldAtlas.SampleSurface(position.x,position.z,out var surface)||
+                    surface.ShoreDistance<2f||surface.Normal.y<.65f)continue;
+                position.y=surface.Height+2.35f;
+                using var landscape=WildLandscapeStreamer.Instance.PrepareWorldCamera(position);
+                if(Physics.CheckSphere(position,.45f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                using var meadow=MeadowRenderer.PrepareWorldCamera(position);
+                CaptureViewWithoutViewmodel(camera,position,target,path,includeCulledWorld:true,
+                    width:3840,height:2160,prepareLandscape:false);
+                return;
+            }
+            throw new InvalidOperationException("No dry and collider-clear camera position for "+path);
+        }
+
+        private static void RenderWorldAtInspectionCamera(Camera camera)
+        {
+            const BindingFlags staticPrivate=BindingFlags.Static|BindingFlags.NonPublic;
+            const BindingFlags instancePrivate=BindingFlags.Instance|BindingFlags.NonPublic;
+            Type rangeType=typeof(GameBootstrap).Assembly.GetType("Aetherfall.World.WorldRenderRange");
+            object range=rangeType?.GetProperty("Instance",staticPrivate)?.GetValue(null);
+            MethodInfo render=rangeType?.GetMethod("RenderInspection",instancePrivate);
+            if(range==null||render==null)throw new InvalidOperationException("Inspection render range unavailable.");
+            render.Invoke(range,new object[]{camera});
         }
 
         private static void RenderWorldIncludingCulledGroups(Camera camera)

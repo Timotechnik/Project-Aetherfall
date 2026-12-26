@@ -143,3 +143,116 @@ Base `0971c8564ffd6719bd3da736290e7f33befeeabe` already contains the world integ
 - `Tools/build_complete_world.sh --preview-only` invokes the real Unity editor with a graphics device (Xvfb on Linux), validates the 80-sector report, verifies exactly nine non-empty, SHA-256-pinned 4K PNG data streams and generates SHA256SUMS. Use an isolated test checkout/profile, Unity 6000.3.31f1, the existing offline voice generation dependencies, and a valid Unity license. It emits progress and logs, exits nonzero on any failure, and writes under `build/world-preview/<full Git commit>/`. The optional `--android` flag additionally regenerates the same MainWorld, builds ARM64 Android, and uses the existing approved signing and APK validation path (requires the existing test signing credentials and Android toolchain). No security or artifact-upload guardrail was removed.
 - The previous commit's source verification succeeded ([run 51184640328](https://github.com/Timotechnik/Project-Aetherfall/actions/runs/51184640328)). Local evidence-verifier contract tests exercise valid PNG parsing, malformed/truncated/wrong-size PNG rejection, incomplete coverage and mismatched family counts. Those synthetic test fixtures are not rendered game images.
 - **Open gates:** Unity is not installed/licensed in this coding environment, so actual C# Unity compilation, MainWorld PlayMode execution, picture review, APK creation/installation and Android fps/GPU/RAM are NOT_RUN until the new command succeeds on the Unity machine. The separate Lyra review branch is intentionally not merged while its skinning and movement fixes are in progress. Main is unchanged. No completed masterplan or photorealism/owner acceptance is asserted.
+
+## 23 December — European tree production code and distance budget
+
+On the merged world/Lyra branch, replace the generic regional tree geometry with
+seven habitat-selected original species: oak, beech, birch, spruce, pine, willow
+and alder. Each uses three distinct height/radius/crown age stages and two shared
+geometry variants (42 combinations before the reference-oak material flag).
+The production cell generator selects the species and age from stable coordinate
+hashes, real moisture and shore samples; additional isolated riparian candidates
+use the existing route, structure, mission and water clearances. No story site,
+road or terrain height has changed. Local spacing rejects coincident trunks.
+The existing reference-sector oak stays oak.
+
+A continuous tapered spline trunk, buried buttress-root sweeps, attached main and
+lateral branches, terminal shoots, species foliage contours and drooping willow
+shoots replace the former regional recolouring. All LODs retain main branch
+anchors; only the fine twig and leaf geometry is reduced. Bark/foliage wind
+weights are continuous by tree height, including at the joints. The trunk
+collider follows the species and age radius and length; tree inclination no
+longer follows the full slope normal. High/medium LOD screen heights are
+0.24/0.07, and the final LOD is 0.008, with its own instanced shader variant
+that omits four detail texture fetches and disables shadow casting.
+These are source-level workload changes, not GPU measurements.
+
+The source-linked .NET harness checks the seven profiles, all age stages,
+determinism, bounded cache keys, crown envelopes and habitat selection.
+The Unity geometry regression iterates all 42 species/age/form combinations
+and three actual LOD meshes, checking finite vertices, complete indices,
+nondegenerate triangles, deterministic repeat geometry and root burial.
+These editor checks are authored for the next Unity run; no new screenshot,
+video, Unity compilation, FPS measurement or visual quality acceptance is claimed.
+
+### Close-range plant placement and full species coverage gate
+
+Commit b72c8b2 passed all source regression checks in GitHub run 51222401975,
+including the compiled tree rules. High-density near meadow patches now check
+the actual terrain triangle height against fixed, sector-indexed collider
+obstructions. The settlement architecture is indexed after reconstruction
+and one physics transform sync, before the first gameplay frame; dynamic
+actors and wildland cells are not added to the index. The sampled terrain
+height is reused, avoiding a duplicate terrain ray for every candidate.
+Distant wildland and meadow meshes share the texture-free low-cost
+vegetation shader variant.
+
+The real MainWorld coverage walk now records species and age counts from every
+actual tree's three LOD meshes, including per-sector counts, with an explicit
+failure for mismatched LOD identities, absent species/ages or inconsistent totals.
+No new location or forced species instance is inserted for the sake of passing
+this test. The evidence parser and six fixture tests (including preservation of
+total counts while dropping a species) exercise the report contract. Actual
+Unity coverage and collision/visual checks remain for the existing Unity build
+machine. No video or screenshots have been rendered in this task.
+
+### Ambient native aerial fauna
+
+Commit c20a4f3 passed the complete source regression in GitHub run 51223071947.
+New original procedural blackbird and peacock butterfly bodies use closed,
+smoothly tessellated mesh profiles, feather strips, patterned curved wing
+geometry, eyes, beak, legs and paired articulated wings. A single shared
+vertex-colour material, with no imported models or image textures, supplies
+both species. Four birds and ten butterflies maximum (two/four legacy)
+are pooled near the active player; distant animals have no active update.
+At most one successful activation per 0.45 seconds. Candidate paths must
+pass the actual meadow, dry-ground, slope, road, fixed obstruction and
+resident-collision gates. Birds fly, glide, land and fold their wings;
+butterflies flutter and close their wings at rest. Nearby player movement
+interrupts rest; storms and nighttime suppress activity. The runtime
+checks motion against scenery through a swept central body volume.
+These are ambient, non-colliding creatures: no changes to quests, saves,
+controls, combat or the existing deer population.
+
+The world installation uses the same WorldAtlas; the real editor regression
+constructs and validates the six actual body/wing meshes and the mandatory
+shader is checked by the existing build entry point. Production-linked
+C# rules cover habitat/weather exclusions, population caps, residency
+hysteresis, bounded flight and grounded endpoints. These meshes are original
+procedural additions, not externally supplied species templates or
+photorealistic art-approval evidence. The remaining boar/fox/hare and other
+terrestrial species have no supplied approved templates. No Unity rendering,
+build, video, device FPS or full masterplan acceptance is claimed here.
+
+
+### Shared, non-recording Unity preflight
+
+The complete source regression for fb81429 passed in GitHub run 51224034325.
+The Unity menu Aetherfall / Verify world code and assets now prepares the
+verified nine-family runtime material arrays, checks the mandatory imported
+shaders (including aerial fauna) and runs the existing production-linked
+terrain, water, road, vegetation and animal mesh checks. Both the actual
+Android build method and Lyra's existing MainWorld gameplay preview call the
+same preflight and abort if a check fails. The non-recording preflight does
+not call the ground material raster differential test; that remains mandatory
+in the existing full visual capture path, which requires a graphics device.
+The new code does not start a build, render or record a video by itself.
+Unity compilation, execution of these checks, actual visual quality and the
+Android/device acceptance gates have not been independently run here.
+
+## 23 December — Natural human action pass
+
+The real first-person PlayerController now runs a bounded sprint/crouch roll
+(Shift+C while moving, or hold the existing sprint control and tap crouch
+on touch/PS5), using the existing collision capsule and movement API.
+Rolling requires dry grounded movement, sufficient energy, no aiming or held
+freight; wall contact or losing ground cancels it. The capsule bottom is
+preserved, standing clearance is checked, and weapon/new-grab actions are
+suppressed while the body is locked. The camera and equipment react to the
+body compression without a disorienting full first-person camera revolution.
+Landing severity uses pre-contact downward speed; short steps remain normal,
+hard landings have a finite recovery. Vehicle/death/teleport reset transient
+motion. No mission, damage multiplier, save, input mapping or item authority
+has changed; the existing glove remains the actual freight manipulation path.
+Production timing/gates are source-linked in the existing .NET harness.
+Unity runtime, collision edge cases and visual acceptance remain NOT_RUN here.

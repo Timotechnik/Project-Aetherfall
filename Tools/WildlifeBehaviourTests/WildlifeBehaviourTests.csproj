@@ -11,5 +11,8 @@
     <Compile Include="../../Assets/Scripts/World/LandscapeStreamingRules.cs" Link="LandscapeStreamingRules.cs" />
     <Compile Include="../../Assets/Scripts/Campaign/ResidentRoutineRules.cs" Link="ResidentRoutineRules.cs" />
     <Compile Include="../../Assets/Scripts/World/RegionalWeatherRules.cs" Link="RegionalWeatherRules.cs" />
+    <Compile Include="../../Assets/Scripts/World/EuropeanTreeRules.cs" Link="EuropeanTreeRules.cs" />
+    <Compile Include="../../Assets/Scripts/World/AerialFaunaRules.cs" Link="AerialFaunaRules.cs" />
+      <Compile Include="../../Assets/Scripts/Campaign/HumanMotionRules.cs" Link="HumanMotionRules.cs" />
   </ItemGroup>
 </Project>

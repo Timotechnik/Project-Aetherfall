@@ -90,7 +90,7 @@ namespace Aetherfall.World
             {
                 float dx = (x+Next())*PatchSize/cells, dz = (z+Next())*PatchSize/cells;
                 float wx = origin.x+dx, wz = origin.z+dz;
-                if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
+                if (!WorldAtlas.MeadowVisualSample(wx,wz,out float y,out float density)) continue;
                 float habitat = Mathf.PerlinNoise(wx*.045f+23f,wz*.045f+79f);
                 float patchNoise = Mathf.PerlinNoise(wx*.11f+7f,wz*.11f+53f);
                 float coverage = Mathf.Clamp01(density*(.72f+.55f*habitat+.35f*patchNoise)*regionalCoverage);
@@ -127,7 +127,7 @@ namespace Aetherfall.World
             {
                 float dx = (float)plants.NextDouble()*PatchSize, dz = (float)plants.NextDouble()*PatchSize;
                 float wx = origin.x+dx, wz = origin.z+dz;
-                if (!WorldAtlas.MeadowSample(wx,wz,out float y,out float density)) continue;
+                if (!WorldAtlas.MeadowVisualSample(wx,wz,out float y,out float density)) continue;
                 float habitat = Mathf.PerlinNoise(wx*.033f+57f,wz*.033f+81f);
                 float edge = Mathf.PerlinNoise(wx*.018f+13f,wz*.018f+91f);
                 float plantDensity=region==2?.58f:region==4?1.15f:.95f;
@@ -169,7 +169,7 @@ namespace Aetherfall.World
             patch.transform.position = origin;
             patch.AddComponent<MeshFilter>().sharedMesh = geometry.Finish(patch.name);
             var renderer = patch.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = VegetationGeometry.Material;
+            renderer.sharedMaterial = VegetationGeometry.MaterialForTier(detailTier);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;

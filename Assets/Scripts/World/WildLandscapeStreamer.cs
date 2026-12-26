@@ -416,6 +416,8 @@ namespace Aetherfall.World
         {
             public int x,z,terrainSamples,waterSamples,eligibleCells,emptyCells,solidMeshes,detailMeshes;
             public int trees,rocks,grassClumps,grassBlades,ferns,shrubs,flowers;
+            public int[] treeSpeciesCounts=new int[EuropeanTreeRules.SpeciesCount];
+            public int[] treeAgeCounts=new int[EuropeanTreeRules.AgeCount];
             public long solidVertices,detailVertices;
         }
 
@@ -424,6 +426,9 @@ namespace Aetherfall.World
             public string mode,worldScene;
             public int gridCells,eligibleCells,generatedCells,terrainSamples,waterSamples;
             public int trees,rocks,grassClumps,grassBlades,ferns,shrubs,flowers;
+            public int[] treeSpeciesCounts=new int[EuropeanTreeRules.SpeciesCount];
+            public int[] treeAgeCounts=new int[EuropeanTreeRules.AgeCount];
+            public string[] treeSpeciesNames=Enum.GetNames(typeof(EuropeanTreeSpecies));
             public SectorCoverage[] sectors;
             public Vector3[] regionalGrassPoints=new Vector3[5];
             public Vector3 treePoint,rockPoint;
@@ -497,8 +502,29 @@ namespace Aetherfall.World
                         foreach(var group in solid.Root.GetComponentsInChildren<LODGroup>(true))
                         {
                             if(group.name!="Verzweigter Laubbaum")continue;
-                            if(group.GetLODs().Length!=3||!group.GetComponent<CapsuleCollider>())
+                            var lods=group.GetLODs();
+                            if(lods.Length!=3||!group.GetComponent<CapsuleCollider>())
                                 throw new InvalidOperationException("Tree needs three real LODs and trunk collision.");
+                            EuropeanTreeSpecies species=default;int age=-1,form=-1;
+                            for(int level=0;level<lods.Length;level++)
+                            {
+                                if(lods[level].renderers.Length!=1||!lods[level].renderers[0])
+                                    throw new InvalidOperationException("Tree LOD renderer missing.");
+                                var filter=lods[level].renderers[0].GetComponent<MeshFilter>();
+                                string[] parts=filter&&filter.sharedMesh?filter.sharedMesh.name.Split(' '):Array.Empty<string>();
+                                if(parts.Length!=9||parts[0]!="Verzweigter"||parts[1]!="Laubbaum"||
+                                    !Enum.TryParse(parts[2],out EuropeanTreeSpecies actualSpecies)||
+                                    (int)actualSpecies<0||(int)actualSpecies>=EuropeanTreeRules.SpeciesCount||
+                                    parts[3]!="Alter"||!int.TryParse(parts[4],out int actualAge)||actualAge<0||actualAge>=EuropeanTreeRules.AgeCount||
+                                    parts[5]!="Form"||!int.TryParse(parts[6],out int actualForm)||actualForm<0||actualForm>=EuropeanTreeRules.FormCount||
+                                    parts[7]!="LOD"||!int.TryParse(parts[8],out int actualLevel)||actualLevel!=level)
+                                    throw new InvalidOperationException("Unknown production tree mesh identity.");
+                                if(level==0){species=actualSpecies;age=actualAge;form=actualForm;}
+                                else if(species!=actualSpecies||age!=actualAge||form!=actualForm)
+                                    throw new InvalidOperationException("Tree changes species, age or growth form across LODs.");
+                            }
+                            sector.treeSpeciesCounts[(int)species]++;result.treeSpeciesCounts[(int)species]++;
+                            sector.treeAgeCounts[age]++;result.treeAgeCounts[age]++;
                             sector.trees++;result.trees++;
                             if(!result.treeFound){result.treeFound=true;result.treePoint=group.transform.position;}
                         }
@@ -546,6 +572,12 @@ namespace Aetherfall.World
                 throw new InvalidOperationException("World coverage missing a required natural asset family.");
             foreach(bool found in result.regionalGrassFound)
                 if(!found)throw new InvalidOperationException("At least one world region lacks sampled grass geometry.");
+            for(int i=0;i<result.treeSpeciesCounts.Length;i++)
+                if(result.treeSpeciesCounts[i]==0)
+                    throw new InvalidOperationException("No suitable generated tree found for "+result.treeSpeciesNames[i]+".");
+            for(int age=0;age<result.treeAgeCounts.Length;age++)
+                if(result.treeAgeCounts[age]==0)throw new InvalidOperationException("Tree age stage not represented: "+age);
+            UnityEngine.Debug.Log("TREE_SPECIES_COVERAGE_PASS: "+string.Join(",",result.treeSpeciesCounts));
             return result;
         }
 
