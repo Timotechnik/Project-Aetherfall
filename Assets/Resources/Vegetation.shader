@@ -32,7 +32,6 @@ Shader "Aetherfall/Vegetation"
             float2 uv_BarkNormal;
             float2 uv_LeafTex;
             float2 uv_LeafNormal;
-            float2 uv2_BarkTex;
             float2 grassInfo;
             float3 worldPos;
             fixed facing : VFACE;
@@ -95,8 +94,8 @@ Shader "Aetherfall/Vegetation"
                 o.Alpha=1;
                 return;
             }
-            half stem = saturate(IN.uv2_BarkTex.x);
-            half referenceLeaf=saturate(IN.uv2_BarkTex.y);
+            half stem = saturate(IN.grassInfo.x);
+            half referenceLeaf=saturate(IN.grassInfo.y);
             fixed3 tint=fixed3(IN.color.g,IN.color.b,IN.color.a);
             half wetness = saturate(_AetherfallWeatherWetness) * lerp(.3h, .72h, stem);
             half faceSign=IN.facing>=0?1.0h:-1.0h;
