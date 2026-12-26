@@ -2878,6 +2878,7 @@ namespace Aetherfall.Editor
             // Four additional real detail views in the same MainWorld (V04).
             string detailsDir=Path.Combine(Directory.GetParent(output).FullName,"details");
             Directory.CreateDirectory(detailsDir);
+            int evidenceCountBefore=CaptureEvidence.Count;
             Camera detailCamera=camera;
             float previousFov=camera.fieldOfView;
             try
@@ -2928,6 +2929,8 @@ namespace Aetherfall.Editor
             finally
             {
                 detailCamera.fieldOfView=previousFov;
+                while (CaptureEvidence.Count > evidenceCountBefore) CaptureEvidence.RemoveAt(CaptureEvidence.Count - 1);
+                PersistCaptureEvidence();
             }
 
             evidence.captures.AddRange(CaptureEvidence);
