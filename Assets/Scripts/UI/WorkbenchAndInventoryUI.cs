@@ -2,7 +2,6 @@ using Aetherfall.Campaign;
 using Aetherfall.Core;
 using Aetherfall.Player;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Aetherfall.UI
 {
@@ -15,66 +14,18 @@ namespace Aetherfall.UI
         public bool IsOpen { get; private set; }
         private int selectedTab;
         private bool fieldLore;
-        private int upgradeChoice;
-        private readonly GamepadMenuNavigation menuNavigation = new GamepadMenuNavigation();
         private Vector2 scrollPosition;
-        private static readonly string[] UpgradeIds =
-            { InventoryRules.PlasmaUpgradeId, InventoryRules.SuitUpgradeId, InventoryRules.GloveUpgradeId };
-        private static readonly string[] UpgradeDescriptions =
-            { "Plasma-Lauf · +25 % Schaden", "Anzug-Reaktor · +25 maximales Leben", "Kinetik-Kondensator · +35 % Wurfkraft" };
 
         private void Update()
         {
-            if(!IsOpen&&Time.timeScale>0f)worldMap.RecordPosition();
             var input = GameInput.Current;
             if (!input || CampaignConversation.ConsumesInput || GetComponent<MainMenuAndPauseUI>().IsMenuOpen) return;
-            var pad=GameInput.ActiveGamepad;
-            if (input.Datapad || IsOpen && (input.Pause || (pad!=null&&pad.buttonEast.wasPressedThisFrame))) {Toggle();return;}
-            if(!IsOpen||pad==null)return;
-            GamepadMenuInput menuInput=menuNavigation.Read(pad);
-            if(pad.leftShoulder.wasPressedThisFrame)selectedTab=(selectedTab+3)%4;
-            if(pad.rightShoulder.wasPressedThisFrame)selectedTab=(selectedTab+1)%4;
-            if(selectedTab==0)
-            {
-                if(menuInput.Up)upgradeChoice=(upgradeChoice+2)%3;
-                if(menuInput.Down)upgradeChoice=(upgradeChoice+1)%3;
-                if(pad.buttonSouth.wasPressedThisFrame)BuyUpgrade(GameManager.Instance,UpgradeIds[upgradeChoice]);
-                if(menuInput.Left||menuInput.Right)
-                {
-                    var player=PlayerController.Instance;
-                    var weapon=player?player.GetComponent<WeaponSystem>():null;
-                    if(weapon)
-                    {
-                        int step=menuInput.Left?InventoryRules.WeaponCount-1:1;
-                        weapon.EquipWeapon((weapon.CurrentWeaponIndex+step)%InventoryRules.WeaponCount);
-                    }
-                }
-            }
-            if(selectedTab==1)
-            {
-                if(menuInput.Left||menuInput.Right){fieldLore=!fieldLore;scrollPosition=Vector2.zero;}
-                scrollPosition.y=Mathf.Max(0,scrollPosition.y-pad.rightStick.ReadValue().y*260f*Time.unscaledDeltaTime);
-            }
-            if(selectedTab==3)GetComponent<CampaignJournal>().ReadController(pad);
-            if(selectedTab==2)
-            {
-                if(pad.leftTrigger.wasPressedThisFrame)sectorPage=(sectorPage+2)%3;
-                if(pad.rightTrigger.wasPressedThisFrame)sectorPage=(sectorPage+1)%3;
-                if(sectorPage==0)worldMap.ReadController(pad);
-                else if(sectorPage==1)settlements.ReadController(pad);
-            }
+            if (input.Datapad || IsOpen && input.Pause) Toggle();
         }
-
-        internal bool TryReturnTarget(out Vector3 target)=>worldMap.TryReturnTarget(out target);
-
-        private void OnDestroy(){worldMap.ReleaseOverhead();}
 
         private void Toggle()
         {
-            menuNavigation.Reset(GameInput.ActiveGamepad);
             IsOpen = !IsOpen;
-            if(!IsOpen)worldMap.ReleaseOverhead();
-            else worldMap.PrepareOpen();
             MainMenuAndPauseUI.SetOverlayState(IsOpen);
         }
 
@@ -89,7 +40,7 @@ namespace Aetherfall.UI
             Rect panel = surface.Centered(720f, 425f);
             float x = panel.x;
             float y = panel.y;
-            InterfaceSurface.Panel(panel, GameInput.ActiveGamepad!=null?"DATAPAD · L1/R1 Register · Kreis Schließen":"DATAPAD");
+            InterfaceSurface.Panel(panel, "DATAPAD");
             if (GUI.Button(new Rect(x + 551, y + 34, 144, 37), "Schließen"))
             {
                 Toggle();
@@ -122,63 +73,74 @@ namespace Aetherfall.UI
             else GetComponent<CampaignJournal>().Draw(x, y);
         }
 
-        private void DrawWorkshop(float x, float y, GameManager game)
+        private static void DrawWorkshop(float x, float y, GameManager game)
         {
             var state = game.CurrentSave;
+            var player = PlayerController.Instance;
+            var weapons = player ? player.GetComponent<WeaponSystem>() : null;
             float damage = 1f + (state.weaponUpgradeLevel - 1 + state.plasmaUpgrades) * 0.25f;
-            int cores=InventoryRules.Quantity(state,InventoryRules.UpgradeCoreId);
-            GUI.Label(new Rect(x+25,y+86,670,24),$"Stufe {state.characterLevel} · {state.characterExperience} XP · Upgrade-Kerne {cores}");
-            GUI.Label(new Rect(x+25,y+108,450,22),$"Waffenstärke ×{damage:F2} · Anzug {state.suitUpgrades}/{InventoryRules.UpgradeMaxLevel(InventoryRules.SuitUpgradeId)} · Handschuh {state.gloveUpgrades}/{InventoryRules.UpgradeMaxLevel(InventoryRules.GloveUpgradeId)}");
-            if(GameInput.ActiveGamepad!=null)InterfaceSurface.Fill(new Rect(x+16,y+134+51*upgradeChoice,4,41),InterfaceSurface.Accent);
-            bool enabled = GUI.enabled;
-            for(int i=0;i<UpgradeIds.Length;i++)
+            int cores = InventoryRules.Quantity(state, InventoryRules.UpgradeCoreId);
+            int tokens = InventoryRules.Quantity(state, InventoryRules.SupplyTokenId);
+            GUI.Label(new Rect(x + 25, y + 82, 670, 22),
+                $"Stufe {state.characterLevel} · XP {state.characterExperience} · {cores} Upgrade-Kerne · {tokens} Versorgungsmarken");
+            GUI.Label(new Rect(x + 25, y + 105, 670, 22),
+                $"Waffenstärke ×{damage:F2} · Plasma {state.plasmaUpgrades} · Anzug {state.suitUpgrades} · Kinetik {state.gloveUpgrades}");
+
+            DrawUpgrade(x + 25, y + 134, game, InventoryRules.PlasmaUpgradeId, "Plasma-Lauf · +25 % Schaden", player);
+            DrawUpgrade(x + 25, y + 182, game, InventoryRules.SuitUpgradeId, "Anzug-Reaktor · +25 maximales Leben", player);
+            DrawUpgrade(x + 25, y + 230, game, InventoryRules.GloveUpgradeId, "Kinetik-Kondensator · +35 % Wurfkraft", player);
+
+            GUI.Label(new Rect(x + 25, y + 276, 670, 22), "Ausrüstung · Waffe wählen");
+            for (int index = 0; index < InventoryRules.WeaponCount; index++)
             {
-                string id=UpgradeIds[i];
-                int level=InventoryRules.UpgradeLevel(state,id);
-                int cost=InventoryRules.UpgradeCost(state,id);
-                GUI.enabled=enabled&&level<InventoryRules.UpgradeMaxLevel(id)&&cores>=cost;
-                if(GUI.Button(new Rect(x+25,y+134+51*i,450,41),
-                    $"{UpgradeDescriptions[i]} · Stufe {level}/{InventoryRules.UpgradeMaxLevel(id)} · {cost} Kern(e)"))
-                    BuyUpgrade(game,id);
+                string weaponId = InventoryRules.WeaponId(index);
+                bool unlocked = InventoryRules.IsUnlocked(state, weaponId);
+                bool active = weapons && weapons.CurrentWeaponIndex == index;
+                bool enabled = GUI.enabled;
+                GUI.enabled = enabled && unlocked && weapons;
+                if (GUI.Button(new Rect(x + 25 + index * 130, y + 300, 124, 34),
+                    (active ? "● " : "○ ") + InventoryRules.WeaponName(index)))
+                {
+                    weapons.EquipWeapon(index);
+                    game.SaveProgress();
+                }
+                GUI.enabled = enabled;
             }
-            GUI.enabled = enabled;
-            InterfaceSurface.Panel(new Rect(x+490,y+134,205,143),"AUSRÜSTUNG");
-            var player=PlayerController.Instance;
-            var weapon=player?player.GetComponent<WeaponSystem>():null;
-            var style=InterfaceSurface.Text(14);
-            GUI.Label(new Rect(x+502,y+162,181,40),weapon?weapon.currentWeapon.ToString():"Keine Waffe aktiv",style);
-            if(weapon)
+            if (weapons)
             {
-                int index=(int)weapon.currentWeapon;
-                if(index>=0&&index<weapon.currentAmmo.Length&&index<weapon.reserveAmmo.Length)
-                    GUI.Label(new Rect(x+502,y+204,181,24),$"Munition {weapon.AmmoLabel}",style);
+                int index = weapons.CurrentWeaponIndex;
+                GUI.Label(new Rect(x + 25, y + 340, 670, 22),
+                    $"Munition {weapons.currentAmmo[index]}/{weapons.maxClipSize[index]} · Reserve {weapons.reserveAmmo[index]}");
             }
-            GUI.Label(new Rect(x+502,y+234,181,24),$"{InventoryRules.ItemName(InventoryRules.Equipped(state,InventoryRules.SuitSlot))} · {InventoryRules.ItemName(InventoryRules.Equipped(state,InventoryRules.GloveSlot))}",style);
-            GUI.Label(new Rect(x+25,y+280,670,23),"WAFFENWAHL",style);
-            for(int i=0;i<InventoryRules.WeaponCount;i++)
-            {
-                string id=InventoryRules.WeaponId(i);
-                GUI.enabled=enabled&&weapon&&InventoryRules.IsUnlocked(state,id);
-                if(weapon&&InterfaceSurface.Tab(new Rect(x+25+i*133,y+302,125,30),InventoryRules.ItemName(id),weapon.CurrentWeaponIndex==i))
-                    weapon.EquipWeapon(i);
-            }
-            GUI.enabled=enabled;
-            InterfaceSurface.Panel(new Rect(x+25,y+337,670,64),"BESTAND UND BEDIENUNG");
-            GUI.Label(new Rect(x+37,y+360,646,21),$"Versorgungsmarken: {InventoryRules.Quantity(state,InventoryRules.SupplyTokenId)} · Kerne: {cores} · Munition ist je Waffe gespeichert.",style);
-            GUI.Label(new Rect(x+37,y+380,646,20),GameInput.ActiveGamepad!=null?"Stick/Steuerkreuz: Upgrade/Waffe wählen · Kreuz: kaufen · L1/R1: Register":Application.isMobilePlatform?"Touch: Verbesserungen, Waffen und Register antippen.":"Upgrade wählen, Waffen anklicken oder die Zifferntasten 1–5 verwenden.",style);
+            GUI.Label(new Rect(x + 25, y + 365, 670, 22),
+                $"Inventar · {InventoryRules.WeaponCount} Waffen · Anzug {InventoryRules.UpgradeLevel(state, InventoryRules.SuitUpgradeId)}/{InventoryRules.UpgradeMaxLevel(InventoryRules.SuitUpgradeId)} · Kinetik {InventoryRules.UpgradeLevel(state, InventoryRules.GloveUpgradeId)}/{InventoryRules.UpgradeMaxLevel(InventoryRules.GloveUpgradeId)}");
         }
 
-        private static void BuyUpgrade(GameManager game,string id)
+        private static void DrawUpgrade(float x, float y, GameManager game, string id, string effect, PlayerController player)
         {
-            if(!game)return;
-            var state=game.CurrentSave;
-            if(!InventoryRules.TryUpgrade(state,id))return;
-            if(id==InventoryRules.SuitUpgradeId)
+            var state = game.CurrentSave;
+            int level = InventoryRules.UpgradeLevel(state, id);
+            int max = InventoryRules.UpgradeMaxLevel(id);
+            int cost = InventoryRules.UpgradeCost(state, id);
+            bool maxed = level >= max;
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && !maxed && InventoryRules.Quantity(state, InventoryRules.UpgradeCoreId) >= cost;
+            string label = maxed
+                ? $"{effect} · MAX ({level})"
+                : $"{effect} · Stufe {level}/{max} · {cost} Kern(e)";
+            if (GUI.Button(new Rect(x, y, 450, 41), label))
             {
-                var player=PlayerController.Instance;
-                if(player){player.maxHealth=100f+25f*state.suitUpgrades;player.Heal(25f);}
+                if (InventoryRules.TryUpgrade(state, id))
+                {
+                    if (id == InventoryRules.SuitUpgradeId && player)
+                    {
+                        player.maxHealth = 100f + state.suitUpgrades * 25f;
+                        player.Heal(25f);
+                    }
+                    game.SaveProgress();
+                }
             }
-            game.SaveProgress();
+            GUI.enabled = enabled;
         }
 
         private void DrawLore(float x, float y, SaveData state)

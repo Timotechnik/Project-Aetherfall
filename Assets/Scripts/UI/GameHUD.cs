@@ -10,7 +10,6 @@ namespace Aetherfall.UI
     {
         private WeaponSystem weapons;
         private KineticGlove glove;
-        private WorkbenchAndInventoryUI datapad;
 
         private void Start()
         {
@@ -27,7 +26,7 @@ namespace Aetherfall.UI
             var campaign = CampaignDirector.Instance;
             if (!game || !game.HasStarted || !player || !campaign || Time.timeScale == 0f) return;
 
-            using var surface = new InterfaceSurface(1120f, 630f);
+            using var surface = new InterfaceSurface(960f, 540f);
             GUIStyle text = InterfaceSurface.Text();
             bool compact = PlayerPrefs.GetInt(InterfaceSurface.CompactHudKey, 0) != 0;
             var settlements = SettlementWorld.Instance;
@@ -35,24 +34,17 @@ namespace Aetherfall.UI
             string localPrompt = settlements ? settlements.NearbyPrompt : null;
             if (string.IsNullOrEmpty(localPrompt) && services) localPrompt = services.NearbyPrompt;
 
-            if(!weapons)weapons=player.GetComponent<WeaponSystem>();
-            if(!glove)glove=player.GetComponent<KineticGlove>();
-            if(!datapad)datapad=FindObjectOfType<WorkbenchAndInventoryUI>();
-            if(datapad&&datapad.IsOpen)return;
-            Vector3 returnTarget=Vector3.zero;
-            bool returning=datapad&&datapad.TryReturnTarget(out returnTarget);
             DrawMission(surface, text, player, campaign);
-            if(returning)DrawNavigation(surface,player,returnTarget);
-            else if(campaign.SceneObjective)DrawNavigation(surface,player,campaign.SceneObjective.Marker);
-            DrawSuit(surface.Width, text, player);
+            DrawSuit(surface.Width, text, player, game.CurrentSave);
 
             var town = settlements ? settlements.Tracked : null;
             if (town != null)
             {
+                Vector3 toTown = town.Center - player.transform.position;
                 InterfaceSurface.Panel(new Rect(15f, 124f, 320f, 54f), "SIEDLUNG");
                 GUI.Label(new Rect(27f, 150f, 296f, 24f),
-                    $"{town.Name}", text);
-                if(!returning&&!campaign.SceneObjective)DrawNavigation(surface,player,town.Center);
+                    $"{town.Name} · {Mathf.RoundToInt(toTown.magnitude)} m · {Heading(player, toTown)}", text);
+                DrawMarker(surface, player, town.Center + Vector3.up * 5f, "◎", new Color(.73f, .98f, .62f));
             }
 
             float right = surface.Width - 263f;
@@ -63,14 +55,13 @@ namespace Aetherfall.UI
             }
             if (!compact)
             {
-                InterfaceSurface.Panel(new Rect(right, 200f, 248f, services ? 96f : 74f), "SEKTOR 09");
+                InterfaceSurface.Panel(new Rect(right, 200f, 248f, services ? 73f : 54f), "SEKTOR 09");
                 GUI.Label(new Rect(right + 12f, 226f, 224f, 24f),
                     DynamicWeatherAndZones.Clock + " · " + DynamicWeatherAndZones.WeatherLabel, text);
                 if (services)
                     GUI.Label(new Rect(right + 12f, 250f, 224f, 21f),
-                        $"{InventoryRules.Quantity(game.CurrentSave,InventoryRules.SupplyTokenId)} Marken · Hilfe {services.CompletedCount}/10", text);
-                GUI.Label(new Rect(right+12f,services?274f:250f,224f,21f),
-                    $"Stufe {game.CurrentSave.characterLevel} · {game.CurrentSave.characterExperience} XP · {InventoryRules.Quantity(game.CurrentSave,InventoryRules.UpgradeCoreId)} Kerne",text);
+                        $"{InventoryRules.Quantity(game.CurrentSave, InventoryRules.SupplyTokenId)} Marken · " +
+                        $"{InventoryRules.Quantity(game.CurrentSave, InventoryRules.UpgradeCoreId)} Kerne · Hilfe {services.CompletedCount}/10", text);
                 string civilian = SettlementLife.Instance ? SettlementLife.Instance.NearbyDescription : null;
                 if (string.IsNullOrEmpty(civilian) && CivilianTraffic.Instance) civilian = CivilianTraffic.Instance.NearbyDescription;
                 if (!string.IsNullOrEmpty(civilian) && string.IsNullOrEmpty(localPrompt))
@@ -78,39 +69,21 @@ namespace Aetherfall.UI
             }
 
             Vector2 aimPoint = surface.FromViewport(new Vector3(.5f, .5f, 0f));
-            if(!player.IsInVehicle)
-            {
-                Color reticle=glove&&glove.IsHoldingObject?InterfaceSurface.Accent:new Color(1f,1f,1f,.85f);
-                InterfaceSurface.Fill(new Rect(aimPoint.x-10f,aimPoint.y-1f,6f,2f),reticle);
-                InterfaceSurface.Fill(new Rect(aimPoint.x+4f,aimPoint.y-1f,6f,2f),reticle);
-                InterfaceSurface.Fill(new Rect(aimPoint.x-1f,aimPoint.y-10f,2f,6f),reticle);
-                InterfaceSurface.Fill(new Rect(aimPoint.x-1f,aimPoint.y+4f,2f,6f),reticle);
-            }
+            GUI.Label(new Rect(aimPoint.x - 10f, aimPoint.y - 10f, 20f, 20f), "+",
+                InterfaceSurface.Text(15, TextAnchor.MiddleCenter));
             var objective = campaign.SceneObjective;
             if (objective && string.IsNullOrEmpty(localPrompt)) localPrompt = objective.Prompt ?? campaign.Objective?.Instruction;
             if (!string.IsNullOrEmpty(localPrompt))
                 DrawMessage(surface, surface.Height * .65f, "AKTION", localPrompt,
                     Application.isMobilePlatform ? 395f : 535f, 65f);
 
-            var archon = objective ? objective.Archon : null;
-            if (archon && archon.Fighting)
-            {
-                float width = Mathf.Min(460f, surface.Width - 690f);
-                float left = (surface.Width - width) * .5f;
-                InterfaceSurface.Panel(new Rect(left, 185f, width, 59f), "ARCHON");
-                GUI.Label(new Rect(left + 8f, 209f, width - 16f, 27f), archon.Status,
-                    InterfaceSurface.Text(16, TextAnchor.MiddleCenter));
-            }
             var history = EnvironmentStoryWorld.Instance;
-            if (game.SaveFailed)
-                DrawMessage(surface, 21f, "SPEICHERFEHLER", "Fortschritt noch nicht gesichert. Im Pausenmenü erneut speichern.",
-                    Mathf.Min(620f, surface.Width - 680f), 116f);
-            else if (!string.IsNullOrEmpty(game.ActiveBannerText))
-                DrawMessage(surface, 21f, "NACHRICHT", game.ActiveBannerText, Mathf.Min(620f, surface.Width - 680f), 116f);
+            if (!string.IsNullOrEmpty(game.ActiveBannerText))
+                DrawMessage(surface, 21f, "NACHRICHT", game.ActiveBannerText, Mathf.Min(620f, surface.Width - 630f), 150f);
             else if (!compact && history && history.Nearby != null && history.Discovered(history.Nearby))
             {
                 var record = history.Nearby;
-                DrawMessage(surface, 21f, record.Title, history.CurrentText(record), Mathf.Min(490f, surface.Width - 680f), 116f);
+                DrawMessage(surface, 21f, record.Title, history.CurrentText(record), Mathf.Min(490f, surface.Width - 630f), 150f);
             }
         }
 
@@ -124,8 +97,10 @@ namespace Aetherfall.UI
             GUI.Label(new Rect(27f, 41f, 296f, 38f), title, InterfaceSurface.Text(16));
             if (mission != null && objective != null && sceneObjective)
             {
+                Vector3 direction = sceneObjective.Marker - player.transform.position;
                 GUI.Label(new Rect(27f, 80f, 296f, 33f),
-                    $"Ziel {campaign.TrackedStep + 1}/{mission.Objectives.Count} · {objective.Site.Name}", text);
+                    $"Ziel {campaign.TrackedStep + 1}/{mission.Objectives.Count} · {objective.Site.Name} · {Mathf.RoundToInt(direction.magnitude)} m · {Heading(player, direction)}", text);
+                DrawMarker(surface, player, sceneObjective.Marker + Vector3.up * 2.8f, "◇", InterfaceSurface.Accent);
             }
             else
             {
@@ -134,39 +109,21 @@ namespace Aetherfall.UI
             }
         }
 
-        private void DrawSuit(float width, GUIStyle text, PlayerController player)
+        private void DrawSuit(float width, GUIStyle text, PlayerController player, SaveData save)
         {
             float x = width - 263f;
-            InterfaceSurface.Panel(new Rect(x,15f,248f,110f),"KINETIK-ANZUG");
-            float health=player.maxHealth>0f?Mathf.Clamp01(player.currentHealth/player.maxHealth):0f;
-            float energy=Mathf.Clamp01(player.suitEnergy/100f);
-            Color healthColor=health<.25f?new Color(1f,.42f,.32f):new Color(.45f,.9f,.62f);
-            GUI.Label(new Rect(x+12f,39f,110f,20f),$"LP {player.currentHealth:0}/{player.maxHealth:0}",text);
-            GUI.Label(new Rect(x+128f,39f,108f,20f),$"Energie {player.suitEnergy:0}%",text);
-            InterfaceSurface.Fill(new Rect(x+12f,61f,108f,6f),new Color(.2f,.3f,.35f));
-            InterfaceSurface.Fill(new Rect(x+128f,61f,108f,6f),new Color(.2f,.3f,.35f));
-            InterfaceSurface.Fill(new Rect(x+12f,61f,108f*health,6f),healthColor);
-            InterfaceSurface.Fill(new Rect(x+128f,61f,108f*energy,6f),InterfaceSurface.Accent);
-            if(weapons)
+            InterfaceSurface.Panel(new Rect(x, 15f, 248f, 110f), "KINETIK-ANZUG");
+            GUI.Label(new Rect(x + 12f, 39f, 224f, 20f), $"Stufe {save.characterLevel} · Leben {player.currentHealth:0}/{player.maxHealth:0} · Energie {player.suitEnergy:0} %", text);
+            InterfaceSurface.Fill(new Rect(x + 12f, 62f, 224f, 4f), new Color(.2f, .30f, .35f));
+            float health = player.maxHealth > 0f ? Mathf.Clamp01(player.currentHealth / player.maxHealth) : 0f;
+            InterfaceSurface.Fill(new Rect(x + 12f, 62f, 224f * health, 4f), health < .25f ? new Color(1f, .55f, .40f) : InterfaceSurface.Accent);
+            if (weapons)
             {
-                int index=(int)weapons.currentWeapon;
-                if(index>=0&&index<weapons.currentAmmo.Length&&index<weapons.reserveAmmo.Length)
-                {
-                    GUI.Label(new Rect(x+12f,72f,132f,24f),weapons.currentWeapon.ToString(),text);
-                    var ammoStyle=InterfaceSurface.Text(18,TextAnchor.MiddleRight);
-                    ammoStyle.normal.textColor=weapons.currentAmmo[index]==0?new Color(1f,.45f,.32f):Color.white;
-                    GUI.Label(new Rect(x+144f,69f,92f,28f),weapons.AmmoLabel,ammoStyle);
-                }
+                int index = (int)weapons.currentWeapon;
+                GUI.Label(new Rect(x + 12f, 72f, 224f, 20f), $"{weapons.currentWeapon} · {weapons.currentAmmo[index]}/{weapons.reserveAmmo[index]}", text);
             }
-            if(weapons && weapons.Reloading)
-            {
-                float elapsed = Mathf.Clamp01((Time.time-weapons.ReloadStarted)/weapons.ReloadDuration);
-                InterfaceSurface.Fill(new Rect(x+12f,103f,224f*elapsed,5f),InterfaceSurface.Accent);
-            }
-            else if(glove&&glove.IsHoldingObject)
-                GUI.Label(new Rect(x+12f,98f,224f,23f),"KINETIK · Objekt gehalten",text);
-            else if(player.IsInVehicle)
-                GUI.Label(new Rect(x+12f,98f,224f,23f),"FAHRZEUG · Steuerung aktiv",text);
+            if (glove && glove.IsHoldingObject)
+                GUI.Label(new Rect(x + 12f, 96f, 224f, 24f), "Handschuh hält ein Objekt", text);
         }
 
         private static string Heading(PlayerController player, Vector3 direction)
@@ -175,23 +132,18 @@ namespace Aetherfall.UI
             return Mathf.Abs(angle) <= 15f ? "voraus" : Mathf.Abs(angle) >= 150f ? "hinter dir" : angle < 0f ? "links" : "rechts";
         }
 
-        private static void DrawNavigation(InterfaceSurface surface,PlayerController player,Vector3 target)
+        private static void DrawMarker(InterfaceSurface surface, PlayerController player, Vector3 target, string marker, Color color)
         {
-            Vector3 delta=target-player.transform.position;
-            var camera=Camera.main;
-            Vector3 forward=Vector3.ProjectOnPlane(camera?camera.transform.forward:player.transform.forward,Vector3.up);
-            if(forward.sqrMagnitude<.001f)forward=Vector3.ProjectOnPlane(player.transform.forward,Vector3.up);
-            if(forward.sqrMagnitude<.001f)forward=Vector3.forward;
-            forward.Normalize();
-            Vector3 right=Vector3.Cross(Vector3.up,forward);
-            Vector3 local=new Vector3(Vector3.Dot(delta,right),delta.y,Vector3.Dot(delta,forward));
-            float angle=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
-            Vector2 center=new Vector2(surface.Width*.5f,surface.Height-95f);
-            var matrix=GUI.matrix;
-            GUIUtility.RotateAroundPivot(angle,center);
-            GUI.Label(new Rect(center.x-18,center.y-18,36,36),"▲",InterfaceSurface.Text(30,TextAnchor.MiddleCenter));
-            GUI.matrix=matrix;
-            GUI.Label(new Rect(center.x-55,center.y+18,110,24),$"{delta.magnitude:F0} m",InterfaceSurface.Text(16,TextAnchor.MiddleCenter));
+            if (!player.playerCamera) return;
+            Vector3 viewport = player.playerCamera.WorldToViewportPoint(target);
+            if (viewport.z < 3f || viewport.z > 300f) return;
+            Vector2 point = surface.FromViewport(viewport);
+            if (point.x < surface.Width * .19f || point.x > surface.Width * .81f ||
+                point.y < surface.Height * .17f || point.y > surface.Height * .83f) return;
+            var style = InterfaceSurface.Text(23, TextAnchor.MiddleCenter);
+            style.normal.textColor = color;
+            GUI.Box(new Rect(point.x - 19f, point.y - 17f, 38f, 34f), GUIContent.none);
+            GUI.Label(new Rect(point.x - 19f, point.y - 17f, 38f, 34f), marker, style);
         }
 
         private static void DrawMessage(InterfaceSurface surface, float y, string title, string body, float width, float maxTextHeight)
