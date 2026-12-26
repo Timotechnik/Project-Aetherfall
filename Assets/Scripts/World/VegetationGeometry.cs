@@ -638,6 +638,177 @@ namespace Aetherfall.World
             }
         }
 
+        internal void Wildflower(Vector3 p,float scale,float angle,int species)
+        {
+            Color stemColor=new Color(.22f,.40f,.14f);
+            if(species==0) // Gänseblümchen (daisy)
+            {
+                for(int b=0;b<4;b++)
+                {
+                    Vector3 dir=Direction(angle+b*1.7f);
+                    float h=(.10f+b*.025f)*scale;
+                    Vector3 tip=p+(dir*.03f+Vector3.up*h);
+                    Stem(p,tip,.006f*scale,.004f*scale,4,stemColor,false,.65f);
+                    for(int i=0;i<10;i++){Vector3 ray=Direction(angle+i*.628f); Leaf(tip,(ray*.028f+Vector3.up*.01f)*scale,Vector3.Cross(Vector3.up,ray)*.01f*scale,new Color(.96f,.95f,.92f),5,LeafForm.Petal,.01f);} 
+                    Stem(tip,tip+Vector3.up*.01f*scale,.012f*scale,.010f*scale,7,new Color(.96f,.82f,.18f),false,.7f);
+                }
+            }
+            else if(species==1) // Kornblume (cornflower)
+            {
+                for(int b=0;b<3;b++)
+                {
+                    Vector3 dir=Direction(angle+b*2.1f);
+                    Vector3 tip=p+(dir*.08f+Vector3.up*(.42f+b*.08f))*scale;
+                    Stem(p,tip,.008f*scale,.004f*scale,4,stemColor,false,.45f);
+                    Leaf(Vector3.Lerp(p,tip,.35f),dir*.16f*scale+Vector3.up*.04f*scale,Vector3.Cross(Vector3.up,dir)*.018f*scale,new Color(.24f,.42f,.18f),5,LeafForm.Needle,.04f);
+                    for(int i=0;i<10;i++){Vector3 ray=Direction(angle+i*.628f+b*.2f); Vector3 a=(ray*.055f+Vector3.up*(.02f+.01f*(i%2)))*scale; Leaf(tip,a,Vector3.Cross(Vector3.up,ray)*.012f*scale,new Color(.22f,.34f,.86f),5,LeafForm.Petal,.06f);} 
+                    Stem(tip,tip+Vector3.up*.012f*scale,.010f*scale,.008f*scale,6,new Color(.35f,.22f,.58f),false,.6f);
+                }
+            }
+            else if(species==2) // Wiesensalbei/lila (meadow clary style)
+            {
+                for(int b=0;b<3;b++)
+                {
+                    Vector3 dir=Direction(angle+b*2.2f);
+                    Vector3 tip=p+(dir*.06f+Vector3.up*(.30f+b*.06f))*scale;
+                    Stem(p,tip,.009f*scale,.005f*scale,4,stemColor,false,.55f);
+                    Leaf(Vector3.Lerp(p,tip,.28f),dir*.12f*scale+Vector3.up*.02f*scale,Vector3.Cross(Vector3.up,dir)*.03f*scale,new Color(.28f,.42f,.18f),6,LeafForm.Oval,.05f);
+                    for(int i=0;i<7;i++){float t=.45f+i*.07f; Vector3 node=Vector3.Lerp(p,tip,t); Vector3 ray=Direction(angle+i*1.3f+b); Leaf(node,(ray*.035f+Vector3.up*.03f)*scale,Vector3.Cross(Vector3.up,ray)*.014f*scale,new Color(.58f,.42f,.78f)*( .9f+.05f*i),5,LeafForm.Petal,.02f);} 
+                }
+            }
+            else if(species==3) // Klatschmohn (poppy)
+            {
+                for(int b=0;b<3;b++)
+                {
+                    Vector3 dir=Direction(angle+b*2.0f);
+                    Vector3 tip=p+(dir*(.05f+b*.02f)+Vector3.up*(.34f+b*.07f))*scale;
+                    Stem(p,tip,.007f*scale,.004f*scale,4,new Color(.24f,.43f,.16f),false,.35f);
+                    for(int i=0;i<4;i++){Vector3 ray=Direction(angle+i*1.57f+b*.3f); Leaf(tip,(ray*.055f+Vector3.up*.02f)*scale,Vector3.Cross(Vector3.up,ray)*.04f*scale,new Color(.86f,.16f,.14f),6,LeafForm.Petal,.01f);} 
+                    Stem(tip,tip+Vector3.up*.01f*scale,.012f*scale,.01f*scale,7,new Color(.18f,.16f,.12f),false,.7f);
+                }
+            }
+            else // Dotterblume/Butterblume (buttercup)
+            {
+                for(int b=0;b<3;b++)
+                {
+                    Vector3 dir=Direction(angle+b*2.4f);
+                    Vector3 tip=p+(dir*.11f+Vector3.up*(.28f+.06f*b))*scale;
+                    Stem(p,tip,.010f*scale,.006f*scale,4,stemColor,false,.5f);
+                    Leaf(Vector3.Lerp(p,tip,.38f),dir*.14f*scale,Vector3.Cross(Vector3.up,dir)*.03f*scale,new Color(.27f,.42f,.17f),6,LeafForm.Oval,.05f);
+                    for(int i=0;i<7;i++){Vector3 ray=Direction(angle+i*.897f); Leaf(tip,(ray*.055f+Vector3.up*.025f)*scale,Vector3.Cross(Vector3.up,ray)*.024f*scale,new Color(.96f,.78f,.18f),6,LeafForm.Petal,.015f);} 
+                    Stem(tip,tip+Vector3.up*.012f*scale,.018f*scale,.015f*scale,8,new Color(.92f,.68f,.16f),false,.65f);
+                }
+            }
+        }
+
+        internal void Herb(Vector3 p,float scale,float angle,int species)
+        {
+            Color stem=new Color(.26f,.44f,.17f);
+            if(species==0) // Schafgarbe/yarrow-like
+            {
+                for(int s=0;s<3;s++){Vector3 dir=Direction(angle+s*2.1f); Vector3 tip=p+(dir*.05f+Vector3.up*(.34f+s*.06f))*scale; Stem(p,tip,.007f*scale,.003f*scale,4,stem,false,.45f);
+                    for(int i=0;i<5;i++){Vector3 j=Vector3.Lerp(p,tip,.2f+i*.15f); Vector3 side=Vector3.Cross(Vector3.up,dir); Leaf(j,(dir*.06f+side*(i%2==0?1:-1)*.05f)*scale,Vector3.Cross(Vector3.up,dir)*.012f*scale,new Color(.28f,.45f,.18f),4,LeafForm.Needle,.05f);} 
+                    for(int i=0;i<10;i++){Vector3 ray=Direction(angle+i*.628f); Vector3 c=tip+Vector3.up*.015f*scale; Stem(c,c+(ray*.025f+Vector3.up*.015f)*scale,.003f*scale,.002f*scale,3,stem,false,.3f); Leaf(c+(ray*.018f+Vector3.up*.01f)*scale,(ray*.012f+Vector3.up*.008f)*scale,Vector3.Cross(Vector3.up,ray)*.008f*scale,new Color(.95f,.93f,.86f),4,LeafForm.Petal,.01f);} }
+            }
+            else // Breitwegerich/plantain-like herb clump
+            {
+                for(int i=0;i<8;i++){Vector3 dir=Direction(angle+i*.82f); Leaf(p,(dir*(.10f+.04f*(i%3))+Vector3.up*(.05f+.02f*(i%2)))*scale,Vector3.Cross(Vector3.up,dir)*(.03f+.01f*(i%2))*scale,new Color(.24f,.40f,.15f)*(0.9f+.05f*(i%3)),6,LeafForm.Oval,.03f);} 
+                Vector3 tip=p+Vector3.up*.28f*scale; Stem(p,tip,.006f*scale,.003f*scale,4,stem,false,.55f);
+                for(int i=0;i<10;i++){float t=.35f+i*.055f; Vector3 n=Vector3.Lerp(p,tip,t); Stem(n,n+Direction(angle+i*.7f)*.012f*scale,.003f*scale,.002f*scale,3,new Color(.38f,.46f,.20f),false,.3f);} 
+            }
+        }
+
+        internal void MossPatch(Vector3 p,float scale,float angle)
+        {
+            Color moss=new Color(.20f,.34f,.14f);
+            for(int i=0;i<7;i++)
+            {
+                Vector3 dir=Direction(angle+i*0.9f);
+                float w=(.08f+.05f*(i%3))*scale;
+                float h=(.012f+.01f*(i%2))*scale;
+                Leaf(p+Vector3.up*(.003f*i),dir*w+Vector3.up*h,Vector3.Cross(Vector3.up,dir)*w*.55f,moss*(.82f+.06f*(i%4)),5,LeafForm.Oval,.02f);
+            }
+        }
+
+        internal void IvyGround(Vector3 p,float scale,float angle)
+        {
+            Color ivy=new Color(.16f,.34f,.14f);
+            for(int vine=0;vine<5;vine++)
+            {
+                Vector3 dir=Direction(angle+vine*1.25f);
+                Vector3 a=p+dir*(.05f*scale);
+                Vector3 b=p+dir*((.28f+.08f*(vine%3))*scale)+Vector3.up*(.015f*scale);
+                Stem(a,b,.008f*scale,.004f*scale,4,new Color(.28f,.24f,.16f),false,.35f);
+                for(int i=0;i<5;i++){float t=i/4f; Vector3 n=Vector3.Lerp(a,b,t); Vector3 side=Vector3.Cross(Vector3.up,dir); for(int s=-1;s<=1;s+=2){Vector3 ray=(side*s*.8f+dir*.4f).normalized; Leaf(n+Vector3.up*.01f*scale,(ray*.06f+Vector3.up*.03f)*scale,Vector3.Cross(Vector3.up,ray)*.045f*scale,ivy*(.88f+.05f*i),5,LeafForm.MaplePalmate,.02f);} }
+            }
+        }
+
+        internal void BankPlant(Vector3 p,float scale,float angle,int species)
+        {
+            Color stem=new Color(.24f,.42f,.16f);
+            if(species==0) // Schilf/reed
+            {
+                for(int i=0;i<8;i++)
+                {
+                    Vector3 dir=Direction(angle+i*.55f + (i%2)*.2f);
+                    float h=(.75f+.35f*(i%4)*.25f)*scale;
+                    Vector3 tip=p+dir*(.08f*scale*(i%3))+Vector3.up*h;
+                    Stem(p+dir*.02f*scale,tip,.010f*scale,.004f*scale,4,new Color(.33f,.44f,.18f),false,.35f);
+                    Leaf(Vector3.Lerp(p,tip,.45f),dir*.28f*scale+Vector3.up*.18f*scale,Vector3.Cross(Vector3.up,dir)*.03f*scale,new Color(.28f,.46f,.18f),5,LeafForm.Needle,.02f);
+                    if(i%2==0){Vector3 head=tip+Vector3.up*.12f*scale; Stem(tip,head,.012f*scale,.010f*scale,5,new Color(.42f,.30f,.18f),false,.45f);} 
+                }
+            }
+            else // Rohrkolben/cattail-like
+            {
+                for(int i=0;i<5;i++)
+                {
+                    Vector3 dir=Direction(angle+i*.9f);
+                    float h=(.85f+.2f*(i%3))*scale;
+                    Vector3 tip=p+dir*(.06f*scale)+Vector3.up*h;
+                    Stem(p+dir*.015f*scale,tip,.011f*scale,.004f*scale,4,new Color(.28f,.45f,.18f),false,.35f);
+                    Leaf(Vector3.Lerp(p,tip,.4f),dir*.34f*scale+Vector3.up*.16f*scale,Vector3.Cross(Vector3.up,dir)*.035f*scale,new Color(.25f,.44f,.18f),5,LeafForm.Needle,.02f);
+                    Vector3 headBase=tip+Vector3.up*.05f*scale; Vector3 headTop=headBase+Vector3.up*.16f*scale;
+                    Stem(headBase,headTop,.018f*scale,.014f*scale,6,new Color(.36f,.24f,.14f),false,.6f);
+                    Stem(headTop,headTop+Vector3.up*.06f*scale,.005f*scale,.003f*scale,4,stem,false,.4f);
+                }
+            }
+        }
+
+
+        internal void ShrubVariant(Vector3 p,float scale,float angle,int variant)
+        {
+            bool upright=variant%2==0;
+            Color foliage = variant==2?new Color(.22f,.35f,.18f):upright ? new Color(.25f,.40f,.20f) : new Color(.36f,.46f,.22f);
+            Color wood = variant==2?new Color(.30f,.22f,.15f):new Color(.34f,.25f,.17f);
+            int stems=variant==2?8:6;
+            for (int stem=0;stem<stems;stem++)
+            {
+                Vector3 dir = Direction(angle+stem*2.39996f);
+                float h=(upright?.75f:.34f)+(stem%3)*.08f;
+                float splay=(upright?.22f:.52f)+(stem%2)*.08f;
+                Vector3 tip = p+(dir*(splay*scale)+Vector3.up*(h*scale));
+                Stem(p,tip,(upright?.032f:.028f)*scale,.010f*scale,5,wood,true,.52f);
+                for (int j=0;j<4;j++)
+                {
+                    Vector3 side = Quaternion.Euler(0,(j%2==0?1:-1)*56f,0)*dir;
+                    Vector3 joint = Vector3.Lerp(p,tip,.30f+j*.18f);
+                    Vector3 twig = joint+(side*.20f+Vector3.up*(.12f+.03f*j))*scale;
+                    Stem(joint,twig,.012f*scale,.004f*scale,4,wood,true,.30f);
+                    for (int n=0;n<6;n++)
+                    {
+                        Vector3 ray = Quaternion.Euler(0,(n%2==0?1:-1)*48f,0)*side;
+                        Leaf(Vector3.Lerp(joint,twig,.18f+n*.16f),(ray*(.12f+.02f*(n%2))+Vector3.up*.04f)*scale,
+                            Vector3.Cross(Vector3.up,ray)*(upright?.028f:.048f)*scale,foliage*(.82f+.06f*n),6,
+                            upright?LeafForm.BirchSerrated:LeafForm.OakLobed,.06f);
+                    }
+                }
+            }
+            if(variant==1)
+            {
+                for(int b=0;b<10;b++){Vector3 dir=Direction(angle+b*.62f); Vector3 tip=p+(dir*(.12f+.08f*(b%3))*scale+Vector3.up*(.18f+.05f*(b%2))*scale); for(int ptl=0;ptl<5;ptl++){Vector3 ray=Direction(angle+b+ptl*1.256f); Leaf(tip,(ray*.02f+Vector3.up*.012f)*scale,Vector3.Cross(Vector3.up,ray)*.008f*scale,new Color(.92f,.90f,.86f),4,LeafForm.Petal,.01f);} }
+            }
+        }
+
         private static GameObject Place(Transform parent, Mesh[] meshes, Vector3 position, float scale, Quaternion rotation)
         {
             var item = new GameObject("Verzweigter Laubbaum");
