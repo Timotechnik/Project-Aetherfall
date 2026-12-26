@@ -415,6 +415,32 @@ namespace Aetherfall.Editor
             RequireOrganicMesh(grassMesh,11,9,"grass blade");
             UnityEngine.Object.DestroyImmediate(grassMesh);
 
+            // The six species from W00-W10 must remain actual geometry, not only merge ancestry.
+            MethodInfo meadowTuft=geometryType.GetMethod("MeadowTuft",BindingFlags.Instance|BindingFlags.NonPublic);
+            MethodInfo meadowHerb=geometryType.GetMethod("MeadowHerb",BindingFlags.Instance|BindingFlags.NonPublic);
+            Require(meadowTuft!=null&&meadowHerb!=null,"quality meadow generators are present");
+            for(int species=0;species<6;species++)
+            for(int tier=0;tier<3;tier++)
+            {
+                object tuft=Activator.CreateInstance(geometryType,true);
+                object[] args={Vector3.zero,Vector3.up,species,12345u,1f,.5f,.8f,.2f,1f,tier,0};
+                meadowTuft.Invoke(tuft,args);
+                Mesh tm=(Mesh)finishMethod.Invoke(tuft,new object[]{"Meadow species regression"});
+                try
+                {
+                    Require((int)args[9]>0&&tm.vertexCount>0&&tm.triangles.Length>0,"species produces blades");
+                    var data=new List<Vector2>(); tm.GetUVs(2,data);
+                    Require(data.Count==tm.vertexCount,"meadow UV3 matches vertices");
+                    Require(tm.colors32[0].r==0,"meadow blade root is anchored");
+                    Require(Mathf.Abs(data[0].x-(1f+species/5f))<1e-5f,"meadow species tag is retained");
+                    foreach(int index in tm.triangles)Require(index>=0&&index<tm.vertexCount,"meadow triangle index is valid");
+                }
+                finally{UnityEngine.Object.DestroyImmediate(tm);}
+            }
+            foreach(string name in new[]{"Wildflower","Herb","MossPatch","IvyGround","BankPlant","ShrubVariant"})
+                Require(geometryType.GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic)!=null,"plant generator "+name);
+
+
             object leaf=Activator.CreateInstance(geometryType,true);
             object oval=Enum.Parse(leafFormType,"Oval");
             leafMethod.Invoke(leaf,new object[]{Vector3.zero,new Vector3(0f,.8f,0f),new Vector3(.16f,0f,0f),Color.green,12,oval,.08f});

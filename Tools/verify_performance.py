@@ -646,9 +646,9 @@ def check_regional_meadow_variants():
     assert 'DynamicWeatherAndZones.GetZone' in meadow
     assert 'GrassBase[region]' in meadow and 'GrassSunlit[region]' in meadow and 'GrassHeight[region]' in meadow
     assert 'regionalCoverage=region==2?.72f:region==4?1.12f:1f' in meadow
-    assert 'if(region==2)blades=Mathf.Max(2,blades-1)' in meadow
+    assert 'if(region==2)blades=Mathf.Max(3,blades-1)' in meadow
     assert 'var plantFootprints = new List<Vector3>(plantAttempts)' in meadow
-    assert 'int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?8:detailTier==1?6:4' in meadow
+    assert 'int plantAttempts=WorldRenderRange.LegacyMode?4:detailTier==0?10:detailTier==1?7:4' in meadow
     assert 'for (int i=0;i<plantAttempts;i++)' in meadow
     assert 'private GameObject Build(Vector2Int key) => BuildTiered(key,0)' in meadow
     assert 'BuildTiered(key,detailTier)' in meadow
@@ -659,8 +659,8 @@ def check_regional_meadow_variants():
     assert 'MeadowStreamingRules.KeepCandidate(stream,detailTier)' in meadow
     atlas=(root / "Assets/Scripts/Campaign/WorldAtlas.cs").read_text()
     settlement=(root / "Assets/Scripts/Campaign/SettlementWorld.cs").read_text()
-    assert meadow.count("WorldAtlas.MeadowVisualSample(wx,wz,")==2
-    assert "Current.LandscapeObstructed(x,z," in atlas and "float distance=LandscapeRayTop-height" in atlas
+    assert meadow.count("WorldAtlas.MeadowVisualSample(wx,wz,")==4
+    assert "Current.LandscapeObstructed(x,z," in atlas and "float distance=LandscapeRayTop-sample.Height" in atlas
     assert "WorldAtlas.Current?.IndexSettlementObstacles(building.Root)" in settlement
     assert "renderer.sharedMaterial = VegetationGeometry.MaterialForTier(detailTier)" in meadow
     assert "renderer.sharedMaterial=VegetationGeometry.MaterialForTier(detailTier)" in atlas
@@ -669,9 +669,17 @@ def check_regional_meadow_variants():
     assert 'float separation=radius+previousPlant.y' in meadow
     assert 'if(offsetX*offsetX+offsetZ*offsetZ<separation*separation)' in meadow
     assert 'plantFootprints.Add(new Vector3(dx,radius,dz))' in meadow
-    assert 'geometry.GrassBlade(basePoint+direction*.05f,axis,' in meadow
-    assert 'float bladeWidth=.018f+Next()*.010f' in meadow
+    assert 'geometry.GrassBlade(basePoint+rootOffset,axis,' in meadow
+    assert 'float bladeWidth=.012f+Next()*.010f+height*.02f' in meadow
     assert 'internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)' in geometry
+    assert 'BuildQualityTiered(key,detailTier)' in meadow
+    assert 'geometry.MeadowTuft(' in meadow and 'geometry.MeadowHerb(' in meadow
+    assert 'MeadowSpecies { Festuca, Lolium, Poa, Dactylis, Agrostis, DryStem }' in geometry
+    assert 'mesh.SetUVs(2, grassData)' in geometry
+    for plant in ('Wildflower','Herb','MossPatch','IvyGround','BankPlant','ShrubVariant'):
+        assert f'geometry.{plant}(' in meadow and f'geometry.{plant}(' in atlas
+    assert 'VegetationGeometry.MeadowMaterial' in meadow
+
     rules = (root / "Assets/Scripts/World/LandscapeStreamingRules.cs").read_text()
     assert 'int sections=LandscapeStreamingRules.GrassSections(undergrowthTier);' in geometry
     assert 'tier==FullDetail?5:tier==MediumDetail?3:2;' in rules

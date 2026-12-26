@@ -415,7 +415,7 @@ namespace Aetherfall.World
         [Serializable] public sealed class SectorCoverage
         {
             public int x,z,terrainSamples,waterSamples,eligibleCells,emptyCells,solidMeshes,detailMeshes;
-            public int trees,rocks,grassClumps,grassBlades,ferns,shrubs,flowers;
+            public int trees,rocks,grassClumps,grassBlades,ferns,shrubs,flowers,otherPlants;
             public int[] treeSpeciesCounts=new int[EuropeanTreeRules.SpeciesCount];
             public int[] treeAgeCounts=new int[EuropeanTreeRules.AgeCount];
             public long solidVertices,detailVertices;
@@ -425,7 +425,7 @@ namespace Aetherfall.World
         {
             public string mode,worldScene;
             public int gridCells,eligibleCells,generatedCells,terrainSamples,waterSamples;
-            public int trees,rocks,grassClumps,grassBlades,ferns,shrubs,flowers;
+            public int trees,rocks,grassClumps,grassBlades,ferns,shrubs,flowers,otherPlants;
             public int[] treeSpeciesCounts=new int[EuropeanTreeRules.SpeciesCount];
             public int[] treeAgeCounts=new int[EuropeanTreeRules.AgeCount];
             public string[] treeSpeciesNames=Enum.GetNames(typeof(EuropeanTreeSpecies));
@@ -547,13 +547,14 @@ namespace Aetherfall.World
                         }
                         var counts=detail.Counts;
                         if(counts==null||counts.GrassBlades!=counts.GrassClumps*5||
-                            counts.GrassClumps+counts.Ferns+counts.Shrubs+counts.Flowers<=0)
+                            counts.GrassClumps+counts.Ferns+counts.Shrubs+counts.Flowers+counts.OtherPlants<=0)
                             throw new InvalidOperationException("Undergrowth geometry/count mismatch.");
                         sector.grassClumps+=counts.GrassClumps;result.grassClumps+=counts.GrassClumps;
                         sector.grassBlades+=counts.GrassBlades;result.grassBlades+=counts.GrassBlades;
                         sector.ferns+=counts.Ferns;result.ferns+=counts.Ferns;
                         sector.shrubs+=counts.Shrubs;result.shrubs+=counts.Shrubs;
                         sector.flowers+=counts.Flowers;result.flowers+=counts.Flowers;
+                        sector.otherPlants+=counts.OtherPlants;result.otherPlants+=counts.OtherPlants;
                         for(int region=0;region<regionScore.Length;region++)
                             if(counts.GrassByRegion[region]>regionScore[region])
                             {
