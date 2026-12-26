@@ -13,33 +13,27 @@ namespace Aetherfall.World
         private readonly List<Vector2> uv = new List<Vector2>();
         private readonly List<Vector2> surfaceMask = new List<Vector2>();
         private readonly List<Vector2Int> seamPairs = new List<Vector2Int>();
-        private readonly List<Vector2> grassData = new List<Vector2>();
         private readonly float referenceMaterialBlend;
-        private readonly int undergrowthTier;
         private static readonly Dictionary<int, Mesh[]> models = new Dictionary<int, Mesh[]>();
         private static readonly Color[] RegionalBark =
         {
-            new Color(.36f,.28f,.20f), new Color(.31f,.27f,.25f), new Color(.35f,.25f,.18f),
-            new Color(.28f,.30f,.32f), new Color(.31f,.22f,.15f)
+            new Color(.34f,.27f,.20f), new Color(.40f,.39f,.36f), new Color(.31f,.25f,.18f),
+            new Color(.28f,.30f,.32f), new Color(.30f,.23f,.16f)
         };
         private static readonly Color[] RegionalFoliage =
         {
-            new Color(.41f,.49f,.24f), new Color(.34f,.43f,.39f), new Color(.43f,.40f,.23f),
-            new Color(.35f,.40f,.36f), new Color(.26f,.43f,.16f)
+            new Color(.26f,.46f,.18f), new Color(.32f,.52f,.20f), new Color(.22f,.40f,.16f),
+            new Color(.28f,.44f,.24f), new Color(.24f,.43f,.17f)
         };
-        private static readonly float[] RegionalLean = { .30f, .07f, .12f, .035f, .09f };
-        private static readonly float[] RegionalSpread = { 1.34f, .92f, 1.02f, .76f, 1.16f };
-        private static readonly float[] RegionalStature = { 0f, .10f, -.04f, .18f, .04f };
-        private static readonly int[] RegionalBranches = { 7, 6, 6, 5, 7 };
+        private static readonly float[] RegionalLean = { .16f, .05f, .10f, .04f, .08f };
+        private static readonly float[] RegionalSpread = { 1.28f, .88f, 1.38f, .72f, 1.10f };
+        private static readonly float[] RegionalStature = { .05f, .12f, -.02f, .22f, .02f };
+        private static readonly int[] RegionalBranches = { 8, 6, 8, 5, 7 };
         private static Material material;
         internal int VertexCount => vertices.Count;
         internal VegetationGeometry() : this(0f) { }
-        internal VegetationGeometry(float referenceMaterialBlend=0f) : this(referenceMaterialBlend,LandscapeStreamingRules.FullDetail) { }
-        internal VegetationGeometry(float referenceMaterialBlend,int undergrowthTier)
+        internal VegetationGeometry(float referenceMaterialBlend=0f)
         {
-            if(undergrowthTier<LandscapeStreamingRules.FullDetail||undergrowthTier>LandscapeStreamingRules.FarDetail)
-                throw new ArgumentOutOfRangeException(nameof(undergrowthTier));
-            this.undergrowthTier=undergrowthTier;
             this.referenceMaterialBlend=Mathf.Clamp01(referenceMaterialBlend);
         }
         internal static Material Material
@@ -55,21 +49,6 @@ namespace Aetherfall.World
                 return material;
             }
         }
-        private static Material meadowMaterial;
-        internal static Material MeadowMaterial
-        {
-            get
-            {
-                if(meadowMaterial) return meadowMaterial;
-                meadowMaterial = new Material(Resources.Load<Shader>("Vegetation")) { enableInstancing = true, name = "Meadow foliage" };
-                meadowMaterial.SetFloat("_MeadowMode", 1f);
-                meadowMaterial.SetTexture("_BarkTex", WorldVisuals.SurfaceTexture(WorldVisuals.Surface.Bark));
-                meadowMaterial.SetTexture("_BarkNormal", WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Bark));
-                meadowMaterial.SetTexture("_LeafTex",WorldVisuals.SurfaceTexture(WorldVisuals.Surface.Leaf));
-                meadowMaterial.SetTexture("_LeafNormal",WorldVisuals.SurfaceNormal(WorldVisuals.Surface.Leaf));
-                return meadowMaterial;
-            }
-        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
@@ -78,9 +57,7 @@ namespace Aetherfall.World
                 foreach(var mesh in meshes)if(mesh)UnityEngine.Object.Destroy(mesh);
             models.Clear();
             if (material) UnityEngine.Object.Destroy(material);
-            if (meadowMaterial) UnityEngine.Object.Destroy(meadowMaterial);
             material = null;
-            meadowMaterial = null;
         }
 
         internal Mesh Finish(string name)
@@ -90,7 +67,6 @@ namespace Aetherfall.World
             mesh.SetColors(colors);
             mesh.SetUVs(0, uv);
             mesh.SetUVs(1, surfaceMask);
-            mesh.SetUVs(2, grassData);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
             Vector3[] normals=mesh.normals;
@@ -107,13 +83,21 @@ namespace Aetherfall.World
             return mesh;
         }
 
-        private void Vertex(Vector3 p, Color color) { vertices.Add(p); colors.Add(color); uv.Add(new Vector2(p.x,p.y)); surfaceMask.Add(Vector2.zero); grassData.Add(Vector2.zero); }
+        private void Vertex(Vector3 p, Color color)
+        {
+            vertices.Add(p);
+            Color32 c = color;
+            // Encode: R=wind weight (set later), GBA=albedo tint. Default weight 0.
+            colors.Add(new Color32(0,c.r,c.g,c.b));
+            uv.Add(new Vector2(p.x,p.y));
+            surfaceMask.Add(Vector2.zero);
+        }
 
         private void SetWindWeight(float weight)
         {
             Color32 tint=colors[colors.Count-1];
             colors[colors.Count-1]=new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(weight)*255f),
-                tint.r,tint.g,tint.b);
+                tint.g,tint.b,tint.a);
         }
 
         private void Triangle(int a, int b, int c)
@@ -129,7 +113,6 @@ namespace Aetherfall.World
             if(segments<3||segments>128||axis.sqrMagnitude<1e-8f||halfWidth.sqrMagnitude<1e-8f||
                !WorldSurfaceSampler.Finite(serration)||serration<0f||serration>.2f)
                 throw new ArgumentOutOfRangeException(nameof(segments));
-            segments=LandscapeStreamingRules.LeafSegments(segments,undergrowthTier);
             int start=vertices.Count;
             Vector3 tangent=axis.normalized;
             Vector3 side=Vector3.ProjectOnPlane(halfWidth,tangent).normalized;
@@ -193,7 +176,7 @@ namespace Aetherfall.World
 
         internal void GrassBlade(Vector3 basePoint,Vector3 axis,Vector3 halfWidth,Color color)
         {
-            int sections=LandscapeStreamingRules.GrassSections(undergrowthTier);
+            const int sections=5;
             if(axis.y<=0f||halfWidth.sqrMagnitude<1e-8f)return;
             int start=vertices.Count;
             Vector3 lean=new Vector3(axis.x,0f,axis.z);
@@ -249,7 +232,6 @@ namespace Aetherfall.World
         {
             if(points==null||radii==null||points.Count<2||points.Count!=radii.Count||sides<3||sides>128)
                 throw new ArgumentException("Invalid organic sweep profile.");
-            sides=LandscapeStreamingRules.StemSides(sides,undergrowthTier);
             float length=0f;
             for(int i=0;i<points.Count;i++)
             {
@@ -333,8 +315,7 @@ namespace Aetherfall.World
             int key=(region*8+variant)*2+(referenceOak?1:0);
             if (!models.TryGetValue(key, out Mesh[] meshes))
             {
-                meshes=new[]{BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak),
-                    BuildTreeMesh(region,variant,2,referenceOak)};
+                meshes=new[]{BuildTreeMesh(region,variant,0,referenceOak),BuildTreeMesh(region,variant,1,referenceOak)};
                 models.Add(key,meshes);
             }
             var tree = Place(parent, meshes, ground.point, size, Quaternion.FromToRotation(Vector3.up,ground.normal));
@@ -344,65 +325,86 @@ namespace Aetherfall.World
 
         private static Mesh BuildTreeMesh(int region,int variant,int detail,bool referenceOak)
         {
+            // European species mix by region: 0=Stieleiche,1=Rotbuche,2=Waldkiefer,3=Hainbuche,4=Birke
+            int species = referenceOak ? 0 : (region==1 ? (variant%3==0?3:1) : region==2 ? (variant%2==0?2:0) : region==3 ? (variant%2==0?3:1) : region==4 ? (variant%3==0?4:0) : (variant%3==0?0:1));
             var g=new VegetationGeometry(referenceOak?1f:0f);
-            Color wood = RegionalBark[region];
-            Color green = RegionalFoliage[region];
-            LeafForm leafForm=referenceOak?LeafForm.OakLobed:LeafForm.Oval;
-            Vector3 lean = Direction(variant) * RegionalLean[region];
-            float stature = .88f + RegionalStature[region] + (variant%4)*.085f;
-            Vector3 crown = Vector3.up*(3.45f*stature) + lean;
-            Vector3 fork = Vector3.up*(1.40f*stature) + lean*.16f;
-            Vector3 lower = Vector3.up*.58f + lean*.06f;
+            Color wood = species==1?new Color(.42f,.41f,.38f):species==2?new Color(.40f,.28f,.18f):species==3?new Color(.36f,.34f,.30f):species==4?new Color(.72f,.72f,.68f):new Color(.34f,.27f,.19f);
+            Color green = species==1?new Color(.24f,.46f,.18f):species==2?new Color(.20f,.38f,.18f):species==3?new Color(.28f,.48f,.20f):species==4?new Color(.34f,.56f,.24f):new Color(.24f,.44f,.17f);
+            LeafForm leafForm=species==0?LeafForm.OakLobed:species==1?LeafForm.Oval:species==2?LeafForm.Needle:species==3?LeafForm.BirchSerrated:LeafForm.BirchSerrated;
+            Vector3 lean = Direction(variant*2.1f) * (species==4?.06f:species==2?.04f:RegionalLean[Mathf.Clamp(region,0,4)]*.75f);
+            float stature = (species==2?1.12f:species==4?.95f:1.0f) * (.90f + RegionalStature[Mathf.Clamp(region,0,4)] + (variant%4)*.07f);
+            Vector3 crown = Vector3.up*(species==2?4.1f:3.45f)*stature + lean*(species==2?.4f:1f);
+            Vector3 fork = Vector3.up*(species==2?2.0f:1.35f)*stature + lean*.16f;
+            Vector3 lower = Vector3.up*(.58f*stature) + lean*.05f;
             int trunkSides=detail==0?16:8;
-            g.Stem(Vector3.down*.14f, lower, .23f,.15f,trunkSides,wood);
-            g.Stem(lower, fork, .15f,.11f,trunkSides,wood);
-            g.Stem(fork,crown,.12f,.023f,detail==0?8:5,wood);
-            for(int root=0;root<(detail==0?5:4);root++)
+            g.Stem(Vector3.down*.16f, lower, species==4?.16f:.24f, species==4?.11f:.16f, trunkSides, wood);
+            g.Stem(lower, fork, species==4?.11f:.16f, species==4?.08f:.11f, trunkSides, wood);
+            if(species!=2) g.Stem(fork, crown, species==4?.08f:.11f, .024f, detail==0?8:5, wood);
+            else g.Stem(fork, crown, .10f, .05f, detail==0?10:6, wood); // pine trunk continues
+            int rootCount=detail==0?6:4;
+            for(int root=0;root<rootCount;root++)
             {
                 Vector3 direction=Direction(root*2.39996f+variant*.83f);
-                Vector3 tip=direction*(.32f+(root%3)*.06f)+Vector3.up*.015f;
-                g.Stem(Vector3.down*.10f,tip,.13f,.024f,detail==0?7:4,wood);
+                float lift=.012f+.01f*(root%2);
+                Vector3 mid=direction*(.18f+(root%3)*.05f)+Vector3.up*lift;
+                Vector3 tip=direction*(.42f+(root%3)*.08f)-Vector3.up*.01f;
+                g.Stem(Vector3.down*.10f+direction*.04f,mid,.12f,.05f,detail==0?7:4,wood*(.95f+.02f*(root%2)));
+                g.Stem(mid,tip,.05f,.015f,detail==0?5:3,wood*.92f);
             }
-            int branchCount=detail==0?RegionalBranches[region]:Mathf.Max(4,(RegionalBranches[region]*3+3)/4);
-            int lateralCount=3;
-            int spraysPerBranch=detail==0?7:detail==1?4:3;
-            int leavesPerSpray=detail==0?14:detail==1?6:3;
+            int branchCount=detail==0?(species==2?10:RegionalBranches[Mathf.Clamp(region,0,4)]+1):Mathf.Max(4,(RegionalBranches[Mathf.Clamp(region,0,4)]*3+3)/4);
+            int lateralCount=species==2?2:3;
+            int spraysPerBranch=detail==0?(species==2?5:7):4;
+            int leavesPerSpray=detail==0?(species==2?10:14):6;
             for (int i=0; i<branchCount; i++)
             {
-                Vector3 dir = Direction(i*2.39996f + variant*.57f);
-                Vector3 knee = dir*.23f + Vector3.up*.085f;
-                g.Stem(Vector3.up*.18f,knee,.12f,.07f,detail==0?6:4,wood,true,.72f);
-                g.Stem(knee,dir*(.47f+i%3*.08f)-Vector3.up*.12f,.075f,.012f,detail==0?5:3,wood,true,.52f);
-                float level = i/(float)branchCount;
+                Vector3 dir = Direction(i*2.39996f + variant*.57f + (species==4?i*.2f:0f));
+                float level = i/(float)Mathf.Max(1,branchCount-1);
                 Vector3 basePoint = Vector3.Lerp(fork,crown,level);
-                float spread = (RegionalSpread[region] + (variant%3)*.08f)*1.2f;
-                Vector3 elbow = basePoint + dir*((.31f-.14f*level)*spread) + Vector3.up*.18f;
-                g.Stem(basePoint,elbow,.072f*(1-level*.6f),.038f,detail==0?6:4,wood,true,.65f);
+                float spread = (RegionalSpread[Mathf.Clamp(region,0,4)] + (variant%3)*.07f)*(species==2?.75f:species==1?.95f:1.2f);
+                float up = species==2?(.02f+.08f*(1f-level)):(.16f+.10f*(1f-level));
+                Vector3 elbow = basePoint + dir*((.28f-.10f*level)*spread) + Vector3.up*up;
+                g.Stem(basePoint,elbow,.065f*(1-level*.55f),.032f,detail==0?6:4,wood,true,.65f);
                 for (int j=0; j<lateralCount; j++)
                 {
-                    float sideAngle=(j-(lateralCount-1)*.5f)*38f;
+                    float sideAngle=(j-(lateralCount-1)*.5f)*(species==2?24f:38f);
                     Vector3 side = Quaternion.Euler(0,sideAngle,0)*dir;
-                    Vector3 tip = elbow + side*((.52f-.22f*level)*spread) + Vector3.up*(.31f+.08f*j);
-                    g.Stem(elbow,tip,.042f,.013f,detail==0?5:3,wood,true,.45f);
+                    float branchLen=(.45f-.16f*level)*spread;
+                    Vector3 tip = elbow + side*branchLen + Vector3.up*(species==2?.05f:.28f+.08f*j);
+                    g.Stem(elbow,tip,.036f,.012f,detail==0?5:3,wood,true,.45f);
                     for (int n=0; n<spraysPerBranch; n++)
                     {
-                        Vector3 spray = Quaternion.Euler(0,(n%2==0?1:-1)*56f,0)*side;
-                        Vector3 start = Vector3.Lerp(elbow,tip,.27f+.70f*n/Mathf.Max(1f,spraysPerBranch-1f));
-                        Vector3 end = start + spray*.25f + Vector3.up*.11f;
-                        g.Stem(start,end,.014f,.004f,detail==0?4:3,wood,true,.28f);
+                        Vector3 spray = Quaternion.Euler(0,(n%2==0?1:-1)*(species==2?34f:56f),0)*side;
+                        Vector3 start = Vector3.Lerp(elbow,tip,.25f+.72f*n/Mathf.Max(1f,spraysPerBranch-1f));
+                        Vector3 end = start + spray*(species==2?.34f:.24f) + Vector3.up*(species==2?.02f:.10f);
+                        g.Stem(start,end,.012f,.004f,detail==0?4:3,wood,true,.28f);
                         for(int l=0;l<leavesPerSpray;l++)
                         {
-                            Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*54f,0)*spray;
+                            Vector3 outwards = Quaternion.Euler(0,(l%2==0?1:-1)*(species==2?28f:54f),0)*spray;
                             float position=(l+1f)/leavesPerSpray;
-                            float width=detail==0?.075f*(.85f+.05f*((l+variant)%6)):detail==1?.095f:.155f;
-                            g.Leaf(Vector3.Lerp(start,end,position),outwards*(detail==0?.30f:detail==1?.39f:.43f)+Vector3.up*(.10f-.028f*l),
-                                Vector3.Cross(Vector3.up,outwards)*width,green*(.79f+.065f*((l+i)%6)),
-                                detail==0?12:detail==1?5:3,leafForm,.08f);
+                            float width=species==2?(detail==0?.018f:.024f):(detail==0?.072f*(.82f+.05f*((l+variant)%6)):.092f);
+                            Vector3 leafAxis=outwards*(detail==0?(species==2?.16f:.28f):(species==2?.20f:.36f)) + Vector3.up*(species==2?-.02f:(.10f-.03f*l));
+                            Color leafColor=green*(.78f+.07f*((l+i+variant)%7));
+                            if(species==4) leafColor=Color.Lerp(leafColor,new Color(.44f,.62f,.22f),.25f);
+                            g.Leaf(Vector3.Lerp(start,end,position),leafAxis,Vector3.Cross(Vector3.up,outwards).normalized*width,leafColor,
+                                detail==0?(species==2?5:12):5,leafForm,species==3?.10f:.06f);
                         }
                     }
                 }
             }
-            return g.Finish(detail==0?"Verzweigter Laubbaum (nah)":detail==1?"Verzweigter Laubbaum (fern)":"Verzweigter Laubbaum (Horizont)");
+            // add a few hanging/lower inner twigs for natural crown volume
+            if(species!=2)
+            {
+                int inner=detail==0?10:4;
+                for(int k=0;k<inner;k++)
+                {
+                    Vector3 dir=Direction(k*2.1f+variant);
+                    Vector3 start=Vector3.Lerp(fork,crown,.25f+.55f*((k%5)/5f))+dir*(.12f+.08f*(k%3));
+                    Vector3 end=start+dir*.22f+Vector3.up*(.06f-.12f*(k%2));
+                    g.Stem(start,end,.010f,.003f,4,wood,true,.25f);
+                    for(int l=0;l<(detail==0?6:3);l++) g.Leaf(Vector3.Lerp(start,end,(l+1f)/7f),dir*.18f+Vector3.up*(.08f-.03f*l),Vector3.Cross(Vector3.up,dir).normalized*(detail==0?.065f:.085f),green*(.80f+.05f*l),detail==0?10:4,leafForm,.07f);
+                }
+            }
+            return g.Finish(detail==0?"Europäischer Laubbaum (nah)":"Europäischer Laubbaum (fern)");
         }
 
         internal void Stump(Vector3 basePoint,float radius,float height,int variant,Color bark,Color cut)
@@ -464,379 +466,211 @@ namespace Aetherfall.World
 
         internal void Fern(Vector3 p, float scale, float angle)
         {
-            Color green = new Color(.22f,.40f,.17f);
-            const int pairs=14,fronds=7;
+            Color green = new Color(.20f,.38f,.16f);
+            const int pairs=14,fronds=8;
             for(int frond=0;frond<fronds;frond++)
             {
-                Vector3 outward = Direction(angle+frond*2.39996f);
+                Vector3 outward = Direction(angle+frond*2.39996f+frond*.08f);
                 Vector3 side = Vector3.Cross(Vector3.up,outward);
                 var spine=new Vector3[pairs+1];
                 var radii=new float[pairs+1];
-                float length=1.35f*scale,spread=.82f*scale;
+                float length=(1.15f+.35f*(frond%3)*.2f)*scale,spread=(.72f+.18f*(frond%2))*scale;
                 for(int pair=0;pair<=pairs;pair++)
                 {
                     float t=pair/(float)pairs;
-                    spine[pair]=p+outward*(spread*.65f*t*t)+Vector3.up*(length*(.8f*t-.32f*t*t));
-                    radii[pair]=scale*Mathf.Lerp(.012f,.004f,t);
+                    spine[pair]=p+outward*(spread*(.55f+.25f*(frond%2))*t*t)+Vector3.up*(length*(.82f*t-.34f*t*t));
+                    radii[pair]=scale*Mathf.Lerp(.012f,.0035f,t);
                 }
-                SweepPath(spine,radii,4,green,false,.55f);
+                SweepPath(spine,radii,4,green*(.92f+.06f*(frond%3)),false,.55f);
                 for(int pair=1;pair<pairs;pair++)
                 {
                     float t=pair/(float)pairs;
                     Vector3 joint=spine[pair];
-                    float leafletLength=(.045f+.14f*Mathf.Sin(t*Mathf.PI))*scale;
+                    float leafletLength=(.04f+.15f*Mathf.Sin(t*Mathf.PI))*scale;
                     for(int sign=-1;sign<=1;sign+=2)
                     {
                         Vector3 ray=(sign*side+outward*.52f).normalized;
-                        Vector3 axis=ray*leafletLength+Vector3.up*leafletLength*.12f;
+                        Vector3 axis=ray*leafletLength+Vector3.up*leafletLength*(.10f+.08f*t);
                         Leaf(joint,axis,Vector3.Cross(Vector3.up,axis).normalized*leafletLength*.16f,
-                            green*(.84f+t*.3f),4,LeafForm.Needle,.025f);
+                            green*(.78f+t*.34f),5,LeafForm.Needle,.025f);
                     }
                 }
             }
         }
 
-        internal void Flowers(Vector3 p, float scale, float angle, bool golden)
+        internal void Flowers(Vector3 p, float scale, float angle, bool golden) => Wildflower(p,scale,angle,golden?1:2);
+
+        internal void Wildflower(Vector3 p,float scale,float angle,int species)
         {
-            Color petals = golden ? new Color(.96f,.72f,.22f) : new Color(.72f,.59f,.86f);
-            for (int bloom=0;bloom<3;bloom++)
+            Color stemColor=new Color(.22f,.40f,.14f);
+            if(species==0) // Gänseblümchen (daisy)
             {
-                Vector3 dir = Direction(angle+bloom*2.4f);
-                Vector3 tip = p+(dir*.13f+Vector3.up*(.31f+.065f*bloom))*scale;
-                Stem(p,tip,.012f*scale,.008f*scale,4,new Color(.25f,.40f,.15f),false,.55f);
-                Leaf(Vector3.Lerp(p,tip,.4f),dir*.16f*scale,Vector3.Cross(Vector3.up,dir)*.033f*scale,
-                    new Color(.29f,.44f,.18f),6,LeafForm.Oval,.05f);
-                for (int i=0;i<8;i++)
+                for(int b=0;b<4;b++)
                 {
-                    Vector3 ray=Direction(angle+i*Mathf.PI*.25f);
-                    Vector3 petalAxis=(ray*.082f+Vector3.up*.034f)*scale;
-                    Leaf(tip,petalAxis,Vector3.Cross(Vector3.up,ray)*.032f*scale,
-                        petals,6,LeafForm.Petal,.02f);
+                    Vector3 dir=Direction(angle+b*1.7f);
+                    float h=(.10f+b*.025f)*scale;
+                    Vector3 tip=p+(dir*.03f+Vector3.up*h);
+                    Stem(p,tip,.006f*scale,.004f*scale,4,stemColor,false,.65f);
+                    for(int i=0;i<10;i++){Vector3 ray=Direction(angle+i*.628f); Leaf(tip,(ray*.028f+Vector3.up*.01f)*scale,Vector3.Cross(Vector3.up,ray)*.01f*scale,new Color(.96f,.95f,.92f),5,LeafForm.Petal,.01f);} 
+                    Stem(tip,tip+Vector3.up*.01f*scale,.012f*scale,.010f*scale,7,new Color(.96f,.82f,.18f),false,.7f);
                 }
-                Stem(tip,tip+Vector3.up*.012f*scale,.026f*scale,.023f*scale,8,
-                    new Color(.96f,.75f,.24f),false,.6f);
-                Stem(tip,tip+Vector3.up*.027f*scale,.022f*scale,.008f*scale,5,new Color(.87f,.52f,.10f),false,.35f);
+            }
+            else if(species==1) // Kornblume (cornflower)
+            {
+                for(int b=0;b<3;b++)
+                {
+                    Vector3 dir=Direction(angle+b*2.1f);
+                    Vector3 tip=p+(dir*.08f+Vector3.up*(.42f+b*.08f))*scale;
+                    Stem(p,tip,.008f*scale,.004f*scale,4,stemColor,false,.45f);
+                    Leaf(Vector3.Lerp(p,tip,.35f),dir*.16f*scale+Vector3.up*.04f*scale,Vector3.Cross(Vector3.up,dir)*.018f*scale,new Color(.24f,.42f,.18f),5,LeafForm.Needle,.04f);
+                    for(int i=0;i<10;i++){Vector3 ray=Direction(angle+i*.628f+b*.2f); Vector3 a=(ray*.055f+Vector3.up*(.02f+.01f*(i%2)))*scale; Leaf(tip,a,Vector3.Cross(Vector3.up,ray)*.012f*scale,new Color(.22f,.34f,.86f),5,LeafForm.Petal,.06f);} 
+                    Stem(tip,tip+Vector3.up*.012f*scale,.010f*scale,.008f*scale,6,new Color(.35f,.22f,.58f),false,.6f);
+                }
+            }
+            else if(species==2) // Wiesensalbei/lila (meadow clary style)
+            {
+                for(int b=0;b<3;b++)
+                {
+                    Vector3 dir=Direction(angle+b*2.2f);
+                    Vector3 tip=p+(dir*.06f+Vector3.up*(.30f+b*.06f))*scale;
+                    Stem(p,tip,.009f*scale,.005f*scale,4,stemColor,false,.55f);
+                    Leaf(Vector3.Lerp(p,tip,.28f),dir*.12f*scale+Vector3.up*.02f*scale,Vector3.Cross(Vector3.up,dir)*.03f*scale,new Color(.28f,.42f,.18f),6,LeafForm.Oval,.05f);
+                    for(int i=0;i<7;i++){float t=.45f+i*.07f; Vector3 node=Vector3.Lerp(p,tip,t); Vector3 ray=Direction(angle+i*1.3f+b); Leaf(node,(ray*.035f+Vector3.up*.03f)*scale,Vector3.Cross(Vector3.up,ray)*.014f*scale,new Color(.58f,.42f,.78f)*( .9f+.05f*i),5,LeafForm.Petal,.02f);} 
+                }
+            }
+            else if(species==3) // Klatschmohn (poppy)
+            {
+                for(int b=0;b<3;b++)
+                {
+                    Vector3 dir=Direction(angle+b*2.0f);
+                    Vector3 tip=p+(dir*(.05f+b*.02f)+Vector3.up*(.34f+b*.07f))*scale;
+                    Stem(p,tip,.007f*scale,.004f*scale,4,new Color(.24f,.43f,.16f),false,.35f);
+                    for(int i=0;i<4;i++){Vector3 ray=Direction(angle+i*1.57f+b*.3f); Leaf(tip,(ray*.055f+Vector3.up*.02f)*scale,Vector3.Cross(Vector3.up,ray)*.04f*scale,new Color(.86f,.16f,.14f),6,LeafForm.Petal,.01f);} 
+                    Stem(tip,tip+Vector3.up*.01f*scale,.012f*scale,.01f*scale,7,new Color(.18f,.16f,.12f),false,.7f);
+                }
+            }
+            else // Dotterblume/Butterblume (buttercup)
+            {
+                for(int b=0;b<3;b++)
+                {
+                    Vector3 dir=Direction(angle+b*2.4f);
+                    Vector3 tip=p+(dir*.11f+Vector3.up*(.28f+.06f*b))*scale;
+                    Stem(p,tip,.010f*scale,.006f*scale,4,stemColor,false,.5f);
+                    Leaf(Vector3.Lerp(p,tip,.38f),dir*.14f*scale,Vector3.Cross(Vector3.up,dir)*.03f*scale,new Color(.27f,.42f,.17f),6,LeafForm.Oval,.05f);
+                    for(int i=0;i<7;i++){Vector3 ray=Direction(angle+i*.897f); Leaf(tip,(ray*.055f+Vector3.up*.025f)*scale,Vector3.Cross(Vector3.up,ray)*.024f*scale,new Color(.96f,.78f,.18f),6,LeafForm.Petal,.015f);} 
+                    Stem(tip,tip+Vector3.up*.012f*scale,.018f*scale,.015f*scale,8,new Color(.92f,.68f,.16f),false,.65f);
+                }
             }
         }
 
-        internal void Shrub(Vector3 p, float scale, float angle, bool upright)
+        internal void Herb(Vector3 p,float scale,float angle,int species)
         {
-            Color foliage = upright ? new Color(.26f,.39f,.21f) : new Color(.39f,.47f,.23f);
-            Color wood = new Color(.34f,.25f,.17f);
-            for (int stem=0;stem<6;stem++)
+            Color stem=new Color(.26f,.44f,.17f);
+            if(species==0) // Schafgarbe/yarrow-like
+            {
+                for(int s=0;s<3;s++){Vector3 dir=Direction(angle+s*2.1f); Vector3 tip=p+(dir*.05f+Vector3.up*(.34f+s*.06f))*scale; Stem(p,tip,.007f*scale,.003f*scale,4,stem,false,.45f);
+                    for(int i=0;i<5;i++){Vector3 j=Vector3.Lerp(p,tip,.2f+i*.15f); Vector3 side=Vector3.Cross(Vector3.up,dir); Leaf(j,(dir*.06f+side*(i%2==0?1:-1)*.05f)*scale,Vector3.Cross(Vector3.up,dir)*.012f*scale,new Color(.28f,.45f,.18f),4,LeafForm.Needle,.05f);} 
+                    for(int i=0;i<10;i++){Vector3 ray=Direction(angle+i*.628f); Vector3 c=tip+Vector3.up*.015f*scale; Stem(c,c+(ray*.025f+Vector3.up*.015f)*scale,.003f*scale,.002f*scale,3,stem,false,.3f); Leaf(c+(ray*.018f+Vector3.up*.01f)*scale,(ray*.012f+Vector3.up*.008f)*scale,Vector3.Cross(Vector3.up,ray)*.008f*scale,new Color(.95f,.93f,.86f),4,LeafForm.Petal,.01f);} }
+            }
+            else // Breitwegerich/plantain-like herb clump
+            {
+                for(int i=0;i<8;i++){Vector3 dir=Direction(angle+i*.82f); Leaf(p,(dir*(.10f+.04f*(i%3))+Vector3.up*(.05f+.02f*(i%2)))*scale,Vector3.Cross(Vector3.up,dir)*(.03f+.01f*(i%2))*scale,new Color(.24f,.40f,.15f)*(0.9f+.05f*(i%3)),6,LeafForm.Oval,.03f);} 
+                Vector3 tip=p+Vector3.up*.28f*scale; Stem(p,tip,.006f*scale,.003f*scale,4,stem,false,.55f);
+                for(int i=0;i<10;i++){float t=.35f+i*.055f; Vector3 n=Vector3.Lerp(p,tip,t); Stem(n,n+Direction(angle+i*.7f)*.012f*scale,.003f*scale,.002f*scale,3,new Color(.38f,.46f,.20f),false,.3f);} 
+            }
+        }
+
+        internal void MossPatch(Vector3 p,float scale,float angle)
+        {
+            Color moss=new Color(.20f,.34f,.14f);
+            for(int i=0;i<7;i++)
+            {
+                Vector3 dir=Direction(angle+i*0.9f);
+                float w=(.08f+.05f*(i%3))*scale;
+                float h=(.012f+.01f*(i%2))*scale;
+                Leaf(p+Vector3.up*(.003f*i),dir*w+Vector3.up*h,Vector3.Cross(Vector3.up,dir)*w*.55f,moss*(.82f+.06f*(i%4)),5,LeafForm.Oval,.02f);
+            }
+        }
+
+        internal void IvyGround(Vector3 p,float scale,float angle)
+        {
+            Color ivy=new Color(.16f,.34f,.14f);
+            for(int vine=0;vine<5;vine++)
+            {
+                Vector3 dir=Direction(angle+vine*1.25f);
+                Vector3 a=p+dir*(.05f*scale);
+                Vector3 b=p+dir*((.28f+.08f*(vine%3))*scale)+Vector3.up*(.015f*scale);
+                Stem(a,b,.008f*scale,.004f*scale,4,new Color(.28f,.24f,.16f),false,.35f);
+                for(int i=0;i<5;i++){float t=i/4f; Vector3 n=Vector3.Lerp(a,b,t); Vector3 side=Vector3.Cross(Vector3.up,dir); for(int s=-1;s<=1;s+=2){Vector3 ray=(side*s*.8f+dir*.4f).normalized; Leaf(n+Vector3.up*.01f*scale,(ray*.06f+Vector3.up*.03f)*scale,Vector3.Cross(Vector3.up,ray)*.045f*scale,ivy*(.88f+.05f*i),5,LeafForm.MaplePalmate,.02f);} }
+            }
+        }
+
+        internal void BankPlant(Vector3 p,float scale,float angle,int species)
+        {
+            Color stem=new Color(.24f,.42f,.16f);
+            if(species==0) // Schilf/reed
+            {
+                for(int i=0;i<8;i++)
+                {
+                    Vector3 dir=Direction(angle+i*.55f + (i%2)*.2f);
+                    float h=(.75f+.35f*(i%4)*.25f)*scale;
+                    Vector3 tip=p+dir*(.08f*scale*(i%3))+Vector3.up*h;
+                    Stem(p+dir*.02f*scale,tip,.010f*scale,.004f*scale,4,new Color(.33f,.44f,.18f),false,.35f);
+                    Leaf(Vector3.Lerp(p,tip,.45f),dir*.28f*scale+Vector3.up*.18f*scale,Vector3.Cross(Vector3.up,dir)*.03f*scale,new Color(.28f,.46f,.18f),5,LeafForm.Needle,.02f);
+                    if(i%2==0){Vector3 head=tip+Vector3.up*.12f*scale; Stem(tip,head,.012f*scale,.010f*scale,5,new Color(.42f,.30f,.18f),false,.45f);} 
+                }
+            }
+            else // Rohrkolben/cattail-like
+            {
+                for(int i=0;i<5;i++)
+                {
+                    Vector3 dir=Direction(angle+i*.9f);
+                    float h=(.85f+.2f*(i%3))*scale;
+                    Vector3 tip=p+dir*(.06f*scale)+Vector3.up*h;
+                    Stem(p+dir*.015f*scale,tip,.011f*scale,.004f*scale,4,new Color(.28f,.45f,.18f),false,.35f);
+                    Leaf(Vector3.Lerp(p,tip,.4f),dir*.34f*scale+Vector3.up*.16f*scale,Vector3.Cross(Vector3.up,dir)*.035f*scale,new Color(.25f,.44f,.18f),5,LeafForm.Needle,.02f);
+                    Vector3 headBase=tip+Vector3.up*.05f*scale; Vector3 headTop=headBase+Vector3.up*.16f*scale;
+                    Stem(headBase,headTop,.018f*scale,.014f*scale,6,new Color(.36f,.24f,.14f),false,.6f);
+                    Stem(headTop,headTop+Vector3.up*.06f*scale,.005f*scale,.003f*scale,4,stem,false,.4f);
+                }
+            }
+        }
+
+        internal void Shrub(Vector3 p, float scale, float angle, bool upright) => ShrubVariant(p,scale,angle,upright?0:1);
+
+        internal void ShrubVariant(Vector3 p,float scale,float angle,int variant)
+        {
+            bool upright=variant%2==0;
+            Color foliage = variant==2?new Color(.22f,.35f,.18f):upright ? new Color(.25f,.40f,.20f) : new Color(.36f,.46f,.22f);
+            Color wood = variant==2?new Color(.30f,.22f,.15f):new Color(.34f,.25f,.17f);
+            int stems=variant==2?8:6;
+            for (int stem=0;stem<stems;stem++)
             {
                 Vector3 dir = Direction(angle+stem*2.39996f);
-                Vector3 tip = p+(dir*(upright?.28f:.53f)+Vector3.up*(upright?.83f:.37f))*scale;
-                Stem(p,tip,.035f*scale,.012f*scale,5,wood,true,.52f);
+                float h=(upright?.75f:.34f)+(stem%3)*.08f;
+                float splay=(upright?.22f:.52f)+(stem%2)*.08f;
+                Vector3 tip = p+(dir*(splay*scale)+Vector3.up*(h*scale));
+                Stem(p,tip,(upright?.032f:.028f)*scale,.010f*scale,5,wood,true,.52f);
                 for (int j=0;j<4;j++)
                 {
                     Vector3 side = Quaternion.Euler(0,(j%2==0?1:-1)*56f,0)*dir;
-                    Vector3 joint = Vector3.Lerp(p,tip,.34f+j*.19f);
-                    Vector3 twig = joint+(side*.23f+Vector3.up*.14f)*scale;
-                    Stem(joint,twig,.014f*scale,.004f*scale,4,wood,true,.30f);
-                    for (int n=0;n<5;n++)
+                    Vector3 joint = Vector3.Lerp(p,tip,.30f+j*.18f);
+                    Vector3 twig = joint+(side*.20f+Vector3.up*(.12f+.03f*j))*scale;
+                    Stem(joint,twig,.012f*scale,.004f*scale,4,wood,true,.30f);
+                    for (int n=0;n<6;n++)
                     {
-                        Vector3 ray = Quaternion.Euler(0,(n%2==0?1:-1)*52f,0)*side;
-                        Leaf(Vector3.Lerp(joint,twig,.2f+n*.2f),(ray*.14f+Vector3.up*.045f)*scale,
-                            Vector3.Cross(Vector3.up,ray)*(upright?.031f:.056f)*scale,foliage*(.85f+.06f*n),6,
-                            upright?LeafForm.BirchSerrated:LeafForm.OakLobed,.08f);
+                        Vector3 ray = Quaternion.Euler(0,(n%2==0?1:-1)*48f,0)*side;
+                        Leaf(Vector3.Lerp(joint,twig,.18f+n*.16f),(ray*(.12f+.02f*(n%2))+Vector3.up*.04f)*scale,
+                            Vector3.Cross(Vector3.up,ray)*(upright?.028f:.048f)*scale,foliage*(.82f+.06f*n),6,
+                            upright?LeafForm.BirchSerrated:LeafForm.OakLobed,.06f);
                     }
                 }
             }
-        }
-
-
-        internal enum MeadowSpecies { Festuca, Lolium, Poa, Dactylis, Agrostis, DryStem }
-
-        private struct MeadowRng
-        {
-            internal uint State;
-            internal MeadowRng(uint seed) { State = seed == 0u ? 1u : seed; }
-            internal float Next()
+            if(variant==1)
             {
-                State ^= State << 13; State ^= State >> 17; State ^= State << 5;
-                return (State & 0x00FFFFFFu) / 16777216f;
-            }
-            internal float Range(float min, float max) => min + (max - min) * Next();
-        }
-
-        private static Color MeadowBlend(Color a, Color b, float t) => Color.Lerp(a, b, Mathf.Clamp01(t));
-
-        // Ridge-shaped, tapered blade with a narrow root, widest part near the lower third and a fine tip.
-        internal void MeadowBlade(Vector3 basePoint, float height, float halfWidth, float bend, float leanAngle,
-            Color baseColor, Color tipColor, int species, float translucency, int sections, uint seed)
-        {
-            if (height <= 0f || halfWidth <= 0f) return;
-            sections = Mathf.Clamp(sections, 2, 6);
-            var rng = new MeadowRng(seed);
-            Vector3 direction = new Vector3(Mathf.Cos(leanAngle), 0f, Mathf.Sin(leanAngle));
-            Vector3 lateral = Vector3.Cross(Vector3.up, direction).normalized;
-            int start = vertices.Count;
-            for (int ring = 0; ring < sections; ring++)
-            {
-                float t = ring / (float)sections;
-                Vector3 center = basePoint + Vector3.up * (height * (t - bend * .18f * t * t)) +
-                    direction * (bend * height * t * t);
-                Vector3 tangent = (Vector3.up * (height * (1f - bend * .36f * t)) +
-                    direction * (bend * height * 2f * t)).normalized;
-                Vector3 side = Vector3.ProjectOnPlane(lateral, tangent).normalized;
-                if (side.sqrMagnitude < 1e-6f) side = lateral;
-                Vector3 ridge = Vector3.Cross(tangent, side).normalized;
-                if (ridge.y < 0f) ridge = -ridge;
-                float profile = t < .32f
-                    ? Mathf.Lerp(.34f, 1f, Mathf.SmoothStep(0f, 1f, t / .32f))
-                    : Mathf.Pow(1f - (t - .32f) / .68f, 1.15f);
-                float w = halfWidth * Mathf.Max(.02f, profile);
-                float twist = (rng.Next() - .5f) * .35f * t;
-                side = Quaternion.AngleAxis(twist * Mathf.Rad2Deg, tangent) * side;
-                Color tint = Color.Lerp(baseColor, tipColor, Mathf.SmoothStep(0f, 1f, t));
-                tint *= .72f + .28f * t;
-                float wind = t * t;
-                Vector3 pLeft = center - side * w;
-                Vector3 pCenter = center + ridge * (w * .18f);
-                Vector3 pRight = center + side * w;
-                AddMeadowVertex(pLeft, tint * .90f, wind, 0f, t, species, translucency);
-                AddMeadowVertex(pCenter, tint * 1.08f, wind, .5f, t, species, translucency);
-                AddMeadowVertex(pRight, tint * .94f, wind, 1f, t, species, translucency);
-            }
-            Vector3 tipPoint = basePoint + Vector3.up * (height * (1f - bend * .18f)) +
-                direction * (bend * height);
-            AddMeadowVertex(tipPoint, tipColor * 1.04f, 1f, .5f, 1f, species, translucency);
-            int tip = start + sections * 3;
-            for (int segment = 0; segment < sections - 1; segment++)
-            {
-                int a = start + segment * 3;
-                int b = a + 3;
-                Triangle(a, b, a + 1);
-                Triangle(a + 1, b, b + 1);
-                Triangle(a + 1, b + 1, a + 2);
-                Triangle(a + 2, b + 1, b + 2);
-            }
-            int last = start + (sections - 1) * 3;
-            Triangle(last, tip, last + 1);
-            Triangle(last + 1, tip, last + 2);
-        }
-
-        private void AddMeadowVertex(Vector3 p, Color tint, float wind, float u, float v, int species, float translucency)
-        {
-            vertices.Add(p);
-            Color32 stored = tint;
-            colors.Add(new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(wind) * 255f), stored.r, stored.g, stored.b));
-            uv.Add(new Vector2(u, v));
-            surfaceMask.Add(Vector2.zero);
-            grassData.Add(new Vector2(species / 5f, Mathf.Clamp01(translucency)));
-        }
-
-        private void MeadowSpikelet(Vector3 center, float size, Color color, Vector3 axis, float wind)
-        {
-            Vector3 tangent = axis.sqrMagnitude > 1e-6f ? axis.normalized : Vector3.up;
-            Vector3 side = Vector3.Cross(tangent, Vector3.up);
-            if (side.sqrMagnitude < 1e-6f) side = Vector3.right;
-            side.Normalize();
-            Vector3 other = Vector3.Cross(tangent, side).normalized;
-            int start = vertices.Count;
-            AddMeadowVertex(center - tangent * size, color * .82f, wind, .5f, 0f, 5, .5f);
-            AddMeadowVertex(center - side * size * .62f, color, wind, 0f, .5f, 5, .5f);
-            AddMeadowVertex(center + tangent * size * 1.25f, color * 1.12f, wind, .5f, 1f, 5, .5f);
-            AddMeadowVertex(center + side * size * .62f, color * .96f, wind, 1f, .5f, 5, .5f);
-            AddMeadowVertex(center + other * size * .35f, color * .92f, wind, .5f, .5f, 5, .5f);
-            Triangle(start, start + 1, start + 4);
-            Triangle(start + 1, start + 2, start + 4);
-            Triangle(start + 2, start + 3, start + 4);
-            Triangle(start + 3, start, start + 4);
-        }
-
-        internal void MeadowTuft(Vector3 basePoint, Vector3 groundNormal, int species, uint seed,
-            float scale, float leanAngle, float health, float dryness, float mowScale, int detailTier, out int bladeCount)
-        {
-            species = Mathf.Clamp(species, 0, 5);
-            var rng = new MeadowRng(seed);
-            float[] bladeRanges = species == 5 ? new[] { 1f, 3f } : species == 2 || species == 4 ? new[] { 9f, 15f } :
-                species == 3 ? new[] { 6f, 11f } : new[] { 6f, 11f };
-            int maxBlades = Mathf.RoundToInt(Mathf.Lerp(bladeRanges[0], bladeRanges[1], rng.Next()));
-            if (detailTier == 1) maxBlades = Mathf.Max(species == 5 ? 1 : 2, maxBlades * 2 / 3);
-            else if (detailTier >= 2) maxBlades = Mathf.Max(species == 5 ? 1 : 2, maxBlades / 2);
-            bladeCount = maxBlades;
-            float tuftRadius = (species == 3 || species == 2 ? .075f : species == 1 || species == 4 ? .055f : .035f) * scale;
-            Vector3 normal = groundNormal.sqrMagnitude > .01f ? groundNormal.normalized : Vector3.up;
-            for (int blade = 0; blade < maxBlades; blade++)
-            {
-                float radial = rng.Next() * 2f * Mathf.PI;
-                float distance = Mathf.Sqrt(rng.Next()) * tuftRadius;
-                Vector3 offset = new Vector3(Mathf.Cos(radial) * distance, 0f, Mathf.Sin(radial) * distance);
-                float planeY = -(normal.x * offset.x + normal.z * offset.z) / Mathf.Max(.55f, normal.y);
-                Vector3 origin = basePoint + offset + Vector3.up * (planeY - .018f * scale);
-                float t = rng.Next();
-                float height;
-                float width;
-                float bend;
-                Color baseColor, tipColor;
-                float translucency;
-                switch (species)
-                {
-                    case 0: // Festuca: narrow upright tussock blades
-                        height = Mathf.Lerp(.16f, .42f, t); width = rng.Range(.0024f, .0048f); bend = rng.Range(.05f, .20f);
-                        baseColor = new Color(.10f, .16f, .055f); tipColor = new Color(.28f, .34f, .15f); translucency = .38f; break;
-                    case 1: // Lolium: broad, deeper green leaves
-                        height = Mathf.Lerp(.11f, .30f, t); width = rng.Range(.006f, .0115f); bend = rng.Range(.12f, .36f);
-                        baseColor = new Color(.085f, .18f, .045f); tipColor = new Color(.24f, .42f, .12f); translucency = .46f; break;
-                    case 2: // Poa: fine blue-green tufts
-                        height = Mathf.Lerp(.055f, .21f, t); width = rng.Range(.0018f, .0038f); bend = rng.Range(.18f, .52f);
-                        baseColor = new Color(.13f, .21f, .11f); tipColor = new Color(.35f, .47f, .31f); translucency = .60f; break;
-                    case 3: // Dactylis: coarse grey-green clump
-                        height = Mathf.Lerp(.22f, .49f, t); width = rng.Range(.0055f, .010f); bend = rng.Range(.10f, .30f);
-                        baseColor = new Color(.14f, .20f, .085f); tipColor = new Color(.32f, .40f, .24f); translucency = .34f; break;
-                    case 4: // Agrostis: very fine, bent, reddish stems
-                        height = Mathf.Lerp(.07f, .25f, t); width = rng.Range(.0013f, .0028f); bend = rng.Range(.28f, .68f);
-                        baseColor = new Color(.13f, .19f, .075f); tipColor = new Color(.38f, .36f, .21f); translucency = .64f; break;
-                    default: // Dry stem with seed head
-                        height = Mathf.Lerp(.34f, .68f, t); width = rng.Range(.0014f, .0026f); bend = rng.Range(.04f, .22f);
-                        baseColor = new Color(.27f, .23f, .12f); tipColor = new Color(.60f, .53f, .32f); translucency = .42f; break;
-                }
-                height *= scale * Mathf.Lerp(.74f, 1.06f, health) * mowScale;
-                if (dryness > .4f && species != 5) height *= 1f - .12f * dryness;
-                if (species == 1 || species == 2) height *= Mathf.Lerp(1f, .72f, mowScale < .8f ? 1f : 0f);
-                if (mowScale < .8f && species == 5) { height *= .55f; }
-                width *= Mathf.Lerp(.85f, 1.12f, health);
-                bend *= Mathf.Lerp(.85f, 1.15f, health);
-                float brightness = rng.Range(.82f, 1.12f);
-                Color b = baseColor * brightness;
-                Color tip = tipColor * rng.Range(.88f, 1.10f);
-                // Dryness shifts tips toward muted straw, stronger on lower-moisture ground.
-                tip = MeadowBlend(tip, new Color(.55f, .47f, .25f), Mathf.Clamp01(dryness * rng.Range(.35f, .95f)));
-                if (species == 5)
-                    tip = MeadowBlend(tip, new Color(.70f, .62f, .38f), .25f);
-                float bladeAngle = leanAngle + radial * .45f + rng.Range(-.55f, .55f);
-                int sections = detailTier == 0 ? (species == 3 ? 6 : 5) : detailTier == 1 ? 3 : 2;
-                MeadowBlade(origin, height, width * .5f, bend, bladeAngle, b, tip, species, translucency, sections,
-                    seed ^ (uint)(blade * 0x9E3779B9u + 0x51ED270Bu));
-                if (species == 5 && blade < 2)
-                {
-                    Vector3 dir = new Vector3(Mathf.Cos(bladeAngle), 0f, Mathf.Sin(bladeAngle));
-                    Vector3 tipBase = origin + Vector3.up * (height * (1f - bend * .18f)) + dir * (bend * height);
-                    float head = Mathf.Max(.018f, height * .075f);
-                    for (int s = 0; s < 3; s++)
-                    {
-                        Vector3 spike = tipBase - dir * (head * .9f * s) - Vector3.up * (head * .7f * s);
-                        MeadowSpikelet(spike, head * (1f - s * .12f), tip * .98f, Vector3.up, 1f);
-                    }
-                }
+                for(int b=0;b<10;b++){Vector3 dir=Direction(angle+b*.62f); Vector3 tip=p+(dir*(.12f+.08f*(b%3))*scale+Vector3.up*(.18f+.05f*(b%2))*scale); for(int ptl=0;ptl<5;ptl++){Vector3 ray=Direction(angle+b+ptl*1.256f); Leaf(tip,(ray*.02f+Vector3.up*.012f)*scale,Vector3.Cross(Vector3.up,ray)*.008f*scale,new Color(.92f,.90f,.86f),4,LeafForm.Petal,.01f);} }
             }
         }
-
-        internal void MeadowHerb(Vector3 basePoint, Vector3 groundNormal, int kind, uint seed, float scale, float dry)
-        {
-            var rng = new MeadowRng(seed);
-            Vector3 normal = groundNormal.sqrMagnitude > .01f ? groundNormal.normalized : Vector3.up;
-            Color stem = new Color(.16f, .24f, .09f);
-            Color leafGreen = new Color(.18f, .34f, .11f);
-            if (kind == 1) // daisy
-            {
-                Vector3 p = basePoint;
-                float h = rng.Range(.08f, .20f) * scale;
-                Vector3 dir = new Vector3(rng.Range(-.25f, .25f), 1f, rng.Range(-.25f, .25f)).normalized;
-                Vector3 tip = p + dir * h;
-                Stem(p, tip, .0045f * scale, .0022f * scale, 4, stem, false, .55f);
-                for (int i = 0; i < 2; i++)
-                {
-                    Vector3 side = new Vector3(Mathf.Cos(i * 2.5f + rng.Next() * 6f), .15f, Mathf.Sin(i * 2.5f + rng.Next() * 6f));
-                    Leaf(Vector3.Lerp(p, tip, .25f + i * .2f), side * (.045f * scale), Vector3.Cross(Vector3.up, side) * (.012f * scale),
-                        leafGreen * rng.Range(.85f, 1.08f), 5, LeafForm.Oval, .06f);
-                }
-                float petalLength = rng.Range(.026f, .038f) * scale;
-                for (int i = 0; i < 10; i++)
-                {
-                    float a = i * Mathf.PI * 2f / 10f + rng.Next() * .2f;
-                    Vector3 ray = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    Vector3 petalAxis = ray * petalLength + Vector3.up * (.006f * scale);
-                    Leaf(tip, petalAxis, Vector3.Cross(Vector3.up, ray) * (.0085f * scale),
-                        new Color(.90f, .89f, .82f) * rng.Range(.95f, 1.04f), 4, LeafForm.Petal, .02f);
-                }
-                Stem(tip, tip + Vector3.up * (.012f * scale), .009f * scale, .006f * scale, 7,
-                    new Color(.86f, .66f, .13f), false, .7f);
-            }
-            else if (kind == 2) // dandelion
-            {
-                Vector3 p = basePoint;
-                float h = rng.Range(.06f, .16f) * scale;
-                Vector3 dir = new Vector3(rng.Range(-.22f, .22f), 1f, rng.Range(-.22f, .22f)).normalized;
-                Vector3 tip = p + dir * h;
-                Stem(p, tip, .0045f * scale, .0025f * scale, 4, new Color(.22f, .30f, .11f), false, .5f);
-                for (int i = 0; i < 4; i++)
-                {
-                    float a = rng.Next() * 6.283f;
-                    Vector3 ray = new Vector3(Mathf.Cos(a), .12f, Mathf.Sin(a));
-                    Leaf(p + Vector3.up * .008f * scale, ray * (.085f * scale), Vector3.Cross(Vector3.up, ray) * (.018f * scale),
-                        leafGreen * rng.Range(.8f, 1.05f), 6, LeafForm.BirchSerrated, .12f);
-                }
-                float petalLength = rng.Range(.021f, .030f) * scale;
-                for (int i = 0; i < 14; i++)
-                {
-                    float a = i * Mathf.PI * 2f / 14f + rng.Next() * .2f;
-                    Vector3 ray = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    Leaf(tip, ray * petalLength + Vector3.up * (.004f * scale),
-                        Vector3.Cross(Vector3.up, ray) * (.006f * scale),
-                        new Color(.93f, .70f, .10f) * rng.Range(.92f, 1.05f), 3, LeafForm.Petal, .02f);
-                }
-                Stem(tip, tip + Vector3.up * (.008f * scale), .010f * scale, .007f * scale, 7,
-                    new Color(.84f, .62f, .10f), false, .65f);
-            }
-            else if (kind == 0) // clover
-            {
-                int stems = detailTierSafe(seed) ? 2 : 3;
-                for (int s = 0; s < stems; s++)
-                {
-                    float a0 = rng.Next() * 6.283f;
-                    Vector3 dir = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * (.035f * scale) + Vector3.up * (rng.Range(.045f, .11f) * scale);
-                    Vector3 tip = basePoint + dir;
-                    Stem(basePoint, tip, .0035f * scale, .002f * scale, 4, stem, false, .6f);
-                    for (int l = 0; l < 3; l++)
-                    {
-                        float a = a0 + l * 2.094f + rng.Next() * .25f;
-                        Vector3 ray = new Vector3(Mathf.Cos(a), .16f, Mathf.Sin(a));
-                        Leaf(tip, ray * (.030f * scale), Vector3.Cross(Vector3.up, ray) * (.015f * scale),
-                            leafGreen * rng.Range(.86f, 1.06f), 4, LeafForm.Oval, .04f);
-                    }
-                    if (rng.Next() > .42f)
-                    {
-                        Vector3 flower = tip + Vector3.up * (.016f * scale);
-                        Stem(tip, flower, .004f * scale, .004f * scale, 5, new Color(.56f, .35f, .46f), false, .7f);
-                        for (int p = 0; p < 5; p++)
-                        {
-                            float a = p * 1.256f + rng.Next() * .4f;
-                            Vector3 ray = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                            Leaf(flower, ray * (.010f * scale) + Vector3.up * (.005f * scale),
-                                Vector3.Cross(Vector3.up, ray) * (.006f * scale),
-                                new Color(.74f, .58f, .70f), 3, LeafForm.Petal, .02f);
-                        }
-                    }
-                }
-            }
-            else // small meadow herb
-            {
-                float h = rng.Range(.10f, .22f) * scale;
-                Vector3 dir = new Vector3(rng.Range(-.3f, .3f), 1f, rng.Range(-.3f, .3f)).normalized;
-                Vector3 tip = basePoint + dir * h;
-                Stem(basePoint, tip, .004f * scale, .002f * scale, 4, stem, false, .52f);
-                for (int i = 0; i < 3; i++)
-                {
-                    float a = rng.Next() * 6.283f;
-                    Vector3 ray = new Vector3(Mathf.Cos(a), .2f, Mathf.Sin(a));
-                    Leaf(Vector3.Lerp(basePoint, tip, .25f + i * .18f), ray * (.04f * scale), Vector3.Cross(Vector3.up, ray) * (.012f * scale),
-                        leafGreen * rng.Range(.82f, 1.08f), 5, LeafForm.Oval, .05f);
-                }
-                for (int i = 0; i < 5; i++)
-                {
-                    float a = i * 1.256f + rng.Next() * .3f;
-                    Vector3 ray = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    Leaf(tip, ray * (.014f * scale) + Vector3.up * (.004f * scale),
-                        Vector3.Cross(Vector3.up, ray) * (.005f * scale),
-                        new Color(.86f, .84f, .68f) * rng.Range(.9f, 1.05f), 3, LeafForm.Petal, .02f);
-                }
-            }
-        }
-
-        private static bool detailTierSafe(uint seed) => (seed & 1u) == 0u;
 
         private static GameObject Place(Transform parent, Mesh[] meshes, Vector3 position, float scale, Quaternion rotation)
         {
@@ -847,16 +681,14 @@ namespace Aetherfall.World
             var renderers=new Renderer[meshes.Length];
             for(int lod=0;lod<meshes.Length;lod++)
             {
-                var part=new GameObject(lod==0?"Nahdetail":lod==1?"Ferndetail":"Horizontdetail");
+                var part=new GameObject(lod==0?"Nahdetail":"Ferndetail");
                 part.transform.SetParent(item.transform,false);
                 part.AddComponent<MeshFilter>().sharedMesh=meshes[lod];
                 renderers[lod]=part.AddComponent<MeshRenderer>();
                 renderers[lod].sharedMaterial=Material;
-                if(lod==2)renderers[lod].shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             var group=item.AddComponent<LODGroup>();
-            group.SetLODs(new[] { new LOD(.08f,new[] {renderers[0]}),new LOD(.025f,new[] {renderers[1]}),
-                new LOD(.008f,new[] {renderers[2]}) });
+            group.SetLODs(new[] { new LOD(.08f,new[] {renderers[0]}),new LOD(.015f,new[] {renderers[1]}) });
             group.RecalculateBounds();
             return item;
         }

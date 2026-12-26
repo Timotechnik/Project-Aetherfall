@@ -33,6 +33,7 @@ namespace Aetherfall.World
             {
                 if(windowGlassMaterial)return windowGlassMaterial;
                 Shader shader=Shader.Find("Standard");
+                if(!shader) shader=Shader.Find("Diffuse");
                 if(!shader)return null;
                 windowGlassMaterial=new Material(shader){name="World Window Glass",enableInstancing=true};
                 windowGlassMaterial.SetOverrideTag("RenderType","Transparent");
@@ -61,6 +62,17 @@ namespace Aetherfall.World
                 splineSurfaceBase.color=Color.white;
                 return splineSurfaceBase;
             }
+        }
+
+        internal static Material SafeMaterial(string name, Color color)
+        {
+            Shader shader = Shader.Find("Standard");
+            if(!shader) shader = Shader.Find("Diffuse");
+            if(!shader) shader = Resources.Load<Shader>("GroundSurface");
+            var mat = new Material(shader){name=name, enableInstancing=true};
+            if(mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+            if(mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", .08f);
+            return mat;
         }
 
         internal static Material WorldSignMaterial(Font font)
@@ -99,24 +111,20 @@ namespace Aetherfall.World
         {
             if(!renderer)return;
             Material original=renderer.sharedMaterial;
-            if(!original || !original.HasProperty("_MainTex"))return;
+            if(!original) return;
+            if(!original.HasProperty("_MainTex"))
+            {
+                // fallback for unsupported shaders (e.g. missing Standard in some pipelines)
+                original = SplineSurfaceBase != null ? SplineSurfaceBase : original;
+                if(!original || !original.HasProperty("_MainTex")) return;
+            }
             if(BaseMaterials.TryGetValue(original,out var source))original=source;
             var key=(original,surface);
             if(!Surfaces.TryGetValue(key,out Material material)||!material)
             {
-                if(surface==Surface.Asphalt)
-                {
-                    Shader roadShader=Resources.Load<Shader>("GroundRoad");
-                    if(!roadShader)throw new System.InvalidOperationException("GroundRoad shader missing.");
-                    material=new Material(roadShader){name="World Asphalt PBR",enableInstancing=true};
-                    GroundMaterialLibrary.Bind(material);
-                }
-                else
-                {
-                    material=new Material(original){name="World "+surface,enableInstancing=true};
-                    material.mainTexture=SurfaceTexture(surface);
-                }
-                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Facade?.31f:surface==Surface.Asphalt?.06f:surface==Surface.Wood?.19f:surface==Surface.Soil||surface==Surface.Grass||surface==Surface.Sand?.06f:surface==Surface.Bark?.09f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.15f);
+                material=new Material(original){name="World "+surface,enableInstancing=true};
+                material.mainTexture=SurfaceTexture(surface);
+                if(material.HasProperty("_Glossiness"))material.SetFloat("_Glossiness",surface==Surface.Crystal?.72f:surface==Surface.Metal?.48f:surface==Surface.Facade?.31f:surface==Surface.Asphalt?.08f:surface==Surface.Wood?.18f:surface==Surface.Soil?.05f:surface==Surface.Grass?.06f:surface==Surface.Sand?.05f:surface==Surface.Bark?.08f:surface==Surface.Rubber?.12f:surface==Surface.Fabric?.10f:.14f);
                 if(material.HasProperty("_Metallic"))material.SetFloat("_Metallic",surface==Surface.Metal?.55f:0f);
                 if(surface==Surface.Facade&&material.HasProperty(EmissionMapProperty)&&material.HasProperty(EmissionColorProperty))
                 {
@@ -128,7 +136,7 @@ namespace Aetherfall.World
                 {
                     material.SetTexture("_BumpMap",SurfaceNormal(surface));
                     material.EnableKeyword("_NORMALMAP");
-                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.7f:surface==Surface.Metal?.22f:surface==Surface.Asphalt?.16f:surface==Surface.Facade?.48f:surface==Surface.Fabric?.22f:.35f);
+                    if(material.HasProperty("_BumpScale"))material.SetFloat("_BumpScale",surface==Surface.Soil||surface==Surface.Rock||surface==Surface.Bark?.8f:surface==Surface.Grass?.35f:surface==Surface.Metal?.22f:surface==Surface.Asphalt?.18f:surface==Surface.Facade?.48f:surface==Surface.Fabric?.22f:.35f);
                 }
                 Surfaces[key]=material;
                 BaseMaterials[material]=original;
@@ -232,14 +240,6 @@ namespace Aetherfall.World
             }
         }
 
-        internal static void SetRoadMarkings(Renderer renderer,bool enabled)
-        {
-            if(!renderer)return;
-            Tint.Clear();renderer.GetPropertyBlock(Tint);
-            Tint.SetFloat("_RoadMarkings",enabled?1f:0f);
-            renderer.SetPropertyBlock(Tint);Tint.Clear();
-        }
-
         internal static void SetAsphaltTextureScale(Renderer renderer,float routeLength)
         {
             if(!renderer)return;
@@ -261,22 +261,6 @@ namespace Aetherfall.World
         }
 
         // Albedo and normal maps derive from the same periodic relief.
-        private static float AsphaltCracks(float u,float v)
-        {
-            const float tau=6.28318530718f;
-            float warp=TileNoise(u,v,7f,813f)-.5f;
-            float a=Mathf.Abs(Mathf.Sin(tau*(u*3f+v*2f+warp*.45f)));
-            float b=Mathf.Abs(Mathf.Sin(tau*(u*2f-v*5f+warp*.38f)));
-            float main=(1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(a/.055f)));
-            float branch=(1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(b/.035f)));
-            return Mathf.Max(main,branch*.65f)*Mathf.SmoothStep(0f,1f,Mathf.Clamp01((TileNoise(u,v,5f,821f)-.28f)*3f));
-        }
-
-        private static float AsphaltPatch(float u,float v)
-        {
-            return Mathf.SmoothStep(0f,1f,Mathf.Clamp01((TileNoise(u,v,4f,839f)-.66f)*18f));
-        }
-
         private static float SurfaceHeight(Surface surface,float u,float v)
         {
             float seed=19f+(int)surface*37f;
@@ -297,7 +281,7 @@ namespace Aetherfall.World
                     return frame?.79f+fine*.04f:.18f+fine*.025f;
                 }
                 case Surface.Asphalt:
-                    return .24f+broad*.09f+fine*.10f+TileNoise(u,v,160f,853f)*.09f-AsphaltCracks(u,v)*.17f+AsphaltPatch(u,v)*.035f;
+                    return .24f+broad*.12f+fine*.11f;
                 case Surface.Metal:
                     return .65f+fine*.035f-.18f*Mathf.Pow(Mathf.Abs(Mathf.Cos(tau*v*2f)),90f);
                 case Surface.Soil:
@@ -332,10 +316,30 @@ namespace Aetherfall.World
             }
         }
 
+        private static string PbrName(Surface surface)
+        {
+            switch(surface)
+            {
+                case Surface.Grass: return "PBR/grass_temperate_albedo";
+                case Surface.Soil: return "PBR/soil_meadow_albedo";
+                case Surface.Sand: return "PBR/shore_bank_albedo";
+                case Surface.Rock: return "PBR/rock_cliff_albedo";
+                case Surface.Bark: return "PBR/bark_european_albedo";
+                case Surface.Wood: return "PBR/bark_european_albedo";
+                default: return null;
+            }
+        }
+
         internal static Texture2D SurfaceTexture(Surface surface)
         {
             if(Textures.TryGetValue(surface,out Texture2D existing)&&existing)return existing;
-            int size=surface==Surface.Asphalt?2048:(WorldRenderRange.LegacyMode?128:256);
+            string pbr=PbrName(surface);
+            if(!string.IsNullOrEmpty(pbr))
+            {
+                var loaded=Resources.Load<Texture2D>(pbr);
+                if(loaded){ Textures[surface]=loaded; return loaded; }
+            }
+            int size=WorldRenderRange.LegacyMode?128:256;
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Procedural "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=WorldRenderRange.LegacyMode?1:4};
             var pixels=new Color32[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
@@ -364,15 +368,7 @@ namespace Aetherfall.World
                         }
                         break;
                     }
-                    case Surface.Asphalt:
-                    {
-                        float crack=AsphaltCracks(u,v),patch=AsphaltPatch(u,v);
-                        float aggregate=TileNoise(u,v,160f,853f);
-                        tint=Color.Lerp(new Color(.16f,.165f,.17f),new Color(.38f,.37f,.35f),aggregate*.65f+variation*.25f);
-                        tint=Color.Lerp(tint,new Color(.105f,.11f,.115f),patch*.7f);
-                        tint=Color.Lerp(tint,new Color(.035f,.032f,.029f),crack*.85f);
-                        break;
-                    }
+                    case Surface.Asphalt:tint=Color.Lerp(new Color(.10f,.11f,.12f),new Color(.23f,.24f,.25f),variation*.5f);break;
                     case Surface.Metal:tint=Color.Lerp(new Color(.78f,.84f,.88f),Color.white,variation);break;
                     case Surface.Soil:tint=Color.Lerp(new Color(.82f,.72f,.60f),Color.white,variation);break;
                     case Surface.Crystal:tint=Color.Lerp(new Color(.76f,.86f,1f),Color.white,variation);break;
@@ -417,7 +413,7 @@ namespace Aetherfall.World
         internal static Texture2D SurfaceNormal(Surface surface)
         {
             if(Normals.TryGetValue(surface,out var existing)&&existing)return existing;
-            int size=surface==Surface.Asphalt?2048:256;
+            const int size=256;
             var height=new float[size*size];
             for(int y=0;y<size;y++)for(int x=0;x<size;x++)
                 height[y*size+x]=SurfaceHeight(surface,(float)x/size,(float)y/size);
@@ -427,7 +423,8 @@ namespace Aetherfall.World
                 float dx=height[y*size+(x+1)%size]-height[y*size+(x+size-1)%size];
                 float dy=height[((y+1)%size)*size+x]-height[((y+size-1)%size)*size+x];
                 Vector3 n=new Vector3(-dx*2f,-dy*2f,1f).normalized;
-                pixels[y*size+x]=new Color(n.x*.5f+.5f,n.y*.5f+.5f,n.z*.5f+.5f,1f);
+                // DXT5nm-style packing for Unity UnpackNormal (x in alpha, y in green).
+                pixels[y*size+x]=new Color32(0,(byte)Mathf.RoundToInt(n.y*.5f*255f+127.5f),0,(byte)Mathf.RoundToInt(n.x*.5f*255f+127.5f));
             }
             var texture=new Texture2D(size,size,TextureFormat.RGBA32,true,true)
                 {name="Normal "+surface,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};

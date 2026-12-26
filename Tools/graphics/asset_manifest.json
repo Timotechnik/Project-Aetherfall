@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "project": "Aetherfall",
+  "license_policy": "CC0-only",
+  "sources": {
+    "polyhaven": {
+      "api": "https://api.polyhaven.com",
+      "license": "CC0 (https://polyhaven.com/license)",
+      "notes": "Only assets with CC0 license from Poly Haven."
+    },
+    "ambientcg": {
+      "api": "https://ambientcg.com/api/v2/full_json",
+      "license": "CC0 1.0 (https://docs.ambientcg.com/license/)",
+      "notes": "Only assets explicitly marked CC0."
+    }
+  },
+  "assets": [
+    {
+      "id": "forrest_ground_01",
+      "source": "polyhaven",
+      "type": "texture",
+      "category": "forest_floor",
+      "resolution": "1k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "Rough",
+        "AO"
+      ]
+    },
+    {
+      "id": "coast_sand_rocks_02",
+      "source": "polyhaven",
+      "type": "texture",
+      "category": "shore_ground",
+      "resolution": "1k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "Rough",
+        "AO"
+      ]
+    },
+    {
+      "id": "aerial_rocks_02",
+      "source": "polyhaven",
+      "type": "texture",
+      "category": "rock",
+      "resolution": "1k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "Rough",
+        "AO"
+      ]
+    },
+    {
+      "id": "sandy_gravel_02",
+      "source": "polyhaven",
+      "type": "texture",
+      "category": "path_gravel",
+      "resolution": "1k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "Rough",
+        "AO"
+      ]
+    },
+    {
+      "id": "brown_mud_leaves_01",
+      "source": "polyhaven",
+      "type": "texture",
+      "category": "meadow_soil",
+      "resolution": "1k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "Rough",
+        "AO"
+      ]
+    },
+    {
+      "id": "bark_willow",
+      "source": "polyhaven",
+      "type": "texture",
+      "category": "bark",
+      "resolution": "1k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "Rough",
+        "AO"
+      ]
+    },
+    {
+      "id": "leafy_grass",
+      "source": "polyhaven",
+      "type": "texture",
+      "category": "grass",
+      "resolution": "1k",
+      "maps": [
+        "Diffuse",
+        "nor_gl",
+        "Rough",
+        "AO"
+      ]
+    },
+    {
+      "id": "Ground037",
+      "source": "ambientcg",
+      "type": "texture",
+      "category": "meadow_ground",
+      "resolution": "1K",
+      "maps": [
+        "Color",
+        "NormalGL",
+        "Roughness",
+        "AmbientOcclusion"
+      ]
+    },
+    {
+      "id": "Rock035",
+      "source": "ambientcg",
+      "type": "texture",
+      "category": "rock_detail",
+      "resolution": "1K",
+      "maps": [
+        "Color",
+        "NormalGL",
+        "Roughness",
+        "AmbientOcclusion"
+      ]
+    },
+    {
+      "id": "Ground003",
+      "source": "ambientcg",
+      "type": "texture",
+      "category": "grass_ground",
+      "resolution": "1K",
+      "maps": [
+        "Color",
+        "NormalGL",
+        "Roughness",
+        "AmbientOcclusion"
+      ]
+    },
+    {
+      "id": "kloppenheim_06_puresky",
+      "source": "polyhaven",
+      "type": "hdri",
+      "category": "sky_light",
+      "resolution": "2k",
+      "maps": [
+        "hdr"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,841 @@
+{
+  "assets": [
+    {
+      "id": "forrest_ground_01",
+      "source": "polyhaven",
+      "license": "CC0",
+      "name": "Forest Ground 01",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "url": "https://polyhaven.com/a/forrest_ground_01",
+      "files": [
+        {
+          "map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/forrest_ground_01/forrest_ground_01_diffuse_1k.jpg",
+          "sha256": "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800",
+          "size": 833711,
+          "remote_md5": "236e7d928f5e357a194fd92de189cbe4"
+        },
+        {
+          "map": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forrest_ground_01/forrest_ground_01_nor_gl_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/forrest_ground_01/forrest_ground_01_normal_gl_1k.png",
+          "sha256": "879a84565d016743583421a644bae72df26f4031ea8852fc6d6275feb967353e",
+          "size": 6787606,
+          "remote_md5": "68875a9e81c29ba8f70e5dccdd66c476"
+        },
+        {
+          "map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/forrest_ground_01/forrest_ground_01_rough_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/forrest_ground_01/forrest_ground_01_roughness_1k.png",
+          "sha256": "bc781d206a7f1b346b41ef8e0d2deee3b11ede7a64a6cd25da3a5d3aeef5d84d",
+          "size": 1822813,
+          "remote_md5": "a43ba9777dca8de2cf5a4565468fe39f"
+        },
+        {
+          "map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_ao_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/forrest_ground_01/forrest_ground_01_ao_1k.jpg",
+          "sha256": "a3632232fa080e28239d456526a3f0c83e0a404515581339b9d6633324dca6a4",
+          "size": 660492,
+          "remote_md5": "e4bf07c1a9b664468b3ec419179ac8a8"
+        }
+      ]
+    },
+    {
+      "id": "coast_sand_rocks_02",
+      "source": "polyhaven",
+      "license": "CC0",
+      "name": "Coast Sand Rocks 02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "url": "https://polyhaven.com/a/coast_sand_rocks_02",
+      "files": [
+        {
+          "map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_rocks_02/coast_sand_rocks_02_diff_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/coast_sand_rocks_02/coast_sand_rocks_02_diffuse_1k.jpg",
+          "sha256": "78eae8ce6209f79417a15ba863fe828f983c22f7e63a9ee3ef504a0062a05ea9",
+          "size": 839184,
+          "remote_md5": "6fa7bee516a8c01a383a782d802b6a3b"
+        },
+        {
+          "map": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coast_sand_rocks_02/coast_sand_rocks_02_nor_gl_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/coast_sand_rocks_02/coast_sand_rocks_02_normal_gl_1k.png",
+          "sha256": "5c4ce25cd6cf0954adf35c02c057746e95c9e968972a1d98f4dc3879f31d4a59",
+          "size": 2406713,
+          "remote_md5": "e2e26891a633f65ff8323cd8dc29b245"
+        },
+        {
+          "map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/coast_sand_rocks_02/coast_sand_rocks_02_rough_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/coast_sand_rocks_02/coast_sand_rocks_02_roughness_1k.png",
+          "sha256": "b839778961f98a2967522f5da17d536203b538ec51b2ec98f31a873ba921e01a",
+          "size": 644736,
+          "remote_md5": "cf40aead6335336220c4d34101a64722"
+        },
+        {
+          "map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/coast_sand_rocks_02/coast_sand_rocks_02_ao_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/coast_sand_rocks_02/coast_sand_rocks_02_ao_1k.jpg",
+          "sha256": "d81efe8e9c331461a649e463e5fbe68af9d531c9c39bc35ec17d0852e7a9881f",
+          "size": 809377,
+          "remote_md5": "f35fa9fef0bc8b910bcef8a0aef2b066"
+        }
+      ]
+    },
+    {
+      "id": "aerial_rocks_02",
+      "source": "polyhaven",
+      "license": "CC0",
+      "name": "Aerial Rocks 02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "url": "https://polyhaven.com/a/aerial_rocks_02",
+      "files": [
+        {
+          "map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_02/aerial_rocks_02_diff_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/aerial_rocks_02/aerial_rocks_02_diffuse_1k.jpg",
+          "sha256": "708373b2af7fd07ac8de1500556006aaf904c41a99985a849cacc78874f38eac",
+          "size": 785923,
+          "remote_md5": "b5795e9b9e43d718ace73448c97d57ab"
+        },
+        {
+          "map": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_rocks_02/aerial_rocks_02_nor_gl_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/aerial_rocks_02/aerial_rocks_02_normal_gl_1k.png",
+          "sha256": "2474a9b854be47460adcfaae3945ca41e5b048e7b3d046c45c82fa3398877aa3",
+          "size": 2295937,
+          "remote_md5": "88fd5b2237d4e10cd4624f584fb58ab2"
+        },
+        {
+          "map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/aerial_rocks_02/aerial_rocks_02_rough_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/aerial_rocks_02/aerial_rocks_02_roughness_1k.png",
+          "sha256": "9a5cf0262905d9398ca162614fbde5cfac5bbf73a8c25f58e9c3c71473ba92b6",
+          "size": 598262,
+          "remote_md5": "ec28f323d725bd019abdea077cf6527e"
+        },
+        {
+          "map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_rocks_02/aerial_rocks_02_ao_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/aerial_rocks_02/aerial_rocks_02_ao_1k.jpg",
+          "sha256": "3e0138673c255b05159d818e2e7d3115e25d716ab1f3ea6d6aa43b31300939d2",
+          "size": 354164,
+          "remote_md5": "4203410f5e8ae1c16fbb145aab474219"
+        }
+      ]
+    },
+    {
+      "id": "sandy_gravel_02",
+      "source": "polyhaven",
+      "license": "CC0",
+      "name": "Sandy Gravel 02",
+      "authors": {
+        "Dario Barresi": "All"
+      },
+      "url": "https://polyhaven.com/a/sandy_gravel_02",
+      "files": [
+        {
+          "map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandy_gravel_02/sandy_gravel_02_diff_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/sandy_gravel_02/sandy_gravel_02_diffuse_1k.jpg",
+          "sha256": "c9d143db07db9a6be2eba285fae961d868520422ee5fa4d38d55da24f9968d51",
+          "size": 947222,
+          "remote_md5": "e8f0496f1e0e923514470171de033bf9"
+        },
+        {
+          "map": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sandy_gravel_02/sandy_gravel_02_nor_gl_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/sandy_gravel_02/sandy_gravel_02_normal_gl_1k.png",
+          "sha256": "63e9d88fb9f445a23de7bc1ff58a56c2db9af9114d7e3c0b37bf0d997273a6e8",
+          "size": 5962726,
+          "remote_md5": "ccaa8e41db9f03c9b5a289524d7592c0"
+        },
+        {
+          "map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sandy_gravel_02/sandy_gravel_02_rough_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/sandy_gravel_02/sandy_gravel_02_roughness_1k.png",
+          "sha256": "83a6a018ac0c6f2687864a444f82d874c53ff25906c56fed55a1289cc7780fba",
+          "size": 1696320,
+          "remote_md5": "d6ca7b80f902f0be71ca8d6103bea94d"
+        },
+        {
+          "map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandy_gravel_02/sandy_gravel_02_ao_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/sandy_gravel_02/sandy_gravel_02_ao_1k.jpg",
+          "sha256": "668c6e02f0f45dc9aebe4a4355d08a36c5e600a7c86d8eb23b0686bcd6163363",
+          "size": 880161,
+          "remote_md5": "8dfd1604f63e372a3edda487a4c1eae8"
+        }
+      ]
+    },
+    {
+      "id": "brown_mud_leaves_01",
+      "source": "polyhaven",
+      "license": "CC0",
+      "name": "Brown Mud Leaves 01",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "url": "https://polyhaven.com/a/brown_mud_leaves_01",
+      "files": [
+        {
+          "map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_leaves_01/brown_mud_leaves_01_diff_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_diffuse_1k.jpg",
+          "sha256": "c598c555f13cd5328409fd5e2a45496a26e319e52299e3959042f1449c2f1b06",
+          "size": 1206953,
+          "remote_md5": "5340848384f9bb19bfa6e7ac459683d7"
+        },
+        {
+          "map": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_leaves_01/brown_mud_leaves_01_nor_gl_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_normal_gl_1k.png",
+          "sha256": "0c5c37348830b6a36024a114359e26aaf2f48bf2b435a5ef2d6999bcd4b530b7",
+          "size": 6109028,
+          "remote_md5": "bfa4b76dc2218b8b953d3eb2055fafad"
+        },
+        {
+          "map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_mud_leaves_01/brown_mud_leaves_01_rough_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_roughness_1k.png",
+          "sha256": "e2c9d83b00cbb851978865b6ad3e3a760d5cd6c522b849a9c6de2cf3cc681628",
+          "size": 1861238,
+          "remote_md5": "7e36e2f136e9e495c36127d45e6feb7a"
+        },
+        {
+          "map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_leaves_01/brown_mud_leaves_01_ao_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/brown_mud_leaves_01/brown_mud_leaves_01_ao_1k.jpg",
+          "sha256": "313206ae1529264d21085a0017e054010f2e37e89a7bb14296c95bbf8d760cb8",
+          "size": 1031682,
+          "remote_md5": "f9195054f2368febc0358bfabaf12148"
+        }
+      ]
+    },
+    {
+      "id": "bark_willow",
+      "source": "polyhaven",
+      "license": "CC0",
+      "name": "Bark Willow",
+      "authors": {
+        "Dario Barresi": "Processing",
+        "Dimitrios Savva": "Photography"
+      },
+      "url": "https://polyhaven.com/a/bark_willow",
+      "files": [
+        {
+          "map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_diff_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/bark_willow/bark_willow_diffuse_1k.jpg",
+          "sha256": "c7de3072c2320934a3d9f5bc6c9cb58819952c0b3bd04f4e71b24cf89dbb6ad6",
+          "size": 779438,
+          "remote_md5": "792d4f8467fe360092eee335ee60b698"
+        },
+        {
+          "map": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/bark_willow/bark_willow_nor_gl_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/bark_willow/bark_willow_normal_gl_1k.png",
+          "sha256": "cfcba7785407ba0b3fa3cba115ad3dbc8c1c5f62ee0d4b0c63dbc0e550109fc1",
+          "size": 6045710,
+          "remote_md5": "9b58bda259066dc820017f176c56e86b"
+        },
+        {
+          "map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/bark_willow/bark_willow_rough_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/bark_willow/bark_willow_roughness_1k.png",
+          "sha256": "14d001fc51e10f0ae37e5eafa71d39ff909d4fd8de476a65889757b767dbe3b0",
+          "size": 2311722,
+          "remote_md5": "4a0d53bce0a80ca5383b4a3df7710b49"
+        },
+        {
+          "map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_ao_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/bark_willow/bark_willow_ao_1k.jpg",
+          "sha256": "d215325fb218b016f4948aae49ff7f2af5d82e4dde5a9e2520d2e361273957d1",
+          "size": 989889,
+          "remote_md5": "c572a58a48b4403a20dbe9a8be42ad21"
+        }
+      ]
+    },
+    {
+      "id": "leafy_grass",
+      "source": "polyhaven",
+      "license": "CC0",
+      "name": "Leafy Grass",
+      "authors": {
+        "Charlotte Baglioni": "All"
+      },
+      "url": "https://polyhaven.com/a/leafy_grass",
+      "files": [
+        {
+          "map": "Diffuse",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/leafy_grass/leafy_grass_diffuse_1k.jpg",
+          "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+          "size": 1195394,
+          "remote_md5": "0dbc071e91d6905edfcfbe8eb785a1ab"
+        },
+        {
+          "map": "nor_gl",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leafy_grass/leafy_grass_nor_gl_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/leafy_grass/leafy_grass_normal_gl_1k.png",
+          "sha256": "7cba8d8a3cbd14663fd974b73ecebcbb42e0cc258d912867e9dd67a5582ca4d9",
+          "size": 6111876,
+          "remote_md5": "a98f306f4dafb1e956d562b78503e174"
+        },
+        {
+          "map": "Rough",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leafy_grass/leafy_grass_rough_1k.png",
+          "path": "Assets/Resources/PBR/Source/polyhaven/leafy_grass/leafy_grass_roughness_1k.png",
+          "sha256": "3b2e89d11950b1ea33731514eff86ed211f4e2e7af3b4be4a2deb6bb8a1cba84",
+          "size": 2444449,
+          "remote_md5": "5dff12e1e81532a92d074e63473ab127"
+        },
+        {
+          "map": "AO",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_ao_1k.jpg",
+          "path": "Assets/Resources/PBR/Source/polyhaven/leafy_grass/leafy_grass_ao_1k.jpg",
+          "sha256": "0a53eeb9a89531b5d2ceb42f5d86f320396612844dc376c8f0d6d93d6e14cefa",
+          "size": 1056302,
+          "remote_md5": "c9d0077eefe28c5b18cf2fe78e945abb"
+        }
+      ]
+    },
+    {
+      "id": "Ground037",
+      "source": "ambientcg",
+      "license": "CC0-1.0",
+      "name": "Ground 037",
+      "url": "https://ambientcg.com/a/Ground037",
+      "files": [
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037.png",
+          "sha256": "b2358c37aef4d652b0476b98d8165e4e5426c11e1a9f7e99a8d576ca003e5fff",
+          "size": 513329,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG.blend",
+          "sha256": "69dfb4ad11378d91e83b6a7a1b189d7ba4db59a5a33b14d122f0a78e9b9b94f4",
+          "size": 1109220,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG.mtlx",
+          "sha256": "061a184a347ed240a5d2abd9f4e238641c53976cfc036f0003f5e16f12d3cd0d",
+          "size": 2272,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG.tres",
+          "sha256": "1dcae5cf2eca0020af6d35bb205ceda0da4b2903762a4c4dfeda69b3fcf421f7",
+          "size": 1020,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG.usdc",
+          "sha256": "1b13488016676daae6f31e2baa223ea2443dce0e7541add40b485b5d8a079a8d",
+          "size": 2985,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG_AmbientOcclusion.png",
+          "sha256": "9aba077d7150db1a11f64959b22d62711b13519edfbff5d7101bdea76507e7a7",
+          "size": 531132,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG_Color.png",
+          "sha256": "d428f7b2ca3c724bb6534ef6313574b4c07712e41bab84be69ba41a0d32e947d",
+          "size": 2623699,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG_Displacement.png",
+          "sha256": "69e7e66ebec48870257fd679561a9a7a28ded0fc0a2c2c48e5a8d858bb2e2ac2",
+          "size": 1733080,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG_NormalDX.png",
+          "sha256": "19c3e6f0134fe80d326f2d28168db09c1caa7b732b20f796eed86a31d8233493",
+          "size": 6073761,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG_NormalGL.png",
+          "sha256": "163837046d8ea7c15a29f12367b7af90e6509e2e3d6168ecf55824746660b9a7",
+          "size": 6073011,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/extracted/Ground037_1K-PNG_Roughness.png",
+          "sha256": "4cd4057af73842857b529d29ae4a61fa67de8813333eda0c82bbee4d3fc357b7",
+          "size": 655735,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip"
+        },
+        {
+          "map": "package",
+          "url": "https://ambientcg.com/get?file=Ground037_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground037/Ground037_1K-PNG.zip",
+          "sha256": "cbd75f0660870b3299a68c4fe7fd54efb3951cf992d4295961209619eb284c47",
+          "size": 19321308
+        }
+      ]
+    },
+    {
+      "id": "Rock035",
+      "source": "ambientcg",
+      "license": "CC0-1.0",
+      "name": "Rock 035",
+      "url": "https://ambientcg.com/a/Rock035",
+      "files": [
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035.png",
+          "sha256": "aace36f6728b82f73a4927b7cf50ec28d9b1406094b1062ce0837500fee0db2e",
+          "size": 370193,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG.blend",
+          "sha256": "6e6d4a4dc1310086568bfb98e8b57043ed21c7532677e45bd3af14b6c284b347",
+          "size": 1109636,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG.mtlx",
+          "sha256": "d20e983f268c2bd3a1e5c614062e4c140571e213490dd569441fb4de3a07c6e7",
+          "size": 2242,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG.tres",
+          "sha256": "11ba3009a4a191e9d4d2a7652b20fd1da98bd1a6d3fcb67f6fa394f01d833ba3",
+          "size": 1010,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG.usdc",
+          "sha256": "0bba7936b2abe26c3c21642bf43bd66edfacae8426f43e0c44959ba81363255d",
+          "size": 3009,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG_AmbientOcclusion.png",
+          "sha256": "3a36aeb5466b73152f90c20c6045ed1dbd580ea3e758669a712823e773b5f49f",
+          "size": 534564,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG_Color.png",
+          "sha256": "dbc4eee8993b141fae0912ea2401971c16ae283737798f396eae1f9b2ca327b7",
+          "size": 1983124,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG_Displacement.png",
+          "sha256": "3304084e86a59b802cf5386aa3056c06a5b36aa8754a2564706bcc6539b9fd27",
+          "size": 1547968,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG_NormalDX.png",
+          "sha256": "1604a08c04f4b200d6e6de93fa6b77a467481ebd0eaec04563cd50bcaad780e5",
+          "size": 6070750,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG_NormalGL.png",
+          "sha256": "cab0ec9898eb57243bf3eee98552aa745966d959193d822ec3be99c973082e87",
+          "size": 6069943,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/extracted/Rock035_1K-PNG_Roughness.png",
+          "sha256": "6d1550fe6030a866478e69d703aea79de032bfc59bd41ff5751c41a5d166ba39",
+          "size": 622442,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip"
+        },
+        {
+          "map": "package",
+          "url": "https://ambientcg.com/get?file=Rock035_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Rock035/Rock035_1K-PNG.zip",
+          "sha256": "e745b558d754962ac44162ccee8805d7dba84ecdc428a543c3e552bcb28f8b85",
+          "size": 18316903
+        }
+      ]
+    },
+    {
+      "id": "Ground003",
+      "source": "ambientcg",
+      "license": "CC0-1.0",
+      "name": "Ground 003",
+      "url": "https://ambientcg.com/a/Ground003",
+      "files": [
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003.png",
+          "sha256": "6021b8e8e67aeab8e484ee67a00a3fc0ff103cd984d850650ce15f938d9798a3",
+          "size": 405921,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG.blend",
+          "sha256": "954b703f881ec41d6a893c359b5cd116676cacefa1a4bd2c62184e20461baf1e",
+          "size": 1098996,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG.mtlx",
+          "sha256": "d26113ce69068ec14ac0280fb2d805a4c9b20f84f3ac5b4d326c8c08bd09e22c",
+          "size": 2272,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG.tres",
+          "sha256": "96adeea8aae109f03abf8c23f99a17701df4473681a0c2f9d4f7b2916ade9dc7",
+          "size": 808,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG.usdc",
+          "sha256": "add17550a3b5658ab6ba9c03ced7b52f1284ec3c6db7f36508e871a04ed54722",
+          "size": 2885,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG_Color.png",
+          "sha256": "20835705c5d17ee40d13a1b92f417a5bee69fbb7082b5d30607f4f4b5531bb51",
+          "size": 2430460,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG_Displacement.png",
+          "sha256": "b14c4156d39400cc54b8ccda2c83f81e8bb3a097fc15685fac9dabaa36cd16c7",
+          "size": 1846825,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG_NormalDX.png",
+          "sha256": "9a6677baa16bb47b35ea9fbac9323eff3189d77a6bb48f28747e84b25b04a5f8",
+          "size": 6045389,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG_NormalGL.png",
+          "sha256": "470c740655f999595690b734052b0965a8012214ffed862122c43d29bc5b0ff2",
+          "size": 6045176,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "extracted",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/extracted/Ground003_1K-PNG_Roughness.png",
+          "sha256": "4901d0bb1093271e5adef94573287d82128df20a4d5cc083ec90a748e34ff6c3",
+          "size": 728099,
+          "source_zip": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip"
+        },
+        {
+          "map": "package",
+          "url": "https://ambientcg.com/get?file=Ground003_1K-PNG.zip",
+          "path": "Assets/Resources/PBR/Source/ambientcg/Ground003/Ground003_1K-PNG.zip",
+          "sha256": "8db22e66c87247dfd3fd047cceb9be2279c94338aed1aafbbf1f956b52997100",
+          "size": 18608777
+        }
+      ]
+    },
+    {
+      "id": "kloppenheim_06_puresky",
+      "source": "polyhaven",
+      "license": "CC0",
+      "name": "Kloppenheim 06 (Pure Sky)",
+      "authors": {
+        "Greg Zaal": "Original",
+        "Jarod Guest": "Sky edits"
+      },
+      "url": "https://polyhaven.com/a/kloppenheim_06_puresky",
+      "files": [
+        {
+          "map": "hdri",
+          "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloppenheim_06_puresky_2k.hdr",
+          "path": "Assets/Resources/PBR/Source/polyhaven/kloppenheim_06_puresky/kloppenheim_06_puresky_2k.hdr",
+          "sha256": "99451201586489ef3288c97bfac2a2ac232a5491c51a1faf0ec8ea39f3ccd533",
+          "size": 4434394,
+          "remote_md5": "590a829b3cf71216451655e601d542c6"
+        }
+      ]
+    }
+  ],
+  "generated": [
+    {
+      "path": "Assets/Resources/PBR/bark_european_albedo.png",
+      "sha256": "0f92ca5f5b750ba41811fe0c141da68fb0ff8a9eba1ba8d76d061921764c5a51",
+      "size": 1812961
+    },
+    {
+      "path": "Assets/Resources/PBR/bark_european_ao.png",
+      "sha256": "c92820dfe075b5e4115e30f9c894f2366c5afb790beb215642fdc4a5d7daf41c",
+      "size": 844064
+    },
+    {
+      "path": "Assets/Resources/PBR/bark_european_normal.png",
+      "sha256": "79d93c47dca1cbb801df0836795d204e3174fd893be90b8f1ab9296f49b8d3a2",
+      "size": 3095810
+    },
+    {
+      "path": "Assets/Resources/PBR/bark_european_roughness.png",
+      "sha256": "0242b8b77d45074ed9c908375f0d8c68d593dcb380ac171a9842dba6d94657d1",
+      "size": 406906
+    },
+    {
+      "path": "Assets/Resources/PBR/forest_floor_albedo.png",
+      "sha256": "bde2d65d0136660b3763538405a7de8084e7bc373d4db8b934ba3b15f908f119",
+      "size": 2122234
+    },
+    {
+      "path": "Assets/Resources/PBR/forest_floor_ao.png",
+      "sha256": "c77d883acc4cfbe93019e5fd08b295637863418a3b27e3a21b4aa2eac3197c92",
+      "size": 864342
+    },
+    {
+      "path": "Assets/Resources/PBR/forest_floor_normal.png",
+      "sha256": "bdbb6eb24adb6b201922b4068db924adc71f5bbd1b55932ef4280e6e493ab0ca",
+      "size": 2975977
+    },
+    {
+      "path": "Assets/Resources/PBR/forest_floor_roughness.png",
+      "sha256": "5ed11e3dfe2f8a33a3cdd51e872a3db1a2fbbdab553aeea946ef9273a9f3e3f3",
+      "size": 3157
+    },
+    {
+      "path": "Assets/Resources/PBR/grass_dense_albedo.png",
+      "sha256": "5023066bda10b04b342a25a3d8690c41d5e1551d7c7ce5df1365d1e88e2cacc5",
+      "size": 2345479
+    },
+    {
+      "path": "Assets/Resources/PBR/grass_dense_normal.png",
+      "sha256": "ef141c6767c86412e9bcda31aae149a7d0b6d61e3585e49b2f2b2bdc3704d4d0",
+      "size": 3049484
+    },
+    {
+      "path": "Assets/Resources/PBR/grass_dense_roughness.png",
+      "sha256": "e8abc69850808ab887804e6b6ccc630e38ea8270d5d7551ed915769460c3a799",
+      "size": 741948
+    },
+    {
+      "path": "Assets/Resources/PBR/grass_temperate_albedo.png",
+      "sha256": "beae83940d5ec67e1566bd91603364f4accf156cb8e52eff722138dce53f01f5",
+      "size": 2248568
+    },
+    {
+      "path": "Assets/Resources/PBR/grass_temperate_ao.png",
+      "sha256": "02641bc863f41da60a42c7b0ad263d71d200e585ddf9f72bfa3dd2a3b6af3932",
+      "size": 881090
+    },
+    {
+      "path": "Assets/Resources/PBR/grass_temperate_normal.png",
+      "sha256": "99fe88644f82ae51aaea24c7f9b45ad8587db4348d8aec27b17b5577efdaac1b",
+      "size": 3195781
+    },
+    {
+      "path": "Assets/Resources/PBR/grass_temperate_roughness.png",
+      "sha256": "53f76aace86e982887e7886084c4e591334b93edde44c40b82129516296c15bf",
+      "size": 525629
+    },
+    {
+      "path": "Assets/Resources/PBR/gravel_path_albedo.png",
+      "sha256": "f5f114876093130084fb629cd3596dfef63732aedc2c962de7424229388be154",
+      "size": 2085211
+    },
+    {
+      "path": "Assets/Resources/PBR/gravel_path_ao.png",
+      "sha256": "48659d34ce3fb5025fb33bdada9df95accd844e2e1ddb91fd6333ca7ae53618a",
+      "size": 800408
+    },
+    {
+      "path": "Assets/Resources/PBR/gravel_path_normal.png",
+      "sha256": "ee838e9d9b97a5c517c7d4a15c42f49265e9acc2604d2aa179a8ad7484cb8940",
+      "size": 2823503
+    },
+    {
+      "path": "Assets/Resources/PBR/gravel_path_roughness.png",
+      "sha256": "5ed11e3dfe2f8a33a3cdd51e872a3db1a2fbbdab553aeea946ef9273a9f3e3f3",
+      "size": 3157
+    },
+    {
+      "path": "Assets/Resources/PBR/meadow_ground_albedo.png",
+      "sha256": "12b9ca70969f3fd35321bac092a77c17d6319e0ffc325bb30bfba506b5d96c50",
+      "size": 2561826
+    },
+    {
+      "path": "Assets/Resources/PBR/meadow_ground_ao.png",
+      "sha256": "cc8fb36267aadcd8eecd3a37fa970f958a5a3e724f263d03b855dda50fda5f5a",
+      "size": 536063
+    },
+    {
+      "path": "Assets/Resources/PBR/meadow_ground_normal.png",
+      "sha256": "9787cbd6ccb6d0e1e468e3c995458327b957202982572a3b68c3214c866f2832",
+      "size": 3120562
+    },
+    {
+      "path": "Assets/Resources/PBR/meadow_ground_roughness.png",
+      "sha256": "cba76794bf8816d829743eac960e379fbc770177e3285423adfc895559cc272c",
+      "size": 679304
+    },
+    {
+      "path": "Assets/Resources/PBR/rock_cliff_albedo.png",
+      "sha256": "2151acf68efb76d0a7a717943cd74f2b6c3ddbc1c2d060f0804ff4084869f59b",
+      "size": 2198730
+    },
+    {
+      "path": "Assets/Resources/PBR/rock_cliff_ao.png",
+      "sha256": "032a3554aac83850b0cb1af21a8d4bcc39c95e27d6d7b6c13b62452c90c2550a",
+      "size": 587649
+    },
+    {
+      "path": "Assets/Resources/PBR/rock_cliff_normal.png",
+      "sha256": "8c566f4108be64620d3686bf3bff1532a9894d4a5f6b34fd2ba46838604ac5a4",
+      "size": 2659905
+    },
+    {
+      "path": "Assets/Resources/PBR/rock_cliff_roughness.png",
+      "sha256": "383127fb83a517881030e5c148433eda3e12292a83b6ee685b852ac8b84d8188",
+      "size": 602841
+    },
+    {
+      "path": "Assets/Resources/PBR/rock_mossy_albedo.png",
+      "sha256": "17365c7b5245785763f7bf0f1aaa3b0746d3f1bb829ecb4feab049c05e5e1a8d",
+      "size": 1931943
+    },
+    {
+      "path": "Assets/Resources/PBR/rock_mossy_ao.png",
+      "sha256": "d10601bdd6679326a82872c71b4d1883672833e41c14fb9fdb15f90610870bd9",
+      "size": 537994
+    },
+    {
+      "path": "Assets/Resources/PBR/rock_mossy_normal.png",
+      "sha256": "1306d29010037ac1905c690cba4275dcbd3d05efb4f4b9bb98e04af0a629fd84",
+      "size": 3120786
+    },
+    {
+      "path": "Assets/Resources/PBR/rock_mossy_roughness.png",
+      "sha256": "bce4da5489d8b5d17b04b8400edeecadf627282fcb23ff62c7d8403ebcaf13ee",
+      "size": 626755
+    },
+    {
+      "path": "Assets/Resources/PBR/shore_bank_albedo.png",
+      "sha256": "88c47c54e7db7a44a1b1fd5fa392a5d5b2ff5ba8b42726a786c11b68458a0080",
+      "size": 1839339
+    },
+    {
+      "path": "Assets/Resources/PBR/shore_bank_ao.png",
+      "sha256": "f2365e65969fc4259ae518b0be3d2a288d40a1180c773576a92fd706572d32df",
+      "size": 734976
+    },
+    {
+      "path": "Assets/Resources/PBR/shore_bank_normal.png",
+      "sha256": "d8ae219b09c993aae6d95d0476335676f043b51964f31e7792dab6871cd83fbe",
+      "size": 2722780
+    },
+    {
+      "path": "Assets/Resources/PBR/shore_bank_roughness.png",
+      "sha256": "9c085a8cbab2a1c726a4f45d73a9cf866249be9301eb4c6b92f1d65d76e87922",
+      "size": 603098
+    },
+    {
+      "path": "Assets/Resources/PBR/soil_meadow_albedo.png",
+      "sha256": "5945556a7d02badeb7aa051a90b9d9411d0f4d20f19f1c5de008301b9cd2bd51",
+      "size": 2296343
+    },
+    {
+      "path": "Assets/Resources/PBR/soil_meadow_ao.png",
+      "sha256": "5918ddbbbef627de8a49e44b02d4d87b97efacfe4934cc49a627c06938258912",
+      "size": 871943
+    },
+    {
+      "path": "Assets/Resources/PBR/soil_meadow_normal.png",
+      "sha256": "0525a4881127795c16cd45369efcca1495fc25c7a00254db026c5f7fff78c406",
+      "size": 3155930
+    },
+    {
+      "path": "Assets/Resources/PBR/soil_meadow_roughness.png",
+      "sha256": "5ed11e3dfe2f8a33a3cdd51e872a3db1a2fbbdab553aeea946ef9273a9f3e3f3",
+      "size": 3157
+    },
+    {
+      "path": "Assets/Resources/PBR/kloppenheim_06_puresky_2k.hdr",
+      "sha256": "99451201586489ef3288c97bfac2a2ac232a5491c51a1faf0ec8ea39f3ccd533",
+      "size": 4434394
+    }
+  ],
+  "notes": "Source CC0 files downloaded by Tools/graphics/fetch_cc0_assets.py; originals removed after adapted PBR textures were generated. Generated textures are derived/adapted (resize/tint/color grading/normal repack) for Aetherfall atmosphere; not 1:1 source reuse."
+}
